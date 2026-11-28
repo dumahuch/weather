@@ -43,19 +43,6 @@ object TemperatureRange {
     }
 }
 
-/** Что будет с осадками в ближайшие часы (подпись «Сегодня» на странице осадков). */
-sealed interface PrecipitationOutlook {
-
-    /** Осадков не ожидается. */
-    data object None : PrecipitationOutlook
-
-    /** Осадки идут сейчас. [until] первый сухой час, пусто, если осадки идут до конца показанного отрезка. */
-    data class Ongoing(val kind: PrecipitationKind, val until: Instant?) : PrecipitationOutlook
-
-    /** Осадки начнутся в [at]. */
-    data class Starts(val kind: PrecipitationKind, val at: Instant) : PrecipitationOutlook
-}
-
 /** Вид осадков для подписи: по виду погоды часа; ясно и облачность с осадками (слабая морось) называются просто «осадки». */
 enum class PrecipitationKind {
     Generic, Rain, Storm, Snow, Drizzle;
@@ -68,19 +55,6 @@ enum class PrecipitationKind {
             Condition.Fog -> Drizzle
             Condition.Clear, Condition.Partly, Condition.Cloudy -> Generic
         }
-    }
-}
-
-object PrecipitationOutlooks {
-
-    /** [points] идут по часам, первая точка текущий час. Час с осадками это любое значение больше нуля. */
-    fun of(points: List<HourPoint>): PrecipitationOutlook {
-        val first = points.indexOfFirst { it.precipitationMm > 0.0 }
-        if (first < 0) return PrecipitationOutlook.None
-        val kind = PrecipitationKind.of(points[first].condition)
-        if (first > 0) return PrecipitationOutlook.Starts(kind, points[first].time)
-        val dry = points.indexOfFirst { it.precipitationMm <= 0.0 }
-        return PrecipitationOutlook.Ongoing(kind, if (dry < 0) null else points[dry].time)
     }
 }
 

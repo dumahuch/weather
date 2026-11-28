@@ -119,14 +119,6 @@ object PlacesLogic {
     }
 }
 
-/** Подпись из названия, области и страны через « · ». Пустые и повторяющие название части пропускаются. */
-fun placeLabel(name: String, admin1: String?, country: String?): String =
-    listOfNotNull(name, admin1, country)
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .fold(ArrayList<String>()) { parts, part -> if (part !in parts) parts += part; parts }
-        .joinToString(" · ")
-
 /** Область и страна без названия: вторая строка подсказки. Пусто, если ни того ни другого нет. */
 fun placeRegionLine(name: String, admin1: String?, country: String?): String =
     listOfNotNull(admin1, country)

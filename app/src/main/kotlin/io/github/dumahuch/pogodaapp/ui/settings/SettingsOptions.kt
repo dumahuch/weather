@@ -1,0 +1,249 @@
+package io.github.dumahuch.pogodaapp.ui.settings
+
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.LineIconView
+import io.github.dumahuch.pogodaapp.ui.components.LineIcons
+import io.github.dumahuch.pogodaapp.ui.pogodaText
+
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/*
+ * Строки и мелкие части экрана настроек (вынесены из SettingsScreen.kt, 28.11.2026: файл стоял на пределе 700 строк).
+ */
+
+/** Строка-кнопка: название (у главного действия цветом акцента), под ним состояние; недоступная бледнее. */
+@Composable
+internal fun ActionOption(title: String, hint: String, enabled: Boolean, onClick: () -> Unit, accent: Boolean = false) {
+    val palette = LocalPogodaPalette.current
+    val titleColor = if (accent) palette.accent else LocalContentColor.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .clickable(enabled = enabled, interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        Text(title, style = pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)))
+        if (hint.isNotEmpty()) Text(hint, style = pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
+    }
+}
+
+/** Строка раздела «О приложении»: источник и условие его использования. */
+@Composable
+internal fun SourceLine(title: String, text: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(title, style = pogodaText(16f, 500))
+        Text(text, style = pogodaText(13f, 400, color = LocalPogodaPalette.current.ink2))
+    }
+}
+
+/**
+ * Заголовок группы в карточке «Уведомления» (0.8.68): мелкие жирные заглавные буквы, у всех групп кроме первой тонкая
+ * линия на всю ширину и увеличенный отступ сверху, чтобы группы не сливались в сплошной текст.
+ */
+@Composable
+internal fun GroupHeading(text: String, first: Boolean = false) {
+    val ink2 = LocalPogodaPalette.current.ink2
+    Column(Modifier.fillMaxWidth().padding(top = if (first) 6.dp else 14.dp)) {
+        if (!first) Rule(start = 18.dp, alpha = RULE_ALPHA_GROUP)
+        Text(
+            text.uppercase(),
+            style = pogodaText(11.5f, 700, color = ink2, letterSpacing = 0.8.sp),
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = if (first) 0.dp else 14.dp, bottom = 4.dp),
+        )
+    }
+}
+
+/** Тонкая линия-разделитель: от [start] до правого поля 18 dp. */
+@Composable
+internal fun Rule(start: Dp, alpha: Float) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = start, end = 18.dp)
+            .height(1.dp)
+            .background(LocalPogodaPalette.current.ink2.copy(alpha = alpha)),
+    )
+}
+
+/** Прозрачность линии между группами и между пунктами подгруппы (вторая слабее). */
+internal const val RULE_ALPHA_GROUP = 0.28f
+internal const val RULE_ALPHA_ITEM = 0.16f
+
+@Composable
+internal fun SectionHeading(text: String) {
+    Text(
+        text,
+        style = pogodaText(15f, 600),
+        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 2.dp),
+    )
+}
+
+/**
+ * Строка с галочкой для выбора нескольких из списка; нажатие по всей строке (высота не меньше 48 dp). У строк настроек нет
+ * подсветки нажатия, наведения и фокуса (0.7.15): при прокрутке длинных карточек на строках появлялись серые полосы (Дима 11.11.2026).
+ */
+@Composable
+internal fun CheckOption(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val palette = LocalPogodaPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, interactionSource = null, indication = null, role = Role.Checkbox, onValueChange = onChange)
+            .padding(horizontal = 18.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(title, style = pogodaText(16f, if (checked) 600 else 500), modifier = Modifier.weight(1f))
+        if (checked) {
+            LineIconView(LineIcons.Check, 22.dp, palette.accent)
+        } else {
+            Spacer(Modifier.size(22.dp))
+        }
+    }
+}
+
+/** Строка со временем: название слева, время справа; нажатие открывает системное окно выбора времени (формат 12 или 24 часа как в системе). */
+@Composable
+internal fun TimeOption(title: String, minutes: Int, onPick: (Int) -> Unit) {
+    val palette = LocalPogodaPalette.current
+    val context = LocalContext.current
+    val clock = remember(minutes) { LocalTime.of(minutes / 60, minutes % 60) }
+    val text = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(clock)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                TimePickerDialog(
+                    context,
+                    { _, hour, minute -> onPick(hour * 60 + minute) },
+                    minutes / 60,
+                    minutes % 60,
+                    DateFormat.is24HourFormat(context),
+                ).show()
+            }
+            .padding(horizontal = 18.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(title, style = pogodaText(16f, 500), modifier = Modifier.weight(1f))
+        Text(text, style = pogodaText(16f, 600, color = palette.accent))
+    }
+}
+
+/** Выключатель: название, пояснение и переключатель справа. Нажатие по всей строке; недоступная строка бледнее. */
+@Composable
+internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    val palette = LocalPogodaPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .toggleable(value = checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)))
+            Text(hint, style = pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = palette.accent,
+                checkedBorderColor = palette.accent,
+                uncheckedThumbColor = palette.ink2,
+                uncheckedTrackColor = Color.Transparent,
+                uncheckedBorderColor = palette.ink2,
+                disabledCheckedThumbColor = dimmed(Color.White, enabled),
+                disabledCheckedTrackColor = dimmed(palette.accent, enabled),
+                disabledCheckedBorderColor = dimmed(palette.accent, enabled),
+                disabledUncheckedThumbColor = dimmed(palette.ink2, enabled),
+                disabledUncheckedTrackColor = Color.Transparent,
+                disabledUncheckedBorderColor = dimmed(palette.ink2, enabled),
+            ),
+        )
+    }
+}
+
+/** Прозрачность недоступного выключателя. Бледнеют цвета, а не вся строка: отдельный слой на строке давал серые полосы при прокрутке. */
+internal const val DISABLED_ALPHA = 0.45f
+
+/** Цвет недоступной строки: тот же, но прозрачнее. */
+internal fun dimmed(color: Color, enabled: Boolean): Color = if (enabled) color else color.copy(alpha = color.alpha * DISABLED_ALPHA)
+
+/** Сдвиг пунктов подгруппы вправо от обычного поля. */
+internal val SUB_INDENT = 12.dp
+
+/**
+ * Один вариант: название, пояснение и галочка у выбранного. Нажатие по всей строке (высота не меньше 60 dp).
+ * [nested]: пункт подгруппы (0.8.68): сдвинут вправо, текст и интервал меньше, высота 52 dp, чтобы пункты читались одной группой.
+ */
+@Composable
+internal fun ChoiceOption(title: String, hint: String, selected: Boolean, onClick: () -> Unit, nested: Boolean = false) {
+    val palette = LocalPogodaPalette.current
+    val titleSize = if (nested) 15f else 16f
+    val hintSize = if (nested) 12f else 13f
+    val lineHeight = if (nested) 1.15f else 1.25f
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = if (nested) 52.dp else 60.dp)
+            .selectable(selected = selected, interactionSource = null, indication = null, role = Role.RadioButton, onClick = onClick)
+            .padding(start = if (nested) SUB_INDENT + 18.dp else 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (nested) 1.dp else 2.dp)) {
+            Text(title, style = pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight))
+            Text(hint, style = pogodaText(hintSize, 400, color = palette.ink2, lineHeight = lineHeight))
+        }
+        if (selected) {
+            LineIconView(LineIcons.Check, 22.dp, palette.accent)
+        } else {
+            Spacer(Modifier.size(22.dp))
+        }
+    }
+}

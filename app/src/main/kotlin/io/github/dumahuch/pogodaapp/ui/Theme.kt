@@ -25,7 +25,6 @@ import io.github.dumahuch.pogodaapp.ui.components.SoftIndication
 object PogodaColors {
     val Ink = Color(0xFF101722)
     val Ink2 = Ink.copy(alpha = 0.74f)
-    val Ink3 = Ink.copy(alpha = 0.50f)
     val Glass = Color(0xFFEEF3F9).copy(alpha = 0.33f)
     val GlassLine = Ink.copy(alpha = 0.10f)
     val GlassHighlight = Color.White.copy(alpha = 0.30f)

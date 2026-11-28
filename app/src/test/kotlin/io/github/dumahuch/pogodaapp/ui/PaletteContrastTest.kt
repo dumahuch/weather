@@ -7,7 +7,7 @@ import kotlin.math.pow
 
 /**
  * Мелкий текст должен иметь контраст не ниже 4,5 : 1 (WCAG AA) на любом месте фона.
- * Ink3 (50 %) этого не проходит, поэтому для мелкого текста он не используется.
+ * Полупрозрачные чернила (50 %) этого не проходят, поэтому для мелкого текста не используются (цвет `Ink3` убран).
  */
 class PaletteContrastTest {
 
@@ -85,12 +85,6 @@ class PaletteContrastTest {
             val pressed = over(PogodaColors.ButtonOn, sky(fraction))
             assertTrue(contrast(PogodaColors.Ink, pressed) >= 4.5)
         }
-    }
-
-    @Test
-    fun faintInkIsTooPaleForSmallText() {
-        // Фиксируем причину решения: Ink3 нельзя использовать для мелких подписей.
-        assertTrue(contrast(PogodaColors.Ink3, sky(0.5f)) < 4.5)
     }
 
     @Test

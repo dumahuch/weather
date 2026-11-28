@@ -52,13 +52,6 @@ class PlacesLogicTest {
     }
 
     @Test
-    fun labelJoinsThreeLevelsWithoutRepeats() {
-        assertEquals("Hannover · Niedersachsen · Deutschland", placeLabel("Hannover", "Niedersachsen", "Deutschland"))
-        assertEquals("Berlin · Deutschland", placeLabel("Berlin", "Berlin", "Deutschland"))
-        assertEquals("Hannover", placeLabel("Hannover", null, " "))
-    }
-
-    @Test
     fun regionLineHasNoName() {
         assertEquals("Niedersachsen · Deutschland", placeRegionLine("Hannover", "Niedersachsen", "Deutschland"))
         assertEquals("Deutschland", placeRegionLine("Berlin", "Berlin", "Deutschland"))
