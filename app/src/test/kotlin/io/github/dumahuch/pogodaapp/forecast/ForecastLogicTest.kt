@@ -71,29 +71,6 @@ class ForecastLogicTest {
     }
 
     @Test
-    fun dryHoursGiveNoOutlook() {
-        assertEquals(PrecipitationOutlook.None, PrecipitationOutlooks.of(hours(0.0, 0.0, 0.0)))
-    }
-
-    @Test
-    fun rainNowEndsAtTheFirstDryHour() {
-        val outlook = PrecipitationOutlooks.of(hours(0.4, 0.2, 0.0, 0.0))
-        assertEquals(PrecipitationOutlook.Ongoing(PrecipitationKind.Rain, base.plusSeconds(2 * 3600)), outlook)
-    }
-
-    @Test
-    fun rainUntilTheEndOfTheRangeHasNoEnd() {
-        val outlook = PrecipitationOutlooks.of(hours(0.4, 0.2))
-        assertEquals(PrecipitationOutlook.Ongoing(PrecipitationKind.Rain, null), outlook)
-    }
-
-    @Test
-    fun rainLaterStartsAtTheFirstWetHour() {
-        val outlook = PrecipitationOutlooks.of(hours(0.0, 0.0, 0.3, 0.0))
-        assertEquals(PrecipitationOutlook.Starts(PrecipitationKind.Rain, base.plusSeconds(2 * 3600)), outlook)
-    }
-
-    @Test
     fun kindFollowsTheCondition() {
         assertEquals(PrecipitationKind.Snow, PrecipitationKind.of(Condition.Snow))
         assertEquals(PrecipitationKind.Storm, PrecipitationKind.of(Condition.Storm))

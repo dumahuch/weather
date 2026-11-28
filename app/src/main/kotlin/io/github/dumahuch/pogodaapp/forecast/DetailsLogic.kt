@@ -114,36 +114,3 @@ private val BEAUFORT_LOWER_KMH = intArrayOf(1, 6, 12, 20, 29, 39, 50, 62, 75, 89
  */
 fun fitArcHeight(currentPx: Int, slackPx: Int, gapPx: Int, minPx: Int, naturalPx: Int): Int =
     (currentPx + slackPx - gapPx).coerceIn(minOf(minPx, naturalPx), naturalPx)
-
-/**
- * Лёгкое сглаживание ряда давления для графика: два прохода с весами 1-2-1, края остаются на месте. Часовые значения
- * меняются ступеньками по 0,1 гПа, на графике размахом в пару гПа они выглядели бы зубцами.
- */
-fun smoothSeries(values: List<Double>): List<Double> {
-    var current = values
-    repeat(2) {
-        if (current.size < 3) return current
-        val previous = current
-        current = previous.indices.map { i ->
-            if (i == 0 || i == previous.lastIndex) previous[i] else 0.25 * previous[i - 1] + 0.5 * previous[i] + 0.25 * previous[i + 1]
-        }
-    }
-    return current
-}
-
-/**
- * Наклоны кривой через точки с равным шагом по x, которые не дают выбросов выше и ниже самих точек (монотонная кубическая
- * интерполяция Фритча и Карлсона). [y] значения в точках; результат наклон в единицах y на один шаг. В экстремуме наклон нулевой.
- */
-fun monotoneTangents(y: DoubleArray): DoubleArray {
-    val n = y.size
-    val m = DoubleArray(n)
-    if (n < 2) return m
-    val d = DoubleArray(n - 1) { y[it + 1] - y[it] }
-    m[0] = d[0]
-    m[n - 1] = d[n - 2]
-    for (k in 1 until n - 1) {
-        m[k] = if (d[k - 1] * d[k] <= 0.0) 0.0 else 2.0 * d[k - 1] * d[k] / (d[k - 1] + d[k])
-    }
-    return m
-}

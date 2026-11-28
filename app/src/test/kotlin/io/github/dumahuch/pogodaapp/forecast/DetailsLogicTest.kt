@@ -102,33 +102,6 @@ class DetailsLogicTest {
         assertEquals(30, fitArcHeight(currentPx = 30, slackPx = -500, gapPx = 6, minPx = 40, naturalPx = 30))
     }
 
-    @Test
-    fun smoothingKeepsEndsAndFlattensNoise() {
-        val raw = listOf(1000.0, 1004.0, 1000.0, 1004.0, 1000.0)
-        val smooth = smoothSeries(raw)
-        assertEquals(raw.size, smooth.size)
-        assertEquals(1000.0, smooth.first(), 1e-9)
-        assertEquals(1000.0, smooth.last(), 1e-9)
-        assertTrue(smooth[1] < raw[1] && smooth[2] > raw[2])
-        assertEquals(raw.take(2), smoothSeries(raw.take(2)))
-    }
-
-    @Test
-    fun smoothingKeepsAStraightLine() {
-        val line = List(6) { 1000.0 + it }
-        smoothSeries(line).forEachIndexed { i, v -> assertEquals(line[i], v, 1e-9) }
-    }
-
-    @Test
-    fun tangentsAreZeroAtExtremaAndKeepSlopeOnLines() {
-        val m = monotoneTangents(doubleArrayOf(0.0, 2.0, 1.0, 1.0, 3.0))
-        assertEquals(0.0, m[1], 0.0)   // максимум
-        assertEquals(0.0, m[2], 0.0)   // начало плато
-        assertEquals(0.0, m[3], 0.0)
-        val line = monotoneTangents(doubleArrayOf(0.0, 1.0, 2.0, 3.0))
-        line.forEach { assertEquals(1.0, it, 1e-9) }
-    }
-
     // --- Строка порывов с пояснением (0.5.0, вариант А) ---
 
     @Test

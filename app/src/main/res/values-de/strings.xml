@@ -319,6 +319,7 @@
     <string name="about_dwd_title">Warnungen, Pollen, Regenradar</string>
     <string name="about_places_title">Ortssuche</string>
     <string name="about_places_text">GeoNames (geonames.org), Lizenz CC BY 4.0, über den Geocoding-Dienst von Open-Meteo.</string>
+    <string name="about_dwd_text">Datenbasis: Deutscher Wetterdienst</string>
     <string name="settings_summary_off">Alles aus</string>
     <string name="settings_summary_on">%1$d von %2$d an</string>
     <string name="settings_group_weather">Wetter in der Benachrichtigung</string>
@@ -429,6 +430,7 @@
     <string name="map_loading_frames">Bilder geladen: %1$d von %2$d</string>
     <string name="map_base_failed">Die Grundkarte wurde nicht geladen</string>
     <string name="about_map_title">Karte</string>
+    <string name="about_map_text">Grundkarte: basemap.de, © GeoBasis-DE / BKG %1$d CC BY 4.0. Regen und Wolken: Datenbasis: Deutscher Wetterdienst, Rasterdaten bildlich wiedergegeben.</string>
     <!-- Виджет погоды (0.8.8) -->
     <string name="widget_description">Wetter: ein Widget, das sich in der Größe anpasst. Je größer, desto mehr Angaben.</string>
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>

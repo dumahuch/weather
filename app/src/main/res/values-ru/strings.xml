@@ -321,6 +321,7 @@
     <string name="about_dwd_title">Предупреждения, пыльца, радар дождя</string>
     <string name="about_places_title">Поиск места</string>
     <string name="about_places_text">GeoNames (geonames.org), лицензия CC BY 4.0, через сервис геокодирования Open-Meteo.</string>
+    <string name="about_dwd_text">Deutscher Wetterdienst (DWD). Указание источника, которого требует лицензия: «Datenbasis: Deutscher Wetterdienst».</string>
     <string name="settings_summary_off">Всё выключено</string>
     <string name="settings_summary_on">Включено %1$d из %2$d</string>
     <string name="settings_group_weather">Погода в уведомлении</string>
@@ -433,6 +434,7 @@
     <string name="map_loading_frames">Загружено кадров: %1$d из %2$d</string>
     <string name="map_base_failed">Подложка карты не загрузилась</string>
     <string name="about_map_title">Карта</string>
+    <string name="about_map_text">Подложка: basemap.de, «© GeoBasis-DE / BKG %1$d CC BY 4.0». Дождь и облака: «Datenbasis: Deutscher Wetterdienst»; растровые данные показаны в виде картинки (облака пересчитаны из сетки модели и перекрашены).</string>
     <!-- Виджет погоды (0.8.8) -->
     <string name="widget_description">Погода: один виджет, который растягивается. Чем больше размер, тем больше сведений.</string>
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>
