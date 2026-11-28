@@ -323,7 +323,7 @@
     <string name="about_dwd_title">Warnings, pollen, rain radar</string>
     <string name="about_places_title">Place search</string>
     <string name="about_places_text">GeoNames (geonames.org), licence CC BY 4.0, via the Open-Meteo geocoding service.</string>
-    <string name="about_dwd_text" translatable="false">Datenbasis: Deutscher Wetterdienst</string>
+    <string name="about_dwd_text">Deutscher Wetterdienst (DWD). Attribution required by the licence: “Datenbasis: Deutscher Wetterdienst”.</string>
     <string name="settings_summary_off">All off</string>
     <string name="settings_summary_on">%1$d of %2$d on</string>
     <string name="settings_group_weather">Weather notification</string>
@@ -438,8 +438,8 @@
     <string name="map_loading_frames">Loading frames: %1$d of %2$d</string>
     <string name="map_base_failed">The base map did not load</string>
     <string name="about_map_title">Map</string>
-    <!-- Пометки по условиям BKG и DWD (облака пересчитаны из сетки модели и перекрашены): не переводятся. -->
-    <string name="about_map_text" translatable="false">Grundkarte: basemap.de, © GeoBasis-DE / BKG %1$d CC BY 4.0. Regen und Wolken: Datenbasis: Deutscher Wetterdienst, Rasterdaten bildlich wiedergegeben.</string>
+    <!-- Пометки по условиям BKG и DWD (облака пересчитаны из сетки модели и перекрашены): текст на языке приложения, требуемые условиями формулы остаются в кавычках по-немецки. -->
+    <string name="about_map_text">Base map: basemap.de, “© GeoBasis-DE / BKG %1$d CC BY 4.0”. Rain and clouds: “Datenbasis: Deutscher Wetterdienst”; the raster data is shown as an image (clouds recalculated from the model grid and recoloured).</string>
     <!-- Виджет погоды (0.8.8) -->
     <string name="widget_description">Weather: one widget that resizes. The larger it is, the more it shows.</string>
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>
