@@ -52,6 +52,7 @@ import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import io.github.dumahuch.pogodaapp.ui.PogodaApp
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
+import io.github.dumahuch.pogodaapp.ui.SplashThemes
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroConditionOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroSolarHourOverride
@@ -384,6 +385,8 @@ class MainActivity : ComponentActivity() {
         notificationSwitches.onAppHidden()
         // Приложение только что получило прогноз: виджет на рабочем столе берёт его сразу, не дожидаясь фоновой задачи.
         WidgetUpdater.renderInBackground(this)
+        // Цвет заставки следующего запуска по последнему небу (SplashThemes): ночью не мигает голубой.
+        SplashThemes.applyForNextLaunch(this)
     }
 
     private fun pinCurrentLocation(done: () -> Unit) {

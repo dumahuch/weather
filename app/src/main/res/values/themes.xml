@@ -4,4 +4,19 @@
         <item name="android:windowBackground">@color/sky_placeholder</item>
         <item name="android:windowSplashScreenBackground">@color/sky_placeholder</item>
     </style>
+    <style name="Theme.PogodaApp.Splash.Night" parent="Theme.PogodaApp">
+        <item name="android:windowSplashScreenBackground">@color/splash_night</item>
+    </style>
+    <style name="Theme.PogodaApp.Splash.Dusk" parent="Theme.PogodaApp">
+        <item name="android:windowSplashScreenBackground">@color/splash_dusk</item>
+    </style>
+    <style name="Theme.PogodaApp.Splash.Warm" parent="Theme.PogodaApp">
+        <item name="android:windowSplashScreenBackground">@color/splash_warm</item>
+    </style>
+    <style name="Theme.PogodaApp.Splash.Gray" parent="Theme.PogodaApp">
+        <item name="android:windowSplashScreenBackground">@color/splash_gray</item>
+    </style>
+    <style name="Theme.PogodaApp.Splash.Day" parent="Theme.PogodaApp">
+        <item name="android:windowSplashScreenBackground">@color/splash_day</item>
+    </style>
 </resources>
