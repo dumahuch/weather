@@ -52,6 +52,7 @@ import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import io.github.dumahuch.pogodaapp.ui.PogodaApp
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
+import io.github.dumahuch.pogodaapp.ui.SplashThemes
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroConditionOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroSolarHourOverride
@@ -343,6 +344,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Цвет заставки следующего запуска по последнему небу (SplashThemes): ночью не мигает голубой.
+        SplashThemes.applyForNextLaunch(this)
     }
 
     override fun onResume() {

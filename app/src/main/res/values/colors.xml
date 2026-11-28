@@ -2,4 +2,10 @@
 <resources>
     <!-- Цвет окна до первой отрисовки: середина дневного градиента, чтобы при запуске не мигала тёмная полоса. -->
     <color name="sky_placeholder">#9DBFDD</color>
+    <!-- Цвета заставки при запуске (0.8.123): приложение при уходе с экрана выбирает ближайший к последнему небу, имена стилей в themes.xml не менять (система запоминает по имени). Ночной снят с настоящего ночного неба, дневной прежний. -->
+    <color name="splash_night">#1F2431</color>
+    <color name="splash_dusk">#3B3552</color>
+    <color name="splash_warm">#A07A78</color>
+    <color name="splash_gray">#7F8A98</color>
+    <color name="splash_day">#9DBFDD</color>
 </resources>

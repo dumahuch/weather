@@ -42,6 +42,28 @@ internal object SkySnapshotStorage {
         return if (modified == 0L) null else nowMillis - modified
     }
 
+    /** Средний цвет снимка (RGB без прозрачности) или пусто, если снимка нет: по нему выбирается цвет заставки. */
+    fun averageRgb(context: Context): Int? {
+        val bitmap = BitmapFactory.decodeFile(File(context.filesDir, IMAGE_FILE).path) ?: return null
+        try {
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            if (pixels.isEmpty()) return null
+            var r = 0L
+            var g = 0L
+            var b = 0L
+            for (p in pixels) {
+                r += (p shr 16) and 0xFF
+                g += (p shr 8) and 0xFF
+                b += p and 0xFF
+            }
+            val n = pixels.size
+            return ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     /** Размер снимка в пикселях (ширина, высота), если он есть: чтобы фоновый снимок лёг в те же пропорции экрана. */
     fun size(context: Context): Pair<Int, Int>? {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
