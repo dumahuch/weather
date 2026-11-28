@@ -346,12 +346,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onStop() {
-        super.onStop()
-        // Цвет заставки следующего запуска по последнему небу (SplashThemes): ночью не мигает голубой.
-        SplashThemes.applyForNextLaunch(this)
-    }
-
     override fun onResume() {
         super.onResume()
         if (precisePrompt.shouldAsk(hasCoarse = hasLocationPermission(), hasFine = hasPreciseLocationPermission())) {
@@ -391,6 +385,8 @@ class MainActivity : ComponentActivity() {
         notificationSwitches.onAppHidden()
         // Приложение только что получило прогноз: виджет на рабочем столе берёт его сразу, не дожидаясь фоновой задачи.
         WidgetUpdater.renderInBackground(this)
+        // Цвет заставки следующего запуска по последнему небу (SplashThemes): ночью не мигает голубой.
+        SplashThemes.applyForNextLaunch(this)
     }
 
     private fun pinCurrentLocation(done: () -> Unit) {
