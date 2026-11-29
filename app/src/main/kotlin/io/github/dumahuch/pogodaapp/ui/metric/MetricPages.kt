@@ -192,7 +192,6 @@ internal fun WindPage(ctx: PageContext) {
     }
     val compassFrom = moments.first().second?.windDirection ?: direction
     if (compassFrom != null) {
-        val speed = moments.first().second?.windKmh?.roundToInt() ?: shown
         Card {
             CardTitle(stringResource(R.string.pg_wind_direction))
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

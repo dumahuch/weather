@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
@@ -38,19 +37,18 @@ import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.rememberAnimationsEnabled
 
 /** Вкладки приложения в порядке нижней панели. */
-enum class AppTab(val label: Int, val icon: LineIcon, val enabled: Boolean) {
-    Home(R.string.tab_home, LineIcons.Home, enabled = true),
-    Details(R.string.tab_details, LineIcons.Grid, enabled = true),
-    Forecast(R.string.tab_forecast, LineIcons.Calendar, enabled = true),
-    Map(R.string.tab_map, LineIcons.Map, enabled = true),
+enum class AppTab(val label: Int, val icon: LineIcon) {
+    Home(R.string.tab_home, LineIcons.Home),
+    Details(R.string.tab_details, LineIcons.Grid),
+    Forecast(R.string.tab_forecast, LineIcons.Calendar),
+    Map(R.string.tab_map, LineIcons.Map),
 }
 
 /** Высота нижней панели (кнопка 48 и по 6 отступа). */
 val DockHeight = 60.dp
 
 /**
- * Нижняя панель с четырьмя вкладками. Вкладка, которая ещё не сделана («Карта»),
- * приглушена и недоступна.
+ * Нижняя панель с четырьмя вкладками.
  */
 @Composable
 fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
@@ -81,8 +79,7 @@ private fun DockButton(tab: AppTab, selected: Boolean, onClick: () -> Unit) {
             .widthIn(min = 48.dp)
             .clip(shape)
             .drawBehind { drawRect(palette.buttonOn, alpha = on) }
-            .alpha(if (tab.enabled) 1f else 0.45f)
-            .selectable(selected = selected, enabled = tab.enabled, role = Role.Tab, onClick = onClick)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .then(if (selected) Modifier else Modifier.semantics { contentDescription = label })
             .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically,

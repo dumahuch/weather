@@ -74,3 +74,17 @@ internal fun deckAlphaWith(back: Float, alpha: Float): Float = alpha + (1f - alp
 internal fun deckArrival(back: Float): Float = (back / DECK_DONE).coerceIn(0f, 1f)
 
 private const val DECK_DONE = 0.3f
+
+/**
+ * Есть ли над вкладками страница, которую закрывает жест «назад». Страница дня, показателя или плитки в счёт идёт, только
+ * когда данные есть ([hasContent]): без них она не показана ([ScreenKey]), и закрытие невидимой страницы оставило бы жест
+ * незавершённым.
+ */
+internal fun pageOnTop(settingsOpen: Boolean, placesOpen: Boolean, searching: Boolean, hasContent: Boolean, pageOpen: Boolean): Boolean =
+    settingsOpen || (placesOpen && !searching) || (!placesOpen && pageOpen && hasContent)
+
+/**
+ * Страницы закрываются, когда данные были и пропали ([hadContent] и нет [hasContent]). После перезапуска данных ещё нет,
+ * а сохранённая страница ждёт их, чтобы открыться: её не трогаем.
+ */
+internal fun dropPagesOnContentLoss(hadContent: Boolean, hasContent: Boolean): Boolean = hadContent && !hasContent

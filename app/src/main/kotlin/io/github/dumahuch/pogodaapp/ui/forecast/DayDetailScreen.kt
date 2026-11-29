@@ -65,7 +65,7 @@ fun DayDetailScreen(
     val palette = LocalPogodaPalette.current
     val locale = LocalLocale.current.platformLocale
     val dayNames = stringArrayResource(R.array.days_short).toList()
-    val now = remember { Instant.now() }
+    val now = remember(state.forecast) { Instant.now() }
     val isToday = date == now.atZone(zone).toLocalDate()
     val hours = remember(state.forecast, date) { state.forecast.hoursOf(date) }
     // Сегодняшняя лента сразу прокручена к текущему часу, но предыдущий час остаётся виден слева.

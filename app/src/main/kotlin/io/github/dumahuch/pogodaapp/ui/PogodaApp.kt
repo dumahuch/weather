@@ -196,7 +196,20 @@ fun PogodaApp(
 
     // Закрытие страницы жестом с предпросмотром ([PageBack]); на «Карте» и без анимаций «назад» закрывает сразу.
     val back = remember { PageBack() }
-    val topIsPage = settingsOpen || (placesOpen && !searching) || (!placesOpen && (openDay != null || openMetric != null || openPage != null))
+    // Данные ушли (смена места, пропало разрешение), пока была открыта страница дня, показателя или плитки: страница
+    // относилась к прежним данным и на экране её уже нет. Закрываем её, иначе жест «назад» закрывал бы невидимую страницу,
+    // а экран при этом не менялся бы, и небо с переходами оставались бы остановленными (см. [PageBack.finish]).
+    val hasContent = state is HomeUiState.Content
+    var hadContent by remember { mutableStateOf(hasContent) }
+    LaunchedEffect(hasContent) {
+        if (dropPagesOnContentLoss(hadContent, hasContent)) {
+            openDay = null
+            openMetric = null
+            openPage = null
+        }
+        hadContent = hasContent
+    }
+    val topIsPage = pageOnTop(settingsOpen, placesOpen, searching, hasContent, openDay != null || openMetric != null || openPage != null)
     fun closeTopPage() {
         when {
             settingsOpen -> settingsOpen = false

@@ -51,4 +51,13 @@ class HttpJsonTest {
         val sample = javaClass.classLoader!!.getResourceAsStream("open-meteo/hannover-15d.json")!!.readBytes()
         assertTrue(sample.size < HttpJson.MAX_BODY_BYTES / 4)
     }
+
+    @Test
+    fun `защищённым считается только https и адрес самого устройства`() {
+        assertTrue(HttpJson.isSecure("https", "api.open-meteo.com"))
+        assertTrue(HttpJson.isSecure("http", "127.0.0.1"))
+        assertEquals(false, HttpJson.isSecure("http", "api.open-meteo.com"))
+        assertEquals(false, HttpJson.isSecure("ftp", "127.0.0.1"))
+        assertEquals(false, HttpJson.isSecure(null, null))
+    }
 }

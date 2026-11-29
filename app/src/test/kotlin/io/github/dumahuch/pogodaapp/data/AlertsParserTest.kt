@@ -96,6 +96,18 @@ class AlertsParserTest {
     }
 
     @Test
+    fun instructionInOneLanguageOnlyIsShownInBoth() {
+        val json = """{"alerts":[
+            {"alert_id":"de","severity":"minor","onset":"2026-10-28T10:00:00+00:00","headline_de":"A","instruction_de":"Nur deutsch"},
+            {"alert_id":"en","severity":"minor","onset":"2026-10-28T10:00:00+00:00","headline_en":"B","instruction_en":"English only"}
+        ]}"""
+        val alerts = AlertsParser.parse(json)!!.alerts.associateBy { it.id }
+        // Как заголовок и описание: нет текста на одном языке, берётся другой, а не пустое место.
+        assertEquals("Nur deutsch", alerts.getValue("de").instructionEn)
+        assertEquals("English only", alerts.getValue("en").instructionDe)
+    }
+
+    @Test
     fun urlHasCoordinatesToThreeDecimalsOnly() {
         val url = BrightSkyAlertsClient().buildUrl(52.374512, 9.738633)
         assertEquals("https://api.brightsky.dev/alerts?lat=52.375&lon=9.739", url)
