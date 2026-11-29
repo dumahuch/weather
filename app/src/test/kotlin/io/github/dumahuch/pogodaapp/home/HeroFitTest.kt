@@ -73,7 +73,24 @@ class HeroFitTest {
         // Плашка (16 + 42 = 58) помещается без сжатия блока: размер прежний, блок только сдвинут вверх.
         assertEquals(none.scale, one.scale, 1e-6f)
         assertTrue("сдвинут вверх", one.top < none.top)
-        assertEquals("снизу наименьший промежуток", edge, below(140f, one), 0.01f)
+        assertTrue("снизу не меньше наименьшего промежутка", below(140f, one) >= edge - 0.01f)
+    }
+
+    @Test
+    fun theRestAfterTheCollapsedAlertsSplitsFortySixty() {
+        // Pixel 6 Pro, 253 dp, одна плашка (58): над блоком 40 % от того, что осталось после роста и плашки, под ним 60 %.
+        val plan = HeroFit.plan(253f, 1, rows, edge, hero)
+        val growth = (plan.scale - 1f) * hero
+        val rest = 253f - 58f - growth
+        assertEquals(rest * 0.4f, plan.top, 0.01f)
+        assertEquals(rest * 0.6f, below(253f, plan) + 0f, 0.01f)
+    }
+
+    @Test
+    fun anAlertOpeningDoesNotMoveTheBlockWhileThereIsRoomBelow() {
+        val closed = HeroFit.plan(253f, 1, rows, edge, hero)
+        val opened = HeroFit.plan(253f, 1, rows, edge, hero, open = 20f, expanded = 0)
+        assertEquals("раскрытие сначала занимает место под блоком", closed.top, opened.top, 0.01f)
     }
 
     @Test
