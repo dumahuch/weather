@@ -42,4 +42,24 @@ class PageBackTest {
         assertEquals(0, deckOffsetPx(0.4f, -0.2f, 1440))
         assertEquals(-144, deckOffsetPx(0.15f, -0.2f, 1440))
     }
+
+    @Test
+    fun `страница без данных жестом не закрывается`() {
+        assertEquals(false, pageOnTop(settingsOpen = false, placesOpen = false, searching = false, hasContent = false, pageOpen = true))
+        assertEquals(true, pageOnTop(settingsOpen = false, placesOpen = false, searching = false, hasContent = true, pageOpen = true))
+    }
+
+    @Test
+    fun `настройки и места закрываются жестом и без данных`() {
+        assertEquals(true, pageOnTop(settingsOpen = true, placesOpen = false, searching = false, hasContent = false, pageOpen = false))
+        assertEquals(true, pageOnTop(settingsOpen = false, placesOpen = true, searching = false, hasContent = false, pageOpen = false))
+        assertEquals(false, pageOnTop(settingsOpen = false, placesOpen = true, searching = true, hasContent = false, pageOpen = false))
+    }
+
+    @Test
+    fun `страницы закрываются, когда данные были и пропали`() {
+        assertEquals(true, dropPagesOnContentLoss(hadContent = true, hasContent = false))
+        assertEquals(false, dropPagesOnContentLoss(hadContent = false, hasContent = false))
+        assertEquals(false, dropPagesOnContentLoss(hadContent = true, hasContent = true))
+    }
 }

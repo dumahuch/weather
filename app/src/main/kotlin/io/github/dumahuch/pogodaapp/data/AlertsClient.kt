@@ -89,8 +89,8 @@ object AlertsParser {
             headlineEn = headlineEn ?: headlineDe.orEmpty(),
             descriptionDe = text(entry, "description_de") ?: text(entry, "description_en").orEmpty(),
             descriptionEn = text(entry, "description_en") ?: text(entry, "description_de").orEmpty(),
-            instructionDe = text(entry, "instruction_de"),
-            instructionEn = text(entry, "instruction_en"),
+            instructionDe = text(entry, "instruction_de") ?: text(entry, "instruction_en"),
+            instructionEn = text(entry, "instruction_en") ?: text(entry, "instruction_de"),
         )
     }
 

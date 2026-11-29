@@ -58,6 +58,17 @@ enum class PrecipitationKind {
     }
 }
 
+/**
+ * Вид осадков дня: по первому часу с заметными осадками, а если по часам его не найти (часов для дня нет, или осадки
+ * размазаны слабой моросью, и ни в одном часу они не заметны), то по состоянию дня. Меньше порога за сутки: нет осадков (null).
+ * Так число миллиметров и подпись под ним не расходятся.
+ */
+fun dayPrecipitationKind(totalMm: Double, points: List<HourPoint>, dayCondition: Condition): PrecipitationKind? {
+    if (totalMm < MIN_NOTICEABLE_MM) return null
+    val hour = points.firstOrNull { it.precipitationMm >= MIN_NOTICEABLE_MM }
+    return PrecipitationKind.of(hour?.condition ?: dayCondition)
+}
+
 /** Осадки меньше этого за остаток дня не в счёт: тот же порог, что у строки дня (ниже округляются до «0,0»). */
 const val MIN_NOTICEABLE_MM = 0.05
 

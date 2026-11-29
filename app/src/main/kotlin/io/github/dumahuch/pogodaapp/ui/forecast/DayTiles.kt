@@ -41,9 +41,9 @@ import io.github.dumahuch.pogodaapp.forecast.Mugginess
 import io.github.dumahuch.pogodaapp.forecast.PressureDay
 import io.github.dumahuch.pogodaapp.forecast.PressureLevel
 import io.github.dumahuch.pogodaapp.forecast.PressureUnits
-import io.github.dumahuch.pogodaapp.forecast.PrecipitationKind
 import io.github.dumahuch.pogodaapp.forecast.beaufortOf
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
+import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationKind
 import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
@@ -117,13 +117,16 @@ internal fun dayPhrase(forecast: Forecast, day: DayForecast): String {
     val parts = MetricDays.partPeaks(data.points, forecast.zone)
     val whenWords = stringArrayResource(R.array.metric_parts_when)
     val wet = parts.indices.filter { parts[it] >= MIN_NOTICEABLE_MM }.map { whenWords[it] }
-    val kind = data.points.firstOrNull { it.precipitationMm >= MIN_NOTICEABLE_MM }?.let { PrecipitationKind.of(it.condition) }
-    val rain = if (day.precipitationMm >= MIN_NOTICEABLE_MM && wet.isNotEmpty() && kind != null) {
+    val kind = dayPrecipitationKind(day.precipitationMm, data.points, day.condition)
+    val rain = if (kind == null) {
+        stringResource(R.string.next24_none)
+    } else if (wet.isEmpty()) {
+        // Осадки за сутки есть, а по часам их время не найти (часов нет или осадки слабой моросью): вид без времени.
+        kindName(kind)
+    } else {
         val and = stringResource(R.string.metric_and)
         val joined = if (wet.size > 1) wet.dropLast(1).joinToString(", ") + " $and " + wet.last() else wet.first()
         stringResource(R.string.metric_kind_when, kindName(kind), joined)
-    } else {
-        stringResource(R.string.next24_none)
     }
     val strength = stringArrayResource(R.array.beaufort_names)[beaufortOf(day.windMaxKmh.roundToInt())]
     val directions = stringArrayResource(R.array.wind_directions)
@@ -137,8 +140,8 @@ private fun PrecipitationDayTile(data: DayData, modifier: Modifier) {
     val locale = LocalLocale.current.platformLocale
     val total = data.day.precipitationMm
     val peak = data.points.maxOfOrNull { it.precipitationMm } ?: 0.0
-    val kind = data.points.firstOrNull { it.precipitationMm >= MIN_NOTICEABLE_MM }?.let { PrecipitationKind.of(it.condition) }
-    val wet = total >= MIN_NOTICEABLE_MM && kind != null
+    val kind = dayPrecipitationKind(total, data.points, data.day.condition)
+    val wet = kind != null
     DayTile(
         title = stringResource(R.string.tile_precipitation),
         value = dayPrecipitationText(total, locale).ifEmpty { "0" },

@@ -53,8 +53,7 @@ internal object HttpJson {
 
     private fun fetch(url: String, userAgent: String, source: String, accept: String, maxBytes: Int): Pair<Int, ByteArray> {
         val address = URI(url)
-        // Только https. Исключение одно: адрес самого устройства (127.0.0.1), на нём в тестах работает пробный сервер.
-        if (address.scheme != "https" && !(address.scheme == "http" && address.host == LOOPBACK)) {
+        if (!isSecure(address.scheme, address.host)) {
             throw ForecastException("$source: address without a secure connection rejected")
         }
         val deadline = System.nanoTime() + TOTAL_TIMEOUT_MS * NANOS_PER_MILLI
@@ -65,6 +64,11 @@ internal object HttpJson {
             connection.setRequestProperty("Accept", accept)
             connection.setRequestProperty("User-Agent", userAgent)
             val status = connection.responseCode
+            // Перенаправление могло увести запрос на другой адрес: и он должен быть защищённым (как в загрузке обновления).
+            val finalUrl = connection.url
+            if (!isSecure(finalUrl.protocol, finalUrl.host)) {
+                throw ForecastException("$source: redirect to an address without a secure connection rejected")
+            }
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             if (connection.contentLengthLong > maxBytes) throw ForecastException("$source: response too large")
             val body = stream?.use { readBounded(it, maxBytes, deadline) } ?: ByteArray(0)
@@ -91,6 +95,10 @@ internal object HttpJson {
             out.write(chunk, 0, count)
         }
     }
+
+    /** Только https. Исключение одно: адрес самого устройства (127.0.0.1), на нём в тестах работает пробный сервер. */
+    internal fun isSecure(scheme: String?, host: String?): Boolean =
+        scheme == "https" || (scheme == "http" && host == LOOPBACK)
 
     private const val NANOS_PER_MILLI = 1_000_000L
     private const val LOOPBACK = "127.0.0.1"
