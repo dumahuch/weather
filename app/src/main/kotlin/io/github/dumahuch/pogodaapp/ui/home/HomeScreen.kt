@@ -214,7 +214,8 @@ fun HomeScreen(
                     }
                     HomeUiState.NoPermission, HomeUiState.LocationUnavailable, HomeUiState.NoData -> Unit
                 }
-                Spacer(Modifier.height(bottomContentPadding()))
+                // Между лентой и нижней панелью чуть больше общего отступа страниц (Дима 29.11).
+                Spacer(Modifier.height(bottomContentPadding() + 6.dp))
             }
         }
         // Индикатор лежит там, где стояла плашка места: плашка при протягивании сдвигается вниз и освобождает его.
