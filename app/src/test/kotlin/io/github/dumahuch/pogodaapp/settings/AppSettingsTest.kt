@@ -62,6 +62,25 @@ class AppSettingsTest {
     }
 
     @Test
+    fun morningMapPreloadIsOnByDefaultAndOffIsRemembered() {
+        val storage = MemoryStorage()
+        val settings = AppSettings(storage)
+        assertTrue(settings.mapMorning.value)
+        settings.setMapMorning(false)
+        assertFalse(settings.mapMorning.value)
+        assertFalse(AppSettings(storage).mapMorning.value)
+        settings.setMapMorning(true)
+        assertTrue(AppSettings(storage).mapMorning.value)
+    }
+
+    @Test
+    fun choosingTheSameMorningMapPreloadAgainWritesNothing() {
+        val storage = MemoryStorage()
+        AppSettings(storage).setMapMorning(true)
+        assertEquals(0, storage.writes)
+    }
+
+    @Test
     fun choosingTheSameShadowAgainWritesNothing() {
         val storage = MemoryStorage()
         val settings = AppSettings(storage)

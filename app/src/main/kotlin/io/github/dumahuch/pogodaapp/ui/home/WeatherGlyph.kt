@@ -64,10 +64,11 @@ fun WeatherGlyph(icon: HeroIcon, style: WeatherIconStyle, size: Dp, night: Boole
 /**
  * Мелкий значок погоды для ленты, «Прогноза» и подробностей дня (решение Димы 08.11.2026: тот же набор, что на
  * «Главной», для единого стиля). Всегда контурный, стекло в мелком размере отпало (решение 07.11.2026). [wet]: у
- * грозы идут осадки ([io.github.dumahuch.pogodaapp.home.isStormWet]). Ясно: солнце с лучами или месяц.
+ * грозы идут осадки ([io.github.dumahuch.pogodaapp.home.isStormWet]). Ясно: солнце с лучами или месяц. [description]: название погоды
+ * для чтения с экрана (в ленте и в списке дней рядом нет подписи состояния).
  */
 @Composable
-fun SmallWeatherGlyph(condition: Condition, isDay: Boolean, wet: Boolean, size: Dp, modifier: Modifier = Modifier) {
+fun SmallWeatherGlyph(condition: Condition, isDay: Boolean, wet: Boolean, size: Dp, modifier: Modifier = Modifier, description: String? = null) {
     val palette = LocalPogodaPalette.current
     val ink = palette.ink.toArgb()
     val tone = if (palette.darkInk) GlyphTone.Light else GlyphTone.Day
@@ -78,7 +79,7 @@ fun SmallWeatherGlyph(condition: Condition, isDay: Boolean, wet: Boolean, size: 
             GlyphScenes.small(condition, isDay, wet, compact = size.value < COMPACT_BELOW_DP), WeatherIconStyle.Outline, GlyphColors.of(tone, ink, small = true), px, stroke,
         ).asImageBitmap()
     }
-    Image(bitmap = bitmap, contentDescription = null, modifier = modifier.size(size))
+    Image(bitmap = bitmap, contentDescription = description, modifier = modifier.size(size))
 }
 
 /**

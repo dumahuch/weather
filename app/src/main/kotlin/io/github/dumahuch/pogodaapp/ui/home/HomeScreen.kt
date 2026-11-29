@@ -264,56 +264,70 @@ private fun TopRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            // Кнопки рисуются 44 dp, а нажимаются областью не меньше 48 dp (как «ActionButton» в StateCards.kt).
+            Box(
                 Modifier
-                    .height(44.dp)
+                    .heightIn(min = 48.dp)
                     .weight(1f, fill = false)
-                    .glassButton(RoundedCornerShape(22.dp), glass)
                     .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-                    .semantics { if (preview) stateDescription = previewLabel }
-                    .padding(start = 15.dp, end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .semantics { if (preview) stateDescription = previewLabel },
+                contentAlignment = Alignment.Center,
             ) {
-                val icon = when {
-                    preview -> LineIcons.Search
-                    pinned -> LineIcons.Pin
-                    else -> LineIcons.Navigation
-                }
-                LineIconView(icon, 18.dp, palette.ink)
-                Text(
-                    name,
-                    style = pogodaText(15f, 600),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                LineIconView(LineIcons.ChevronDown, 18.dp, palette.ink2)
-            }
-            if (preview) {
                 Row(
                     Modifier
                         .height(44.dp)
                         .glassButton(RoundedCornerShape(22.dp), glass)
-                        .clickable(role = Role.Button, onClick = onPin)
-                        .padding(horizontal = 14.dp),
+                        .padding(start = 15.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    LineIconView(LineIcons.Pin, 18.dp, palette.ink)
-                    Text(stringResource(R.string.places_pin), style = pogodaText(15f, 600), maxLines = 1)
+                    val icon = when {
+                        preview -> LineIcons.Search
+                        pinned -> LineIcons.Pin
+                        else -> LineIcons.Navigation
+                    }
+                    LineIconView(icon, 18.dp, palette.ink)
+                    Text(
+                        name,
+                        style = pogodaText(15f, 600),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    LineIconView(LineIcons.ChevronDown, 18.dp, palette.ink2)
+                }
+            }
+            if (preview) {
+                Box(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClick = onPin),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        Modifier
+                            .height(44.dp)
+                            .glassButton(RoundedCornerShape(22.dp), glass)
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        LineIconView(LineIcons.Pin, 18.dp, palette.ink)
+                        Text(stringResource(R.string.places_pin), style = pogodaText(15f, 600), maxLines = 1)
+                    }
                 }
             }
         }
         Box(
             Modifier
-                .size(44.dp)
-                .glassButton(CircleShape, glass)
+                .size(48.dp)
                 .clickable(role = Role.Button, onClick = onPreferences)
                 .semantics { contentDescription = settingsLabel },
             contentAlignment = Alignment.Center,
         ) {
-            LineIconView(LineIcons.Sliders, 20.dp, palette.ink)
+            Box(Modifier.size(44.dp).glassButton(CircleShape, glass), contentAlignment = Alignment.Center) {
+                LineIconView(LineIcons.Sliders, 20.dp, palette.ink)
+            }
         }
     }
 }

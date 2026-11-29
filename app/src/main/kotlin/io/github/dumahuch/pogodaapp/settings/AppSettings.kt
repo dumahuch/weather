@@ -323,6 +323,17 @@ class AppSettings(private val storage: SettingsStorage) {
         storage.write(MAP_PRELOAD, value.key)
     }
 
+    private val mutableMapMorning = MutableStateFlow(storage.read(MAP_MORNING)?.let { it == ON } ?: true)
+
+    /** Утренняя фоновая подгрузка карты (около 150 МБ по Wi-Fi раз в сутки); по умолчанию включена, выключается в настройках. */
+    val mapMorning: StateFlow<Boolean> = mutableMapMorning.asStateFlow()
+
+    fun setMapMorning(value: Boolean) {
+        if (mutableMapMorning.value == value) return
+        mutableMapMorning.value = value
+        storage.write(MAP_MORNING, if (value) ON else OFF)
+    }
+
     /**
      * Выключатели уведомлений по умолчанию включены (решение Димы 14.11.2026), кроме «Скоро дождь» и «Пыльцы»: их по
      * умолчанию нет (решение Димы 25.11.2026, слишком много уведомлений). Выбранное человеком значение сохраняется.
@@ -339,6 +350,7 @@ class AppSettings(private val storage: SettingsStorage) {
         const val CARD_SHADOW = "card_shadow"
         const val ICON_STYLE = "weather_icon_style"
         const val MAP_PRELOAD = "map_preload"
+        const val MAP_MORNING = "map_morning_preload"
         const val LOCK_HIDDEN = "notify_lock_hidden"
         const val NOTIFY_ASKED = "notify_permission_asked"
         const val NOTIFY_ERROR = "notify_last_error"

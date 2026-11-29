@@ -369,6 +369,7 @@ private fun HourColumn(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 24.dp),
+            description = conditionName(point.condition),
         )
 
         Text(
