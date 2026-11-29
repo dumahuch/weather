@@ -258,6 +258,7 @@ class MainActivity : ComponentActivity() {
                 val cardShadow by settings.cardShadow.collectAsStateWithLifecycle()
                 val iconStyle by settings.iconStyle.collectAsStateWithLifecycle()
                 val mapPreload by settings.mapPreload.collectAsStateWithLifecycle()
+                val mapMorning by settings.mapMorning.collectAsStateWithLifecycle()
                 val notifications by settings.notifications.collectAsStateWithLifecycle()
                 val noticeError by settings.noticeError.collectAsStateWithLifecycle()
                 val pollenKinds by settings.pollenKinds.collectAsStateWithLifecycle()
@@ -300,6 +301,16 @@ class MainActivity : ComponentActivity() {
                                 onIconStyle = settings::setIconStyle,
                                 mapPreload = mapPreload,
                                 onMapPreload = settings::setMapPreload,
+                                mapMorning = mapMorning,
+                                onMapMorning = { on ->
+                                    settings.setMapMorning(on)
+                                    // Задача ставится или снимается сразу, а не при следующем запуске.
+                                    try {
+                                        MapPreloadJobs.sync(applicationContext)
+                                    } catch (e: RuntimeException) {
+                                        Log.w("PogodaApp", "Подгрузка карты не переставлена", e)
+                                    }
+                                },
                                 notifications = notifications,
                                 onNotification = notificationSwitches::set,
                                 onLockScreen = notificationSwitches::setLockScreen,

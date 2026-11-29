@@ -98,6 +98,8 @@ fun SettingsScreen(
     onIconStyle: (WeatherIconStyle) -> Unit,
     mapPreload: MapPreload,
     onMapPreload: (MapPreload) -> Unit,
+    mapMorning: Boolean,
+    onMapMorning: (Boolean) -> Unit,
     notifications: NotificationPrefs,
     onNotification: (NotificationToggle, Boolean) -> Unit,
     onLockScreen: (LockScreenForm) -> Unit,
@@ -199,6 +201,12 @@ fun SettingsScreen(
                     onClick = { onMapPreload(MapPreload.WifiOnly) },
                 )
             }
+            ToggleOption(
+                title = stringResource(R.string.settings_map_morning),
+                hint = stringResource(R.string.settings_map_morning_hint),
+                checked = mapMorning,
+                onChange = onMapMorning,
+            )
         }
         val enabled = notifications.enabledCount
         SectionCard(

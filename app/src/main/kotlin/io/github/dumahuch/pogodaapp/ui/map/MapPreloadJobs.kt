@@ -10,6 +10,8 @@ import android.util.Log
 import io.github.dumahuch.pogodaapp.AppVersion
 import io.github.dumahuch.pogodaapp.JobIds
 import io.github.dumahuch.pogodaapp.map.MapPreload
+import io.github.dumahuch.pogodaapp.settings.AppSettings
+import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +24,8 @@ import java.time.ZonedDateTime
 /**
  * Утренняя подгрузка карты (0.8.40): раз в сутки около 6 утра система запускает [MapPreloadJobService], и все слои
  * модели на сутки вперёд ложатся на диск ([MapPreload]). Только по Wi-Fi и не при севшей батарее: около 150 МБ за раз,
- * выбор «Подгрузка карты» на неё не действует (по мобильной сети фоном карта не качает вообще). Крайнего срока у задачи
+ * выбор «Подгрузка карты» на неё не действует (по мобильной сети фоном карта не качает вообще); отдельный выключатель
+ * «Утром заранее» в настройках отменяет задачу совсем ([AppSettings.mapMorning]). Крайнего срока у задачи
  * нет нарочно: срок систему обязывает запустить задачу и без Wi-Fi.
  */
 object MapPreloadJobs {
@@ -36,6 +39,11 @@ object MapPreloadJobs {
      */
     fun sync(context: Context, runningId: Int? = null) {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+        if (!AppSettings(PreferencesSettingsStorage(context)).mapMorning.value) {
+            scheduler.cancel(ID_A)
+            scheduler.cancel(ID_B)
+            return
+        }
         if (runningId == null && (scheduler.getPendingJob(ID_A) != null || scheduler.getPendingJob(ID_B) != null)) return
         val next = if (runningId == ID_A) ID_B else ID_A
         val delay = MapPreload.delayUntilNext(ZonedDateTime.now())
@@ -79,6 +87,7 @@ class MapPreloadJobService : JobService() {
 
     private fun preload() {
         val context = applicationContext
+        if (!AppSettings(PreferencesSettingsStorage(context)).mapMorning.value) return
         val frames = modelFrames("PogodaApp/${AppVersion.read(context).name}", mapModelRoot(context)) { Log.w(TAG, it) }
         val now = Instant.now()
         val result = MapPreload.run(MapPreload.tasks(now), stop = { stopped }, log = { Log.w(TAG, it) }) { task ->

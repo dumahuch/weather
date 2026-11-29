@@ -58,6 +58,7 @@ import io.github.dumahuch.pogodaapp.ui.home.NoPermissionTop
 import io.github.dumahuch.pogodaapp.ui.home.SmallWeatherGlyph
 import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.home.StateTop
+import io.github.dumahuch.pogodaapp.ui.home.conditionName
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.weather.DayForecast
@@ -119,9 +120,11 @@ fun ForecastScreen(
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 } else {
+                    // Второй недели может не быть (прогноз из памяти или всего семь дней): тогда показываем только первую.
+                    val shownWeek = if (hasNextWeek(upcoming.size)) week else 0
                     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        WeekSummaries.of(upcoming.drop(week * WEEK_DAYS))?.let { WeekSummaryCard(it, todayDate, outlook = week > 0) }
-                        DaysCard(days = upcoming, week = week, onWeek = onWeek, onOpenDay = onOpenDay)
+                        WeekSummaries.of(upcoming.drop(shownWeek * WEEK_DAYS))?.let { WeekSummaryCard(it, todayDate, outlook = shownWeek > 0) }
+                        DaysCard(days = upcoming, week = shownWeek, onWeek = onWeek, onOpenDay = onOpenDay)
                     }
                 }
             }
@@ -177,6 +180,9 @@ internal fun PageTitle(title: String, date: String?, modifier: Modifier = Modifi
     }
 }
 
+/** Есть ли вторая неделя: дней больше семи. Иначе переключателя нет, а по нажатию на неё была бы пустая карточка. */
+internal fun hasNextWeek(daysCount: Int): Boolean = daysCount > WEEK_DAYS
+
 /** Карточка со списком дней одной недели. [week]: 0 эта неделя, 1 следующая. */
 @Composable
 private fun DaysCard(
@@ -196,8 +202,10 @@ private fun DaysCard(
             .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-            WeekSwitch(week, onWeek)
+        if (hasNextWeek(days.size)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+                WeekSwitch(week, onWeek)
+            }
         }
         shown.forEachIndexed { index, day ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
@@ -281,7 +289,7 @@ private fun DayRow(
             )
         }
         Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) {
-            SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 24.dp)
+            SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 24.dp, description = conditionName(day.condition))
         }
         PrecipitationCell(day, locale, Modifier.width(PrecipitationColumnWidth))
         Text(
