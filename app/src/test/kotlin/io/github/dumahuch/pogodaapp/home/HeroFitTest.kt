@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * Деление свободного места «Главной» (числа в dp при плотности 1). С step-40 место над цифрами не зарезервировано,
  * растёт только строка цифр (112 dp), и на Pixel 6 Pro свободно около 253 dp (было 155 с пустой полосой 98 dp);
- * с 0.8.127 рост не больше 1,55, остаток места делится 40 : 60 над блоком и под ним.
+ * с step-42 рост не больше 1,3; без предупреждений остаток места делится 40 : 60 над блоком и под ним, с предупреждениями на три равных промежутка (0.8.128).
  */
 class HeroFitTest {
 
@@ -19,7 +19,7 @@ class HeroFitTest {
     /** Свободное место под блоком: должно оставаться не меньше наименьшего промежутка. */
     private fun below(free: Float, plan: HeroFit.Plan): Float {
         val growth = (plan.scale - 1f) * hero
-        return free - plan.top - growth - plan.alerts
+        return free - plan.top - plan.mid - growth - plan.alerts
     }
 
     @Test
@@ -67,23 +67,44 @@ class HeroFitTest {
 
     @Test
     fun oneAlertKeepsTheBlockSizeAndMovesItUp() {
-        val none = HeroFit.plan(170f, 0, rows, edge, hero)
-        val one = HeroFit.plan(170f, 1, rows, edge, hero)
+        val none = HeroFit.plan(140f, 0, rows, edge, hero)
+        val one = HeroFit.plan(140f, 1, rows, edge, hero)
         assertEquals(1, one.shown)
         // Плашка (16 + 42 = 58) помещается без сжатия блока: размер прежний, блок только сдвинут вверх.
         assertEquals(none.scale, one.scale, 1e-6f)
         assertTrue("сдвинут вверх", one.top < none.top)
-        assertTrue("снизу не меньше наименьшего промежутка", below(170f, one) >= edge - 0.01f)
+        assertTrue("снизу не меньше наименьшего промежутка", below(140f, one) >= edge - 0.01f)
     }
 
     @Test
-    fun theRestAfterTheCollapsedAlertsSplitsFortySixty() {
-        // Pixel 6 Pro, 253 dp, одна плашка (58): над блоком 40 % от того, что осталось после роста и плашки, под ним 60 %.
-        val plan = HeroFit.plan(253f, 1, rows, edge, hero)
+    fun theRestAfterTheCollapsedAlertsSplitsIntoThreeEqualGaps() {
+        // Pixel 6 Pro, 253 dp: над блоком, между блоком и плашками (с отступом 16 списка) и под плашками (с наименьшим
+        // промежутком) промежутки равны; то, что уходит на плашки, при этом не считается промежутком.
+        for (count in 1..3) {
+            val plan = HeroFit.plan(253f, count, rows, edge, hero)
+            val gapAboveAlerts = plan.mid + rows.lead
+            val gapBelow = below(253f, plan) + 0f
+            assertEquals("count=$count над и между", plan.top, gapAboveAlerts, 0.01f)
+            assertEquals("count=$count между и под", gapAboveAlerts, gapBelow, 0.01f)
+        }
+    }
+
+    @Test
+    fun withoutAlertsTheRestStillSplitsFortySixty() {
+        val plan = HeroFit.plan(253f, 0, rows, edge, hero)
         val growth = (plan.scale - 1f) * hero
-        val rest = 253f - 58f - growth
-        assertEquals(rest * 0.4f, plan.top, 0.01f)
-        assertEquals(rest * 0.6f, below(253f, plan) + 0f, 0.01f)
+        assertEquals(0f, plan.mid, 0f)
+        assertEquals((253f - growth) * 0.4f, plan.top, 0.01f)
+    }
+
+    @Test
+    fun theGapsShrinkTogetherWithEachNewAlert() {
+        var previous = Float.MAX_VALUE
+        for (count in 1..3) {
+            val gap = HeroFit.plan(253f, count, rows, edge, hero).top
+            assertTrue("count=$count промежуток $gap меньше предыдущего $previous", gap < previous)
+            previous = gap
+        }
     }
 
     @Test
@@ -218,7 +239,7 @@ class HeroFitTest {
     @Test
     fun withoutAlertsTheBlockReachesTheNewLimitOnAnAmpleScreen() {
         val plan = HeroFit.plan(400f, 0, rows, edge, hero)
-        assertEquals(1.55f, HeroFit.MAX_SCALE, 0f)
+        assertEquals(1.3f, HeroFit.MAX_SCALE, 0f)
         assertEquals(HeroFit.MAX_SCALE, plan.scale, 1e-4f)
         val usual = HeroFit.plan(253f, 0, rows, edge, hero)
         assertTrue("на Pixel 6 Pro без предупреждений блок упирается в предел", usual.scale > 1.29f)
