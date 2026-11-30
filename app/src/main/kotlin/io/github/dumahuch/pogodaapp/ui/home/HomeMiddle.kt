@@ -51,6 +51,7 @@ private const val FREE_HYSTERESIS_PX = 3
 internal class HomeLayout {
     var column by mutableIntStateOf(-1)
     var top by mutableIntStateOf(-1)
+    var middle by mutableIntStateOf(0)
     var bottom by mutableIntStateOf(-1)
     var alerts by mutableIntStateOf(-1)
     var hero by mutableIntStateOf(-1)
@@ -69,6 +70,7 @@ internal class HomeLayout {
     /** Замеры середины забываются, когда она уходит с экрана (загрузка, другое место): иначе первый кадр взял бы чужие. */
     fun forgetMiddle() {
         top = -1
+        middle = 0
         bottom = -1
         alerts = -1
         hero = -1
@@ -83,7 +85,7 @@ internal class HomeLayout {
         if (column < 0 || top < 0 || bottom < 0 || alerts < 0 || hero < 0) return null
         // Панель раскрывается вниз по высоте, а план блока нужен сразу на конец раскрытия: прибавляем то, что она
         // занимает сейчас, и вычитаем то, что займёт.
-        val measured = viewport - column + top + bottom + edge + alerts + (hero - heroBase).roundToInt() +
+        val measured = viewport - column + top + middle + bottom + edge + alerts + (hero - heroBase).roundToInt() +
             panelNow - panelTarget
         if (lastFree == Int.MIN_VALUE || abs(measured - lastFree) >= FREE_HYSTERESIS_PX) lastFree = measured
         return lastFree
@@ -92,7 +94,7 @@ internal class HomeLayout {
 
 /**
  * Середина «Главной» с данными: промежуток сверху, блок погоды (значок, температура, строки под ней), всё оставшееся место и
- * предупреждения, прижатые к ленте «По часам». Сколько плашек видно и насколько вырастет или сожмётся блок, считает [HeroFit];
+ * предупреждения с равными промежутками между ними. Сколько плашек видно и насколько вырастет или сожмётся блок, считает [HeroFit];
  * изменения идут плавно ([GROW_MS]). На первой раскладке, пока замеров нет, блок стоит посередине, как в 0.5.4.
  */
 @Composable
@@ -138,13 +140,16 @@ internal fun ColumnScope.ContentMiddle(
     DisposableEffect(layout) { onDispose { layout.forgetMiddle() } }
     val scale = remember { Animatable(1f) }
     val top = remember { Animatable(-1f) }
-    LaunchedEffect(plan?.scale, plan?.top) {
+    val mid = remember { Animatable(0f) }
+    LaunchedEffect(plan?.scale, plan?.top, plan?.mid) {
         if (plan == null) return@LaunchedEffect
         if (top.value < 0f) {
             scale.snapTo(plan.scale)
+            mid.snapTo(plan.mid)
             top.snapTo(plan.top)
         } else {
             launch { scale.animateTo(plan.scale, tween(GROW_MS)) }
+            launch { mid.animateTo(plan.mid, tween(GROW_MS)) }
             top.animateTo(plan.top, tween(GROW_MS))
         }
     }
@@ -165,9 +170,8 @@ internal fun ColumnScope.ContentMiddle(
             onOpenMetric = actions.onOpenMetric,
         )
     }
-    // Всё лишнее место стоит между блоком и предупреждениями: плашки прижаты к ленте «По часам» (решение Димы 29.11,
-    // вариант Б макета). Новая плашка растёт вверх: сначала съедает этот промежуток, потом сжимает блок.
-    Spacer(Modifier.weight(1f).onSizeChanged { layout.bottom = it.height })
+    // Между блоком и плашками промежуток задан планом (в нём же отступ списка), чтобы три промежутка были равны.
+    Spacer(Modifier.height(with(density) { mid.value.toDp() }).onSizeChanged { layout.middle = it.height })
     val shown = plan?.shown ?: alerts.size
     Column(
         Modifier
@@ -196,5 +200,7 @@ internal fun ColumnScope.ContentMiddle(
             )
         }
     }
+    // Под плашками остаётся всё, что не взяли верх и середина, и наименьший промежуток над лентой «По часам».
+    Spacer(Modifier.weight(1f).onSizeChanged { layout.bottom = it.height })
     Spacer(Modifier.height(CENTER_EDGE))
 }
