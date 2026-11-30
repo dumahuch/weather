@@ -2,42 +2,57 @@ package io.github.dumahuch.pogodaapp.home
 
 /**
  * Предел роста блока цифр по ширине экрана (step-40: предел по высоте поднят до 1,7, и «66°» со значком погоды при
- * крупном шрифте системы уже не поместилась бы). Ширины знаков измерены по Manrope (табличные цифры 0,62 em при весе 200 и 400); расчёт
+ * крупном шрифте системы уже не поместилась бы). Ширины знаков измерены по Bai Jamjuree Light (цифры разной ширины, см. [DIGIT_ADVANCE_EM]); расчёт
  * повторяет раскладку `HeroBlock`: цифры, зазор и правая колонка (градус или значок, что шире) стоят в ряд.
  * Чистая логика без Android: [HeroWidthTest].
  */
 internal object HeroWidth {
 
-    private const val DIGIT_EM = 0.62
-    private const val MINUS_ADVANCE_EM = 0.54
+    /**
+     * Ширина цифр 0…9 у Bai Jamjuree Light в em (шрифт без табличных цифр: «1» узкая, «0» широкая). Межбуквенного
+     * интервала нет: макет Димы 30.11.2026 сделан с естественными промежутками шрифта.
+     */
+    private val DIGIT_ADVANCE_EM = doubleArrayOf(0.639, 0.350, 0.549, 0.583, 0.573, 0.591, 0.599, 0.485, 0.613, 0.603)
+    private const val OTHER_ADVANCE_EM = 0.6
+    private const val MINUS_ADVANCE_EM = 0.567
 
     /**
-     * Размер знака минуса в долях размера цифр (решение Димы 28.11.2026, вариант B макета): минус Manrope шириной 0,42 em
-     * выглядел планкой, равной цифре. Знак рисуется отдельно и стоит на середине цифр по высоте ([minusLift]).
+     * Минус придвинут к цифрам: боковые поля минуса и цифры вместе давали зазор вдвое больше, чем в макете (в em размера
+     * цифр, считается и в ширине, и в раскладке).
+     */
+    const val MINUS_TIGHTEN_EM = 0.04f
+
+    /**
+     * Размер знака минуса в долях размера цифр (решение Димы 28.11.2026, вариант B макета): минус шириной 0,44 em
+     * выглядел планкой, равной цифре. Знак рисуется отдельно и стоит на середине цифр по высоте ([MINUS_LIFT_EM]).
      */
     const val MINUS_SCALE = 0.62f
 
-    /** Середина цифр Manrope по высоте над базовой линией, em (цифры 0,72, середина минуса 0,36). */
-    private const val DIGIT_MID_EM = 0.36f
+    /** Середина цифр Bai Jamjuree по высоте над базовой линией, em (цифры 0,708, середина 0,354); середина минуса 0,324. */
+    const val DIGIT_MID_EM = 0.354f
+    const val MINUS_MID_EM = 0.324f
 
     /** На сколько поднять базовую линию уменьшенного минуса, в долях размера цифр, чтобы его середина осталась на середине цифр. */
-    const val MINUS_LIFT_EM = DIGIT_MID_EM * (1f - MINUS_SCALE)
-    private const val LETTER_SPACING_EM = -0.035
+    const val MINUS_LIFT_EM = DIGIT_MID_EM - MINUS_MID_EM * MINUS_SCALE
 
-    /** Размер градуса в долях размера цифр (step-42: меньше прежних 0,44, просьба Димы 07.11.2026). */
-    const val DEGREE_SCALE = 0.34f
+    /**
+     * Размер градуса в долях размера цифр. Кольцо градуса Bai Jamjuree 0,257 em высотой: при 0,47 оно занимает 0,17
+     * высоты цифр, как прежнее кольцо Manrope при 0,34 (решение Димы 07.11.2026 «меньше», step-42).
+     */
+    const val DEGREE_SCALE = 0.47f
 
     /** Зазор между цифрами и правой колонкой, в долях размера градуса. */
     const val DEGREE_GAP_EM = 0.04f
 
     /**
-     * Градус придвинут к цифрам (step-30, ближе с step-42), доля размера цифр. Самое узкое правое поле у табличной «4»
-     * при весе 200: 0,063 em (измерено по Manrope); после сдвига просвет остаётся около 0,02 размера цифр.
+     * Градус придвинут к цифрам, доля размера цифр: между чернилами цифры и кольца остаётся 0,048 em у «7» (самые узкие
+     * поля 0,026 em) и 0,064 em у «2», как в макете.
      */
-    const val DEGREE_PULL_EM = 0.035f
+    const val DEGREE_PULL_EM = 0.026f
 
-    /** Знак градуса 0,45 em шириной. */
-    private const val DEGREE_EM = 0.45 * DEGREE_SCALE - DEGREE_PULL_EM
+    /** Знак градуса 0,384 em шириной. */
+    const val DEGREE_ADVANCE_EM = 0.384
+    private const val DEGREE_EM = DEGREE_ADVANCE_EM * DEGREE_SCALE - DEGREE_PULL_EM
 
     private const val GAP_EM = DEGREE_SCALE * DEGREE_GAP_EM
 
@@ -68,9 +83,14 @@ internal object HeroWidth {
     /** Запас до края экрана с каждой стороны. */
     private const val SIDE_MARGIN_DP = 8f
 
-    /** Ширина цифр в em размера цифр: «−12» это три знака, минус уменьшен до [MINUS_SCALE] (межбуквенный интервал тоже). */
-    fun digitsEm(digits: String): Double =
-        digits.sumOf { if (it == '−') MINUS_SCALE * (MINUS_ADVANCE_EM + LETTER_SPACING_EM) else DIGIT_EM + LETTER_SPACING_EM }
+    /** Ширина цифр в em размера цифр: «−12» это три знака, минус уменьшен до [MINUS_SCALE] и придвинут на [MINUS_TIGHTEN_EM]. */
+    fun digitsEm(digits: String): Double = digits.sumOf {
+        when (it) {
+            '−' -> MINUS_SCALE * MINUS_ADVANCE_EM - MINUS_TIGHTEN_EM
+            in '0'..'9' -> DIGIT_ADVANCE_EM[it - '0']
+            else -> OTHER_ADVANCE_EM
+        }
+    }
 
     /**
      * Наибольший масштаб блока, при котором он помещается в [widthDp] (с запасом по краям). Значок считается всегда,

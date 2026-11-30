@@ -13,7 +13,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.components.SoftIndication
@@ -63,6 +62,12 @@ val Manrope = FontFamily(
 )
 
 /**
+ * Bai Jamjuree Light (300): шрифт только для крупной температуры на «Главной» (решение Димы 30.11.2026). В файле цифры
+ * и знаки «° − % + - . ,»: кириллицы у шрифта нет, весь остальной текст остаётся на [Manrope].
+ */
+val BaiJamjuree = FontFamily(Font(resId = R.font.bai_jamjuree_light, weight = FontWeight.Light))
+
+/**
  * Стиль текста экрана: размер, вес и межстрочный интервал в долях размера, как в макете.
  * Цвет по умолчанию не задан: текст берёт основной цвет палитры из [LocalContentColor][androidx.compose.material3.LocalContentColor].
  */
@@ -73,8 +78,9 @@ fun pogodaText(
     lineHeight: Float = 1.25f,
     letterSpacing: TextUnit = 0.sp,
     tabular: Boolean = false,
+    family: FontFamily = Manrope,
 ): TextStyle = TextStyle(
-    fontFamily = Manrope,
+    fontFamily = family,
     fontWeight = FontWeight(weight),
     fontSize = size.sp,
     lineHeight = (size * lineHeight).sp,
@@ -98,6 +104,3 @@ fun PogodaTheme(content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalIndication provides SoftIndication, content = content)
     }
 }
-
-/** Межбуквенный интервал крупных цифр в макете: −0,035 em. */
-val HeroLetterSpacing = (-0.035).em

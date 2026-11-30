@@ -39,18 +39,25 @@ class HeroWidthTest {
 
     @Test
     fun widthOfDigitsFollowsTheMeasuredAdvances() {
-        // Две цифры по 0,62 минус два межбуквенных интервала по 0,035.
-        assertEquals(1.17, HeroWidth.digitsEm("12"), 1e-9)
-        // Минус уменьшен до 0,62 размера: его ширина 0,54 и интервал 0,035 тоже умножаются на 0,62; две цифры как обычно.
-        assertEquals(0.62 * (0.54 - 0.035) + 2 * (0.62 - 0.035), HeroWidth.digitsEm("−12"), 1e-6)
+        // Цифры разной ширины: «1» 0,350 em, «2» 0,549 em, «0» 0,639 em; межбуквенного интервала нет.
+        assertEquals(0.350 + 0.549, HeroWidth.digitsEm("12"), 1e-9)
+        assertEquals(0.639 * 2, HeroWidth.digitsEm("00"), 1e-9)
+        // Минус уменьшен до 0,62 размера (ширина 0,567 em) и придвинут к цифрам на 0,04 em.
+        assertEquals(0.62 * 0.567 - 0.04 + 0.350 + 0.549, HeroWidth.digitsEm("−12"), 1e-6)
+    }
+
+    @Test
+    fun aNarrowOneMakesTheNumberNarrowerThanAWideZero() {
+        assertTrue(HeroWidth.digitsEm("11") < HeroWidth.digitsEm("00"))
     }
 
     @Test
     fun theMinusStaysOnTheMiddleOfTheDigits() {
-        // Середина минуса у Manrope 0,36 em его размера; после уменьшения базовая линия поднята так, что середина цифр та же.
+        // Середина минуса у Bai Jamjuree 0,324 em его размера, середина цифр 0,354 em; после уменьшения базовая линия
+        // поднята так, что середина минуса стоит на середине цифр.
         val lift = HeroWidth.MINUS_LIFT_EM.toDouble()
-        val minusMiddle = lift + 0.36 * HeroWidth.MINUS_SCALE
-        assertEquals(0.36, minusMiddle, 1e-6)
+        val minusMiddle = lift + HeroWidth.MINUS_MID_EM * HeroWidth.MINUS_SCALE
+        assertEquals(HeroWidth.DIGIT_MID_EM.toDouble(), minusMiddle, 1e-6)
     }
 
     @Test
@@ -74,7 +81,7 @@ class HeroWidthTest {
         val width = 411.0
         val scale = HeroWidth.maxScale("66", 124, 411f, 1f).coerceAtMost(HeroFit.MAX_SCALE).toDouble()
         val text = 124.0 * scale * (HeroWidth.digitsEm("66") + HeroWidth.DEGREE_SCALE * HeroWidth.DEGREE_GAP_EM)
-        val degree = 124.0 * scale * (0.45 * HeroWidth.DEGREE_SCALE - HeroWidth.DEGREE_PULL_EM)
+        val degree = 124.0 * scale * (HeroWidth.DEGREE_ADVANCE_EM * HeroWidth.DEGREE_SCALE - HeroWidth.DEGREE_PULL_EM)
         val glyph = HeroWidth.glyphDp(124, scale.toFloat()).toDouble()
         val centering = HeroWidth.centeringSide(degree.toFloat(), glyph.toFloat())
         val left = (width - (text + centering)) / 2
