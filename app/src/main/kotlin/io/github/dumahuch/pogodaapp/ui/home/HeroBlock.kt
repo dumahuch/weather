@@ -21,19 +21,23 @@ import io.github.dumahuch.pogodaapp.home.HeroWidth
 import io.github.dumahuch.pogodaapp.home.MINUS
 import io.github.dumahuch.pogodaapp.home.glyphCloudBottom
 import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
-import io.github.dumahuch.pogodaapp.ui.HeroLetterSpacing
+import io.github.dumahuch.pogodaapp.ui.BaiJamjuree
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlin.math.roundToInt
 
 /**
- * Верх градуса вровень с верхом цифр: у Manrope верх цифр 0,72 em, верх знака градуса 0,735 em его размера, базовая
- * линия строки [BASELINE_EM]. Отступ базовой линии градуса от верха строки в долях его размера.
+ * Верх кольца градуса чуть ниже верха цифр, как в макете Димы (30.11.2026): у Bai Jamjuree верх цифр 0,708 em, кольцо на
+ * 0,014 em ниже ([DIGITS_TOP_EM] 0,694), верх знака градуса 0,708 em его размера, базовая линия строки [BASELINE_EM].
+ * Отступ базовой линии градуса от верха строки в долях его размера.
  */
-private val DEGREE_TOP_EM = (BASELINE_EM - 0.72f) / HeroWidth.DEGREE_SCALE + 0.735f - BASELINE_EM
+private val DEGREE_TOP_EM = (BASELINE_EM - DIGITS_TOP_EM) / HeroWidth.DEGREE_SCALE + 0.708f - BASELINE_EM
+
+/** Верх кольца градуса над базовой линией цифр, em размера цифр (верх цифр 0,708 минус просвет 0,014). */
+private const val DIGITS_TOP_EM = 0.694f
 
 /**
- * Базовая линия строки высотой 0,9 em у Manrope (верх 1,066 em, низ 0,3 em):
- * (0,9 − 1,366) / 2 + 1,066 = 0,833 em от верха строки.
+ * Желаемая базовая линия строки высотой 0,9 em: 0,833 em от верха строки (так цифры и значок стоят там же, где стояли
+ * при Manrope; фактическую базовую линию шрифта код измеряет и добавляет сдвиг).
  */
 private const val BASELINE_EM = 0.833f
 
@@ -45,10 +49,10 @@ private const val BASELINE_EM = 0.833f
 private const val TOP_GAP_DP = 12
 
 /**
- * Вес цифр и градуса: снова тонкие 200 (решение Димы 07.11.2026, step-42: 400 при цифрах до 1,3 читалась толстой).
- * Manrope переменный, вес любой от 200 до 800.
+ * Вес цифр и градуса: Light 300 шрифта Bai Jamjuree (решение Димы 30.11.2026 по макетам на его снимке; 200 была
+ * слишком хрупкой на облаках, 400 тяжёлой). Шрифт один вес, в файле только цифры и знаки температуры.
  */
-private const val DIGITS_WEIGHT = 200
+private const val DIGITS_WEIGHT = 300
 
 /** Градус чуть бледнее цифр (решение Димы 14.11.2026: «облегчай везде»; в виджете то же, 80 %). */
 private const val DEGREE_ALPHA = 0.8f
@@ -97,8 +101,7 @@ fun HeroBlock(
                     size = numberSize,
                     weight = DIGITS_WEIGHT,
                     lineHeight = 0.9f,
-                    letterSpacing = HeroLetterSpacing,
-                    tabular = true,
+                    family = BaiJamjuree,
                 ),
                 maxLines = 1,
                 softWrap = false,
@@ -111,8 +114,7 @@ fun HeroBlock(
                         size = minusSize,
                         weight = DIGITS_WEIGHT,
                         lineHeight = 0.9f,
-                        letterSpacing = HeroLetterSpacing,
-                        tabular = true,
+                        family = BaiJamjuree,
                     ),
                     maxLines = 1,
                     softWrap = false,
@@ -121,7 +123,7 @@ fun HeroBlock(
             }
             Text(
                 text = "°",
-                style = pogodaText(size = degreeSize, weight = DIGITS_WEIGHT, lineHeight = 0.9f),
+                style = pogodaText(size = degreeSize, weight = DIGITS_WEIGHT, lineHeight = 0.9f, family = BaiJamjuree),
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.alpha(DEGREE_ALPHA).clearAndSetSemantics { },
@@ -138,7 +140,9 @@ fun HeroBlock(
         val degreeIndex = if (hasMinus) 2 else 1
         val degreePlaceable = measurables[degreeIndex].measure(loose)
         val glyphPlaceable = measurables.getOrNull(degreeIndex + 1)?.measure(loose)
-        val minusWidth = minusPlaceable?.width ?: 0
+        // Минус придвинут к цифрам: поля минуса и цифры вместе давали зазор вдвое шире, чем в макете.
+        val minusWidth = if (minusPlaceable == null) 0 else
+            minusPlaceable.width - (numberSize * HeroWidth.MINUS_TIGHTEN_EM).sp.roundToPx()
         val numberWidth = minusWidth + bodyPlaceable.width
 
         val width = constraints.maxWidth
