@@ -131,4 +131,17 @@ class StringsResourcesTest {
         }
         assertTrue("в немецком вежливая форма вместо «du»: $wrong", wrong.isEmpty())
     }
+
+    /**
+     * Немецкий обращается к читателю на «du» везде (решение Claude по поручению Димы 01.12.2026, дизайн-система,
+     * раздел 9): ни «Sie», ни «Ihr…» нет, чтобы тексты не выглядели написанными двумя авторами (audit/08, Я1).
+     */
+    @Test
+    fun germanAddressesTheReaderWithDu() {
+        val formal = Regex("""\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b""")
+        val offenders = load("values-de").values
+            .filter { entry -> entry.values.any { formal.containsMatchIn(it) } }
+            .map { it.name }
+        assertEquals("в немецком «Sie» вместо «du»: $offenders", emptyList<String>(), offenders)
+    }
 }

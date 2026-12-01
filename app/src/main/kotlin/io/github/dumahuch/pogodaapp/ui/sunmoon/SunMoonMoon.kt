@@ -164,7 +164,7 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
                     Text(shortDate(time.atZone(zone).toLocalDate(), locale), style = pogodaText(13f, 700), modifier = Modifier.padding(top = 3.dp), maxLines = 1)
                     Text(
                         quarterNames[quarter.ordinal],
-                        style = pogodaText(10.5f, 500, color = palette.ink2, lineHeight = 1.2f),
+                        style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.2f),
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                     )

@@ -30,6 +30,7 @@ import io.github.dumahuch.pogodaapp.data.RadarParser
 import io.github.dumahuch.pogodaapp.home.precipitationText
 import io.github.dumahuch.pogodaapp.location.AssetPollenRegionLocator
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.forecast.axisClockText
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
 import io.github.dumahuch.pogodaapp.ui.pages.Mark
@@ -157,9 +158,9 @@ private fun RadarAxis(strip: List<RadarFrame>, zone: ZoneId) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Text(stringResource(R.string.radar_axis_now), style = style, modifier = Modifier.weight(1f), maxLines = 1)
         strip.getOrNull(strip.size / 2)?.let {
-            Text(clockText(it.time, zone), style = style, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1)
+            Text(axisClockText(it.time, zone), style = style, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1)
         }
-        Text(clockText(strip.last().time, zone), style = style, modifier = Modifier.weight(1f), textAlign = TextAlign.End, maxLines = 1)
+        Text(axisClockText(strip.last().time, zone), style = style, modifier = Modifier.weight(1f), textAlign = TextAlign.End, maxLines = 1)
     }
 }
 
