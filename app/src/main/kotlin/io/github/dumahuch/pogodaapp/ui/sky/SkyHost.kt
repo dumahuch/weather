@@ -445,6 +445,7 @@ internal fun SkyHost(
                 phase = { phase },
                 lightning = { lightning.value },
                 precip = precip,
+                wet = precip.takeUnless { frosty },
                 precipClock = precipClock,
                 lightSky = palette.darkInk,
                 fogMotion = animationsOn && running && !SkyPause.active,
@@ -469,6 +470,7 @@ private fun SkyBackground(
     phase: () -> Double,
     lightning: () -> LightningShot?,
     precip: PrecipSpec?,
+    wet: PrecipSpec?,
     precipClock: State<Double>,
     lightSky: Boolean,
     fogMotion: Boolean,
@@ -476,46 +478,49 @@ private fun SkyBackground(
     modifier: Modifier = Modifier,
 ) {
     val painter = remember(store, celestial) { DiPainter(store, celestial) }
+    // Всё небо видно сквозь мокрое стекло, пока идёт дождь [wet] (капли и следы вместо падающих полос); в мороз капель нет.
     Box(modifier.background(PogodaColors.SkyBrush)) {
-        if (snapshot != null) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = snapshotAlpha() }
-                    .drawBehind {
-                        drawImage(
-                            snapshot,
-                            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                            filterQuality = FilterQuality.Medium,
-                        )
-                    },
-            )
-        }
-        if (sky != null) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = reveal() }
-                    .drawBehind {
-                        painter.draw(
-                            this,
-                            sky.look(SkyDrift.position(sky.pan, phase()), lift(size.height.toDouble())),
-                            lightning(),
-                            still.takeIf { SkyProbe.still },
-                            clouds = SkyProbe.clouds,
-                            ridges = SkyProbe.ridges,
-                        )
-                    },
-            )
-            // Туман, дождь и снег на небе можно выключить на экране проверки ([SkyProbe.skyWeather]).
-            if (SkyProbe.skyWeather) FogLayer(sky, fogMotion, Modifier.matchParentSize().graphicsLayer { alpha = reveal() })
-            // Дождь и снег лежат на небе и под подложкой не нужны: они вместе с небом проявляются и вместе с ним размываются стеклом.
-            if (SkyProbe.skyWeather) PrecipLayer(
-                spec = precip,
-                clock = precipClock,
-                lightSky = lightSky,
-                modifier = Modifier.matchParentSize().graphicsLayer { alpha = reveal() },
-            )
+        WetGlassBox(wet.takeIf { SkyProbe.skyWeather }, precipClock, animate = fogMotion, modifier = Modifier.matchParentSize()) {
+            if (snapshot != null) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = snapshotAlpha() }
+                        .drawBehind {
+                            drawImage(
+                                snapshot,
+                                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                                filterQuality = FilterQuality.Medium,
+                            )
+                        },
+                )
+            }
+            if (sky != null) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = reveal() }
+                        .drawBehind {
+                            painter.draw(
+                                this,
+                                sky.look(SkyDrift.position(sky.pan, phase()), lift(size.height.toDouble())),
+                                lightning(),
+                                still.takeIf { SkyProbe.still },
+                                clouds = SkyProbe.clouds,
+                                ridges = SkyProbe.ridges,
+                            )
+                        },
+                )
+                // Туман, дождь и снег на небе можно выключить на экране проверки ([SkyProbe.skyWeather]).
+                if (SkyProbe.skyWeather) FogLayer(sky, fogMotion, Modifier.matchParentSize().graphicsLayer { alpha = reveal() })
+                // Снег лежит на небе и под подложкой не нужен: он вместе с небом проявляется и вместе с ним размывается стеклом.
+                if (SkyProbe.skyWeather) PrecipLayer(
+                    spec = precip,
+                    clock = precipClock,
+                    lightSky = lightSky,
+                    modifier = Modifier.matchParentSize().graphicsLayer { alpha = reveal() },
+                )
+            }
         }
     }
 }
