@@ -129,10 +129,10 @@ internal object SkyTheme {
     fun effectiveInk(bg: Rgb, ink: Rgb): Rgb = mix(bg, ink, INK2_ALPHA)
 
     /** Наименьшая непрозрачность заливки [tint] от [from] до [to], при которой вторичный текст [ink] держит контраст. */
-    fun needAlpha(bg: Rgb, tint: Rgb, ink: Rgb, from: Double, to: Double, veil: Double = 0.0): Double {
+    fun needAlpha(bg: Rgb, tint: Rgb, ink: Rgb, from: Double, to: Double): Double {
         var a = from
         while (a < to) {
-            val glass = mix(mix(bg, tint, a), Rgb.White, veil)
+            val glass = mix(bg, tint, a)
             if (contrast(glass, effectiveInk(glass, ink)) >= TARGET) return a
             a += 0.02
         }
@@ -166,8 +166,7 @@ internal object SkyTheme {
             hero = heroContrast,
             glassOpacity = glass,
             buttonOpacity = buttons,
-            // Белая вуаль выбранной поверхности S3 поверх стекла не должна ронять вторичный светлый текст: стекло плотнее, если иначе не хватает.
-            needCards = max(needAlpha(cardBg, tint, ink, 0.0, 0.95), needAlpha(cardBg, tint, ink, 0.0, 0.95, if (underDark) SurfaceVeil.SELECTED_DAY else SurfaceVeil.SELECTED_NIGHT)),
+            needCards = needAlpha(cardBg, tint, ink, 0.0, 0.95),
             needAlerts = needAlpha(alertBg, tint, ink, 0.0, 0.95),
             needButtons = max(needAlpha(dockBg, button, ink, 0.0, 0.95), needAlpha(hero, button, ink, 0.0, 0.95)),
             score = min(heroContrast, 6.0) - 6 * (glass - ga),
