@@ -63,25 +63,34 @@ class FormattingTest {
         assertEquals("2.5", precipitationText(2.54, Locale.forLanguageTag("en")))
     }
 
-    private val days = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
     private val berlin = ZoneId.of("Europe/Berlin")
 
     @Test
     fun hourLabelHasTwoDigits() {
-        assertEquals("05", hourLabel(Instant.parse("2026-10-28T04:00:00Z"), berlin, days))
-        assertEquals("23", hourLabel(Instant.parse("2026-10-28T22:00:00Z"), berlin, days))
+        assertEquals("05", hourLabel(Instant.parse("2026-10-28T04:00:00Z"), berlin))
+        assertEquals("23", hourLabel(Instant.parse("2026-10-28T22:00:00Z"), berlin))
     }
 
     @Test
-    fun midnightShowsTheNameOfTheNewDay() {
-        // 23:00Z это 00:00 в Берлине уже в четверг, 29 октября 2026.
-        assertEquals("Чт", hourLabel(Instant.parse("2026-10-28T23:00:00Z"), berlin, days))
-        assertEquals("Пт", hourLabel(Instant.parse("2026-10-29T23:00:00Z"), berlin, days))
+    fun midnightIsLabelledZeroZero() {
+        // 23:00Z это 00:00 в Берлине уже 29 октября 2026; день отмечает черта между сутками, а не подпись.
+        assertEquals("00", hourLabel(Instant.parse("2026-10-28T23:00:00Z"), berlin))
+        assertEquals("00", hourLabel(Instant.parse("2026-10-29T23:00:00Z"), berlin))
     }
 
     @Test
     fun hourLabelFollowsThePlaceZoneNotTheTelephone() {
-        assertEquals("13", hourLabel(Instant.parse("2026-10-28T00:00:00Z"), ZoneId.of("Pacific/Auckland"), days))
+        assertEquals("13", hourLabel(Instant.parse("2026-10-28T00:00:00Z"), ZoneId.of("Pacific/Auckland")))
+    }
+
+    @Test
+    fun waterIsOnlyNeededWhenItRainsWithinTheNextDay() {
+        val dry = List(48) { 0.0 }
+        assertEquals(false, HourlyGeometry.needsWater(dry))
+        assertEquals(true, HourlyGeometry.needsWater(dry.toMutableList().also { it[23] = 0.1 }))
+        // Дождь на 25-м часу ленту не удлиняет: она про ближайшие сутки.
+        assertEquals(false, HourlyGeometry.needsWater(dry.toMutableList().also { it[24] = 2.0 }))
+        assertEquals(false, HourlyGeometry.needsWater(emptyList()))
     }
 
     @Test
