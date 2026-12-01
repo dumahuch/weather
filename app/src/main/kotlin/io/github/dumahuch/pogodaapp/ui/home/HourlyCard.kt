@@ -353,7 +353,8 @@ private fun HourColumn(
             .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
         if (isNow) {
             // «Сейчас» только кромкой, без заливки: выбранный час отмечает светлая колонка (HourBlock), и две одинаковые
-            // заливки читались как одно и то же (Дима 01.12.2026).
+            // заливки читались как одно и то же (Дима 01.12.2026). Кромка видна, поэтому плашка должна уместиться в колонке
+            // (58 dp, фигура выбранного часа 54 dp): «Сейчас» 43,5 dp + 2 × 4 dp = 51,5 dp. С заливкой 9 dp (61,5 dp) выступала незаметно.
             Text(
                 label,
                 style = labelStyle,
@@ -361,7 +362,7 @@ private fun HourColumn(
                 softWrap = false,
                 modifier = labelModifier
                     .border(1.dp, palette.ink.copy(alpha = NOW_LINE_ALPHA), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 9.dp),
+                    .padding(horizontal = 4.dp),
             )
         } else {
             Text(label, style = labelStyle, maxLines = 1, softWrap = false, modifier = labelModifier)
