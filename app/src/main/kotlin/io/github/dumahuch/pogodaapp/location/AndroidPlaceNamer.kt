@@ -6,6 +6,7 @@ import android.location.Geocoder
 import io.github.dumahuch.pogodaapp.R
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
@@ -28,10 +29,11 @@ class AndroidPlaceNamer(private val context: Context) : PlaceNamer {
         return context.getString(
             R.string.check_place_answer,
             language,
-            address.locality.toString(),
-            address.subAdminArea.toString(),
-            address.adminArea.toString(),
-            address.countryCode.toString(),
+            "${address.locality}",
+            "${address.subAdminArea}",
+            "${address.adminArea}",
+            "${address.countryCode}",
+            Locale.getDefault().toLanguageTag(),
         )
     }
 
