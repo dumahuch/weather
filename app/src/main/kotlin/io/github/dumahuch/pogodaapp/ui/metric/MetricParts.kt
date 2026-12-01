@@ -58,6 +58,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.details.SubText
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -203,7 +204,9 @@ private fun MarkerLegend(filled: Boolean, text: String) {
 @Composable
 internal fun VisibilityScale(level: Int, levels: Int) {
     val palette = LocalPogodaPalette.current
-    Column(Modifier.fillMaxWidth()) {
+    // Для чтения с экрана: номер ступени (слово и расстояние стоят в тексте над шкалой).
+    val description = stringResource(R.string.a11y_scale_step, level + 1, levels)
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
         Canvas(Modifier.fillMaxWidth().height(14.dp)) {
             val gap = 2.dp.toPx()
             val segment = size.width / levels
@@ -265,6 +268,7 @@ internal fun DaysCard(
                         .clip(shape)
                         .background(if (isSelected) palette.surfaceSelected() else palette.surfaceNested())
                         .then(if (isSelected) Modifier.border(1.dp, palette.surfaceSelectedLine(), shape) else Modifier)
+                        .focusRing(shape)
                         .clickable(role = Role.Button) { onSelect(date) }
                         .semantics(mergeDescendants = true) { this.selected = isSelected }
                         .padding(horizontal = 8.dp),

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -390,7 +391,15 @@ private val CHANCE_COLUMN = 78.dp
 @Composable
 private fun DayBars(values: List<Double?>, modifier: Modifier) {
     val palette = LocalPogodaPalette.current
-    Canvas(modifier.height(28.dp)) {
+    // Для чтения с экрана: час с наибольшим количеством осадков (остальное в строке дня: сумма и вероятность).
+    val peak = values.withIndex().filter { (it.value ?: 0.0) >= MIN_NOTICEABLE_MM }.maxByOrNull { it.value ?: 0.0 }
+    val description = if (peak == null) {
+        stringResource(R.string.a11y_rain_none)
+    } else {
+        val amount = "${dayPrecipitationText(peak.value ?: 0.0, LocalLocale.current.platformLocale)} ${stringResource(R.string.mm_unit)}"
+        stringResource(R.string.a11y_rain_peak, hourClockText(peak.index), amount)
+    }
+    Canvas(modifier.height(28.dp).semantics { contentDescription = description }) {
         val max = maxOf(MIN_RAIN_SCALE_MM, values.filterNotNull().maxOrNull() ?: 0.0)
         val step = size.width / HOURS
         val w = (step * 0.62f).coerceAtMost(3.dp.toPx())

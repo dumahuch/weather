@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.rememberAnimationsEnabled
 
@@ -79,6 +80,7 @@ private fun DockButton(tab: AppTab, selected: Boolean, onClick: () -> Unit) {
             .widthIn(min = 48.dp)
             .clip(shape)
             .drawBehind { drawRect(palette.buttonOn, alpha = on) }
+            .focusRing(shape)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .then(if (selected) Modifier else Modifier.semantics { contentDescription = label })
             .padding(horizontal = 13.dp),

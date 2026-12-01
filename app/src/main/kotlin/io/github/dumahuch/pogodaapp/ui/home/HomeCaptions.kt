@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,9 +32,11 @@ import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.CaptionTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.QuietInk
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.ICON_FILL_ALPHA
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
 
@@ -122,7 +125,7 @@ internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onO
                     // чуть больше прежнего (6 dp вместо 2), чтобы попасть пальцем было проще.
                     .then(
                         if (metric != null) {
-                            Modifier.clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(metric) }
+                            Modifier.focusRing(RoundedCornerShape(Radius.Medium)).clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(metric) }
                         } else {
                             Modifier
                         },

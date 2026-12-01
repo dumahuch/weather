@@ -57,6 +57,7 @@ import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.sky.SunPosition
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
 import io.github.dumahuch.pogodaapp.ui.pages.Mark
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
@@ -335,9 +336,10 @@ private fun Segmented(first: String, second: String, firstSelected: Boolean, onS
                 modifier = Modifier
                     .weight(1f)
                     .background(if (on) palette.surfaceSelected() else Color.Transparent, RoundedCornerShape(Radius.Medium - 3.dp))
+                    .focusRing(RoundedCornerShape(Radius.Medium - 3.dp))
                     .clickable(role = Role.Tab) { onSelect(isFirst) }
                     .semantics { selected = on }
-                    .padding(vertical = 7.dp),
+                    .padding(vertical = 8.dp),
             )
         }
     }

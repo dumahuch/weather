@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
@@ -208,8 +210,14 @@ private const val MIN_DAY_SPAN = 6.0
 @Composable
 private fun DayLine(values: List<Double?>, nowIndex: Int?) {
     val ink = LocalPogodaPalette.current.ink
-    Canvas(Modifier.size(width = SPARK_COLUMN, height = 28.dp)) {
-        val known = values.filterNotNull()
+    val known = values.filterNotNull()
+    // Для чтения с экрана: размах за сутки (полдень и сама линия видны только глазами).
+    val range = if (known.size >= 2) {
+        stringResource(R.string.a11y_line_range, known.min().roundToInt().toString(), known.max().roundToInt().toString())
+    } else {
+        ""
+    }
+    Canvas(Modifier.size(width = SPARK_COLUMN, height = 28.dp).semantics { if (range.isNotEmpty()) contentDescription = range }) {
         if (known.size < 2) return@Canvas
         val mid = (known.min() + known.max()) / 2
         val span = maxOf(known.max() - known.min(), MIN_DAY_SPAN)

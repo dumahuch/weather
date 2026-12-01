@@ -58,12 +58,15 @@ import io.github.dumahuch.pogodaapp.places.SearchResults
 import io.github.dumahuch.pogodaapp.places.placeRegionLine
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.dimmed
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlinx.coroutines.flow.drop
 
@@ -287,6 +290,7 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
@@ -333,6 +337,7 @@ private fun PlaceRow(
             Modifier
                 .weight(1f)
                 .heightIn(min = 60.dp)
+                .focusRing(RoundedCornerShape(Radius.Medium))
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { if (selected) stateDescription = selectedLabel }
                 .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -357,16 +362,18 @@ private fun PlaceRow(
             Box(
                 Modifier
                     .size(48.dp)
+                    .focusRing(CapsuleShape)
                     .clickable(enabled = pinEnabled, role = Role.Button, onClick = onPin)
                     .semantics { contentDescription = pinLabel },
                 contentAlignment = Alignment.Center,
             ) {
-                LineIconView(LineIcons.Pin, 20.dp, if (pinEnabled) palette.ink else palette.ink2.copy(alpha = 0.5f))
+                LineIconView(LineIcons.Pin, 20.dp, dimmed(palette.ink, pinEnabled))
             }
         } else if (onRemove != null) {
             Box(
                 Modifier
                     .size(48.dp)
+                    .focusRing(CapsuleShape)
                     .clickable(role = Role.Button, onClick = onRemove)
                     .semantics { contentDescription = removeLabel },
                 contentAlignment = Alignment.Center,
@@ -387,7 +394,8 @@ private fun WideButton(icon: LineIcon, label: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(52.dp)
-            .glassButton(RoundedCornerShape(26.dp), LocalGlass.current)
+            .glassButton(CapsuleShape, LocalGlass.current)
+            .focusRing(CapsuleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -451,6 +459,7 @@ private fun SearchField(initial: String, onQuery: (String) -> Unit, modifier: Mo
         Box(
             Modifier
                 .size(44.dp)
+                .focusRing(CapsuleShape)
                 .clickable(enabled = text.isNotEmpty(), role = Role.Button) {
                     state.clearText()
                 }

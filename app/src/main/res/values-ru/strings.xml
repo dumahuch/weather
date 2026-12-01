@@ -744,4 +744,8 @@
     <string name="pg_rain_note">Сила осадков: AMS (слабые до 2,5 мм в час, умеренные до 7,6, сильные больше). Вероятность: осадки больше 0,1 мм за час по 30 расчётам ансамбля моделей. Дуга внутри круга: день золотой, ночь тёмно-синяя. Прогноз: Open-Meteo. Радар: кадры DWD по пять минут, высота столбика в мм/ч, верх шкалы подписан на графике.</string>
     <string name="pg_week_feels">Ощущается</string>
     <string name="pg_humidity_note">Ощущение по точке росы: NWS (до 13 °C комфортно, до 18 °C ощутимо влажно, выше душно). Видимость: шесть ступеней Met Office. Прогноз: Open-Meteo.</string>
+    <string name="a11y_rain_peak">Осадки по часам: больше всего в %1$s, %2$s</string>
+    <string name="a11y_rain_none">В этот день без осадков</string>
+    <string name="a11y_line_range">За сутки: от %1$s до %2$s</string>
+    <string name="a11y_scale_step">Ступень %1$d из %2$d</string>
 </resources>
