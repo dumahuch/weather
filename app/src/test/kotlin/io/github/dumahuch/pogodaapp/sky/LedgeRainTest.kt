@@ -1,0 +1,116 @@
+package io.github.dumahuch.pogodaapp.sky
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Дождь и карточки: удары ближних капель о верхнюю кромку, висящие капли под нижней, падение на карточку ниже. */
+class LedgeRainTest {
+
+    private val width = 400.0
+    private val height = 900.0
+    private val upper = Ledge(1, 20.0, 400.0, 380.0, 560.0, 24.0)
+    private val lower = Ledge(2, 20.0, 580.0, 380.0, 700.0, 24.0)
+
+    private fun run(rain: LedgeRain, ledges: List<Ledge>, strength: Double, seconds: Double, each: (Double) -> Unit = {}) {
+        val field = RainField.create(strength, width, height)
+        var t = 3.0
+        while (t < 3.0 + seconds) {
+            rain.step(field, 0.1, t, t + 0.03, ledges, strength)
+            t += 0.03
+            each(t)
+        }
+    }
+
+    @Test
+    fun topIsFlatInTheMiddleLowerAtRoundCornersAndAbsentOutside() {
+        assertEquals(400.0, upper.topAt(200.0)!!, 1e-9)
+        assertTrue(upper.topAt(22.0)!! > 400.0)
+        assertTrue(upper.topAt(22.0)!! > upper.topAt(30.0)!!)
+        assertNull(upper.topAt(10.0))
+        assertNull(upper.topAt(390.0))
+        val capsule = Ledge(3, 0.0, 0.0, 100.0, 40.0, 24.0)
+        assertEquals(20.0, capsule.topAt(0.0)!!, 1e-9)
+    }
+
+    @Test
+    fun theFirstCardInTheColumnStopsTheDrop() {
+        val rain = LedgeRain()
+        assertEquals(400.0, rain.firstTop(200.0, listOf(lower, upper)), 1e-9)
+        assertTrue(rain.firstTop(5.0, listOf(lower, upper)).isInfinite())
+    }
+
+    @Test
+    fun nearDropsSplashOnTheTopEdgeOfTheFirstCardOnly() {
+        val rain = LedgeRain()
+        var seen = 0
+        run(rain, listOf(upper, lower), 1.0, 6.0) {
+            for (s in rain.splashes) {
+                if (s.fromDrip) continue
+                assertEquals(upper.topAt(s.x)!!, s.y, 1e-6)
+                assertTrue(s.vy.all { v -> v < 0 })
+                assertTrue(s.life in 0.0..0.4)
+            }
+            seen = maxOf(seen, rain.splashes.size)
+        }
+        assertTrue(seen > 0)
+        assertTrue(seen <= LedgeRain.MAX_SPLASHES)
+        val dry = LedgeRain()
+        run(dry, emptyList(), 1.0, 3.0)
+        assertTrue(dry.splashes.isEmpty() && dry.drips.isEmpty())
+    }
+
+    @Test
+    fun heavierRainSplashesMore() {
+        fun count(strength: Double): Int {
+            val rain = LedgeRain()
+            val born = HashSet<LedgeRain.Splash>()
+            run(rain, listOf(upper), strength, 10.0) { born.addAll(rain.splashes) }
+            return born.size
+        }
+        assertTrue(count(0.1) < count(1.0))
+    }
+
+    @Test
+    fun hangingDropsSwellNeckAndFallOntoTheCardBelow() {
+        val rain = LedgeRain()
+        var dripped = false
+        var landedBelow = false
+        run(rain, listOf(upper, lower), 1.0, 30.0) {
+            for (p in rain.pendants(upper)) assertTrue(p.radius <= p.critical * 1.2)
+            for (d in rain.drips) {
+                dripped = true
+                assertTrue(d.y >= upper.bottom || d.y >= lower.bottom)
+            }
+            if (rain.splashes.any { s -> s.fromDrip && kotlin.math.abs(s.y - lower.topAt(s.x)!!) < 1e-6 }) landedBelow = true
+        }
+        assertTrue(dripped)
+        assertTrue(landedBelow)
+        assertTrue(rain.drips.size <= LedgeRain.MAX_DRIPS)
+    }
+
+    @Test
+    fun pendantsFollowTheCardAndVanishWithIt() {
+        val rain = LedgeRain()
+        val first = rain.pendants(upper)
+        assertTrue(first.isNotEmpty())
+        assertTrue(first.all { it.x in 0.0..upper.width })
+        assertTrue(rain.pendants(upper) === first)
+        val moved = Ledge(1, 20.0, 100.0, 380.0, 260.0, 24.0)
+        assertTrue(rain.pendants(moved) === first)
+        val wider = Ledge(1, 0.0, 100.0, 400.0, 260.0, 24.0)
+        assertTrue(rain.pendants(wider) !== first)
+        run(rain, emptyList(), 0.5, 0.1)
+        assertTrue(rain.pendants(upper) !== first)
+    }
+
+    @Test
+    fun stoppedClockChangesNothing() {
+        val rain = LedgeRain()
+        val field = RainField.create(1.0, width, height)
+        rain.step(field, 0.0, 3.0, 3.0, listOf(upper), 1.0)
+        rain.step(field, 0.0, 3.0, 2.0, listOf(upper), 1.0)
+        assertTrue(rain.splashes.isEmpty() && rain.drips.isEmpty())
+    }
+}

@@ -1,0 +1,93 @@
+package io.github.dumahuch.pogodaapp.ui.components
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
+
+/**
+ * Карточки и кнопки экрана, о которые бьётся дождь на небе: где они в окне (пиксели) и когда их рисовали последний раз.
+ * Карточку на невидимой вкладке не рисуют (и не размещают), поэтому она дождь не ловит.
+ */
+class RainLedges {
+    internal class Entry(val id: Long) {
+        var left = 0f
+        var top = 0f
+        var right = 0f
+        var bottom = 0f
+        var seen = 0L
+    }
+
+    private val entries = ArrayList<Entry>()
+
+    internal fun add(entry: Entry) {
+        if (entry !in entries) entries += entry
+    }
+
+    internal fun remove(entry: Entry) {
+        entries -= entry
+    }
+
+    /** Карточки, нарисованные не раньше [since] (время [System.nanoTime]). */
+    internal fun fresh(since: Long): List<Entry> = entries.filter { it.seen != 0L && it.seen >= since && it.right > it.left }
+}
+
+private var nextId = 1L
+
+/** Карточка ловит дождь с неба: брызги о верхнюю кромку, капли под нижней. Без дождя ничего не делает. */
+internal fun Modifier.rainLedge(rain: RainOnGlass?): Modifier = if (rain == null) this else this then RainLedgeElement(rain)
+
+private class RainLedgeElement(val rain: RainOnGlass) : ModifierNodeElement<RainLedgeNode>() {
+    override fun create() = RainLedgeNode(rain)
+
+    override fun update(node: RainLedgeNode) = node.update(rain)
+
+    override fun equals(other: Any?): Boolean = other is RainLedgeElement && other.rain === rain
+
+    override fun hashCode(): Int = System.identityHashCode(rain)
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "rainLedge"
+    }
+}
+
+private class RainLedgeNode(private var rain: RainOnGlass) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
+
+    private val entry = RainLedges.Entry(nextId++)
+
+    fun update(rain: RainOnGlass) {
+        if (rain.ledges !== this.rain.ledges) {
+            this.rain.ledges.remove(entry)
+            rain.ledges.add(entry)
+        }
+        this.rain = rain
+        invalidateDraw()
+    }
+
+    override fun onAttach() {
+        rain.ledges.add(entry)
+    }
+
+    override fun onDetach() {
+        rain.ledges.remove(entry)
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        val p = coordinates.positionInRoot()
+        entry.left = p.x
+        entry.top = p.y
+        entry.right = p.x + coordinates.size.width
+        entry.bottom = p.y + coordinates.size.height
+    }
+
+    override fun ContentDrawScope.draw() {
+        // Часы читаются при рисовании: пока карточка на экране и дождь идёт, она перерисовывается и отмечается каждый шаг.
+        if (rain.clock.value.isFinite()) entry.seen = System.nanoTime()
+        drawContent()
+    }
+}
