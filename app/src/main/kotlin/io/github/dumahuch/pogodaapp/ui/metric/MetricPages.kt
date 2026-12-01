@@ -226,7 +226,11 @@ internal fun WindPage(ctx: PageContext) {
                 Triple(Mark.Arrow, palette.ink, stringResource(R.string.metric_legend_blows)),
             ),
         ) {
-            HourLine(speeds, ctx.nowIndex, palette.accent, 0.0, top, grid, band = gusts, arrows = arrows)
+            val range = speeds.filterNotNull().let { if (it.isEmpty()) "" else ": ${it.min().roundToInt()}–${it.max().roundToInt()} $kmh" }
+            HourLine(
+                speeds, ctx.nowIndex, palette.accent, 0.0, top, grid, band = gusts, arrows = arrows,
+                description = "${stringResource(R.string.tile_wind_now)}, ${hourlyTitle(ctx)}$range",
+            )
         }
     }
 
@@ -463,7 +467,10 @@ internal fun HumidityPage(ctx: PageContext) {
         val top = (bottom + span).coerceAtMost(100.0 + HUMIDITY_PAD)
         val grid = listOf(low, (low + high) / 2, high).map { it.roundToInt() }.distinct().map { it.toDouble() to "$it %" }
         ChartCard(hourlyTitle(ctx), lineLegend(ctx, palette.accent, stringResource(R.string.metric_legend_humidity))) {
-            HourLine(values, ctx.nowIndex, palette.accent, bottom, top, grid)
+            HourLine(
+                values, ctx.nowIndex, palette.accent, bottom, top, grid,
+                description = "${stringResource(R.string.tile_humidity)}, ${hourlyTitle(ctx)}: ${low.roundToInt()}–${high.roundToInt()} %",
+            )
         }
     }
 

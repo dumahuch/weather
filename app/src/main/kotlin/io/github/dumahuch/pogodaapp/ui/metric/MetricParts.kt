@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -133,7 +135,14 @@ internal fun WindArrow(fromDegrees: Int, size: Dp, color: Color, modifier: Modif
 internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
     val palette = LocalPogodaPalette.current
     val top = gustStep ?: step
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+    // Для чтения с экрана: где стоит метка «сейчас» и порывы (на полоске это видно только глазами).
+    val names = stringArrayResource(R.array.beaufort_names)
+    val gusts = stringResource(R.string.metric_marker_gusts)
+    val description = buildString {
+        append(stringResource(R.string.metric_beaufort)).append(": ").append(nowLabel).append(' ').append(step).append(", ").append(names.getOrElse(step) { "" })
+        if (gustStep != null && gustStep != step) append("; ").append(gusts).append(' ').append(gustStep).append(", ").append(names.getOrElse(gustStep) { "" })
+    }
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
         Text(stringResource(R.string.metric_beaufort), style = pogodaText(11.5f, 600, color = palette.ink2))
         Canvas(Modifier.fillMaxWidth().height(26.dp)) {
             val gap = 2.dp.toPx()
