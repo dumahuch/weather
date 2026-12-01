@@ -41,11 +41,11 @@ import io.github.dumahuch.pogodaapp.ui.components.ICON_FILL_ALPHA
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
+import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.HourPoint
 import java.time.ZoneId
 import kotlin.math.roundToInt
-import java.util.Locale
 
 /** Выбранный час с его панелью; [point] и [panel] есть всегда вместе. */
 class HourSelection(val point: HourPoint, val panel: HourPanel)
@@ -146,7 +146,7 @@ private fun HourPanelContent(selection: HourSelection, zone: ZoneId) {
         Text(
             stringResource(
                 R.string.hour_panel_header,
-                "%02d:00".format(Locale.ROOT, hour),
+                hourClockText(hour),
                 conditionName(selection.point.condition),
             ),
             style = pogodaText(13f, 700, tabular = true),

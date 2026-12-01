@@ -46,7 +46,7 @@ fun TimeRuler(
 ) {
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
-    val labelStyle = pogodaText(10f, 500, tabular = true)
+    val labelStyle = pogodaText(11f, 500, tabular = true)
     val ticks = remember(now, zone) { MapTimeline.ticks(now, zone) }
     val anchor = remember(now) { MapTimeline.anchor(now) }
     val range = remember(now, zone) { MapTimeline.range(now, zone) }

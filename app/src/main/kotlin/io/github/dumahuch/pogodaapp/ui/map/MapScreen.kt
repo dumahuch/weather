@@ -333,7 +333,7 @@ private fun ScaleLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
                 for ((label, position) in marks) {
                     Text(
                         label,
-                        style = pogodaText(10f, 500, color = palette.ink, tabular = true),
+                        style = pogodaText(11f, 500, color = palette.ink, tabular = true),
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.offset(y = height * (1f - position) - 7.dp),
@@ -341,7 +341,7 @@ private fun ScaleLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
                 }
             }
         }
-        Text(unit, style = pogodaText(9f, 500, color = palette.ink2))
+        Text(unit, style = pogodaText(11f, 500, color = palette.ink2))
     }
 }
 
@@ -365,7 +365,7 @@ private fun TimePanel(
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
     val locale = LocalLocale.current.platformLocale
-    val formatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, HH:mm", locale) }
+    val formatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, H:mm", locale) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -463,7 +463,7 @@ private fun SourceLine(modifier: Modifier = Modifier) {
         append(" ")
         withLink(LinkAnnotation.Url(CC_BY_URL, links)) { append("CC BY 4.0") }
     }
-    Text(text, style = pogodaText(9.5f, 500, color = palette.ink2), textAlign = TextAlign.Center, modifier = modifier.padding(vertical = 4.dp))
+    Text(text, style = pogodaText(11f, 500, color = palette.ink2), textAlign = TextAlign.Center, modifier = modifier.padding(vertical = 4.dp))
 }
 
 private const val DWD_URL = "https://www.dwd.de"

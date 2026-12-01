@@ -152,8 +152,8 @@ internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
             if (gustStep != null && gustStep != step) drawMarker((gustStep + 0.5f) * segment, barTop + 4.5.dp.toPx(), palette.ink, filled = false)
         }
         Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
-            Text(stringResource(R.string.metric_calm), style = pogodaText(10.5f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.metric_hurricane), style = pogodaText(10.5f, 600, color = palette.ink2))
+            Text(stringResource(R.string.metric_calm), style = pogodaText(11f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.metric_hurricane), style = pogodaText(11f, 600, color = palette.ink2))
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             MarkerLegend(filled = true, text = nowLabel)
@@ -211,8 +211,8 @@ internal fun VisibilityScale(level: Int, levels: Int) {
             drawCircle(palette.ink, 6.dp.toPx(), Offset((level + 0.5f) * segment, y))
         }
         Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
-            Text(stringResource(R.string.metric_vis_fog), style = pogodaText(10.5f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.metric_vis_far), style = pogodaText(10.5f, 600, color = palette.ink2))
+            Text(stringResource(R.string.metric_vis_fog), style = pogodaText(11f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.metric_vis_far), style = pogodaText(11f, 600, color = palette.ink2))
         }
     }
 }

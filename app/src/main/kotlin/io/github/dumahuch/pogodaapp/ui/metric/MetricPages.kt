@@ -42,8 +42,11 @@ import io.github.dumahuch.pogodaapp.home.precipitationText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LevelPill
+import io.github.dumahuch.pogodaapp.ui.forecast.axisClockText
+import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
+import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.pages.ChartCard
 import io.github.dumahuch.pogodaapp.ui.pages.HOURS
@@ -185,10 +188,10 @@ internal fun WindPage(ctx: PageContext) {
         listOf(stringResource(R.string.now) to current) + (1L..2L).map { n ->
             val at = ctx.now.plus(Duration.ofHours(DIRECTION_STEP_HOURS * n))
             val details = forecast.detailsAt(at)
-            (details?.let { clockText(it.time, zone) } ?: "") to details
+            (details?.let { axisClockText(it.time, zone) } ?: "") to details
         }
     } else {
-        OTHER_DAY_HOURS.map { h -> "%02d:00".format(java.util.Locale.ROOT, h) to hours.firstOrNull { it.time.atZone(zone).hour == h } }
+        OTHER_DAY_HOURS.map { h -> axisHourText(h) to hours.firstOrNull { it.time.atZone(zone).hour == h } }
     }
     val compassFrom = moments.first().second?.windDirection ?: direction
     if (compassFrom != null) {
@@ -246,7 +249,7 @@ internal fun WindPage(ctx: PageContext) {
         Column(Modifier.width(ARROW_COLUMN), horizontalAlignment = Alignment.CenterHorizontally) {
             MetricDays.dominantDirection(day)?.let {
                 WindArrow(it, 20.dp, palette.ink)
-                Text(points[CompassPoint.of(it).ordinal], style = pogodaText(10.5f, 700, color = palette.ink2, lineHeight = 1.1f), maxLines = 1)
+                Text(points[CompassPoint.of(it).ordinal], style = pogodaText(11f, 700, color = palette.ink2, lineHeight = 1.1f), maxLines = 1)
             }
         }
     }
@@ -330,7 +333,7 @@ internal fun RainPage(ctx: PageContext) {
                 TileText(
                     stringResource(R.string.metric_strongest),
                     strongest?.let { "${precipitationText(amounts[it]!!, locale)} $mmH" } ?: "–",
-                    strongest?.let { stringResource(R.string.pg_level_at, intensityWords[rainLevel(amounts[it]!!)], "%02d:00".format(java.util.Locale.ROOT, it)) },
+                    strongest?.let { stringResource(R.string.pg_level_at, intensityWords[rainLevel(amounts[it]!!)], hourClockText(it)) },
                 ),
                 TileText(
                     stringResource(R.string.metric_chance),

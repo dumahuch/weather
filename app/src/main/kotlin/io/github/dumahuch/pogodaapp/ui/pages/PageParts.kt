@@ -1,23 +1,16 @@
 package io.github.dumahuch.pogodaapp.ui.pages
 
 import androidx.compose.foundation.Canvas
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -41,6 +38,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -59,12 +57,16 @@ import io.github.dumahuch.pogodaapp.ui.Manrope
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
+import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
+import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.metric.drawWindArrow
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
 import io.github.dumahuch.pogodaapp.ui.sunmoon.drawGlowPath
 import io.github.dumahuch.pogodaapp.ui.sunmoon.drawHalo
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /*
  * Общие части страниц плиток «Подробно» по единому стилю (claude/rules-style.md): карточка «Сейчас» с символом справа,
@@ -174,11 +176,11 @@ private const val ARROW_STEP = 3
 /** Время на оси и рядом с пиком второстепенное: мельче и бледнее значений. */
 private const val TIME_ALPHA = 0.62f
 
-private fun hourText(hour: Int) = hour.toString().padStart(2, '0') + ":00"
+private fun hourText(hour: Int) = axisHourText(hour)
 
 /** Подписи часов под графиком: 00:00, 06:00, 12:00, 18:00, 24:00 (с минутами, чтобы не принять за дату). */
 private fun DrawScope.hourAxis(measurer: TextMeasurer, style: TextStyle, x: (Float) -> Float, y: Float) {
-    val small = style.copy(fontSize = style.fontSize * 0.94f, color = style.color.copy(alpha = style.color.alpha * TIME_ALPHA))
+    val small = style.copy(color = style.color.copy(alpha = style.color.alpha * TIME_ALPHA))
     listOf(0, 6, 12, 18, 24).forEach { hour ->
         val text = measurer.measure(hourText(hour), small)
         val left = (x(hour / 24f) - text.size.width / 2f).coerceIn(0f, size.width - text.size.width)
@@ -313,7 +315,7 @@ internal fun HourBars(
     val chosen = values.getOrNull(selected)
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(hourText(selected), style = pogodaText(12f, 600, color = palette.ink2, tabular = true), maxLines = 1)
+            Text(hourClockText(selected), style = pogodaText(12f, 600, color = palette.ink2, tabular = true), maxLines = 1)
             Text(
                 chosen?.let { describe(it, selected) } ?: stringResource(R.string.air_no_data),
                 style = pogodaText(14f, 700, tabular = true),
@@ -325,7 +327,7 @@ internal fun HourBars(
             Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Box(Modifier.size(9.dp).background(colorOf(best), RoundedCornerShape(3.dp)))
                 Text(
-                    stringResource(R.string.pg_peak_line, extremeLabel, brief(best), stringResource(R.string.metric_at, hourText(peak))),
+                    stringResource(R.string.pg_peak_line, extremeLabel, brief(best), stringResource(R.string.metric_at, hourClockText(peak))),
                     style = pogodaText(11.5f, 500, color = palette.ink2, tabular = true),
                     maxLines = 1,
                 )
@@ -437,7 +439,7 @@ internal fun ChartCard(title: String, legend: List<Triple<Mark, Color, String>>,
 internal fun SourceNote(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        style = pogodaText(10.5f, 500, color = LocalPogodaPalette.current.ink.copy(alpha = 0.5f), lineHeight = 1.45f),
+        style = pogodaText(11f, 500, color = LocalPogodaPalette.current.ink.copy(alpha = 0.5f), lineHeight = 1.45f),
         modifier = modifier.padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

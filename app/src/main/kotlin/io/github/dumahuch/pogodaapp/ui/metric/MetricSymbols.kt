@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.goldInk
 import kotlin.math.cos
@@ -154,7 +155,7 @@ internal fun RainRing(
     val valueStyle = remember(palette) { pogodaText(13f, 600, color = palette.ink2, lineHeight = 1f, tabular = true) }
     val selectedValue = values.getOrNull(selected) ?: 0.0
     val amount = if (selectedValue > 0) "${valueText(selectedValue)} $unit" else dryText
-    val description = "%02d:00, %s".format(java.util.Locale.ROOT, selected, amount) + (chanceText?.let { ", $it" } ?: "")
+    val description = "${hourClockText(selected)}, $amount" + (chanceText?.let { ", $it" } ?: "")
     Canvas(modifier.semantics { contentDescription = description }) {
         val c = center
         val k = this.size.minDimension / 120f
@@ -190,7 +191,7 @@ internal fun RainRing(
         val slider = ringPoint(c, RING_ARC_RADIUS * k, (selected + 0.5f) * DEGREES_PER_HOUR)
         drawCircle(if (selectedValue > 0) RainColors[rainLevel(selectedValue)] else DryTone, SLIDER_RADIUS * k, slider)
         drawCircle(SliderEdge, SLIDER_RADIUS * k, slider, style = Stroke(SLIDER_EDGE * k))
-        val time = measurer.measure("%02d:00".format(java.util.Locale.ROOT, selected), timeStyle)
+        val time = measurer.measure(hourClockText(selected), timeStyle)
         val main = measurer.measure(amount, valueStyle)
         // Вероятность часа под значением (Дима 22.11: отдельный график по часам убран, вероятность переехала в круг).
         val chance = chanceText?.let { measurer.measure(it, valueStyle) }
