@@ -236,18 +236,28 @@ internal object GlyphPainter {
         fun draw(scene: GlyphScene) {
             val front = scene.front?.let(::cloudPath)
             behind(front, width + 2 * GAP * width) { parts(scene) }
-            if (front != null) canvas.drawPath(front, line(width, color = colors.ink))
+            if (front != null) {
+                if (colors.fill > 0f) canvas.drawPath(front, fill(color = withAlpha(colors.ink, colors.fill)))
+                canvas.drawPath(front, line(width, color = colors.ink))
+            }
         }
 
         private fun parts(scene: GlyphScene) {
             for (part in scene.parts) when (part) {
                 is GlyphPart.Sun -> {
                     val disc = px(Path().apply { addCircle(part.x, part.y, if (part.rays) part.r - 0.6f else part.r, Path.Direction.CW) })
+                    if (colors.fill > 0f) canvas.drawPath(disc, fill(color = withAlpha(colors.sun.second, colors.fill)))
                     canvas.drawPath(disc, line(width, gradient(disc, colors.sun)))
                     if (part.rays) canvas.drawPath(raysPath(part), line(width, color = colors.sun.first))
                 }
-                is GlyphPart.Moon -> moonPath(part).let { canvas.drawPath(it, line(width, gradient(it, colors.moon))) }
-                is GlyphPart.BackCloud -> canvas.drawPath(cloudPath(part.place), line(width, color = colors.ink))
+                is GlyphPart.Moon -> moonPath(part).let {
+                    if (colors.fill > 0f) canvas.drawPath(it, fill(color = withAlpha(colors.moon.second, colors.fill)))
+                    canvas.drawPath(it, line(width, gradient(it, colors.moon)))
+                }
+                is GlyphPart.BackCloud -> cloudPath(part.place).let {
+                    if (colors.fill > 0f) canvas.drawPath(it, fill(color = withAlpha(colors.ink, colors.fill)))
+                    canvas.drawPath(it, line(width, color = colors.ink))
+                }
                 is GlyphPart.Rain -> canvas.drawPath(dashesPath(part), line(width, fall(colors.rain)))
                 is GlyphPart.Star -> canvas.drawPath(starPath(part), line(width * part.width / GlyphPart.DASH_WIDTH, fall(colors.snow)))
                 is GlyphPart.Bolt -> boltPath(part).let { canvas.drawPath(it, line(width * 0.9f, gradient(it, colors.bolt))) }

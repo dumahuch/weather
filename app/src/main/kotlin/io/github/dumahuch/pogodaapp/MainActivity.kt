@@ -20,6 +20,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,9 +79,12 @@ import io.github.dumahuch.pogodaapp.update.UpdateCenter
 import io.github.dumahuch.pogodaapp.update.UpdateInstaller
 import io.github.dumahuch.pogodaapp.update.UpdateJobs
 import io.github.dumahuch.pogodaapp.widget.WidgetUpdater
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 class MainActivity : ComponentActivity() {
 
@@ -265,6 +269,18 @@ class MainActivity : ComponentActivity() {
                 val alertFilter by settings.alertFilter.collectAsStateWithLifecycle()
                 val update by updates.state.collectAsStateWithLifecycle()
                 val diagnostics = remember { SkyDiagnostics() }
+                // Меню проверки: язык и сырой ответ службы адресов (почему название города не по-русски).
+                var placeInfo by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(checkOpen) {
+                    placeInfo = if (!checkOpen) null else try {
+                        val here = withContext(Dispatchers.IO) { Locations.create(applicationContext).lastKnown() }
+                        if (here == null) getString(R.string.check_place_unknown) else AndroidPlaceNamer(applicationContext).diagnose(here)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        getString(R.string.check_place_error, e.javaClass.simpleName)
+                    }
+                }
                 val taps = remember { TapSequence() }
                 val versionEntry = remember(taps) {
                     VersionEntry(versionLabel) { if (taps.tap(SystemClock.uptimeMillis())) skyCheck.show() }
@@ -333,6 +349,7 @@ class MainActivity : ComponentActivity() {
                         }
                         if (checkOpen) {
                             SkyCheckPanel(
+                                placeInfo = placeInfo,
                                 input = input,
                                 override = override,
                                 diagnostics = diagnostics,

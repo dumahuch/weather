@@ -3,7 +3,6 @@ package io.github.dumahuch.pogodaapp.ui.home
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -268,9 +267,6 @@ internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier
     }
 }
 
-/** Кромка плашки «Сейчас» (дизайн-система, раздел 1: отмеченное без выбора только линией). */
-private const val NOW_LINE_ALPHA = 0.45f
-
 private val WaterFill = Color(0xFF2A8FE0).copy(alpha = 0.62f)
 private val WaterEdgeOnLight = Color(0xFF0F4C9A)
 private val WaterEdgeOnDark = Color(0xFF8FC3F5)
@@ -338,7 +334,7 @@ private fun HourColumn(
     ) {
         val labelStyle = pogodaText(
             size = 12f,
-            weight = if (isMidnight) 700 else 500,
+            weight = if (isMidnight || isNow) 700 else 500,
             color = if (isNow || isMidnight || selected) palette.ink else palette.ink2,
             lineHeight = 20f / 12f,
             tabular = true,
@@ -347,22 +343,9 @@ private fun HourColumn(
             .align(Alignment.TopCenter)
             .padding(top = 2.dp)
             .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
-        if (isNow) {
-            // «Сейчас» только кромкой, без заливки: выбранный час отмечает светлая колонка (HourBlock), и две одинаковые
-            // заливки читались как одно и то же (Дима 01.12.2026). Кромка видна, поэтому плашка должна уместиться в колонке
-            // (58 dp, фигура выбранного часа 54 dp): «Сейчас» 43,5 dp + 2 × 4 dp = 51,5 dp. С заливкой 9 dp (61,5 dp) выступала незаметно.
-            Text(
-                label,
-                style = labelStyle,
-                maxLines = 1,
-                softWrap = false,
-                modifier = labelModifier
-                    .border(1.dp, palette.ink.copy(alpha = NOW_LINE_ALPHA), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 4.dp),
-            )
-        } else {
-            Text(label, style = labelStyle, maxLines = 1, softWrap = false, modifier = labelModifier)
-        }
+        // «Сейчас» без плашки и без кромки (Дима 01.12.2026): отличается тем, что подпись цвета текста; выбранный час отмечает
+        // светлая колонка (HourBlock).
+        Text(label, style = labelStyle, maxLines = 1, softWrap = false, modifier = labelModifier)
 
         SmallWeatherGlyph(
             condition = point.condition,

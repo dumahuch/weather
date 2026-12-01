@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -30,9 +31,11 @@ import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.CaptionTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.QuietInk
+import io.github.dumahuch.pogodaapp.ui.components.ICON_FILL_ALPHA
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.weather.Condition
 
 // Строка под температурой на «Главной»: значок и подпись рядом для влажности, ветра и осадков.
 
@@ -69,6 +72,9 @@ internal fun precipitationShortText(caption: PrecipitationCaption): String = whe
     }
 }
 
+/** Прозрачность значка осадков, когда показывать нечего («Нет»). */
+private const val FADED_GLYPH_ALPHA = 0.55f
+
 /**
  * Один показатель строки под температурой: значок и подпись рядом. [description] читает экран вместо подписи (полная фраза
  * со словом: «Влажность 88 %»). [hue]: оттенок значка ([CaptionTints]). [faded]: значок ослаблен, когда показывать нечего
@@ -84,6 +90,10 @@ internal class Caption(
     val wide: Boolean = false,
     /** Какую страницу подробностей открывает нажатие (с 0.8.70); пусто: показатель не нажимается. */
     val metric: Metric? = null,
+    /** Капля «уровень влажности»: доля заполнения 0…1 (Дима 01.12.2026); пусто: капля без уровня. */
+    val level: Float? = null,
+    /** Осадки: значок дождя рисуется тем же значком погоды, что на ленте «По часам» ([SmallWeatherGlyph]), чтобы дождь везде выглядел одинаково. */
+    val glyph: Condition? = null,
 )
 
 /**
@@ -123,7 +133,24 @@ internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onO
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val tint = CaptionTints.icon(palette.ink, palette.smoke, item.hue, palette.infoBackdrop)
-                LineIconView(item.icon, 18.dp, if (item.faded) QuietInk.fadedIcon(tint, palette.infoBackdrop) else tint, strokeWidth = 1.7f)
+                if (item.glyph != null) {
+                    SmallWeatherGlyph(
+                        condition = item.glyph,
+                        isDay = true,
+                        wet = false,
+                        size = 22.dp,
+                        modifier = Modifier.alpha(if (item.faded) FADED_GLYPH_ALPHA else 1f),
+                    )
+                } else {
+                    LineIconView(
+                        item.icon,
+                        18.dp,
+                        if (item.faded) QuietInk.fadedIcon(tint, palette.infoBackdrop) else tint,
+                        strokeWidth = 1.7f,
+                        fillAlpha = ICON_FILL_ALPHA,
+                        level = item.level,
+                    )
+                }
                 Text(
                     item.text,
                     style = if (item.wide) {

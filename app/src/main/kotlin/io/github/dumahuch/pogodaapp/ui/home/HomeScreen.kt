@@ -371,6 +371,7 @@ internal fun ContentTop(
             humidityText,
             "${stringResource(R.string.tile_humidity)} $humidityText",
             metric = Metric.Humidity,
+            level = details?.humidity?.let { it / 100f },
         ),
         Caption(LineIcons.Wind, CaptionHue.Wind, windText, "${stringResource(R.string.tile_wind_now)} $windText", metric = Metric.Wind),
         Caption(
@@ -381,6 +382,7 @@ internal fun ContentTop(
             faded = noRainAhead && !wetNow,
             wide = true,
             metric = Metric.Precipitation,
+            glyph = Condition.Rain,
         ),
     )
     val heroDay = LocalHeroSolarHourOverride.current?.let { it in DAY_FROM_HOUR..DAY_TO_HOUR } ?: current.isDay
