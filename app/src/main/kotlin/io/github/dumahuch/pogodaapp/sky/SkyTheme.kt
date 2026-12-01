@@ -21,6 +21,10 @@ internal class ContrastReport(
     val alerts: Double,
     val buttons: Double,
     val info: Double = 0.0,
+    /** Вторичный текст на вложенной поверхности S2 (плитка, строка, панель) поверх стекла карточки. */
+    val nested: Double = 0.0,
+    /** То же на выбранной поверхности S3. */
+    val selected: Double = 0.0,
 )
 
 /** Цвета интерфейса, посчитанные под текущее небо. */
@@ -125,10 +129,10 @@ internal object SkyTheme {
     fun effectiveInk(bg: Rgb, ink: Rgb): Rgb = mix(bg, ink, INK2_ALPHA)
 
     /** Наименьшая непрозрачность заливки [tint] от [from] до [to], при которой вторичный текст [ink] держит контраст. */
-    fun needAlpha(bg: Rgb, tint: Rgb, ink: Rgb, from: Double, to: Double): Double {
+    fun needAlpha(bg: Rgb, tint: Rgb, ink: Rgb, from: Double, to: Double, veil: Double = 0.0): Double {
         var a = from
         while (a < to) {
-            val glass = mix(bg, tint, a)
+            val glass = mix(mix(bg, tint, a), Rgb.White, veil)
             if (contrast(glass, effectiveInk(glass, ink)) >= TARGET) return a
             a += 0.02
         }
@@ -162,7 +166,8 @@ internal object SkyTheme {
             hero = heroContrast,
             glassOpacity = glass,
             buttonOpacity = buttons,
-            needCards = needAlpha(cardBg, tint, ink, 0.0, 0.95),
+            // Белая вуаль выбранной поверхности S3 поверх стекла не должна ронять вторичный светлый текст: стекло плотнее, если иначе не хватает.
+            needCards = max(needAlpha(cardBg, tint, ink, 0.0, 0.95), needAlpha(cardBg, tint, ink, 0.0, 0.95, if (underDark) SurfaceVeil.SELECTED_DAY else SurfaceVeil.SELECTED_NIGHT)),
             needAlerts = needAlpha(alertBg, tint, ink, 0.0, 0.95),
             needButtons = max(needAlpha(dockBg, button, ink, 0.0, 0.95), needAlpha(hero, button, ink, 0.0, 0.95)),
             score = min(heroContrast, 6.0) - 6 * (glass - ga),
@@ -189,6 +194,11 @@ internal object SkyTheme {
         fun readable(bg: Rgb, fill: Rgb, alpha: Double): Double {
             val glass = mix(bg, fill, alpha)
             return contrast(glass, effectiveInk(glass, ink))
+        }
+        fun onSurface(veil: Double): Double {
+            val glass = mix(under(b.card), tint, cards)
+            val shown = mix(glass, Rgb.White, veil)
+            return contrast(shown, effectiveInk(shown, ink))
         }
         val accent = mix(Rgb(28.0, 86.0, 160.0), Rgb(170.0, 208.0, 250.0), k)
         val infoBackdrop = mix(d.infoBackdrop, l.infoBackdrop, k)
@@ -218,6 +228,8 @@ internal object SkyTheme {
                 alerts = readable(under(b.alert), tint, alertsAuto),
                 buttons = min(readable(under(b.dock), buttonTint, buttonsAuto), readable(b.hero.mean, buttonTint, buttonsAuto)),
                 info = contrast(infoBackdrop, ink),
+                nested = onSurface(SurfaceVeil.nested(k)),
+                selected = onSurface(SurfaceVeil.selected(k)),
             ),
         )
     }

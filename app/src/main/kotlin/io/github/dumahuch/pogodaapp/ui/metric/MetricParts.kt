@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.ui.metric
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -57,6 +59,9 @@ import io.github.dumahuch.pogodaapp.ui.details.SubText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.surfaceNested
+import io.github.dumahuch.pogodaapp.ui.surfaceSelected
+import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
 import java.time.LocalDate
 
 /*
@@ -87,7 +92,7 @@ private fun Tile(tile: TileText, modifier: Modifier) {
     val palette = LocalPogodaPalette.current
     Column(
         modifier
-            .background(palette.ink.copy(alpha = TILE_ALPHA), RoundedCornerShape(14.dp))
+            .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
             .padding(horizontal = 12.dp, vertical = 9.dp)
             .semantics(mergeDescendants = true) {},
     ) {
@@ -96,9 +101,6 @@ private fun Tile(tile: TileText, modifier: Modifier) {
         tile.note?.let { Text(it, style = pogodaText(11.5f, 500, color = palette.ink2), maxLines = 1) }
     }
 }
-
-/** Подложка плиток: тот же цвет, что у текста, едва заметно (на светлом небе темнее, на тёмном светлее). */
-private const val TILE_ALPHA = 0.07f
 
 /**
  * Стрелка ветра со стороной [side] в центре области рисования: показывает, куда дует (направление «откуда» плюс 180°),
@@ -245,13 +247,14 @@ internal fun DaysCard(
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             dates.forEach { date ->
                 val isSelected = date == selected
-                val shape = RoundedCornerShape(14.dp)
+                val shape = RoundedCornerShape(Radius.Medium)
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
                         .clip(shape)
-                        .background(palette.ink.copy(alpha = if (isSelected) ROW_SELECTED_ALPHA else ROW_ALPHA))
+                        .background(if (isSelected) palette.surfaceSelected() else palette.surfaceNested())
+                        .then(if (isSelected) Modifier.border(1.dp, palette.surfaceSelectedLine(), shape) else Modifier)
                         .clickable(role = Role.Button) { onSelect(date) }
                         .semantics(mergeDescendants = true) { this.selected = isSelected }
                         .padding(horizontal = 8.dp),
@@ -274,10 +277,8 @@ internal fun DaysCard(
     }
 }
 
-/** Плашки строк дней: зазор, заливка как у плиток, у выбранной заметно светлее. */
+/** Плашки строк дней: зазор; заливка S2, у выбранной S3 с кромкой. */
 private val ROW_GAP = 6.dp
-private const val ROW_ALPHA = 0.06f
-private const val ROW_SELECTED_ALPHA = 0.16f
 
 private val DayColumnWidth = 62.dp
 

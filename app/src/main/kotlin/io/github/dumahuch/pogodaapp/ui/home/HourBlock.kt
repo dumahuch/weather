@@ -12,9 +12,6 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Прозрачность тёмной фигуры выбранного часа: та же, что была у одной колонки. */
-private const val BLOCK_ALPHA = 0.08f
-
 private val TabInset = 2.dp
 private val TabRadius = 14.dp
 private val BodyRadius = 18.dp
@@ -27,13 +24,13 @@ private val BodyOverhang = 4.dp
 internal class HourBlockSpec(val columnWidth: Dp, val stripHeight: Dp, val inset: Dp)
 
 /**
- * Выбранный час и панель под лентой одной тёмной фигурой (Дима 26.11, вместо стрелки-«носика»): колонка часа сверху,
+ * Выбранный час и панель под лентой одной светлой фигурой (Дима 26.11, вместо стрелки-«носика»): колонка часа сверху,
  * панель под ней, на стыке плавные внутренние углы. Фигура идёт за лентой при прокрутке; пока колонка не целиком в
  * видимой части ленты, рисуется простым объединением колонки и панели. [index] колонка часа, [scroll] сдвиг ленты
  * в пикселях, [alpha] появление и исчезновение (панель плавно раскрывается и сворачивается).
  */
 internal fun Modifier.hourBlock(
-    ink: Color,
+    fill: Color,
     spec: HourBlockSpec,
     index: () -> Int,
     scroll: () -> Int,
@@ -41,7 +38,7 @@ internal fun Modifier.hourBlock(
 ): Modifier = drawBehind {
     val a = alpha()
     if (a <= 0f) return@drawBehind
-    val color = ink.copy(alpha = BLOCK_ALPHA * a)
+    val color = fill.copy(alpha = fill.alpha * a)
     val column = spec.columnWidth.toPx()
     val inset = spec.inset.toPx()
     val left = inset + column * index() - scroll()

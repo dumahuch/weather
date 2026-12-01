@@ -56,6 +56,7 @@ import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.sky.SunPosition
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
 import io.github.dumahuch.pogodaapp.ui.pages.Mark
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
@@ -67,6 +68,8 @@ import io.github.dumahuch.pogodaapp.ui.metric.CardShape
 import io.github.dumahuch.pogodaapp.ui.metric.TileText
 import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.surfaceNested
+import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.Duration
 import java.time.Instant
@@ -271,7 +274,7 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
                 Modifier
                     .padding(top = 10.dp)
                     .fillMaxWidth()
-                    .background(palette.ink.copy(alpha = 0.06f), RoundedCornerShape(14.dp))
+                    .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .semantics(mergeDescendants = true) {},
             ) {
@@ -319,7 +322,7 @@ private fun Segmented(first: String, second: String, firstSelected: Boolean, onS
     Row(
         modifier
             .fillMaxWidth()
-            .background(palette.ink.copy(alpha = 0.07f), RoundedCornerShape(14.dp))
+            .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -331,7 +334,7 @@ private fun Segmented(first: String, second: String, firstSelected: Boolean, onS
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)
-                    .background(if (on) palette.ink.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(11.dp))
+                    .background(if (on) palette.surfaceSelected() else Color.Transparent, RoundedCornerShape(Radius.Medium - 3.dp))
                     .clickable(role = Role.Tab) { onSelect(isFirst) }
                     .semantics { selected = on }
                     .padding(vertical = 7.dp),
