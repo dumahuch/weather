@@ -127,7 +127,7 @@ internal fun WindArrow(fromDegrees: Int, size: Dp, color: Color, modifier: Modif
 
 /**
  * Шкала Бофорта из 13 ступеней от штиля до урагана, название слева над полоской, от холодного цвета к тёплому: закрашено до ступени порывов,
- * сплошной треугольник над ступенью «сейчас», контурный над ступенью порывов. Подписи концов и легенда ниже.
+ * сплошной круг на ступени «сейчас», кольцо на ступени порывов. Подписи концов и легенда ниже.
  */
 @Composable
 internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
@@ -148,8 +148,8 @@ internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
                     CornerRadius(3.dp.toPx()),
                 )
             }
-            drawMarker((step + 0.5f) * segment, palette.ink, filled = true)
-            if (gustStep != null && gustStep != step) drawMarker((gustStep + 0.5f) * segment, palette.ink, filled = false)
+            drawMarker((step + 0.5f) * segment, barTop + 4.5.dp.toPx(), palette.ink, filled = true)
+            if (gustStep != null && gustStep != step) drawMarker((gustStep + 0.5f) * segment, barTop + 4.5.dp.toPx(), palette.ink, filled = false)
         }
         Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
             Text(stringResource(R.string.metric_calm), style = pogodaText(10.5f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
@@ -167,21 +167,22 @@ internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
 
 private const val BEAUFORT_STEPS = 13
 
-private fun DrawScope.drawMarker(x: Float, color: Color, filled: Boolean) {
-    val half = 5.dp.toPx()
-    val path = Path().apply {
-        moveTo(x - half, 1.dp.toPx())
-        lineTo(x + half, 1.dp.toPx())
-        lineTo(x, 9.dp.toPx())
-        close()
+/** Круг «сейчас» и кольцо «порывы» (дизайн-система, раздел 5): так же, как точка на шкале видимости. [y]: середина полоски. */
+private fun DrawScope.drawMarker(x: Float, y: Float, color: Color, filled: Boolean) {
+    if (filled) {
+        drawCircle(color, MARKER_RADIUS.dp.toPx(), Offset(x, y))
+    } else {
+        val stroke = 1.5.dp.toPx()
+        drawCircle(color, MARKER_RADIUS.dp.toPx() - stroke / 2, Offset(x, y), style = Stroke(stroke))
     }
-    if (filled) drawPath(path, color) else drawPath(path, color, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
 }
+
+private const val MARKER_RADIUS = 6
 
 @Composable
 private fun MarkerLegend(filled: Boolean, text: String) {
     val palette = LocalPogodaPalette.current
-    Canvas(Modifier.size(width = 10.dp, height = 10.dp)) { drawMarker(size.width / 2, palette.ink, filled) }
+    Canvas(Modifier.size(width = 12.dp, height = 12.dp)) { drawMarker(size.width / 2, size.height / 2, palette.ink, filled) }
     Text(
         text,
         style = pogodaText(11f, if (filled) 700 else 600, color = if (filled) palette.ink else palette.ink2),

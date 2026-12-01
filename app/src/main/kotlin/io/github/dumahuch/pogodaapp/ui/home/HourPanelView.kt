@@ -37,6 +37,7 @@ import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.CaptionTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.ICON_FILL_ALPHA
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
@@ -123,7 +124,7 @@ private fun HourPanelContent(selection: HourSelection, zone: ZoneId) {
             add(PanelItem(stringResource(R.string.feels_like), temperatureText(it), LineIcons.Thermometer, CaptionHue.FeelsLike))
         }
         panel.humidityPercent?.let {
-            add(PanelItem(stringResource(R.string.tile_humidity), "$it %", LineIcons.Drop, CaptionHue.Humidity))
+            add(PanelItem(stringResource(R.string.tile_humidity), "$it %", LineIcons.Drop, CaptionHue.Humidity, level = it / 100f))
         }
         panel.dewPointC?.let {
             add(PanelItem(stringResource(R.string.hour_dew_point), temperatureText(it), LineIcons.Droplets, CaptionHue.DewPoint))
@@ -159,7 +160,7 @@ private fun HourPanelContent(selection: HourSelection, zone: ZoneId) {
         )
         cells.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().padding(top = ROW_GAP)) {
-                pair.forEach { PanelCell(it.label, it.value, it.icon, it.hue, Modifier.weight(1f)) }
+                pair.forEach { PanelCell(it.label, it.value, it.icon, it.hue, Modifier.weight(1f), level = it.level) }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
@@ -177,13 +178,20 @@ private fun HourPanelContent(selection: HourSelection, zone: ZoneId) {
 }
 
 /** Ячейка панели: подпись, значение, значок и его оттенок. */
-private class PanelItem(val label: String, val value: String, val icon: LineIcon, val hue: CaptionHue)
+private class PanelItem(val label: String, val value: String, val icon: LineIcon, val hue: CaptionHue, val level: Float? = null)
 
 /** Значок панели: 15 dp, линия 1,7, оттенок показателя ([CaptionTints]) под цвет неба. */
 @Composable
-private fun PanelIcon(icon: LineIcon, hue: CaptionHue) {
+private fun PanelIcon(icon: LineIcon, hue: CaptionHue, level: Float? = null) {
     val palette = LocalPogodaPalette.current
-    LineIconView(icon, ICON_DP.dp, CaptionTints.icon(palette.ink, palette.smoke, hue, palette.infoBackdrop), strokeWidth = 1.7f)
+    LineIconView(
+        icon,
+        ICON_DP.dp,
+        CaptionTints.icon(palette.ink, palette.smoke, hue, palette.infoBackdrop),
+        strokeWidth = 1.7f,
+        fillAlpha = ICON_FILL_ALPHA,
+        level = level,
+    )
 }
 
 private const val ICON_DP = 15
@@ -198,11 +206,11 @@ private val ROW_GAP = 6.dp
 private val PANEL_TEXT_INSET = 28.dp
 
 @Composable
-private fun PanelCell(label: String, value: String, icon: LineIcon, hue: CaptionHue, modifier: Modifier, sub: String? = null) {
+private fun PanelCell(label: String, value: String, icon: LineIcon, hue: CaptionHue, modifier: Modifier, sub: String? = null, level: Float? = null) {
     val palette = LocalPogodaPalette.current
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PanelIcon(icon, hue)
+            PanelIcon(icon, hue, level)
             Text(label, style = pogodaText(11.5f, 400, color = palette.ink2), modifier = Modifier.padding(start = 6.dp))
             if (sub != null) {
                 // Порывы стоят справа в строке подписи ветра: так панель ниже на целую строку.

@@ -122,11 +122,14 @@ internal class GlyphColors(
     val rim: Int,
     val rimBack: Int,
     val ink: Int,
+    /** Доля цвета в лёгкой заливке контурного значка: у мелких значков 14 % (дизайн-система, раздел 5), у крупного 0. */
+    val fill: Float = 0f,
 ) {
     companion object {
         private fun rgb(v: Long) = v.toInt()
         private fun argb(rgb: Long, alpha: Float) = ((alpha * 255).roundToInt() shl 24) or (rgb.toInt() and 0xFFFFFF)
 
+        private const val SMALL_FILL = 0.14f
         private val SUN = rgb(0xFFFFD84A) to rgb(0xFFFF8A1C)
         private val BOLT = rgb(0xFFFFE45A) to rgb(0xFFFFAE00)
 
@@ -151,6 +154,7 @@ internal class GlyphColors(
                 rim = argb(WHITE, 0.75f),
                 rimBack = argb(WHITE, 0.55f),
                 ink = ink,
+                fill = if (small) SMALL_FILL else 0f,
             )
             GlyphTone.Night -> GlyphColors(
                 sun = SUN,
@@ -165,6 +169,7 @@ internal class GlyphColors(
                 rim = argb(WHITE, 0.75f),
                 rimBack = argb(WHITE, 0.50f),
                 ink = ink,
+                fill = if (small) SMALL_FILL else 0f,
             )
             GlyphTone.Light -> GlyphColors(
                 sun = if (small) SUN_DEEP else SUN,
@@ -179,6 +184,7 @@ internal class GlyphColors(
                 rim = argb(0x2A3B52L, 0.22f),
                 rimBack = argb(0x2A3B52L, 0.18f),
                 ink = ink,
+                fill = if (small) SMALL_FILL else 0f,
             )
         }
     }

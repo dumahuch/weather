@@ -123,6 +123,7 @@ internal fun SkyCheckPanel(
     pollen: PollenCheck?,
     pollenSample: Boolean,
     alertSample: Int,
+    placeInfo: String?,
     onOverride: (SkyOverride) -> Unit,
     onGlassBlur: (Boolean) -> Unit,
     onPollenSample: (Boolean) -> Unit,
@@ -150,6 +151,7 @@ internal fun SkyCheckPanel(
             pollen = pollen,
             pollenSample = pollenSample,
             alertSample = alertSample,
+            placeInfo = placeInfo,
             onOverride = onOverride,
             onGlassBlur = onGlassBlur,
             onPollenSample = onPollenSample,
@@ -208,6 +210,7 @@ private fun ExpandedPanel(
     pollen: PollenCheck?,
     pollenSample: Boolean,
     alertSample: Int,
+    placeInfo: String?,
     onOverride: (SkyOverride) -> Unit,
     onGlassBlur: (Boolean) -> Unit,
     onPollenSample: (Boolean) -> Unit,
@@ -375,6 +378,8 @@ private fun ExpandedPanel(
         }
         FrameSection(meter = meter, glassBlur = glassBlur, onGlassBlur = onGlassBlur)
         PollenSection(pollen = pollen, sample = pollenSample, onSample = onPollenSample)
+        Caption(stringResource(R.string.check_place_title))
+        Info(placeInfo ?: stringResource(R.string.check_place_wait))
     }
 }
 

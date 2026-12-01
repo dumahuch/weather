@@ -4,7 +4,11 @@ package io.github.dumahuch.pogodaapp.ui.components
  * Линейные значки 24×24 (набор Lucide, лицензия ISC, см. third_party/LICENSE-Lucide.txt).
  * Контуры взяты из макета без изменений; круги и прямоугольники записаны как контуры.
  */
-class LineIcon(val paths: List<String>)
+/**
+ * [filled]: номера контуров, которые закрашиваются лёгкой заливкой цвета значка (дизайн-система, раздел 5: контур с
+ * заливкой 14 %). Открытые линии (ветер, лучи, капли дождя) не закрашиваются.
+ */
+class LineIcon(val paths: List<String>, val filled: Set<Int> = emptySet())
 
 object LineIcons {
     val Sun = LineIcon(
@@ -12,18 +16,21 @@ object LineIcons {
             "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
             "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41",
         ),
+        filled = setOf(0),
     )
 
     val Moon = LineIcon(
         listOf(
             "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z",
         ),
+        filled = setOf(0),
     )
 
     val Rain = LineIcon(
         listOf(
             "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M16 14v6M8 14v6M12 16v6",
         ),
+        filled = setOf(0),
     )
 
     val Storm = LineIcon(
@@ -195,6 +202,7 @@ object LineIcons {
         listOf(
             "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z",
         ),
+        filled = setOf(0),
     )
 
     /**
@@ -221,6 +229,7 @@ object LineIcons {
             "M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z",
             "M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97",
         ),
+        filled = setOf(0),
     )
 
     /** Термометр (Lucide thermometer): жара и «ощущается как» в панели часа. */
@@ -228,6 +237,7 @@ object LineIcons {
         listOf(
             "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z",
         ),
+        filled = setOf(0),
     )
 
     /** Треугольник «играть» (Lucide play, прежний вид): шкала времени карты. */

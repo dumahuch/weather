@@ -20,6 +20,14 @@ class AndroidPlaceNamer(private val context: Context) : PlaceNamer {
 
     override suspend fun countryCodeOf(point: GeoPoint): String? = addressOf(point)?.countryCode
 
+    override suspend fun diagnose(point: GeoPoint): String {
+        val language = context.resources.configuration.locales[0].toLanguageTag()
+        val address = addressOf(point)
+            ?: return "язык запроса $language, ответа нет (служба адресов ${if (Geocoder.isPresent()) "есть" else "отсутствует"})"
+        return "язык запроса $language; город «${address.locality}», округ «${address.subAdminArea}», " +
+            "область «${address.adminArea}», страна ${address.countryCode}"
+    }
+
     private suspend fun addressOf(point: GeoPoint): Address? {
         if (!Geocoder.isPresent()) return null
         val geocoder = Geocoder(context, context.resources.configuration.locales[0])

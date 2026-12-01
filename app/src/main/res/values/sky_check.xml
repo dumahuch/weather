@@ -95,4 +95,6 @@
     <string name="check_notice_pollen" translatable="false">Учебное о пыльце</string>
     <string name="check_wx_storm_wet" translatable="false">Гроза с дождём</string>
     <string name="check_pollen_sample_off" translatable="false">Убрать пример пыльцы</string>
+    <string name="check_place_title" translatable="false">Название места</string>
+    <string name="check_place_wait" translatable="false">Запрашиваю службу адресов…</string>
 </resources>
