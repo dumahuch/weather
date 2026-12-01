@@ -25,18 +25,15 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import io.github.dumahuch.pogodaapp.sky.Flake
-import io.github.dumahuch.pogodaapp.sky.Gusts
 import io.github.dumahuch.pogodaapp.sky.Pose
 import io.github.dumahuch.pogodaapp.sky.PrecipClock
 import io.github.dumahuch.pogodaapp.sky.PrecipKind
 import io.github.dumahuch.pogodaapp.sky.PrecipSpec
-import io.github.dumahuch.pogodaapp.sky.RainField
 import io.github.dumahuch.pogodaapp.sky.SnowField
 import io.github.dumahuch.pogodaapp.sky.strengthStep
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /**
  * Не чаще: слой лежит под размытием стекла (Haze), и каждое его обновление заставляет пересчитать размытие под карточками.
@@ -50,21 +47,6 @@ private const val STILL_SECONDS = 3.0
 
 /** Поле частиц пересоздаётся, только когда размер изменился больше чем на эту величину (dp). */
 private const val SIZE_STEP_DP = 10
-
-/** Ближние слои дождя рисуются ещё и широким бледным штрихом: так передаётся расфокус. */
-private const val HALO_DEPTH = 0.65
-private const val HALO_WIDTH = 2.2f
-private const val HALO_ALPHA = 0.35f
-
-/** Дальние слои дождя достаточно одного штриха, у ближних хвост плавно гаснет тремя отрезками. */
-private const val TAIL_DEPTH = 0.4
-private val TAIL_ALPHA = floatArrayOf(0.2f, 0.6f, 1.0f)
-
-/** Цвет струй: на светлом небе темнее его, на тёмном светлее; множитель прозрачности подобран по макету. */
-private val LIGHT_SKY_RAIN = Color(0xFF465564)
-private val DARK_SKY_RAIN = Color(0xFFE2EAF2)
-private const val LIGHT_SKY_GAIN = 0.75f
-private const val DARK_SKY_GAIN = 0.9f
 
 private val SNOW_TINT = Color(0xFFF6FAFF)
 private val SNOW_RIM = Color(0xFF5A6C84).copy(alpha = 0.14f)
@@ -98,8 +80,9 @@ internal fun rememberPrecipClock(running: Boolean): State<Double> {
 }
 
 /**
- * Дождь или снег поверх неба по часам [clock]; небо при этом не перерисовывается. Лежит внутри источника размытия,
- * поэтому стекло карточек размывает и осадки.
+ * Снег поверх неба по часам [clock]; небо при этом не перерисовывается. Лежит внутри источника размытия,
+ * поэтому стекло карточек размывает и снег. Дождь в воздухе не рисуется (решение Димы 01.12.2026): он виден каплями
+ * на стекле ([WetGlassBox]).
  */
 @Composable
 internal fun PrecipLayer(
@@ -116,9 +99,6 @@ internal fun PrecipLayer(
     val stepWidth = widthDp.roundToInt() * SIZE_STEP_DP.toDouble()
     val stepHeight = heightDp.roundToInt() * SIZE_STEP_DP.toDouble()
     val step = strengthStep(spec.strength)
-    val rain = remember(spec.kind, step, stepWidth, stepHeight) {
-        if (spec.kind == PrecipKind.Rain && stepWidth > 0) RainField.create(step, stepWidth, stepHeight) else null
-    }
     val snow = remember(spec.kind, step, stepWidth, stepHeight) {
         if (spec.kind == PrecipKind.Snow && stepWidth > 0) SnowField.create(step, stepWidth, stepHeight) else null
     }
@@ -130,46 +110,9 @@ internal fun PrecipLayer(
             .onSizeChanged { size = it }
             .drawBehind {
                 val t = clock.value
-                if (rain != null) {
-                    drawRain(rain, spec, t, lightSky, pose)
-                } else if (snow != null && sprites != null) {
-                    drawSnow(snow, sprites, spec, t, pose, paint)
-                }
+                if (snow != null && sprites != null) drawSnow(snow, sprites, spec, t, pose, paint)
             },
     )
-}
-
-private fun DrawScope.drawRain(field: RainField, spec: PrecipSpec, t: Double, lightSky: Boolean, pose: Pose) {
-    val px = density
-    // Наклон в этот миг (с порывом): голова падает по прямой, а хвост тянется назад вдоль неё.
-    val tilt = spec.rainTilt * Gusts.rainFactor(t)
-    val unit = 1.0 / sqrt(1.0 + tilt * tilt)
-    val dirX = (tilt * unit).toFloat()
-    val dirY = unit.toFloat()
-    val base = if (lightSky) LIGHT_SKY_RAIN else DARK_SKY_RAIN
-    val gain = if (lightSky) LIGHT_SKY_GAIN else DARK_SKY_GAIN
-    for (drop in field.drops) {
-        field.head(drop, t, spec.rainTilt, pose)
-        val hx = pose.x.toFloat() * px
-        val hy = pose.y.toFloat() * px
-        val tx = hx - dirX * drop.length.toFloat() * px
-        val ty = hy - dirY * drop.length.toFloat() * px
-        val width = drop.width.toFloat() * px
-        val alpha = drop.alpha.toFloat() * gain
-        if (drop.depth >= HALO_DEPTH) {
-            drawLine(base.copy(alpha = alpha * HALO_ALPHA), Offset(tx, ty), Offset(hx, hy), width * HALO_WIDTH)
-        }
-        if (drop.depth < TAIL_DEPTH) {
-            drawLine(base.copy(alpha = alpha * TAIL_ALPHA[1]), Offset(tx, ty), Offset(hx, hy), width)
-        } else {
-            val parts = TAIL_ALPHA.size
-            for (i in 0 until parts) {
-                val from = Offset(tx + (hx - tx) * i / parts, ty + (hy - ty) * i / parts)
-                val to = Offset(tx + (hx - tx) * (i + 1) / parts, ty + (hy - ty) * (i + 1) / parts)
-                drawLine(base.copy(alpha = alpha * TAIL_ALPHA[i]), from, to, width)
-            }
-        }
-    }
 }
 
 private fun DrawScope.drawSnow(field: SnowField, sprites: Sprites, spec: PrecipSpec, t: Double, pose: Pose, paint: Paint) {
