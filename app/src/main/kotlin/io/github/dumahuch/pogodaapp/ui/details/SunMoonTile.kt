@@ -38,6 +38,7 @@ import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -74,6 +75,7 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
     Column(
         modifier
             .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
+            .focusRing(RoundedCornerShape(Radius.Large))
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.sun_moon_open), onClick = onOpen)
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

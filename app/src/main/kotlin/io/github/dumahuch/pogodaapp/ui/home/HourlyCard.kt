@@ -60,8 +60,10 @@ import io.github.dumahuch.pogodaapp.home.precipitationText
 import io.github.dumahuch.pogodaapp.home.roundTemperature
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.weather.HourDetails
@@ -316,7 +318,7 @@ private fun HourColumn(
             .then(if (isMidnight) Modifier.dayDivider(palette.ink) else Modifier)
             .then(
                 if (openable) {
-                    Modifier.clickable(
+                    Modifier.focusRing(RoundedCornerShape(Radius.Medium)).clickable(
                         interactionSource = null,
                         indication = null,
                         onClickLabel = showDetails,

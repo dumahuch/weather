@@ -68,6 +68,8 @@ import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.dimmed
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Place
 import java.text.NumberFormat
@@ -218,12 +220,13 @@ private fun MapButtons(layer: MapLayer, canLocate: Boolean, onLocate: () -> Unit
             Modifier
                 .size(48.dp)
                 .clip(CircleShape)
+                .focusRing(CircleShape)
                 .clickable(enabled = canLocate, role = Role.Button, onClick = onLocate)
                 .semantics { contentDescription = locateLabel },
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(36.dp).glassButton(CircleShape, glass), contentAlignment = Alignment.Center) {
-                LineIconView(LineIcons.Locate, 18.dp, if (canLocate) palette.ink else palette.ink2)
+                LineIconView(LineIcons.Locate, 18.dp, dimmed(palette.ink, canLocate))
             }
         }
     }
@@ -250,6 +253,7 @@ private fun LayerButton(layer: MapLayer, icon: LineIcon, selected: Boolean, onLa
         Modifier
             .size(48.dp)
             .clip(shape)
+            .focusRing(shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = { onLayer(layer) })
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -404,6 +408,7 @@ private fun TimePanel(
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
+                    .focusRing(CircleShape)
                     .clickable(role = Role.Button, onClick = onPlay)
                     .semantics { contentDescription = playLabel },
                 contentAlignment = Alignment.Center,
@@ -432,7 +437,7 @@ private fun DayChip(day: MapDay, label: Int, selected: MapDay, enabled: Boolean,
     val shape = RoundedCornerShape(12.dp)
     val on = day == selected
     val color = when {
-        !enabled -> palette.ink2.copy(alpha = 0.4f)
+        !enabled -> dimmed(palette.ink2, false)
         on -> palette.ink
         else -> palette.ink2
     }
@@ -442,6 +447,7 @@ private fun DayChip(day: MapDay, label: Int, selected: MapDay, enabled: Boolean,
         modifier = Modifier
             .clip(shape)
             .then(if (on) Modifier.background(palette.buttonOn, shape) else Modifier)
+            .focusRing(shape)
             .selectable(selected = on, enabled = enabled, role = Role.Tab, onClick = { onDay(day) })
             .padding(horizontal = 12.dp, vertical = 5.dp),
     )

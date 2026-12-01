@@ -747,4 +747,8 @@
     <string name="pg_rain_note">Intensity: AMS (light up to 2.5 mm per hour, moderate up to 7.6, heavy above). Chance: precipitation over 0.1 mm in the hour, from 30 ensemble runs. Inner arc of the circle: day in gold, night in deep blue. Forecast: Open-Meteo. Radar: DWD frames every five minutes, bar height in mm/h, the top of the scale is labelled on the chart.</string>
     <string name="pg_week_feels">Feels</string>
     <string name="pg_humidity_note">Feel by dew point: NWS (up to 13 °C comfortable, up to 18 °C noticeably humid, above that oppressive). Visibility: six Met Office levels. Forecast: Open-Meteo.</string>
+    <string name="a11y_rain_peak">Rain by hour: most at %1$s, %2$s</string>
+    <string name="a11y_rain_none">No rain this day</string>
+    <string name="a11y_line_range">Over the day: from %1$s to %2$s</string>
+    <string name="a11y_scale_step">Level %1$d of %2$d</string>
 </resources>

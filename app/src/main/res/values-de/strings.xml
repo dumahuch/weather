@@ -738,4 +738,8 @@
     <string name="pg_rain_note">Stärke: AMS (leicht bis 2,5 mm pro Stunde, mäßig bis 7,6, stark darüber). Wahrscheinlichkeit: Niederschlag über 0,1 mm in der Stunde, aus 30 Ensemble-Läufen. Innerer Bogen des Kreises: Tag golden, Nacht tiefblau. Vorhersage: Open-Meteo. Radar: DWD-Bilder im Fünf-Minuten-Takt, Balkenhöhe in mm/h, der obere Rand der Skala steht am Diagramm.</string>
     <string name="pg_week_feels">Gefühl</string>
     <string name="pg_humidity_note">Gefühl nach Taupunkt: NWS (bis 13 °C angenehm, bis 18 °C spürbar feucht, darüber schwül). Sichtweite: sechs Stufen des Met Office. Vorhersage: Open-Meteo.</string>
+    <string name="a11y_rain_peak">Niederschlag nach Stunden: am meisten um %1$s, %2$s</string>
+    <string name="a11y_rain_none">An diesem Tag kein Niederschlag</string>
+    <string name="a11y_line_range">Im Tagesverlauf: von %1$s bis %2$s</string>
+    <string name="a11y_scale_step">Stufe %1$d von %2$d</string>
 </resources>

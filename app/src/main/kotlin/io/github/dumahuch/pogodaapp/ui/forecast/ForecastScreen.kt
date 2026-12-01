@@ -48,11 +48,13 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.DayRowsSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.NoPermissionTop
 import io.github.dumahuch.pogodaapp.ui.home.SmallWeatherGlyph
@@ -240,6 +242,7 @@ private fun WeekSwitch(week: Int, onWeek: (Int) -> Unit) {
                     .widthIn(min = 48.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .then(if (selected) Modifier.background(palette.button2) else Modifier)
+                    .focusRing(RoundedCornerShape(Radius.Medium))
                     .selectable(selected = selected, role = Role.RadioButton, onClick = { onWeek(index) })
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
@@ -274,6 +277,7 @@ private fun DayRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -31,8 +32,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
+import io.github.dumahuch.pogodaapp.ui.dimmed
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 
 import java.time.LocalTime
@@ -52,6 +56,7 @@ internal fun ActionOption(title: String, hint: String, enabled: Boolean, onClick
         Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
             .clickable(enabled = enabled, interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
@@ -126,6 +131,7 @@ internal fun CheckOption(title: String, checked: Boolean, onChange: (Boolean) ->
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
             .toggleable(value = checked, interactionSource = null, indication = null, role = Role.Checkbox, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -151,6 +157,7 @@ internal fun TimeOption(title: String, minutes: Int, onPick: (Int) -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
             .clickable(interactionSource = null, indication = null, role = Role.Button) {
                 TimePickerDialog(
                     context,
@@ -177,6 +184,7 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
         Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
             .toggleable(value = checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -208,11 +216,6 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
     }
 }
 
-/** Прозрачность недоступного выключателя. Бледнеют цвета, а не вся строка: отдельный слой на строке давал серые полосы при прокрутке. */
-internal const val DISABLED_ALPHA = 0.45f
-
-/** Цвет недоступной строки: тот же, но прозрачнее. */
-internal fun dimmed(color: Color, enabled: Boolean): Color = if (enabled) color else color.copy(alpha = color.alpha * DISABLED_ALPHA)
 
 /** Сдвиг пунктов подгруппы вправо от обычного поля. */
 internal val SUB_INDENT = 12.dp
@@ -231,6 +234,7 @@ internal fun ChoiceOption(title: String, hint: String, selected: Boolean, onClic
         Modifier
             .fillMaxWidth()
             .heightIn(min = if (nested) 52.dp else 60.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
             .selectable(selected = selected, interactionSource = null, indication = null, role = Role.RadioButton, onClick = onClick)
             .padding(start = if (nested) SUB_INDENT + 16.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

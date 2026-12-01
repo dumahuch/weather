@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaColors
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.Glass
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
@@ -48,6 +49,7 @@ import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherInside
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherOutside
 import io.github.dumahuch.pogodaapp.ui.components.hazeCardBlur
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.AlertKind
@@ -174,6 +176,7 @@ internal fun AlertCard(
                 .fillMaxWidth()
                 .heightIn(min = AlertRowHeight)
                 .onSizeChanged { onHeaderHeight(it.height) }
+                .focusRing(RoundedCornerShape(Radius.Medium))
                 .clickable(onClick = onClick)
                 .clearAndSetSemantics {
                     contentDescription = description
@@ -219,6 +222,7 @@ internal fun AlertMoreRow(text: String, onClick: () -> Unit, modifier: Modifier 
             .fillMaxWidth()
             .heightIn(min = AlertMoreHeight)
             .glassButton(MoreShape, glass)
+            .focusRing(MoreShape)
             .clickable(onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = text

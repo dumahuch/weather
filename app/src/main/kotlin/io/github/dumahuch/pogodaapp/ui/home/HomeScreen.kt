@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
 import io.github.dumahuch.pogodaapp.forecast.PrecipitationCaption
 import io.github.dumahuch.pogodaapp.forecast.precipitationCaption
@@ -270,6 +271,7 @@ private fun TopRow(
                 Modifier
                     .heightIn(min = 48.dp)
                     .weight(1f, fill = false)
+                    .focusRing(CapsuleShape)
                     .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                     .semantics { if (preview) stateDescription = previewLabel },
                 contentAlignment = Alignment.Center,
@@ -302,6 +304,7 @@ private fun TopRow(
                 Box(
                     Modifier
                         .heightIn(min = 48.dp)
+                        .focusRing(CapsuleShape)
                         .clickable(role = Role.Button, onClick = onPin),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -322,6 +325,7 @@ private fun TopRow(
         Box(
             Modifier
                 .size(48.dp)
+                .focusRing(CapsuleShape)
                 .clickable(role = Role.Button, onClick = onPreferences)
                 .semantics { contentDescription = settingsLabel },
             contentAlignment = Alignment.Center,

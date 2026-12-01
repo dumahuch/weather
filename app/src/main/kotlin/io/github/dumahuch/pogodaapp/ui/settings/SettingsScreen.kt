@@ -48,10 +48,12 @@ import io.github.dumahuch.pogodaapp.settings.LockScreenForm
 import io.github.dumahuch.pogodaapp.settings.NotificationToggle
 import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.GlassCardBox
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.update.UpdateStatus
@@ -226,6 +228,7 @@ fun SettingsScreen(
                     style = pogodaText(14f, 500, lineHeight = 1.35f),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .focusRing(RoundedCornerShape(Radius.Medium))
                         .clickable(role = Role.Button, onClick = onOpenNotificationSettings)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 )
@@ -449,6 +452,7 @@ private fun SectionCard(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 68.dp)
+                    .focusRing(RoundedCornerShape(Radius.Medium))
                     .clickable(role = Role.Button, onClick = onToggle)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
