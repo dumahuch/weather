@@ -40,8 +40,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -204,11 +208,17 @@ internal fun HourLine(
     modifier: Modifier = Modifier,
     band: List<Double?>? = null,
     arrows: List<Int?>? = null,
+    description: String = "",
 ) {
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
     val label = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.SemiBold, color = palette.ink2)
-    Canvas(modifier.fillMaxWidth().height(if (arrows != null) 178.dp else 150.dp)) {
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(if (arrows != null) 178.dp else 150.dp)
+            .then(if (description.isEmpty()) Modifier else Modifier.semantics { contentDescription = description }),
+    ) {
         val style = label.copy(fontSize = 11.dp.toSp())
         val top = 22.dp.toPx()
         val bottom = size.height - (if (arrows != null) 52.dp else 24.dp).toPx()
@@ -313,6 +323,7 @@ internal fun HourBars(
     val peak = values.indices.filter { values[it] != null && values[it]!! > 0 }.maxByOrNull { values[it]!! }
     var selected by remember(values, nowIndex) { mutableIntStateOf(nowIndex ?: peak ?: HOURS / 2) }
     val chosen = values.getOrNull(selected)
+    val noData = stringResource(R.string.air_no_data)
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(hourClockText(selected), style = pogodaText(12f, 600, color = palette.ink2, tabular = true), maxLines = 1)
@@ -340,6 +351,15 @@ internal fun HourBars(
                 .fillMaxWidth()
                 .height(104.dp)
                 .padding(top = 6.dp)
+                // Чтение с экрана: слайдер по часам (смахивание вверх и вниз меняет час), значение читается как строка над графиком.
+                .semantics {
+                    contentDescription = "${hourClockText(selected)}, ${chosen?.let { describe(it, selected) } ?: noData}"
+                    progressBarRangeInfo = ProgressBarRangeInfo(selected.toFloat(), 0f..(HOURS - 1).toFloat(), HOURS - 2)
+                    setProgress { target ->
+                        selected = target.roundToInt().coerceIn(0, HOURS - 1)
+                        true
+                    }
+                }
                 .pointerInput(Unit) { detectTapGestures { selected = hourAt(it.x, size.width.toFloat()) } }
                 .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> selected = hourAt(change.position.x, size.width.toFloat()) } },
         ) {

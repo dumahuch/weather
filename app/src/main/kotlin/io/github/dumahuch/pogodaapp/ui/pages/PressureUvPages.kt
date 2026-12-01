@@ -151,7 +151,11 @@ internal fun PressurePage(ctx: PageState) {
         val pad = maxOf(1.0, (6.0 - (high - low)) / 2)
         val grid = listOf(low, (low + high) / 2, high).map { it to "${it.roundToInt()} $short" }.distinctBy { it.second }
         ChartCard(title = hourlyTitle(ctx), legend = pastFutureLegend(ctx, PressureLine)) {
-            HourLine(values, nowIndex, PressureLine, low - pad, high + pad, grid)
+            val unit = "${stringResource(R.string.tile_pressure)}, ${hourlyTitle(ctx)}"
+            HourLine(
+                values, nowIndex, PressureLine, low - pad, high + pad, grid,
+                description = "$unit: ${low.roundToInt()}–${high.roundToInt()} $short",
+            )
         }
     }
 

@@ -111,8 +111,10 @@ internal fun RadarCard(place: Place, zone: ZoneId) {
             val strip = RadarStrip.of(current.frames, current.at)
             if (strip.isNotEmpty()) {
                 val words = stringArrayResource(R.array.rain_intensity)
-                MapLegend(words.mapIndexed { i, word -> Triple(Mark.Square, RainColors[i], word) }, Modifier.padding(top = 10.dp))
-                RadarBars(strip, locale, Modifier.fillMaxWidth().height(RADAR_BARS_DP.dp).padding(top = 6.dp).clearAndSetSemantics { })
+                val dry = RadarStrip.isDry(strip)
+                // Сухо: легенда ступеней и шкала «мм/ч» ничего не говорят (дизайн-система, раздел 6), остаётся ровная линия.
+                if (!dry) MapLegend(words.mapIndexed { i, word -> Triple(Mark.Square, RainColors[i], word) }, Modifier.padding(top = 10.dp))
+                RadarBars(strip, locale, dry, Modifier.fillMaxWidth().height(RADAR_BARS_DP.dp).padding(top = 6.dp).clearAndSetSemantics { })
                 RadarAxis(strip, zone)
             }
         }
@@ -124,7 +126,7 @@ internal fun RadarCard(place: Place, zone: ZoneId) {
  * черточкой. Верх шкалы подписан справа над тонкой линией, как у линий на страницах («1,5 мм/ч»).
  */
 @Composable
-private fun RadarBars(strip: List<RadarFrame>, locale: Locale, modifier: Modifier) {
+private fun RadarBars(strip: List<RadarFrame>, locale: Locale, dry: Boolean, modifier: Modifier) {
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
     val max = maxOf(MIN_RADAR_SCALE, strip.maxOf { it.mmPerHour })
@@ -134,11 +136,13 @@ private fun RadarBars(strip: List<RadarFrame>, locale: Locale, modifier: Modifie
         val slot = size.width / RadarStrip.FRAMES
         val bar = slot * BAR_SHARE
         val floor = 2.dp.toPx()
-        val label = measurer.measure(scale, scaleStyle)
-        val top = label.size.height + 2.dp.toPx()
+        val label = if (dry) null else measurer.measure(scale, scaleStyle)
+        val top = label?.let { it.size.height + 2.dp.toPx() } ?: 0f
         val area = size.height - top
-        drawLine(palette.ink.copy(alpha = 0.12f), Offset(0f, top), Offset(size.width, top), 1.dp.toPx())
-        drawText(label, topLeft = Offset(size.width - label.size.width, 0f))
+        if (label != null) {
+            drawLine(palette.ink.copy(alpha = 0.12f), Offset(0f, top), Offset(size.width, top), 1.dp.toPx())
+            drawText(label, topLeft = Offset(size.width - label.size.width, 0f))
+        }
         strip.forEachIndexed { i, frame ->
             val x = i * slot + (slot - bar) / 2
             if (frame.mmPerHour < RainSoon.THRESHOLD_MM_PER_HOUR) {

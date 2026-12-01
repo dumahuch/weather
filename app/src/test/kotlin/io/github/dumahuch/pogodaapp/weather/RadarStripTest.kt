@@ -43,4 +43,11 @@ class RadarStripTest {
         val outlook = RainSoon.outlook(all, now, RadarStrip.SPAN)
         assertTrue("$outlook", outlook is RainOutlook.Starts && outlook.inMinutes == 88)
     }
+
+    @Test
+    fun windowWithoutRainIsDryAndOneStrongFrameIsNot() {
+        assertTrue(RadarStrip.isDry(frames(0.0, 0.1, 0.49)))
+        assertTrue(RadarStrip.isDry(emptyList()))
+        assertEquals(false, RadarStrip.isDry(frames(0.0, 0.5, 0.0)))
+    }
 }

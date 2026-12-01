@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -127,13 +129,20 @@ internal fun WindArrow(fromDegrees: Int, size: Dp, color: Color, modifier: Modif
 
 /**
  * Шкала Бофорта из 13 ступеней от штиля до урагана, название слева над полоской, от холодного цвета к тёплому: закрашено до ступени порывов,
- * сплошной круг на ступени «сейчас», кольцо на ступени порывов. Подписи концов и легенда ниже.
+ * сплошной треугольник над ступенью «сейчас», контурный над ступенью порывов. Подписи концов и легенда ниже.
  */
 @Composable
 internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
     val palette = LocalPogodaPalette.current
     val top = gustStep ?: step
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+    // Для чтения с экрана: где стоит метка «сейчас» и порывы (на полоске это видно только глазами).
+    val names = stringArrayResource(R.array.beaufort_names)
+    val gusts = stringResource(R.string.metric_marker_gusts)
+    val description = buildString {
+        append(stringResource(R.string.metric_beaufort)).append(": ").append(nowLabel).append(' ').append(step).append(", ").append(names.getOrElse(step) { "" })
+        if (gustStep != null && gustStep != step) append("; ").append(gusts).append(' ').append(gustStep).append(", ").append(names.getOrElse(gustStep) { "" })
+    }
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
         Text(stringResource(R.string.metric_beaufort), style = pogodaText(11.5f, 600, color = palette.ink2))
         Canvas(Modifier.fillMaxWidth().height(26.dp)) {
             val gap = 2.dp.toPx()
@@ -148,8 +157,8 @@ internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
                     CornerRadius(3.dp.toPx()),
                 )
             }
-            drawMarker((step + 0.5f) * segment, barTop + 4.5.dp.toPx(), palette.ink, filled = true)
-            if (gustStep != null && gustStep != step) drawMarker((gustStep + 0.5f) * segment, barTop + 4.5.dp.toPx(), palette.ink, filled = false)
+            drawMarker((step + 0.5f) * segment, palette.ink, filled = true)
+            if (gustStep != null && gustStep != step) drawMarker((gustStep + 0.5f) * segment, palette.ink, filled = false)
         }
         Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
             Text(stringResource(R.string.metric_calm), style = pogodaText(11f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
@@ -167,22 +176,22 @@ internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
 
 private const val BEAUFORT_STEPS = 13
 
-/** Круг «сейчас» и кольцо «порывы» (дизайн-система, раздел 5): так же, как точка на шкале видимости. [y]: середина полоски. */
-private fun DrawScope.drawMarker(x: Float, y: Float, color: Color, filled: Boolean) {
-    if (filled) {
-        drawCircle(color, MARKER_RADIUS.dp.toPx(), Offset(x, y))
-    } else {
-        val stroke = 1.5.dp.toPx()
-        drawCircle(color, MARKER_RADIUS.dp.toPx() - stroke / 2, Offset(x, y), style = Stroke(stroke))
+/** Треугольник над ступенью: сплошной «сейчас», контурный «порывы» (Дима 01.12: круги выглядели нелепо). */
+private fun DrawScope.drawMarker(x: Float, color: Color, filled: Boolean) {
+    val half = 5.dp.toPx()
+    val path = Path().apply {
+        moveTo(x - half, 1.dp.toPx())
+        lineTo(x + half, 1.dp.toPx())
+        lineTo(x, 9.dp.toPx())
+        close()
     }
+    if (filled) drawPath(path, color) else drawPath(path, color, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
 }
-
-private const val MARKER_RADIUS = 6
 
 @Composable
 private fun MarkerLegend(filled: Boolean, text: String) {
     val palette = LocalPogodaPalette.current
-    Canvas(Modifier.size(width = 12.dp, height = 12.dp)) { drawMarker(size.width / 2, size.height / 2, palette.ink, filled) }
+    Canvas(Modifier.size(width = 10.dp, height = 10.dp)) { drawMarker(size.width / 2, palette.ink, filled) }
     Text(
         text,
         style = pogodaText(11f, if (filled) 700 else 600, color = if (filled) palette.ink else palette.ink2),

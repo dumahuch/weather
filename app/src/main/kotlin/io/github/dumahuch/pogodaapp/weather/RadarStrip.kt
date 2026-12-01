@@ -22,6 +22,9 @@ object RadarStrip {
     fun of(frames: List<RadarFrame>, now: Instant): List<RadarFrame> =
         frames.filter { !it.time.isBefore(now) }.sortedBy { it.time }.take(FRAMES)
 
+    /** В окне нет ни одного кадра не слабее порога: столбикам нечего показывать, шкалу «мм/ч» и легенду убирают. */
+    fun isDry(strip: List<RadarFrame>): Boolean = strip.none { it.mmPerHour >= RainSoon.THRESHOLD_MM_PER_HOUR }
+
     /** Первый дождь в [strip] (кадры подряд не слабее порога): конец и сумма; пусто, если в окне сухо. */
     fun spell(strip: List<RadarFrame>): Spell? {
         val first = strip.indexOfFirst { it.mmPerHour >= RainSoon.THRESHOLD_MM_PER_HOUR }
