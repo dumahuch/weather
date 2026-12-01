@@ -46,6 +46,9 @@ class LensSky(val image: ImageBitmap, val top: Float, val widthPx: Int)
 @Stable
 class RainOnGlass(val clock: State<Double>, val strength: Double, val lens: State<LensSky?>, val animate: Boolean) {
     internal val stack = GlassStack()
+
+    /** Где на экране карточки, о которые бьётся дождь с неба ([rainLedge]). */
+    val ledges = RainLedges()
 }
 
 /** Капли поверх заливки стекла и под содержимым карточки; без дождя ничего не делает. */
