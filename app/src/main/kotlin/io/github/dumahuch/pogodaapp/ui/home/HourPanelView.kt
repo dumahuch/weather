@@ -139,7 +139,7 @@ private fun HourPanelContent(selection: HourSelection, zone: ZoneId) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 6.dp)
+            .padding(start = PANEL_TEXT_INSET, end = PANEL_TEXT_INSET, top = 8.dp, bottom = 6.dp)
             .animateContentSize(tween(PANEL_MS)),
     ) {
         Text(
@@ -193,6 +193,9 @@ private const val ICON_DP = 15
  * помещаться над панелью вкладок без прокрутки (Дима, 25.11.2026: порывы уходили под панель вкладок).
  */
 private val ROW_GAP = 6.dp
+
+/** Текст панели на 12 dp внутри светлой фигуры, а фигура начинается на оси заголовка (16 dp): 16 + 12 (дизайн-система, раздел 2). */
+private val PANEL_TEXT_INSET = 28.dp
 
 @Composable
 private fun PanelCell(label: String, value: String, icon: LineIcon, hue: CaptionHue, modifier: Modifier, sub: String? = null) {

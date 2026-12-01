@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -74,13 +73,12 @@ import java.util.Locale
 internal val HourColumnWidth = HourlyGeometry.COLUMN_WIDTH.dp
 
 /** Отступ ленты часов от краёв карточки; от него считается и тёмная фигура выбранного часа. */
-private val StripInset = 8.dp
+private val StripInset = 16.dp
 
 /** Последний выбранный час (колонка): фигура держится за ним, пока панель сворачивается. */
 private class LastIndex {
     var value = 0
 }
-internal val HourStripHeight = HourlyGeometry.HEIGHT.dp
 
 /**
  * Насколько верх подписи температуры выше точки кривой: 22 в макете минус 2,5, потому что Compose ставит
@@ -102,7 +100,7 @@ fun HourlyFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
         Text(
             stringResource(R.string.hourly_title),
             style = pogodaText(13f, 700),
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
         )
         content()
     }
@@ -127,7 +125,6 @@ fun HourlyStrip(
     details: List<HourDetails> = emptyList(),
 ) {
     if (points.isEmpty()) return
-    val dayNames = stringArrayResource(R.array.days_short).toList()
     val nowLabel = stringResource(R.string.now)
     val locale = LocalLocale.current.platformLocale
     val rounded = remember(points) { points.map { roundTemperature(it.temperature) } }
@@ -148,7 +145,10 @@ fun HourlyStrip(
     if (selectedIndex != null) lastIndex.value = selectedIndex
     val blockAlpha by animateFloatAsState(if (selectedIndex != null) 1f else 0f, tween(PANEL_MS), label = "hourBlock")
     val palette = LocalPogodaPalette.current
-    val spec = remember { HourBlockSpec(HourColumnWidth, HourStripHeight, StripInset) }
+    // Без дождя в ближайшие сутки зоны воды нет, лента ниже (макет 01.12.2026).
+    val wet = remember(precipitation) { HourlyGeometry.needsWater(precipitation) }
+    val stripHeight = (if (wet) HourlyGeometry.HEIGHT else HourlyGeometry.HEIGHT_DRY).dp
+    val spec = remember(stripHeight) { HourBlockSpec(HourColumnWidth, stripHeight, StripInset) }
 
     Column(modifier.fillMaxWidth().hourBlock(palette.surfaceSelected(), spec, { lastIndex.value }, { scroll.value }, { blockAlpha })) {
         Box(
@@ -161,19 +161,15 @@ fun HourlyStrip(
             Box(
                 Modifier
                     .width(HourColumnWidth * points.size)
-                    .height(HourStripHeight),
+                    .height(stripHeight),
             ) {
-                WaterLayer(precipitation, locale, Modifier.matchParentSize())
+                if (wet) WaterLayer(precipitation, locale, Modifier.matchParentSize())
                 CurveLayer(curve, Modifier.matchParentSize())
                 Row(Modifier.matchParentSize()) {
                     points.forEachIndexed { index, point ->
                         val local = point.time.atZone(zone)
                         HourColumn(
-                            label = when {
-                                index == 0 && markNow -> nowLabel
-                                dayBreaks -> hourLabel(point.time, zone, dayNames)
-                                else -> "%02d".format(Locale.ROOT, local.hour)
-                            },
+                            label = if (index == 0 && markNow) nowLabel else hourLabel(point.time, zone),
                             isNow = index == 0 && markNow,
                             isMidnight = dayBreaks && index > 0 && local.hour == 0,
                             point = point,
@@ -209,7 +205,7 @@ internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier
     val mm = stringResource(R.string.mm_unit)
     val scale = stringResource(R.string.hourly_water_scale)
     val labelStyle = remember(palette) { pogodaText(12f, 600, color = palette.ink, lineHeight = 1f, tabular = true) }
-    val scaleStyle = remember(palette) { pogodaText(10.5f, 500, color = palette.ink2, lineHeight = 1f) }
+    val scaleStyle = remember(palette) { pogodaText(11f, 600, color = palette.ink2, lineHeight = 1f) }
     val heights = remember(values) { values.map { HourlyGeometry.waterHeight(it) } }
     val peaks = remember(values) { HourlyGeometry.waterPeaks(values) }
     val edge = if (palette.darkInk) WaterEdgeOnLight else WaterEdgeOnDark
@@ -353,7 +349,8 @@ private fun HourColumn(
             .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
         if (isNow) {
             // «Сейчас» только кромкой, без заливки: выбранный час отмечает светлая колонка (HourBlock), и две одинаковые
-            // заливки читались как одно и то же (Дима 01.12.2026).
+            // заливки читались как одно и то же (Дима 01.12.2026). Кромка видна, поэтому плашка должна уместиться в колонке
+            // (58 dp, фигура выбранного часа 54 dp): «Сейчас» 43,5 dp + 2 × 4 dp = 51,5 dp. С заливкой 9 dp (61,5 dp) выступала незаметно.
             Text(
                 label,
                 style = labelStyle,
@@ -361,7 +358,7 @@ private fun HourColumn(
                 softWrap = false,
                 modifier = labelModifier
                     .border(1.dp, palette.ink.copy(alpha = NOW_LINE_ALPHA), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 9.dp),
+                    .padding(horizontal = 4.dp),
             )
         } else {
             Text(label, style = labelStyle, maxLines = 1, softWrap = false, modifier = labelModifier)

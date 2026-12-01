@@ -45,19 +45,22 @@ fun heroDigitsSize(value: Double): Int {
 fun precipitationText(mm: Double, locale: Locale): String =
     if (mm <= 0.0) "–" else String.format(locale, "%.1f", mm)
 
-/**
- * Подпись часа в ленте: двузначный час, а в полночь название дня недели.
- * [dayNames] семь названий начиная с понедельника.
- */
-fun hourLabel(time: Instant, zone: ZoneId, dayNames: List<String>): String {
-    val local = time.atZone(zone)
-    return if (local.hour == 0) dayNames[local.dayOfWeek.value - 1] else "%02d".format(Locale.ROOT, local.hour)
-}
+/** Подпись часа в ленте: всегда двузначный час, в полночь «00» (день отмечает черта, Дима 01.12.2026). */
+fun hourLabel(time: Instant, zone: ZoneId): String = "%02d".format(Locale.ROOT, time.atZone(zone).hour)
 
 /** Высота кривой температуры для часа: 82…110 в единицах колонки, при равных значениях 96 (как в макете). */
 object HourlyGeometry {
     const val COLUMN_WIDTH = 58f
     const val HEIGHT = 172f
+
+    /** Лента без воды: зона осадков (40 единиц колонки) не нужна, ниже самой низкой точки кривой остаётся запас. */
+    const val HEIGHT_DRY = 128f
+
+    /** Сколько первых часов ленты решает, нужна ли вода: ближайшие сутки (Дима 01.12.2026: пустая вода и «1 мм/ч» без дождя). */
+    const val WATER_LOOKAHEAD = 24
+
+    /** Вода с шкалой «1 мм/ч» нужна, только если осадки есть в ближайшие [WATER_LOOKAHEAD] часов. */
+    fun needsWater(values: List<Double>): Boolean = values.take(WATER_LOOKAHEAD).any { it > 0.0 }
     private const val CURVE_TOP = 82f
     private const val CURVE_RANGE = 28f
     private const val CURVE_FLAT = 96f

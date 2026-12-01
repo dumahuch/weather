@@ -214,8 +214,8 @@ fun HomeScreen(
                     }
                     HomeUiState.NoPermission, HomeUiState.LocationUnavailable, HomeUiState.NoData -> Unit
                 }
-                // Между лентой и нижней панелью чуть больше общего отступа страниц (Дима 29.11).
-                Spacer(Modifier.height(bottomContentPadding() + 6.dp))
+                // Между лентой и нижней панелью 24 dp просвета при открытой панели (Дима 29.11, 01.12: «прилипла»).
+                Spacer(Modifier.height(bottomContentPadding() + 16.dp))
             }
         }
         // Индикатор лежит там, где стояла плашка места: плашка при протягивании сдвигается вниз и освобождает его.
@@ -327,7 +327,7 @@ private fun TopRow(
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(44.dp).glassButton(CircleShape, glass), contentAlignment = Alignment.Center) {
-                LineIconView(LineIcons.Sliders, 20.dp, palette.ink)
+                LineIconView(LineIcons.Gear, 22.dp, palette.ink)
             }
         }
     }
