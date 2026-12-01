@@ -21,6 +21,10 @@ internal class ContrastReport(
     val alerts: Double,
     val buttons: Double,
     val info: Double = 0.0,
+    /** Вторичный текст на вложенной поверхности S2 (плитка, строка, панель) поверх стекла карточки. */
+    val nested: Double = 0.0,
+    /** То же на выбранной поверхности S3. */
+    val selected: Double = 0.0,
 )
 
 /** Цвета интерфейса, посчитанные под текущее небо. */
@@ -190,6 +194,11 @@ internal object SkyTheme {
             val glass = mix(bg, fill, alpha)
             return contrast(glass, effectiveInk(glass, ink))
         }
+        fun onSurface(veil: Double): Double {
+            val glass = mix(under(b.card), tint, cards)
+            val shown = mix(glass, Rgb.White, veil)
+            return contrast(shown, effectiveInk(shown, ink))
+        }
         val accent = mix(Rgb(28.0, 86.0, 160.0), Rgb(170.0, 208.0, 250.0), k)
         val infoBackdrop = mix(d.infoBackdrop, l.infoBackdrop, k)
         return SkyPalette(
@@ -218,6 +227,8 @@ internal object SkyTheme {
                 alerts = readable(under(b.alert), tint, alertsAuto),
                 buttons = min(readable(under(b.dock), buttonTint, buttonsAuto), readable(b.hero.mean, buttonTint, buttonsAuto)),
                 info = contrast(infoBackdrop, ink),
+                nested = onSurface(SurfaceVeil.nested(k)),
+                selected = onSurface(SurfaceVeil.selected(k)),
             ),
         )
     }

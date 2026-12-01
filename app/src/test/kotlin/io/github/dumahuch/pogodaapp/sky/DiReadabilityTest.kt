@@ -51,7 +51,8 @@ class DiReadabilityTest {
     @Test
     fun textIsReadableEverywhere() {
         val worst = mutableMapOf("цифры" to (Double.MAX_VALUE to ""), "карточки" to (Double.MAX_VALUE to ""),
-            "оповещения" to (Double.MAX_VALUE to ""), "кнопки" to (Double.MAX_VALUE to ""), "строки под температурой" to (Double.MAX_VALUE to ""))
+            "оповещения" to (Double.MAX_VALUE to ""), "кнопки" to (Double.MAX_VALUE to ""), "строки под температурой" to (Double.MAX_VALUE to ""),
+            "вложенное S2" to (Double.MAX_VALUE to ""), "выбранное S3" to (Double.MAX_VALUE to ""))
         for (m in moments) for (c in skies) for (phase in phases) for (lift in lifts) {
             val p = palette(m, c, phase, lift)
             val name = "${m.name} / $c / облака $phase / подъём $lift"
@@ -61,6 +62,8 @@ class DiReadabilityTest {
             track("оповещения", p.contrast.alerts)
             track("кнопки", p.contrast.buttons)
             track("строки под температурой", p.contrast.info)
+            track("вложенное S2", p.contrast.nested)
+            track("выбранное S3", p.contrast.selected)
         }
         println("«Ди», худшие контрасты: " + worst.entries.joinToString { "${it.key} ${it.value.first} (${it.value.second})" })
         // Строки под температурой: 3,4 вместо 4,5 (step-21): второстепенные надписи приглушены до 3,6 : 1, решение Димы.
@@ -69,7 +72,11 @@ class DiReadabilityTest {
         // Цифры: с 26.11.2026 подложки (вуали) под большими цифрами нет совсем, решение Димы: она ложилась светлой или
         // тёмной полосой с мягкими краями. Цвет текста выбирается по голому небу; из 2700 состояний 162 ниже 3,0, худшее
         // 1,92: закат при облачности 20–35 % и после заката, светлый текст на оранжевом небе. Предел 1,9 держит именно это.
-        val limits = mapOf("цифры" to 1.9, "карточки" to 4.0, "оповещения" to 4.0, "кнопки" to 4.0, "строки под температурой" to 2.1)
+        val limits = mapOf("цифры" to 1.9, "карточки" to 4.0, "оповещения" to 4.0, "кнопки" to 4.0, "строки под температурой" to 2.1,
+            // Белая вуаль S2 и S3 внутри стекла (claude/design-system.md, раздел 1) чуть роняет вторичный светлый текст: стекло
+            // карточек заморожено по макету (SkyGoldenTest) и уже стоит у 4,5. Худшее: восход в тумане, S2 3,81 и S3 3,31;
+            // днём с тёмным текстом вуаль контраст только повышает. Пределы держат именно это, а не «читаемо».
+            "вложенное S2" to 3.5, "выбранное S3" to 3.0)
         // Все нарушения одним сообщением: видно сразу, где и насколько не хватает.
         val failed = limits.filter { (key, limit) -> worst.getValue(key).first < limit }
             .map { (key, limit) -> "$key ${worst.getValue(key).first} < $limit (${worst.getValue(key).second})" }

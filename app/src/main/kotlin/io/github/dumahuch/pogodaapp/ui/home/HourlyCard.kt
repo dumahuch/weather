@@ -65,6 +65,7 @@ import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.weather.HourDetails
 import io.github.dumahuch.pogodaapp.weather.HourPoint
 import java.time.ZoneId
@@ -149,7 +150,7 @@ fun HourlyStrip(
     val palette = LocalPogodaPalette.current
     val spec = remember { HourBlockSpec(HourColumnWidth, HourStripHeight, StripInset) }
 
-    Column(modifier.fillMaxWidth().hourBlock(palette.ink, spec, { lastIndex.value }, { scroll.value }, { blockAlpha })) {
+    Column(modifier.fillMaxWidth().hourBlock(palette.surfaceSelected(), spec, { lastIndex.value }, { scroll.value }, { blockAlpha })) {
         Box(
             Modifier
                 .fillMaxWidth()

@@ -35,11 +35,13 @@ import io.github.dumahuch.pogodaapp.forecast.SunLight
 import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.ui.sunmoon.BellCurve
 import io.github.dumahuch.pogodaapp.ui.sunmoon.MoonGlyph
 import io.github.dumahuch.pogodaapp.ui.sunmoon.SunMoonColors
@@ -167,7 +169,7 @@ private fun MoonRow(place: Place, forecast: Forecast, now: Instant) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(palette.ink.copy(alpha = 0.07f), RoundedCornerShape(14.dp))
+            .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
