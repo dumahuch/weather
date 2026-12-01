@@ -274,12 +274,23 @@ class HomeViewModelTest {
 
     @Test
     fun cachedNameIsReusedNearbyWithoutAskingTheNamer() {
-        cache.save(ForecastCache.Entry(now.minus(Duration.ofHours(1)), Place(52.3745, 9.7386, "Hannover"), fixture))
+        cache.save(ForecastCache.Entry(now.minus(Duration.ofHours(1)), Place(52.3745, 9.7386, "Hannover"), fixture, nameLanguage = "en"))
         namer.name = "Другое название"
         val model = viewModel()
         model.onResumed(permissionGranted = true)
         assertEquals("Hannover", model.content().place.name)
         assertEquals(0, namer.calls)
+    }
+
+    @Test
+    fun cachedNameInAnotherLanguageIsAskedAgain() {
+        // У старых файлов языка нет, после смены языка он другой: название спрашивается заново (ответ службы адресов «Hannover» по-русски дал «Ганновер»).
+        cache.save(ForecastCache.Entry(now.minus(Duration.ofHours(1)), Place(52.3745, 9.7386, "Hannover"), fixture))
+        namer.name = "Ганновер"
+        val model = viewModel()
+        model.onResumed(permissionGranted = true)
+        assertEquals("Ганновер", model.content().place.name)
+        assertEquals(1, namer.calls)
     }
 
     @Test

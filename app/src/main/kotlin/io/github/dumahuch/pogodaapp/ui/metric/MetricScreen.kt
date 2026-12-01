@@ -76,7 +76,7 @@ fun MetricScreen(
                 Metric.Precipitation -> R.string.tile_precipitation
             },
         )
-        PageTitle(title, "${dayName(date, dayNames)}, ${fullDate(date, locale)}", Modifier.padding(start = 24.dp, top = 10.dp, end = 24.dp))
+        PageTitle(title, "${dayName(date, dayNames)}, ${fullDate(date, locale)}", Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
         Spacer(Modifier.height(12.dp))
         val side = Modifier.padding(horizontal = 20.dp)
         if (forecast.hourDetails.isEmpty() || dates.isEmpty()) {

@@ -113,9 +113,9 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
     val locale = LocalLocale.current.platformLocale
     Card {
         CardTitle(stringResource(R.string.moon_title))
-        Row(Modifier.padding(top = 6.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
             MoonGlyph(phase.illumination, litOnRight = phase.waxing == north, modifier = Modifier.size(72.dp))
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
             Column {
                 Text(names[phase.name.ordinal], style = pogodaText(22f, 600, lineHeight = 1.15f))
                 val rest = stringResource(R.string.moon_lit_line, Moon.ageDays(phase) + 1)
@@ -152,7 +152,7 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
                 fullNote(ctx.date, fullDate, fullRise, zone),
             ),
         )
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             quarters.forEach { (quarter, time) ->
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                     val lit = when (quarter) {

@@ -20,4 +20,8 @@ internal fun PogodaPalette.surfaceSelectedLine(): Color = Color.White.copy(alpha
 internal object Radius {
     val Small = 8.dp
     val Medium = 14.dp
+    val Large = 24.dp
 }
+
+/** Капсула: кнопки, панель, чипы (claude/design-system.md, раздел 2). */
+internal val CapsuleShape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)

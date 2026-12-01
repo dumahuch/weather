@@ -53,7 +53,7 @@ internal fun ActionOption(title: String, hint: String, enabled: Boolean, onClick
             .fillMaxWidth()
             .heightIn(min = 60.dp)
             .clickable(enabled = enabled, interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         Text(title, style = pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)))
@@ -65,7 +65,7 @@ internal fun ActionOption(title: String, hint: String, enabled: Boolean, onClick
 @Composable
 internal fun SourceLine(title: String, text: String) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(title, style = pogodaText(16f, 500))
@@ -80,23 +80,23 @@ internal fun SourceLine(title: String, text: String) {
 @Composable
 internal fun GroupHeading(text: String, first: Boolean = false) {
     val ink2 = LocalPogodaPalette.current.ink2
-    Column(Modifier.fillMaxWidth().padding(top = if (first) 6.dp else 14.dp)) {
-        if (!first) Rule(start = 18.dp, alpha = RULE_ALPHA_GROUP)
+    Column(Modifier.fillMaxWidth().padding(top = if (first) 8.dp else 16.dp)) {
+        if (!first) Rule(start = 16.dp, alpha = RULE_ALPHA_GROUP)
         Text(
             text.uppercase(),
             style = pogodaText(11.5f, 700, color = ink2, letterSpacing = 0.8.sp),
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = if (first) 0.dp else 14.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 16.dp, bottom = 4.dp),
         )
     }
 }
 
-/** Тонкая линия-разделитель: от [start] до правого поля 18 dp. */
+/** Тонкая линия-разделитель: от [start] до правого поля 16 dp. */
 @Composable
 internal fun Rule(start: Dp, alpha: Float) {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(start = start, end = 18.dp)
+            .padding(start = start, end = 16.dp)
             .height(1.dp)
             .background(LocalPogodaPalette.current.ink2.copy(alpha = alpha)),
     )
@@ -111,7 +111,7 @@ internal fun SectionHeading(text: String) {
     Text(
         text,
         style = pogodaText(15f, 600),
-        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 2.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
     )
 }
 
@@ -125,11 +125,11 @@ internal fun CheckOption(title: String, checked: Boolean, onChange: (Boolean) ->
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 52.dp)
             .toggleable(value = checked, interactionSource = null, indication = null, role = Role.Checkbox, onValueChange = onChange)
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, style = pogodaText(16f, if (checked) 600 else 500), modifier = Modifier.weight(1f))
         if (checked) {
@@ -150,7 +150,7 @@ internal fun TimeOption(title: String, minutes: Int, onPick: (Int) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 52.dp)
             .clickable(interactionSource = null, indication = null, role = Role.Button) {
                 TimePickerDialog(
                     context,
@@ -160,9 +160,9 @@ internal fun TimeOption(title: String, minutes: Int, onPick: (Int) -> Unit) {
                     DateFormat.is24HourFormat(context),
                 ).show()
             }
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, style = pogodaText(16f, 500), modifier = Modifier.weight(1f))
         Text(text, style = pogodaText(16f, 600, color = palette.accent))
@@ -178,9 +178,9 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
             .fillMaxWidth()
             .heightIn(min = 60.dp)
             .toggleable(value = checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)))
@@ -232,9 +232,9 @@ internal fun ChoiceOption(title: String, hint: String, selected: Boolean, onClic
             .fillMaxWidth()
             .heightIn(min = if (nested) 52.dp else 60.dp)
             .selectable(selected = selected, interactionSource = null, indication = null, role = Role.RadioButton, onClick = onClick)
-            .padding(start = if (nested) SUB_INDENT + 18.dp else 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = if (nested) SUB_INDENT + 16.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (nested) 1.dp else 2.dp)) {
             Text(title, style = pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight))

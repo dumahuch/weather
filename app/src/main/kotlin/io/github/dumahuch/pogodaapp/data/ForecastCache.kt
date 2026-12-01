@@ -16,7 +16,8 @@ import java.time.Instant
  */
 class ForecastCache(private val file: File) {
 
-    data class Entry(val savedAt: Instant, val place: Place, val raw: String)
+    /** [nameLanguage]: на каком языке записано название места; пусто у старых файлов и у места без названия. */
+    data class Entry(val savedAt: Instant, val place: Place, val raw: String, val nameLanguage: String? = null)
 
     /** Возвращает null, если файла нет или он испорчен: кэш никогда не должен ронять приложение. */
     fun load(): Entry? {
@@ -32,6 +33,7 @@ class ForecastCache(private val file: File) {
                     name = if (json.isNull("name")) null else json.getString("name"),
                 ),
                 raw = json.getString("raw"),
+                nameLanguage = json.optString("nameLang").ifEmpty { null },
             )
         } catch (e: JSONException) {
             null
@@ -49,6 +51,7 @@ class ForecastCache(private val file: File) {
             .put("lon", entry.place.longitude)
             .put("name", entry.place.name ?: JSONObject.NULL)
             .put("raw", entry.raw)
+            .apply { entry.nameLanguage?.let { put("nameLang", it) } }
         val temp = File(file.parentFile, file.name + ".tmp")
         try {
             temp.writeText(json.toString(), Charsets.UTF_8)

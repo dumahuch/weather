@@ -79,7 +79,7 @@ internal fun PollenTile(pollen: PollenForecast?, today: LocalDate, onOpen: () ->
                 style = pogodaText(14f, 600, lineHeight = 1.25f),
                 maxLines = 2,
             )
-            Spacer(Modifier.weight(1f).height(6.dp))
+            Spacer(Modifier.weight(1f).height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 rows.forEach { (kind, level) ->
                     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {

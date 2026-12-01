@@ -112,7 +112,7 @@ internal fun NowCard(
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(value, style = pogodaText(30f, 300, lineHeight = 1.1f, letterSpacing = (-0.5f).sp, tabular = true), maxLines = 1)
                     if (unit != null) {
-                        Text(unit, style = pogodaText(13f, 600, color = palette.ink2), modifier = Modifier.padding(start = 6.dp, bottom = 6.dp), maxLines = 1)
+                        Text(unit, style = pogodaText(13f, 600, color = palette.ink2), modifier = Modifier.padding(start = 8.dp, bottom = 8.dp), maxLines = 1)
                     }
                 }
                 word?.let {
@@ -325,7 +325,7 @@ internal fun HourBars(
     val chosen = values.getOrNull(selected)
     val noData = stringResource(R.string.air_no_data)
     Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(hourClockText(selected), style = pogodaText(12f, 600, color = palette.ink2, tabular = true), maxLines = 1)
             Text(
                 chosen?.let { describe(it, selected) } ?: stringResource(R.string.air_no_data),
@@ -350,7 +350,7 @@ internal fun HourBars(
             Modifier
                 .fillMaxWidth()
                 .height(104.dp)
-                .padding(top = 6.dp)
+                .padding(top = 8.dp)
                 // Чтение с экрана: слайдер по часам (смахивание вверх и вниз меняет час), значение читается как строка над графиком.
                 .semantics {
                     contentDescription = "${hourClockText(selected)}, ${chosen?.let { describe(it, selected) } ?: noData}"
@@ -460,7 +460,7 @@ internal fun SourceNote(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = pogodaText(11f, 500, color = LocalPogodaPalette.current.ink.copy(alpha = 0.5f), lineHeight = 1.45f),
-        modifier = modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = modifier.padding(horizontal = 4.dp, vertical = 4.dp),
     )
 }
 
@@ -486,9 +486,9 @@ internal fun PageTile(title: String, onOpen: () -> Unit, modifier: Modifier = Mo
     val palette = LocalPogodaPalette.current
     Column(
         modifier
-            .glassCard(RoundedCornerShape(22.dp), LocalGlass.current)
+            .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
             .clickable(role = Role.Button, onClickLabel = title, onClick = onOpen)
-            .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp),
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(title, style = pogodaText(12.5f, 700, color = palette.ink2), modifier = Modifier.fillMaxWidth(), maxLines = 1)
@@ -508,7 +508,7 @@ internal fun TileValue(value: String, unit: String?, word: String?) {
 internal fun ColumnScope.GaugeTileBody(value: String, unit: String?, word: String?, gauge: @Composable () -> Unit) {
     TileValue(value, unit, word)
     // Полукруг прижат к низу: соседняя плитка в ряду может быть выше.
-    Spacer(Modifier.weight(1f).height(6.dp))
+    Spacer(Modifier.weight(1f).height(8.dp))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { gauge() }
 }
 

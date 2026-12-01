@@ -73,9 +73,9 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
     val dash = "–"
     Column(
         modifier
-            .glassCard(RoundedCornerShape(22.dp), LocalGlass.current)
+            .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.sun_moon_open), onClick = onOpen)
-            .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp),
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -87,8 +87,8 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
                     style = pogodaText(11.5f, 700),
                     maxLines = 1,
                     modifier = Modifier
-                        .background(sun.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                        .border(1.dp, sun.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                        .background(sun.copy(alpha = 0.2f), RoundedCornerShape(Radius.Small))
+                        .border(1.dp, sun.copy(alpha = 0.45f), RoundedCornerShape(Radius.Small))
                         .padding(horizontal = 9.dp, vertical = 2.dp),
                 )
             }
@@ -115,7 +115,7 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
                 },
             )
         } else {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TimeColumn(stringResource(R.string.sunrise), today.sunrise?.let { clockText(it, zone) } ?: dash, Alignment.Start)
@@ -170,9 +170,9 @@ private fun MoonRow(place: Place, forecast: Forecast, now: Instant) {
         Modifier
             .fillMaxWidth()
             .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         MoonGlyph(phase.illumination, litOnRight = phase.waxing == (place.latitude >= 0), modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f)) {

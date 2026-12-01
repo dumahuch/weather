@@ -84,7 +84,7 @@ internal fun TwoTiles(left: TileText, right: TileText, modifier: Modifier = Modi
 /** Ряд плиток одной ширины. */
 @Composable
 internal fun TileRow(tiles: List<TileText>, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.forEach { Tile(it, Modifier.weight(1f)) }
     }
 }
@@ -250,10 +250,10 @@ internal fun DaysCard(
         modifier
             .fillMaxWidth()
             .glassCard(CardShape, LocalGlass.current)
-            .padding(start = 10.dp, top = 14.dp, end = 10.dp, bottom = 10.dp),
+            .padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp),
     ) {
         Text(title ?: stringResource(R.string.forecast_7_days), style = pogodaText(13f, 700), modifier = Modifier.padding(horizontal = 8.dp))
-        Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 4.dp)) { legend() }
+        Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) { legend() }
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             dates.forEach { date ->
                 val isSelected = date == selected
@@ -288,7 +288,7 @@ internal fun DaysCard(
 }
 
 /** Плашки строк дней: зазор; заливка S2, у выбранной S3 с кромкой. */
-private val ROW_GAP = 6.dp
+private val ROW_GAP = 8.dp
 
 private val DayColumnWidth = 62.dp
 

@@ -28,7 +28,7 @@ internal fun VersionLine(version: VersionEntry) {
         Modifier
             .fillMaxWidth()
             .pointerInput(version) { detectTapGestures { version.onTap() } }
-            .padding(horizontal = 18.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(stringResource(R.string.about_version_title), style = pogodaText(16f, 500))

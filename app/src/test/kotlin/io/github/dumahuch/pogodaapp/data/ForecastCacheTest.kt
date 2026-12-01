@@ -36,6 +36,15 @@ class ForecastCacheTest {
     }
 
     @Test
+    fun nameLanguageSurvivesSaveAndOldFilesHaveNone() {
+        val cache = ForecastCache(cacheFile())
+        cache.save(entry.copy(nameLanguage = "ru"))
+        assertEquals("ru", ForecastCache(cacheFile()).load()?.nameLanguage)
+        cache.save(entry)
+        assertNull(ForecastCache(cacheFile()).load()?.nameLanguage)
+    }
+
+    @Test
     fun placeWithoutNameIsKeptWithoutName() {
         val cache = ForecastCache(cacheFile())
         val unnamed = entry.copy(place = Place(1.5, -2.5, null))

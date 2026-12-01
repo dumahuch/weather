@@ -171,9 +171,9 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
             val share = value / pollutant.guideline
             Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 6.dp).semantics(mergeDescendants = true) {},
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(Modifier.width(92.dp)) {
                     Text(names[pollutant.ordinal], style = pogodaText(14f, 700), maxLines = 1)
@@ -289,7 +289,7 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
     val days = dates.map { pollen.on(it) }
     Card {
         CardTitle(stringResource(R.string.pg_days_3))
-        Row(Modifier.padding(top = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(2, 4, 6).forEach { halves ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     PollenDots(PollenLevel(halves), levels[halves])

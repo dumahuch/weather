@@ -140,8 +140,8 @@ fun SettingsScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(scroll)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.settings_title), style = pogodaText(20f, 600, lineHeight = 1.2f), maxLines = 1)
         val iconName = stringResource(
@@ -227,7 +227,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(role = Role.Button, onClick = onOpenNotificationSettings)
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
             GroupHeading(stringResource(R.string.settings_group_weather), first = true)
@@ -248,7 +248,7 @@ fun SettingsScreen(
                 GroupHeading(stringResource(R.string.settings_group_lock))
                 Column(Modifier.selectableGroup()) {
                     LockScreenForm.entries.forEachIndexed { index, form ->
-                        if (index > 0) Rule(start = SUB_INDENT + 18.dp, alpha = RULE_ALPHA_ITEM)
+                        if (index > 0) Rule(start = SUB_INDENT + 16.dp, alpha = RULE_ALPHA_ITEM)
                         ChoiceOption(
                             title = stringResource(lockTitle(form)),
                             hint = stringResource(lockHint(form)),
@@ -271,7 +271,7 @@ fun SettingsScreen(
                 SectionHeading(stringResource(R.string.settings_alert_level))
                 Column(Modifier.selectableGroup()) {
                     listOf(2, 1).forEachIndexed { index, level ->
-                        if (index > 0) Rule(start = SUB_INDENT + 18.dp, alpha = RULE_ALPHA_ITEM)
+                        if (index > 0) Rule(start = SUB_INDENT + 16.dp, alpha = RULE_ALPHA_ITEM)
                         ChoiceOption(
                             title = stringResource(if (level == 2) R.string.settings_alert_level_2 else R.string.settings_alert_level_1),
                             hint = stringResource(if (level == 2) R.string.settings_alert_level_2_hint else R.string.settings_alert_level_1_hint),
@@ -331,7 +331,7 @@ fun SettingsScreen(
                 Text(
                     stringResource(R.string.settings_notify_error, it),
                     style = pogodaText(12f, 400, color = LocalPogodaPalette.current.ink2),
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }
@@ -450,9 +450,9 @@ private fun SectionCard(
                     .fillMaxWidth()
                     .heightIn(min = 68.dp)
                     .clickable(role = Role.Button, onClick = onToggle)
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(title, style = pogodaText(17f, 600))
@@ -466,7 +466,7 @@ private fun SectionCard(
                 exit = shrinkVertically(tween(SECTION_MILLIS, easing = FastOutSlowInEasing)) + fadeOut(tween(SECTION_MILLIS / 2)),
             ) {
                 // animateContentSize: строки, которые появляются внутри раздела (виды пыльцы), сдвигают низ плавно.
-                Column(Modifier.animateContentSize().padding(bottom = 10.dp), content = content)
+                Column(Modifier.animateContentSize().padding(bottom = 8.dp), content = content)
             }
         }
     }
