@@ -97,7 +97,7 @@ fun ForecastScreen(
     ) {
         val today = (state as? HomeUiState.Content)?.let { Instant.now().atZone(it.forecast.zone).toLocalDate() }
         val dateLine = today?.let { "${dayName(it, dayNames)}, ${fullDate(it, locale)}" }
-        PageTitle(stringResource(R.string.tab_forecast), dateLine, Modifier.padding(start = 24.dp, top = 10.dp, end = 24.dp))
+        PageTitle(stringResource(R.string.tab_forecast), dateLine, Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
         Spacer(Modifier.height(12.dp))
         when (state) {
             HomeUiState.Loading -> Box(
@@ -203,7 +203,7 @@ private fun DaysCard(
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         if (hasNextWeek(days.size)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 WeekSwitch(week, onWeek)
             }
         }
@@ -236,12 +236,12 @@ private fun WeekSwitch(week: Int, onWeek: (Int) -> Unit) {
             val selected = index == week
             Box(
                 Modifier
-                    .heightIn(min = 36.dp)
-                    .widthIn(min = 44.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .heightIn(min = 48.dp)
+                    .widthIn(min = 48.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .then(if (selected) Modifier.background(palette.button2) else Modifier)
                     .selectable(selected = selected, role = Role.RadioButton, onClick = { onWeek(index) })
-                    .padding(horizontal = 11.dp),
+                    .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

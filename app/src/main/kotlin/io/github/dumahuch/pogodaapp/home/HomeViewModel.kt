@@ -90,7 +90,7 @@ class HomeViewModel(
     private val pinnedStorage: PinnedPlacesStorage = MemoryPinnedPlacesStorage(),
     private val pinnedCaches: PinnedForecastCaches? = null,
     geocoding: GeocodingSource? = null,
-    language: () -> String = { "en" },
+    private val language: () -> String = { "en" },
     alerts: AlertsSource? = null,
     /** Где читаются файлы и разбирается JSON: главный поток для этого не годится (в тестах подставляется тестовый). */
     private val worker: CoroutineDispatcher = Dispatchers.Default,
@@ -233,7 +233,7 @@ class HomeViewModel(
         if (shown != null && mutableState.value is HomeUiState.Content && job?.isActive != true) {
             // Прогноз уже на экране: просто переименовываем выбор и сохраняем его копию, ничего не загружая заново.
             mutableSelection.value = PlaceChoice.Pinned(place.id)
-            pinnedCaches?.cacheFor(place.id)?.save(ForecastCache.Entry(shown.savedAt, shown.place, shown.raw))
+            pinnedCaches?.cacheFor(place.id)?.save(ForecastCache.Entry(shown.savedAt, shown.place, shown.raw, nameLanguageOf(shown.place)))
         } else {
             select(PlaceChoice.Pinned(place.id), permissionGranted = true)
         }
@@ -410,7 +410,8 @@ class HomeViewModel(
         cachedForecast: Forecast?,
         alreadyPublished: Boolean,
     ): Boolean {
-        val knownName = cached?.place?.takeIf { it.name != null && nearby(it, point) }?.name
+        // Сохранённое название годится, только если записано на нынешнем языке: после смены языка (и у старых файлов) оно спрашивается заново.
+        val knownName = cached?.takeIf { it.place.name != null && it.nameLanguage == language() && nearby(it.place, point) }?.place?.name
         val lookup: Deferred<String?>? = if (knownName == null) async { nameOrNull(point) } else null
 
         val fetched = try {
@@ -493,12 +494,15 @@ class HomeViewModel(
         publish(shown.place.copy(name = name), shown.forecast, shown.raw, shown.savedAt, cache)
     }
 
+    /** Язык, на котором сейчас записано название места: пусто, пока названия нет. */
+    private fun nameLanguageOf(place: Place): String? = if (place.name != null) language() else null
+
     /** [store] куда сохранять копию прогноза; null, если сохранять некуда (закреплённые места в тестах без папки). */
     private suspend fun publish(place: Place, forecast: Forecast, raw: String, savedAt: Instant, store: ForecastCache?) {
         snapshot = Snapshot(place, forecast, raw, savedAt)
         mutableState.value = content(place, forecast, savedAt, offline = false)
         // Запись на диск уже после показа и вне главного потока; отмена загрузки её не обрывает, чтобы файл не остался половинным.
-        if (store != null) withContext(NonCancellable + worker) { store.save(ForecastCache.Entry(savedAt, place, raw)) }
+        if (store != null) withContext(NonCancellable + worker) { store.save(ForecastCache.Entry(savedAt, place, raw, nameLanguageOf(place))) }
     }
 
     /** Сохранённый прогноз и его разбор; вызывается вне главного потока. */

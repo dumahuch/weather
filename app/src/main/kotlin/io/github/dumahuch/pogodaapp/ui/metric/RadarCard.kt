@@ -113,8 +113,8 @@ internal fun RadarCard(place: Place, zone: ZoneId) {
                 val words = stringArrayResource(R.array.rain_intensity)
                 val dry = RadarStrip.isDry(strip)
                 // Сухо: легенда ступеней и шкала «мм/ч» ничего не говорят (дизайн-система, раздел 6), остаётся ровная линия.
-                if (!dry) MapLegend(words.mapIndexed { i, word -> Triple(Mark.Square, RainColors[i], word) }, Modifier.padding(top = 10.dp))
-                RadarBars(strip, locale, dry, Modifier.fillMaxWidth().height(RADAR_BARS_DP.dp).padding(top = 6.dp).clearAndSetSemantics { })
+                if (!dry) MapLegend(words.mapIndexed { i, word -> Triple(Mark.Square, RainColors[i], word) }, Modifier.padding(top = 12.dp))
+                RadarBars(strip, locale, dry, Modifier.fillMaxWidth().height(RADAR_BARS_DP.dp).padding(top = 8.dp).clearAndSetSemantics { })
                 RadarAxis(strip, zone)
             }
         }

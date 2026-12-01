@@ -40,6 +40,7 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.HomeViewModel
 import io.github.dumahuch.pogodaapp.home.PollenStatus
 import io.github.dumahuch.pogodaapp.location.AndroidPlaceNamer
+import io.github.dumahuch.pogodaapp.location.LocalizedPlaceNamer
 import io.github.dumahuch.pogodaapp.location.AssetPollenRegionLocator
 import io.github.dumahuch.pogodaapp.location.Locations
 import io.github.dumahuch.pogodaapp.location.PreciseLocationPrompt
@@ -94,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 val context = applicationContext
                 HomeViewModel(
                     locations = Locations.create(context),
-                    namer = AndroidPlaceNamer(context),
+                    namer = placeNamer(context),
                     source = OpenMeteoClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
                     cache = ForecastCache(File(context.filesDir, ForecastCache.CURRENT_PLACE_FILE)),
                     air = OpenMeteoAirQualityClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
@@ -274,7 +275,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(checkOpen) {
                     placeInfo = if (!checkOpen) null else try {
                         val here = withContext(Dispatchers.IO) { Locations.create(applicationContext).lastKnown() }
-                        if (here == null) getString(R.string.check_place_unknown) else AndroidPlaceNamer(applicationContext).diagnose(here)
+                        if (here == null) getString(R.string.check_place_unknown) else placeNamer(applicationContext).diagnose(here)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -448,6 +449,12 @@ class MainActivity : ComponentActivity() {
         val LOCATION_PERMISSIONS = arrayOf(PRECISE_LOCATION_PERMISSION, LOCATION_PERMISSION)
         const val REFRESH_LOG_TAG = "PogodaRefresh"
         val SEARCH_LANGUAGES = setOf("ru", "de", "en")
+
+        /** Название места: ответ службы адресов телефона, уточнённый на языке приложения ([LocalizedPlaceNamer]). */
+        fun placeNamer(context: Context) = LocalizedPlaceNamer(
+            AndroidPlaceNamer(context),
+            OpenMeteoGeocodingClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
+        ) { searchLanguage(context) }
 
         /** Язык подсказок поиска: язык интерфейса, если приложение на нём есть, иначе английский. */
         fun searchLanguage(context: Context): String {

@@ -315,21 +315,21 @@ private fun DayTile(
     }
     Column(
         modifier
-            .glassCard(RoundedCornerShape(22.dp), LocalGlass.current)
-            .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp)
+            .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)
             .semantics(mergeDescendants = true) {},
     ) {
         if (symbolAtEnd && symbol != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 texts(Modifier.weight(1f))
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 symbol()
             }
         } else {
             texts(Modifier)
             if (symbol != null) {
                 // Символ прижат к низу: соседняя плитка в ряду может быть выше.
-                Spacer(Modifier.weight(1f).height(6.dp))
+                Spacer(Modifier.weight(1f).height(8.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { symbol() }
             }
         }

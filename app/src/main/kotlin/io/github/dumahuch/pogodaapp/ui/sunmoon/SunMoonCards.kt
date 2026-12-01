@@ -92,7 +92,7 @@ internal fun Card(modifier: Modifier = Modifier, padded: Boolean = true, content
         modifier
             .fillMaxWidth()
             .glassCard(CardShape, LocalGlass.current)
-            .then(if (padded) Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 14.dp) else Modifier),
+            .then(if (padded) Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp) else Modifier),
     ) { content() }
 }
 
@@ -128,7 +128,7 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
         else -> durationText(day.daylight ?: Duration.ZERO)
     }
     Card(padded = false) {
-        Column(Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp).semantics(mergeDescendants = true) {}) {
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp).semantics(mergeDescendants = true) {}) {
             CardTitle(title)
             Text(big, style = pogodaText(28f, 300, lineHeight = 1.15f, tabular = true), modifier = Modifier.padding(top = 2.dp))
         }
@@ -152,7 +152,7 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
                 EndTime(stringResource(if (night == null) R.string.sunset else R.string.sunrise), right?.let { clockText(it, zone) } ?: "–", Alignment.End, Modifier.weight(1f))
             }
         }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             val change = changeNote(day, yesterday, night = night != null)
             if (night != null) {
                 val evening = ctx.days[night.from.atZone(zone).toLocalDate()]
@@ -260,19 +260,19 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
             phases,
             nowFraction,
             if (ctx.isToday) clockText(ctx.now, zone) else null,
-            Modifier.fillMaxWidth().padding(top = 6.dp).height(58.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp).height(58.dp),
         )
         Segmented(
             stringResource(R.string.sun_moon_morning),
             stringResource(R.string.sun_moon_evening),
             firstSelected = morning,
             onSelect = { chosenMorning = it },
-            modifier = Modifier.padding(top = 10.dp),
+            modifier = Modifier.padding(top = 12.dp),
         )
         if (clouds != null) {
             Column(
                 Modifier
-                    .padding(top = 10.dp)
+                    .padding(top = 12.dp)
                     .fillMaxWidth()
                     .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -282,7 +282,7 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
                 cloudNote(clouds)?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2)) }
             }
         }
-        Column(Modifier.padding(top = 6.dp)) {
+        Column(Modifier.padding(top = 8.dp)) {
             steps.forEachIndexed { index, step ->
                 if (index > 0) Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
                 StepRow(step, zone)
@@ -365,7 +365,7 @@ private fun LightLegend(modifier: Modifier = Modifier) {
         LightPhase.Nautical to R.string.light_twilight,
         LightPhase.Night to R.string.light_night,
     )
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         items.forEach { (phase, text) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 PhaseSwatch(phase, Modifier.size(9.dp))
@@ -411,7 +411,7 @@ internal fun DirectionCard(ctx: SunMoonContext, day: SunDay, moon: MoonDay) {
         PathLegend(sunColor, moonColor, Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             SkyCompass(sunPath, moonPath, Modifier.size(136.dp))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 DirectionRow(sunColor, true, day.sunrise?.let { stringResource(R.string.shoot_sunrise, clockText(it, zone)) }, sideOf(day.riseAzimuth, sides))
                 DirectionRow(sunColor, false, day.sunset?.let { stringResource(R.string.shoot_sunset, clockText(it, zone)) }, sideOf(day.setAzimuth, sides))
@@ -426,7 +426,7 @@ internal fun DirectionCard(ctx: SunMoonContext, day: SunDay, moon: MoonDay) {
 @Composable
 private fun PathLegend(sun: Color, moon: Color, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf(true to R.string.dir_legend_sun, false to R.string.dir_legend_moon).forEach { (isSun, text) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Canvas(Modifier.size(width = 16.dp, height = 10.dp)) {

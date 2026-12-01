@@ -110,7 +110,7 @@ fun DetailsScreen(
             Column(Modifier.fillMaxWidth().onSizeChanged { contentPx = it.height }) {
                 val today = (state as? HomeUiState.Content)?.let { Instant.now().atZone(it.forecast.zone).toLocalDate() }
                 val dateLine = today?.let { "${dayName(it, dayNames)}, ${fullDate(it, locale)}" }
-                PageTitle(stringResource(R.string.tab_details), dateLine, Modifier.padding(start = 24.dp, top = 10.dp, end = 24.dp))
+                PageTitle(stringResource(R.string.tab_details), dateLine, Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
                 Spacer(Modifier.height(12.dp))
                 when (state) {
                     HomeUiState.Loading -> DetailsSkeleton(Modifier.padding(horizontal = 20.dp))
@@ -207,7 +207,7 @@ internal fun BigValue(value: String, unit: String? = null) {
             Text(
                 unit,
                 style = pogodaText(13f, 600, color = palette.ink2),
-                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
                 maxLines = 1,
             )
         }

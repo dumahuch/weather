@@ -45,7 +45,7 @@ internal fun WeekSummaryCard(summary: WeekSummary, today: LocalDate, outlook: Bo
         modifier
             .fillMaxWidth()
             .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LineIconView(LineIcons.Calendar, 16.dp, palette.ink2, strokeWidth = 1.8f)
@@ -54,7 +54,7 @@ internal fun WeekSummaryCard(summary: WeekSummary, today: LocalDate, outlook: Bo
         Text(
             weekSummaryText(summary, today, outlook),
             style = pogodaText(16f, 600, lineHeight = 1.35f),
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }

@@ -84,16 +84,16 @@ fun DayDetailScreen(
             "$title, ${fullDate(date, locale)}",
             style = pogodaText(20f, 600, lineHeight = 1.2f),
             maxLines = 1,
-            modifier = Modifier.padding(start = 20.dp, top = 10.dp, end = 20.dp),
+            modifier = Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp),
         )
 
         // Шапка на подложке, как «По часам»: на небе без неё текст терялся (Дима 26.11.2026).
         Column(
             Modifier
-                .padding(start = 20.dp, top = 14.dp, end = 20.dp)
+                .padding(start = 20.dp, top = 12.dp, end = 20.dp)
                 .fillMaxWidth()
                 .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 64.dp)
@@ -110,7 +110,7 @@ fun DayDetailScreen(
             )
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         if (hours.isNotEmpty()) {
             HourlyFrame(
                 modifier = Modifier.padding(horizontal = 20.dp),
@@ -128,7 +128,7 @@ fun DayDetailScreen(
         }
 
         DayTiles(state.forecast, day, Modifier.padding(horizontal = 20.dp))
-        SourceNote(stringResource(R.string.day_note), Modifier.padding(start = 26.dp, top = 10.dp, end = 26.dp))
+        SourceNote(stringResource(R.string.day_note), Modifier.padding(start = 24.dp, top = 12.dp, end = 24.dp))
         Spacer(Modifier.height(bottomContentPadding()))
     }
 }

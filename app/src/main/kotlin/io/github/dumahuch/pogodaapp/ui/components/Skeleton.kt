@@ -65,9 +65,9 @@ fun HeroSkeleton(modifier: Modifier = Modifier) {
     val alpha = skeletonAlpha()
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Block(96.dp, 96.dp, CircleShape, alpha)
-        Block(150.dp, 104.dp, RoundedCornerShape(20.dp), alpha, Modifier.padding(top = 6.dp))
-        Block(210.dp, 20.dp, RoundedCornerShape(10.dp), alpha, Modifier.padding(top = 18.dp))
-        Block(250.dp, 14.dp, RoundedCornerShape(10.dp), alpha, Modifier.padding(top = 10.dp))
+        Block(150.dp, 104.dp, RoundedCornerShape(24.dp), alpha, Modifier.padding(top = 6.dp))
+        Block(210.dp, 20.dp, RoundedCornerShape(8.dp), alpha, Modifier.padding(top = 18.dp))
+        Block(250.dp, 14.dp, RoundedCornerShape(8.dp), alpha, Modifier.padding(top = 10.dp))
     }
 }
 
@@ -87,9 +87,9 @@ fun HourlySkeleton(modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Block(30.dp, 14.dp, RoundedCornerShape(10.dp), alpha)
+                Block(30.dp, 14.dp, RoundedCornerShape(8.dp), alpha)
                 Block(26.dp, 26.dp, CircleShape, alpha)
-                Block(30.dp, 14.dp, RoundedCornerShape(10.dp), alpha)
+                Block(30.dp, 14.dp, RoundedCornerShape(8.dp), alpha)
             }
         }
     }
@@ -107,9 +107,9 @@ fun DayRowsSkeleton(rows: Int, modifier: Modifier = Modifier) {
     ) {
         repeat(rows) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Block(54.dp, 14.dp, RoundedCornerShape(10.dp), alpha)
+                Block(54.dp, 14.dp, RoundedCornerShape(8.dp), alpha)
                 Block(24.dp, 24.dp, CircleShape, alpha)
-                Block(150.dp, 8.dp, RoundedCornerShape(10.dp), alpha)
+                Block(150.dp, 8.dp, RoundedCornerShape(8.dp), alpha)
             }
         }
     }
@@ -119,7 +119,7 @@ fun DayRowsSkeleton(rows: Int, modifier: Modifier = Modifier) {
 @Composable
 fun DetailsSkeleton(modifier: Modifier = Modifier) {
     val alpha = skeletonAlpha()
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     val tint = LocalPogodaPalette.current.ink.copy(alpha = 0.16f)
     @Composable
     fun Tile(height: Dp, tileModifier: Modifier = Modifier) {

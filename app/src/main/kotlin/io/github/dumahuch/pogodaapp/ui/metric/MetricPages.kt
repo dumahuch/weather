@@ -197,9 +197,9 @@ internal fun WindPage(ctx: PageContext) {
     if (compassFrom != null) {
         Card {
             CardTitle(stringResource(R.string.pg_wind_direction))
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 WindCompass(compassFrom, DIRECTION_COMPASS_DP.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     moments.forEach { (label, details) ->
                         val from = details?.windDirection ?: return@forEach
                         Column(Modifier.semantics(mergeDescendants = true) {}) {
@@ -449,7 +449,7 @@ internal fun HumidityPage(ctx: PageContext) {
         val level = VisibilityLevel.ofMeters(sight)
         Card {
             CardTitle(stringResource(R.string.metric_visibility))
-            Row(Modifier.padding(top = 4.dp, bottom = 10.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 4.dp, bottom = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${visibilityText(sight, locale)} $km", style = pogodaText(20f, 600, tabular = true), maxLines = 1)
                 Text(continuationCase(visibilityLevels[level.ordinal], locale), style = pogodaText(14f, 600, color = palette.ink2), modifier = Modifier.padding(bottom = 2.dp), maxLines = 1)
             }

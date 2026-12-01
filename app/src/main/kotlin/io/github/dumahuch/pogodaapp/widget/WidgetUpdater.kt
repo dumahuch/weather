@@ -53,7 +53,7 @@ class WidgetUpdater(private val context: Context) {
                 val raw = forecastRequest.raw(entry.place.latitude, entry.place.longitude)
                 try {
                     OpenMeteoParser.parse(raw)
-                    cache.save(ForecastCache.Entry(Instant.now(), entry.place, raw))
+                    cache.save(entry.copy(savedAt = Instant.now(), raw = raw))
                 } catch (e: ForecastException) {
                     Log.w(TAG, "ответ прогноза не разобран, виджет остаётся по прежнему", e)
                 }

@@ -56,6 +56,7 @@ import io.github.dumahuch.pogodaapp.places.PlacesMessage
 import io.github.dumahuch.pogodaapp.places.PlaceSuggestion
 import io.github.dumahuch.pogodaapp.places.SearchResults
 import io.github.dumahuch.pogodaapp.places.placeRegionLine
+import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
@@ -128,8 +129,8 @@ private fun ListPage(
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Header(title = stringResource(R.string.places_title))
         Column(Modifier.fillMaxWidth().glassCard(CardShape, glass)) {
@@ -178,7 +179,7 @@ private fun ListPage(
                 stringResource(R.string.places_count, ui.pinned.size, PlacesLogic.MAX_PINNED)
             },
             style = pogodaText(13f, 500, color = if (full) palette.warning else palette.ink2, lineHeight = 1.4f),
-            modifier = Modifier.padding(horizontal = 6.dp),
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
         WideButton(
             icon = LineIcons.Search,
@@ -202,7 +203,7 @@ private fun SearchPage(
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SearchField(initial = ui.query, onQuery = actions.onQuery, modifier = Modifier.fillMaxWidth())
@@ -227,7 +228,7 @@ private fun SearchPage(
                     color = if (message == PlacesMessage.Locating) palette.ink2 else palette.warning,
                     lineHeight = 1.4f,
                 ),
-                modifier = Modifier.padding(horizontal = 6.dp),
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
         Column(
@@ -245,7 +246,7 @@ private fun SearchPage(
         Text(
             stringResource(R.string.places_geonames),
             style = pogodaText(11.5f, 500, color = palette.ink2),
-            modifier = Modifier.padding(horizontal = 6.dp),
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
 }
@@ -273,7 +274,7 @@ private fun InfoLine(text: String) {
     Text(
         text,
         style = pogodaText(14f, 500, color = LocalPogodaPalette.current.ink2, lineHeight = 1.45f),
-        modifier = Modifier.padding(18.dp),
+        modifier = Modifier.padding(16.dp),
     )
 }
 
@@ -287,7 +288,7 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(item.name, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -334,9 +335,9 @@ private fun PlaceRow(
                 .heightIn(min = 60.dp)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { if (selected) stateDescription = selectedLabel }
-                .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             LineIconView(icon, 22.dp, if (selected) palette.accent else palette.ink2)
             Column(Modifier.weight(1f)) {
@@ -388,9 +389,9 @@ private fun WideButton(icon: LineIcon, label: String, onClick: () -> Unit) {
             .height(52.dp)
             .glassButton(RoundedCornerShape(26.dp), LocalGlass.current)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         LineIconView(icon, 20.dp, palette.ink)
         Text(label, style = pogodaText(15f, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -419,7 +420,7 @@ private fun SearchField(initial: String, onQuery: (String) -> Unit, modifier: Mo
     Row(
         modifier
             .height(44.dp)
-            .glassButton(RoundedCornerShape(22.dp), LocalGlass.current)
+            .glassButton(CapsuleShape, LocalGlass.current)
             .padding(start = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
