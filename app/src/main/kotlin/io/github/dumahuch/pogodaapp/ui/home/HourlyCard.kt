@@ -3,7 +3,7 @@ package io.github.dumahuch.pogodaapp.ui.home
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -272,6 +272,9 @@ internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier
     }
 }
 
+/** Кромка плашки «Сейчас» (дизайн-система, раздел 1: отмеченное без выбора только линией). */
+private const val NOW_LINE_ALPHA = 0.45f
+
 private val WaterFill = Color(0xFF2A8FE0).copy(alpha = 0.62f)
 private val WaterEdgeOnLight = Color(0xFF0F4C9A)
 private val WaterEdgeOnDark = Color(0xFF8FC3F5)
@@ -348,14 +351,16 @@ private fun HourColumn(
             .align(Alignment.TopCenter)
             .padding(top = 2.dp)
             .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
-        if (isNow || selected) {
+        if (isNow) {
+            // «Сейчас» только кромкой, без заливки: выбранный час отмечает светлая колонка (HourBlock), и две одинаковые
+            // заливки читались как одно и то же (Дима 01.12.2026).
             Text(
                 label,
                 style = labelStyle,
                 maxLines = 1,
                 softWrap = false,
                 modifier = labelModifier
-                    .background(palette.accentSoft, RoundedCornerShape(10.dp))
+                    .border(1.dp, palette.ink.copy(alpha = NOW_LINE_ALPHA), RoundedCornerShape(10.dp))
                     .padding(horizontal = 9.dp),
             )
         } else {
