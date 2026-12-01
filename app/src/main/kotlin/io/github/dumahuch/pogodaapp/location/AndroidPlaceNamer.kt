@@ -3,6 +3,7 @@ package io.github.dumahuch.pogodaapp.location
 import android.content.Context
 import android.location.Address
 import android.location.Geocoder
+import io.github.dumahuch.pogodaapp.R
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
@@ -23,9 +24,15 @@ class AndroidPlaceNamer(private val context: Context) : PlaceNamer {
     override suspend fun diagnose(point: GeoPoint): String {
         val language = context.resources.configuration.locales[0].toLanguageTag()
         val address = addressOf(point)
-            ?: return "язык запроса $language, ответа нет (служба адресов ${if (Geocoder.isPresent()) "есть" else "отсутствует"})"
-        return "язык запроса $language; город «${address.locality}», округ «${address.subAdminArea}», " +
-            "область «${address.adminArea}», страна ${address.countryCode}"
+            ?: return context.getString(R.string.check_place_none, language, Geocoder.isPresent().toString())
+        return context.getString(
+            R.string.check_place_answer,
+            language,
+            address.locality.toString(),
+            address.subAdminArea.toString(),
+            address.adminArea.toString(),
+            address.countryCode.toString(),
+        )
     }
 
     private suspend fun addressOf(point: GeoPoint): Address? {

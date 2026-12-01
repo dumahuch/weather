@@ -97,4 +97,8 @@
     <string name="check_pollen_sample_off" translatable="false">Убрать пример пыльцы</string>
     <string name="check_place_title" translatable="false">Название места</string>
     <string name="check_place_wait" translatable="false">Запрашиваю службу адресов…</string>
+    <string name="check_place_unknown" translatable="false">Место неизвестно</string>
+    <string name="check_place_error" translatable="false">Ошибка: %1$s</string>
+    <string name="check_place_none" translatable="false">Язык запроса %1$s, ответа нет (служба адресов есть: %2$s)</string>
+    <string name="check_place_answer" translatable="false">Язык запроса %1$s; город «%2$s», округ «%3$s», область «%4$s», страна %5$s</string>
 </resources>

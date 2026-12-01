@@ -274,11 +274,11 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(checkOpen) {
                     placeInfo = if (!checkOpen) null else try {
                         val here = withContext(Dispatchers.IO) { Locations.create(applicationContext).lastKnown() }
-                        if (here == null) "место неизвестно" else AndroidPlaceNamer(applicationContext).diagnose(here)
+                        if (here == null) getString(R.string.check_place_unknown) else AndroidPlaceNamer(applicationContext).diagnose(here)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        "ошибка: ${e.javaClass.simpleName}"
+                        getString(R.string.check_place_error, e.javaClass.simpleName)
                     }
                 }
                 val taps = remember { TapSequence() }
