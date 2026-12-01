@@ -39,8 +39,8 @@ internal class Ledge(val id: Long, val left: Double, val top: Double, val right:
 internal class LedgeRain(seed: Long = 21) {
 
     /**
-     * Удар капли: место, время, капельки (скорости, радиусы) и короткая вспышка-«корона» шириной [crown]; [fromDrip]
-     * капля упала с карточки выше (брызги слабее).
+     * Удар капли о карточку [ledge]: место, время, капельки (скорости, радиусы) и короткая вспышка-«корона» шириной
+     * [crown]; [fromDrip] капля упала с карточки выше (брызги слабее).
      */
     class Splash(
         val x: Double,
@@ -51,6 +51,7 @@ internal class LedgeRain(seed: Long = 21) {
         val r: DoubleArray,
         val crown: Double,
         val fromDrip: Boolean,
+        val ledge: Long,
     ) {
         /** Капелька [i] через [age] секунд: смещение по x и высота над кромкой (больше нуля, пока летит вверх и обратно). */
         fun dx(i: Int, age: Double): Double = vx[i] * age
@@ -74,6 +75,9 @@ internal class LedgeRain(seed: Long = 21) {
     private val sites = HashMap<Long, List<Pendant>>()
     private val sitesWidth = HashMap<Long, Double>()
     val splashes = ArrayList<Splash>()
+
+    /** Удары, случившиеся за последний шаг: по ним стекло карточки собирает воду у верхней кромки. */
+    val fresh = ArrayList<Splash>()
     val drips = ArrayList<Drip>()
     private val from = Pose()
     private val to = Pose()
@@ -111,6 +115,7 @@ internal class LedgeRain(seed: Long = 21) {
      */
     fun step(field: RainField, tilt: Double, before: Double, now: Double, ledges: List<Ledge>, strength: Double) {
         val dt = now - before
+        fresh.clear()
         if (dt <= 0.0 || dt > MAX_STEP) return
         sites.keys.retainAll(ledges.map { it.id }.toSet())
         sitesWidth.keys.retainAll(sites.keys)
@@ -131,12 +136,12 @@ internal class LedgeRain(seed: Long = 21) {
             if (top.isInfinite() || from.y >= top || to.y < top) continue
             val ledge = ledges.first { it.topAt(to.x) == top }
             val at = now - (to.y - top) / drop.speed
-            splash(to.x, top, at, drop.width, strength, small = false)
+            splash(ledge.id, to.x, top, at, drop.width, strength, small = false)
             feed(ledge, to.x, IMPACT_WATER)
         }
     }
 
-    private fun splash(x: Double, y: Double, at: Double, width: Double, strength: Double, small: Boolean) {
+    private fun splash(ledge: Long, x: Double, y: Double, at: Double, width: Double, strength: Double, small: Boolean) {
         val n = (if (small) 2 else 3) + random.nextInt(if (small) 2 else 3 + (3 * strength).toInt())
         val power = if (small) SMALL_POWER else 0.7 + 0.3 * min(width, 2.0) / 2.0
         val vx = DoubleArray(n)
@@ -150,7 +155,15 @@ internal class LedgeRain(seed: Long = 21) {
             vy[i] = -speed * cos(angle)
             r[i] = MIN_BIT + (MAX_BIT - MIN_BIT) * random.nextDouble()
         }
-        splashes += Splash(x, y, at, vx, vy, r, CROWN_SHARE * width * (if (small) 0.6 else 1.0), small)
+        val made = Splash(x, y, at, vx, vy, r, CROWN_SHARE * width * (if (small) 0.6 else 1.0), small, ledge)
+        splashes += made
+        fresh += made
+    }
+
+    /** Капля радиуса [radius] (dp) стекла по карточке [ledge] до нижней кромки в точке [x]: вода уходит в висящую каплю. */
+    fun drain(ledge: Ledge, x: Double, radius: Double) {
+        val site = pendants(ledge).minByOrNull { abs(it.x - (x - ledge.left)) } ?: return
+        site.volume += radius * radius * radius * DRAIN_SHARE
     }
 
     /** Вода на стекле карточки [ledge] стекает к ближайшей висящей капле под точкой [x]. */
@@ -188,7 +201,7 @@ internal class LedgeRain(seed: Long = 21) {
             for (l in ledges) {
                 val top = l.topAt(d.x) ?: continue
                 if (before < top && d.y >= top) {
-                    splash(d.x, top, now, d.r, strength, small = true)
+                    splash(l.id, d.x, top, now, d.r, strength, small = true)
                     feed(l, d.x, DRIP_WATER)
                     landed = true
                     break
@@ -220,6 +233,9 @@ internal class LedgeRain(seed: Long = 21) {
 
         /** Вода, стекающая по стеклу сама по себе, долей предельной капли в секунду при полной силе дождя. */
         const val SEEP = 0.06
+
+        /** Какая доля стёкшей капли попадает в висящую (часть остаётся следом на стекле). */
+        const val DRAIN_SHARE = 0.7
 
         const val MAX_SPLASHES = 60
         const val MAX_DRIPS = 40

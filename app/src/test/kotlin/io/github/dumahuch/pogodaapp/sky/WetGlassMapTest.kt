@@ -1,0 +1,79 @@
+package io.github.dumahuch.pogodaapp.sky
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Неподвижные капли мокрого стекла: доля воды по силе дождя, размеры, ключи жизни, повторяемость. */
+class WetGlassMapTest {
+
+    private val width = 410.0
+    private val height = 890.0
+
+    private fun wetShare(map: WetMap): Double = map.water.count { it.toInt() != 0 }.toDouble() / map.water.size
+
+    @Test
+    fun heavierRainWetsMoreGlassWithMoreDrops() {
+        val light = WetGlassMap.generate(width, height, 0.0)
+        val heavy = WetGlassMap.generate(width, height, 1.0)
+        assertTrue("${wetShare(light)} < ${wetShare(heavy)}", wetShare(light) < wetShare(heavy))
+        assertTrue(light.drops > 1000)
+        assertTrue(heavy.drops > light.drops)
+        // Мокро не меньше половины цели и не больше цели с запасом на неровные края.
+        for ((map, s) in listOf(light to 0.0, heavy to 1.0)) {
+            val share = wetShare(map)
+            assertTrue("$share", share > WetGlassMap.coverage(s) * 0.5 && share < WetGlassMap.coverage(s) * 1.6)
+        }
+    }
+
+    @Test
+    fun mostDropsAreSmallAndFewAreBig() {
+        val top = WetGlassMap.maxRadius(0.6)
+        val radii = List(10_000) { WetGlassMap.radius(it / 10_000.0, top) }
+        assertTrue(radii.all { it in 0.449..top + 1e-9 })
+        val small = radii.count { it < 1.0 }
+        val big = radii.count { it > 2.5 }
+        assertTrue("$small", small > 6_000)
+        assertTrue("$big", big in 1..600)
+        assertTrue(WetGlassMap.maxRadius(1.0) > WetGlassMap.maxRadius(0.0))
+    }
+
+    @Test
+    fun bigDropsAreFlatterThanSmallOnes() {
+        assertTrue(WetGlassMap.height(4.0) / 4.0 < WetGlassMap.height(0.5) / 0.5 + 1e-9)
+        assertTrue(WetGlassMap.height(10.0) <= WetGlassMap.MAX_HEIGHT_DP)
+    }
+
+    @Test
+    fun everyWetCellHasALifeKey() {
+        val map = WetGlassMap.generate(200.0, 300.0, 0.6)
+        for (row in 0 until map.rows) for (col in 0 until map.cols) {
+            if (map.water[row * map.cols + col].toInt() == 0) continue
+            val key = map.keys[(row / WetGlassMap.KEY_STEP) * map.keyCols + col / WetGlassMap.KEY_STEP].toInt() and 0xFF
+            assertTrue("$col,$row", key != 0)
+        }
+        val keys = map.keys.map { it.toInt() and 0xFF }.filter { it != 0 }.toSet()
+        assertTrue(keys.size > 50)
+        assertTrue(WetGlassMap.PERSISTENT_KEY in WetGlassMap.generate(width, height, 1.0).keys.map { it.toInt() and 0xFF })
+    }
+
+    @Test
+    fun theSameSeedGivesTheSameGlass() {
+        val a = WetGlassMap.generate(200.0, 300.0, 0.4)
+        val b = WetGlassMap.generate(200.0, 300.0, 0.4)
+        assertArrayEquals(a.water, b.water)
+        assertTrue(!a.water.contentEquals(WetGlassMap.generate(200.0, 300.0, 0.4, seed = 2).water))
+    }
+
+    @Test
+    fun gridMatchesTheSizeAndTinyGlassStillWorks() {
+        val map = WetGlassMap.generate(100.0, 40.0, 0.5)
+        assertEquals(250, map.cols)
+        assertEquals(100, map.rows)
+        assertEquals(125, map.keyCols)
+        assertEquals(50, map.keyRows)
+        val tiny = WetGlassMap.generate(1.0, 1.0, 0.5)
+        assertEquals(tiny.cols * tiny.rows, tiny.water.size)
+    }
+}

@@ -21,6 +21,12 @@ class RainLedges {
         var right = 0f
         var bottom = 0f
         var seen = 0L
+
+        /** Удары дождя о верхнюю кромку (x в dp от левого края), ещё не забранные стеклом карточки. */
+        val hits = ArrayList<Double>()
+
+        /** Капли, стёкшие по стеклу за нижнюю кромку: пары (x в dp от левого края, радиус dp). */
+        val drains = ArrayList<Double>()
     }
 
     private val entries = ArrayList<Entry>()
@@ -33,11 +39,20 @@ class RainLedges {
         entries -= entry
     }
 
+    /** Запись карточки с такими границами в окне (пиксели), если она есть: так стекло находит свою кромку. */
+    internal fun at(left: Float, top: Float, right: Float, bottom: Float): Entry? = entries.firstOrNull {
+        kotlin.math.abs(it.left - left) < MATCH_PX && kotlin.math.abs(it.top - top) < MATCH_PX &&
+            kotlin.math.abs(it.right - right) < MATCH_PX && kotlin.math.abs(it.bottom - bottom) < MATCH_PX
+    }
+
     /** Карточки, нарисованные не раньше [since] (время [System.nanoTime]). */
     internal fun fresh(since: Long): List<Entry> = entries.filter { it.seen != 0L && it.seen >= since && it.right > it.left }
 }
 
 private var nextId = 1L
+
+/** Допуск сравнения границ карточки и её стекла, пиксели. */
+private const val MATCH_PX = 2f
 
 /** Карточка ловит дождь с неба: брызги о верхнюю кромку, капли под нижней. Без дождя ничего не делает. */
 internal fun Modifier.rainLedge(rain: RainOnGlass?): Modifier = if (rain == null) this else this then RainLedgeElement(rain)
