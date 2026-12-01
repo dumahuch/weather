@@ -90,7 +90,7 @@ class HomeViewModel(
     private val pinnedStorage: PinnedPlacesStorage = MemoryPinnedPlacesStorage(),
     private val pinnedCaches: PinnedForecastCaches? = null,
     geocoding: GeocodingSource? = null,
-    language: () -> String = { "en" },
+    private val language: () -> String = { "en" },
     alerts: AlertsSource? = null,
     /** Где читаются файлы и разбирается JSON: главный поток для этого не годится (в тестах подставляется тестовый). */
     private val worker: CoroutineDispatcher = Dispatchers.Default,
