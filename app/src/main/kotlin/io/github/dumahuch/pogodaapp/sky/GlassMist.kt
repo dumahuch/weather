@@ -36,6 +36,13 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
     private val waiting = HashMap<Int, Pending>()
     private val running = ArrayList<Drip>()
 
+    /**
+     * Нынешний след из быстрых ([press]). Жребий свой, с перемешанным зерном: у `Random` с малым зерном (у карточек 1, 2, 3…)
+     * первое число всегда больше 0,2, и первый след на карточке никогда не был бы быстрым.
+     */
+    private var fast = false
+    private val strokes = Random(seed * SEED_MIX)
+
     /** Стекающие сейчас капли. */
     val drips: List<Drip> get() = running
 
@@ -62,6 +69,14 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
         val c = clear[index]
         if (c <= 0f) return 0f
         return c * (1f - smooth(FILM_FROM, FILM_TO, shifted(index)).toFloat())
+    }
+
+    /**
+     * Палец коснулся стекла: начинается новый след. Примерно каждый пятый след ([FAST_SHARE]) даёт подтёки быстрее и чаще
+     * обычного (Дима 02.12.2026: «иногда, не всегда»). Без касания (старые вызовы и тесты) все следы обычные.
+     */
+    fun press() {
+        fast = strokes.nextDouble() < FAST_SHARE
     }
 
     /** Палец прошёл от ([x1], [y1]) до ([x2], [y2]): след стёрт дочиста, вода уходит в валик по краю. */
@@ -128,7 +143,9 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
         if (x < 0 || x > widthDp || y < -BRUSH_DP || y > heightDp) return
         val bucket = floor(x / BUCKET_DP).toInt()
         val low = min(y + BRUSH_DP, heightDp - DRIP_RADIUS_MIN)
-        val spot = waiting.getOrPut(bucket) { Pending(low, x, between(DRIP_DELAY_MIN, DRIP_DELAY_MAX)) }
+        val spot = waiting.getOrPut(bucket) {
+            if (fast) Pending(low, x, between(FAST_DELAY_MIN, FAST_DELAY_MAX), FAST_CHANCE) else Pending(low, x, between(DRIP_DELAY_MIN, DRIP_DELAY_MAX), DRIP_CHANCE)
+        }
         if (low > spot.y) {
             spot.y = low
             spot.x = x
@@ -161,7 +178,7 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
             spot.quiet += d
             if (spot.quiet < spot.delay) continue
             each.remove()
-            if (animate && level >= DRIP_LEVEL && random.nextDouble() < DRIP_CHANCE * level) launch(spot.x, spot.y)
+            if (animate && level >= DRIP_LEVEL && random.nextDouble() < spot.chance * level) launch(spot.x, spot.y)
         }
         if (waiting.isNotEmpty()) any = true
         val moving = running.iterator()
@@ -235,7 +252,7 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
     }
 
     /** Нижняя точка следа в полосе: где и когда может сорваться капля. */
-    private class Pending(var y: Double, var x: Double, val delay: Double) {
+    private class Pending(var y: Double, var x: Double, val delay: Double, val chance: Double) {
         var quiet = 0.0
     }
 
@@ -312,6 +329,13 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
         private const val DRIP_DELAY_MAX = 3.0
         private const val DRIP_CHANCE = 0.45
         private const val DRIP_LEVEL = 0.3
+
+        /** Быстрый след (около каждого пятого): капли через 0,3–0,8 с с вероятностью 0,72 × густота (Дима 02.12.2026, «Да»). */
+        const val FAST_SHARE = 0.2
+        private const val FAST_DELAY_MIN = 0.3
+        private const val FAST_DELAY_MAX = 0.8
+        private const val FAST_CHANCE = 0.72
+        private const val SEED_MIX = -0x61c8864680b583ebL
         const val MAX_DRIPS = 6
 
         /** Капля: радиус 1,3–1,9 dp, растёт до 2,4; бросок 3–12 dp со скоростью 22–40 dp/с, заминка 0,08–0,5 с; путь 30–150 dp. */

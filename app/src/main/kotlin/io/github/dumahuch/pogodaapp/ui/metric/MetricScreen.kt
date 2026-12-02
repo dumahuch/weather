@@ -26,6 +26,8 @@ import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.forecast.MetricDays
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
+import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
@@ -96,11 +98,13 @@ fun MetricScreen(
                     scope.launch { scroll.animateScrollTo(0) }
                 },
             )
-            Column(side, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (metric) {
-                    Metric.Wind -> WindPage(ctx)
-                    Metric.Precipitation -> RainPage(ctx)
-                    Metric.Humidity -> HumidityPage(ctx)
+            OnGlass(LocalGlass.current) {
+                Column(side, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when (metric) {
+                        Metric.Wind -> WindPage(ctx)
+                        Metric.Precipitation -> RainPage(ctx)
+                        Metric.Humidity -> HumidityPage(ctx)
+                    }
                 }
             }
         }

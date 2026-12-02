@@ -314,6 +314,7 @@ private class GlassMistNode(
         for (change in pointerEvent.changes) {
             if (!change.pressed) continue
             val from = if (change.previousPressed) change.previousPosition else change.position
+            if (!change.previousPressed) glass.press()
             glass.wipe((from.x / px).toDouble(), (from.y / px).toDouble(), (change.position.x / px).toDouble(), (change.position.y / px).toDouble())
             touched = true
         }

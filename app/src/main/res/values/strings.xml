@@ -290,6 +290,13 @@
     <string name="settings_shadow_soft_hint">A light shadow: cards blend into the sky more gently.</string>
     <string name="settings_shadow_strong">Strong</string>
     <string name="settings_shadow_strong_hint">A stronger shadow and a light edge: cards stand out on a grey sky.</string>
+    <string name="settings_card_fill">Card fill</string>
+    <string name="settings_fill_glass">Glass</string>
+    <string name="settings_fill_glass_hint">The sky blurred behind clear glass.</string>
+    <string name="settings_fill_light">Solid light</string>
+    <string name="settings_fill_light_hint">A light panel without blur and dark text: readable on any sky.</string>
+    <string name="settings_fill_dark">Solid dark</string>
+    <string name="settings_fill_dark_hint">A dark panel without blur and light text: readable on any sky.</string>
     <string name="settings_map_preload">Map preloading</string>
     <string name="settings_map_preload_always">Always</string>
     <string name="settings_map_preload_always_hint">Frames for the selected day are loaded in advance, also over mobile data.</string>

@@ -37,6 +37,7 @@ import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
@@ -61,7 +62,7 @@ import kotlin.math.roundToInt
  * Солнце и луна считаются на телефоне ([SunLight], [Moon]). В полярный день и полярную ночь кривой нет.
  */
 @Composable
-internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: ArcFit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: ArcFit, onOpen: () -> Unit, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val zone = forecast.zone
     val date = remember(now, zone) { now.atZone(zone).toLocalDate() }

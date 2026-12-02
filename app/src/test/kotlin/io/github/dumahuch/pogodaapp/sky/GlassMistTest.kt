@@ -75,6 +75,37 @@ class GlassMistTest {
     }
 
     @Test
+    fun `about one stroke in five drips early, the others never before a second`() {
+        val strokes = 400
+        var early = 0
+        for (seed in 1L..strokes) {
+            val glass = MistWipe(350.0, 250.0, seed)
+            glass.press()
+            glass.wipe(20.0, 60.0, 330.0, 60.0)
+            var dripped = false
+            // 0,95 с: обычный след раньше секунды не капает, быстрый капает с 0,3–0,8 с.
+            repeat(19) {
+                glass.step(0.05, 1.0, true)
+                if (glass.drips.isNotEmpty()) dripped = true
+            }
+            if (dripped) early++
+            assertTrue(glass.drips.size <= MistWipe.MAX_DRIPS)
+        }
+        val share = early.toDouble() / strokes
+        assertTrue("доля быстрых следов $share", share in 0.12..0.28)
+    }
+
+    @Test
+    fun `a stroke without a touch start is never fast`() {
+        for (seed in 1L..100L) {
+            val glass = MistWipe(350.0, 250.0, seed)
+            glass.wipe(20.0, 60.0, 330.0, 60.0)
+            repeat(19) { glass.step(0.05, 1.0, true) }
+            assertEquals(0, glass.drips.size)
+        }
+    }
+
+    @Test
     fun `no drops run without animation or in light mist`() {
         val still = MistWipe(350.0, 250.0, seed = 3)
         still.wipe(20.0, 60.0, 330.0, 60.0)

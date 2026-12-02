@@ -28,6 +28,23 @@ enum class CardShadow(val key: String) {
 }
 
 /**
+ * Заливка карточек, кнопок и нижней панели (решение Димы 02.12.2026): «Стекло» (по умолчанию) это размытое небо под
+ * прозрачной заливкой, как раньше; «Непрозрачное светлое» и «Непрозрачное тёмное» это сплошная плита без размытия, светлая
+ * с тёмным текстом или тёмная со светлым, на любом небе. Небо остаётся; текст на самом небе подбирается по небу, как раньше.
+ */
+enum class CardFill(val key: String) {
+    Glass("glass"),
+    SolidLight("light"),
+    SolidDark("dark"),
+    ;
+
+    companion object {
+        /** По умолчанию «Стекло»; незнакомое или пустое сохранённое значение тоже даёт его. */
+        fun fromKey(key: String?): CardFill = entries.firstOrNull { it.key == key } ?: Glass
+    }
+}
+
+/**
  * Значки погоды на «Главной» (решения Димы 31.10 и 06.11.2026): «Стеклянные» (по умолчанию) это матовое стекло с цветными
  * каплями, молнией и снежинками, «Контурные» это линия цветом текста с цветными каплями, молнией и снегом. Меняет только
  * значок рядом с температурой на «Главной».
@@ -209,6 +226,16 @@ class AppSettings(private val storage: SettingsStorage) {
         storage.write(CARD_SHADOW, value.key)
     }
 
+    private val mutableCardFill = MutableStateFlow(CardFill.fromKey(storage.read(CARD_FILL)))
+
+    val cardFill: StateFlow<CardFill> = mutableCardFill.asStateFlow()
+
+    fun setCardFill(value: CardFill) {
+        if (mutableCardFill.value == value) return
+        mutableCardFill.value = value
+        storage.write(CARD_FILL, value.key)
+    }
+
     private val mutableIconStyle = MutableStateFlow(WeatherIconStyle.fromKey(storage.read(ICON_STYLE)))
 
     val iconStyle: StateFlow<WeatherIconStyle> = mutableIconStyle.asStateFlow()
@@ -348,6 +375,7 @@ class AppSettings(private val storage: SettingsStorage) {
     internal companion object {
         const val LEGACY_LOCK_PLACE = "notify_lock_place"
         const val CARD_SHADOW = "card_shadow"
+        const val CARD_FILL = "card_fill"
         const val ICON_STYLE = "weather_icon_style"
         const val MAP_PRELOAD = "map_preload"
         const val MAP_MORNING = "map_morning_preload"

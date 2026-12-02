@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
 import io.github.dumahuch.pogodaapp.forecast.PrecipitationCaption
@@ -253,7 +254,7 @@ private fun TopRow(
     onPin: () -> Unit,
     onPreferences: () -> Unit,
     modifier: Modifier = Modifier,
-) {
+) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
     val label = stringResource(R.string.places_open)

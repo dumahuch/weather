@@ -45,6 +45,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherInside
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherOutside
@@ -158,7 +159,7 @@ internal fun AlertCard(
     modifier: Modifier = Modifier,
     onHeaderHeight: (Int) -> Unit = {},
     onOpenHeight: (Int) -> Unit = {},
-) {
+) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
     val tint = levelColor(alert.level)
@@ -214,7 +215,7 @@ internal fun AlertCard(
 
 /** Строка под списком: «Ещё N предупреждений» (раскрывает весь список) или «Свернуть». Материал кнопки, как в макете. */
 @Composable
-internal fun AlertMoreRow(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AlertMoreRow(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
     Row(

@@ -63,6 +63,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.dimmed
@@ -136,42 +137,44 @@ private fun ListPage(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Header(title = stringResource(R.string.places_title))
-        Column(Modifier.fillMaxWidth().glassCard(CardShape, glass)) {
-            PlaceRow(
-                icon = LineIcons.Navigation,
-                title = stringResource(R.string.place_current),
-                subtitle = stringResource(R.string.places_current_sub),
-                selected = ui.selection == PlaceChoice.Current,
-                onClick = { actions.onSelect(PlaceChoice.Current); onClose() },
-            )
-            val preview = (ui.selection as? PlaceChoice.Preview)?.place
-            if (preview != null) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
+        OnGlass(glass) {
+            Column(Modifier.fillMaxWidth().glassCard(CardShape, glass)) {
                 PlaceRow(
-                    icon = LineIcons.Search,
-                    title = preview.name,
-                    subtitle = listOf(
-                        stringResource(R.string.places_preview),
-                        placeRegionLine(preview.name, preview.admin1, preview.country),
-                    ).filter { it.isNotEmpty() }.joinToString(" · "),
-                    selected = true,
-                    onClick = onClose,
-                    onPin = { actions.onPinPreview() },
-                    pinEnabled = ui.pinned.size < PlacesLogic.MAX_PINNED,
-                    pinLabel = stringResource(R.string.places_pin_named, preview.name),
+                    icon = LineIcons.Navigation,
+                    title = stringResource(R.string.place_current),
+                    subtitle = stringResource(R.string.places_current_sub),
+                    selected = ui.selection == PlaceChoice.Current,
+                    onClick = { actions.onSelect(PlaceChoice.Current); onClose() },
                 )
-            }
-            for (place in ui.pinned) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
-                PlaceRow(
-                    icon = LineIcons.Pin,
-                    title = place.name,
-                    subtitle = placeRegionLine(place.name, place.admin1, place.country).ifEmpty { null },
-                    selected = ui.selection == PlaceChoice.Pinned(place.id),
-                    onClick = { actions.onSelect(PlaceChoice.Pinned(place.id)); onClose() },
-                    onRemove = { actions.onUnpin(place.id) },
-                    removeLabel = stringResource(R.string.places_unpin, place.name),
-                )
+                val preview = (ui.selection as? PlaceChoice.Preview)?.place
+                if (preview != null) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(glass.palette.glassLine))
+                    PlaceRow(
+                        icon = LineIcons.Search,
+                        title = preview.name,
+                        subtitle = listOf(
+                            stringResource(R.string.places_preview),
+                            placeRegionLine(preview.name, preview.admin1, preview.country),
+                        ).filter { it.isNotEmpty() }.joinToString(" · "),
+                        selected = true,
+                        onClick = onClose,
+                        onPin = { actions.onPinPreview() },
+                        pinEnabled = ui.pinned.size < PlacesLogic.MAX_PINNED,
+                        pinLabel = stringResource(R.string.places_pin_named, preview.name),
+                    )
+                }
+                for (place in ui.pinned) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(glass.palette.glassLine))
+                    PlaceRow(
+                        icon = LineIcons.Pin,
+                        title = place.name,
+                        subtitle = placeRegionLine(place.name, place.admin1, place.country).ifEmpty { null },
+                        selected = ui.selection == PlaceChoice.Pinned(place.id),
+                        onClick = { actions.onSelect(PlaceChoice.Pinned(place.id)); onClose() },
+                        onRemove = { actions.onUnpin(place.id) },
+                        removeLabel = stringResource(R.string.places_unpin, place.name),
+                    )
+                }
             }
         }
         val full = ui.pinned.size >= PlacesLogic.MAX_PINNED
@@ -255,7 +258,7 @@ private fun SearchPage(
 }
 
 @Composable
-private fun ResultsCard(results: SearchResults, onPick: (PlaceSuggestion) -> Unit) {
+private fun ResultsCard(results: SearchResults, onPick: (PlaceSuggestion) -> Unit) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
     Column(Modifier.fillMaxWidth().glassCard(CardShape, glass)) {
@@ -388,7 +391,7 @@ private fun PlaceRow(
 
 /** Кнопка во всю ширину в стеклянном виде, высотой 52 dp. */
 @Composable
-private fun WideButton(icon: LineIcon, label: String, onClick: () -> Unit) {
+private fun WideButton(icon: LineIcon, label: String, onClick: () -> Unit) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     Row(
         Modifier
@@ -411,7 +414,7 @@ private fun WideButton(icon: LineIcon, label: String, onClick: () -> Unit) {
  * Поле сразу в фокусе, клавиатура открыта.
  */
 @Composable
-private fun SearchField(initial: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun SearchField(initial: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val state = rememberTextFieldState(initial)
     val text = state.text

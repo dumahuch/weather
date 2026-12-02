@@ -37,6 +37,8 @@ import io.github.dumahuch.pogodaapp.forecast.SunLight
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.pages.SourceNote
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
@@ -112,16 +114,18 @@ fun SunMoonScreen(state: HomeUiState.Content, onRetry: () -> Unit, modifier: Mod
         } else {
             val ctx = SunMoonContext(place, forecast, zone, now, today, date, days)
             val moon = remember(ctx.date, place, zone) { moonDay(ctx) }
-            Column(side, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SunCard(ctx, day)
-                LightCard(ctx, day)
-                DirectionCard(ctx, day, moon)
-                MoonCard(ctx, moon)
-                WeekCard(ctx, dates) { picked ->
-                    chosen = picked.toEpochDay()
-                    scope.launch { scroll.animateScrollTo(0) }
+            OnGlass(LocalGlass.current) {
+                Column(side, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SunCard(ctx, day)
+                    LightCard(ctx, day)
+                    DirectionCard(ctx, day, moon)
+                    MoonCard(ctx, moon)
+                    WeekCard(ctx, dates) { picked ->
+                        chosen = picked.toEpochDay()
+                        scope.launch { scroll.animateScrollTo(0) }
+                    }
+                    SourceNote(stringResource(R.string.sun_moon_note))
                 }
-                SourceNote(stringResource(R.string.sun_moon_note))
             }
         }
         Spacer(Modifier.height(bottomContentPadding()))
