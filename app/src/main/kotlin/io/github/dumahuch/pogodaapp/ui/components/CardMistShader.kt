@@ -78,7 +78,7 @@ half4 main(float2 p) {
     float grow = smoothstep(0.0, 1.0, ripe);
     // На стёртом месте капли растут с зелёным каналом: сразу после пальца их нет совсем.
     float sized = mix(1.0, 0.25 + 0.75 * regrow, 1.0 - film);
-    float midShare = film * midStage * mix(0.2, 0.1, grow) * (1.0 + wetter) + (1.0 - film) * regrow * 0.2 + rim * 0.3;
+    float midShare = film * midStage * mix(0.2, 0.1, grow) * (1.0 + wetter) + (1.0 - film) * regrow * 0.12 + rim * 0.3;
     float3 a = bead(q, 5.0, midShare, mix(0.3, 0.9, grow) * sized, mix(0.7, 2.0, grow) * sized, 11.0);
     float bigShare = film * bigStage * grow * (0.05 + 0.2 * wetter) + rim * 0.35;
     float3 b = bead(q, 12.0, bigShare, 1.6, 2.8 + 0.6 * rim, 23.0);
