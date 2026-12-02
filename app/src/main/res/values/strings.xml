@@ -291,8 +291,10 @@
     <string name="settings_shadow_strong">Strong</string>
     <string name="settings_shadow_strong_hint">A stronger shadow and a light edge: cards stand out on a grey sky.</string>
     <string name="settings_card_fill">Card fill</string>
-    <string name="settings_fill_glass">Glass</string>
-    <string name="settings_fill_glass_hint">The sky blurred behind clear glass.</string>
+    <string name="settings_fill_glass">Glass: colour kept</string>
+    <string name="settings_fill_glass_hint">The sky blurred lightly, no white film where text reads anyway.</string>
+    <string name="settings_fill_thin">Glass: almost no film</string>
+    <string name="settings_fill_thin_hint">The sky blurred lightly under a thin light film.</string>
     <string name="settings_fill_light">Solid light</string>
     <string name="settings_fill_light_hint">A light panel without blur and dark text: readable on any sky.</string>
     <string name="settings_fill_dark">Solid dark</string>

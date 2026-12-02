@@ -62,6 +62,11 @@ class AppSettingsTest {
         assertEquals(CardFill.SolidDark, AppSettings(storage).cardFill.value)
         AppSettings(storage).setCardFill(CardFill.SolidLight)
         assertEquals(CardFill.SolidLight, AppSettings(storage).cardFill.value)
+        AppSettings(storage).setCardFill(CardFill.GlassThin)
+        assertEquals("glass_thin", storage.values[AppSettings.CARD_FILL])
+        assertEquals(CardFill.GlassThin, AppSettings(storage).cardFill.value)
+        // Кто выбрал «Стекло» в 0.8.147, получает «Стекло: цвет сохранён».
+        assertEquals(CardFill.Glass, CardFill.fromKey("glass"))
     }
 
     @Test

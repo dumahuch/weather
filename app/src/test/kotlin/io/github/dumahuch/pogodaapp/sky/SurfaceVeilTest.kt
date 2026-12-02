@@ -9,9 +9,9 @@ class SurfaceVeilTest {
 
     @Test
     fun valuesMatchTheDesignSystemAtBothEnds() {
-        assertEquals(0.20, SurfaceVeil.nested(0.0), 1e-12)
+        assertEquals(0.12, SurfaceVeil.nested(0.0), 1e-12)
         assertEquals(0.08, SurfaceVeil.nested(1.0), 1e-12)
-        assertEquals(0.34, SurfaceVeil.selected(0.0), 1e-12)
+        assertEquals(0.24, SurfaceVeil.selected(0.0), 1e-12)
         assertEquals(0.15, SurfaceVeil.selected(1.0), 1e-12)
         assertEquals(0.50, SurfaceVeil.selectedLine(0.0), 1e-12)
         assertEquals(0.30, SurfaceVeil.selectedLine(1.0), 1e-12)

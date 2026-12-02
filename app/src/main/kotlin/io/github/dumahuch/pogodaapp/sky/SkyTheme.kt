@@ -128,6 +128,13 @@ internal object SkyTheme {
      */
     const val CARDS_MIN_OPACITY = 0.18
 
+    /**
+     * Белый блик сверху слева у светлого и у дымчатого стекла. До 0.8.148 у светлого было 20 %: на прозрачном стекле он
+     * ложился белой дымкой (разбор матовости 02.12.2026), теперь 10 %.
+     */
+    const val SHEEN_LIGHT = 0.10
+    const val SHEEN_SMOKY = 0.07
+
     /** Вторичный текст на фоне [bg]: основной цвет с долей [INK2_ALPHA]. */
     fun effectiveInk(bg: Rgb, ink: Rgb): Rgb = mix(bg, ink, INK2_ALPHA)
 
@@ -181,7 +188,7 @@ internal object SkyTheme {
      * Палитра для положения переключателя [k]: 0 это тёмный текст на светлом стекле, 1 светлый на тёмном.
      * Промежуточные значения нужны для плавной смены; в середине стекло чуть плотнее, чтобы текст не терялся.
      */
-    fun palette(q: InkScores, k: Double): SkyPalette {
+    fun palette(q: InkScores, k: Double, floors: GlassFloors = GlassFloors.Mockup): SkyPalette {
         val d = q.darkInk
         val l = q.lightInk
         val ink = mix(INK_DARK, INK_LIGHT, k)
@@ -189,8 +196,13 @@ internal object SkyTheme {
         val buttonTint = mix(mix(q.lightTint, Rgb.White, BUTTON_LIGHTER), q.darkTint, k)
         val bump = sin(PI * k)
         val alertsAuto = lerp(d.glassOpacity, l.glassOpacity, k) + 0.06 * bump
-        val buttonsAuto = lerp(d.buttonOpacity, l.buttonOpacity, k) + 0.05 * bump
-        val cards = max(CARDS_MIN_OPACITY, lerp(d.needCards, l.needCards, k))
+        val buttonsFloor = floors.buttons
+        val buttonsAuto = if (buttonsFloor == null) {
+            lerp(d.buttonOpacity, l.buttonOpacity, k) + 0.05 * bump
+        } else {
+            max(buttonsFloor, lerp(d.needButtons, l.needButtons, k)) + 0.05 * bump
+        }
+        val cards = max(floors.cards, lerp(d.needCards, l.needCards, k))
         val under: (RegionColors) -> Rgb = { if (k < 0.5) it.underDarkInk else it.underLightInk }
         val b = q.backdrops
         fun readable(bg: Rgb, fill: Rgb, alpha: Double): Double {
@@ -211,7 +223,7 @@ internal object SkyTheme {
             glassAlert = Rgba(tint, alertsAuto),
             buttonBackground = Rgba(buttonTint, buttonsAuto),
             buttonOn = Rgba(Rgb.White, lerp(0.8, 0.22, k)),
-            sheen = Rgba(Rgb.White, lerp(0.2, 0.07, k)),
+            sheen = Rgba(Rgb.White, lerp(SHEEN_LIGHT, SHEEN_SMOKY, k)),
             glassLine = Rgba(ink, 0.12),
             glassHighlight = Rgba(mix(Rgb.White, tint, 0.1), lerp(0.30, 0.10, k)),
             buttonHighlight = Rgba(Rgb.White, lerp(0.8, 0.2, k)),
@@ -273,5 +285,22 @@ internal class InkSwitch {
     private companion object {
         const val SWITCH_MARGIN = 0.6
         const val SWITCH_SPEED = 3.2
+    }
+}
+
+/**
+ * Нижние пределы плотности стекла: карточек и кнопок с нижней панелью (пусто: как в макете). Выше предела стекло
+ * уплотняется само там, где иначе текст не держит контраст 4,5 ([SkyTheme.needAlpha]).
+ */
+internal data class GlassFloors(val cards: Double, val buttons: Double?) {
+    companion object {
+        /** Как в макете: по ним сверены эталоны (golden.json). */
+        val Mockup = GlassFloors(SkyTheme.CARDS_MIN_OPACITY, null)
+
+        /** «Стекло: цвет сохранён»: плёнки нет там, где текст читается и так (Дима 02.12.2026). */
+        val ColorKept = GlassFloors(0.0, 0.20)
+
+        /** «Стекло: почти без плёнки»: лёгкая плёнка 8 % всегда. */
+        val Thin = GlassFloors(0.08, 0.26)
     }
 }

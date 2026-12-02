@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.ui.sunmoon
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,8 +71,8 @@ import io.github.dumahuch.pogodaapp.ui.metric.CardShape
 import io.github.dumahuch.pogodaapp.ui.metric.TileText
 import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
 import io.github.dumahuch.pogodaapp.ui.pogodaText
-import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
+import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.Duration
 import java.time.Instant
@@ -272,12 +273,11 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
             modifier = Modifier.padding(top = 12.dp),
         )
         if (clouds != null) {
+            // Без своей плашки (0.8.148): лишний вложенный слой белил карточку; строка читается как подпись к переключателю.
             Column(
                 Modifier
                     .padding(top = 12.dp)
                     .fillMaxWidth()
-                    .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
                     .semantics(mergeDescendants = true) {},
             ) {
                 Text(stringResource(R.string.light_cloud_plaque, percentText(clouds.percent)), style = pogodaText(14f, 700))
@@ -296,18 +296,15 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
 @Composable
 private fun StepRow(step: LightStep, zone: ZoneId) {
     val palette = LocalPogodaPalette.current
-    val nameColor = when (step.phase) {
-        LightPhase.Golden -> goldInk()
-        LightPhase.Blue -> blueInk()
-        else -> Color.Unspecified
-    }
+    // Название шага цветом текста, а не золотым или синим: цветной заголовок на прозрачном стекле не держал контраст 4,5
+    // (замер на снимке 02.12.2026: 4,6 и 4,4). Цвет шага несёт полоска слева и точка в легенде.
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 9.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PhaseSwatch(step.phase, Modifier.width(5.dp).fillMaxHeight())
         Column(Modifier.weight(1f)) {
-            Text(step.name, style = pogodaText(15f, 600, color = nameColor), maxLines = 1)
+            Text(step.name, style = pogodaText(15f, 600), maxLines = 1)
             step.note?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2), maxLines = 1) }
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -317,15 +314,15 @@ private fun StepRow(step: LightStep, zone: ZoneId) {
     }
 }
 
-/** Переключатель из двух частей: выбранная светлее. */
+/**
+ * Переключатель из двух частей: выбранная светлее и обведена. Общей подложки под обеими частями с 0.8.148 нет: третий
+ * вложенный слой белил карточку (разбор 02.12.2026).
+ */
 @Composable
 private fun Segmented(first: String, second: String, firstSelected: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
     Row(
-        modifier
-            .fillMaxWidth()
-            .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
-            .padding(3.dp),
+        modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         listOf(first to true, second to false).forEach { (label, isFirst) ->
@@ -336,8 +333,9 @@ private fun Segmented(first: String, second: String, firstSelected: Boolean, onS
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)
-                    .background(if (on) palette.surfaceSelected() else Color.Transparent, RoundedCornerShape(Radius.Medium - 3.dp))
-                    .focusRing(RoundedCornerShape(Radius.Medium - 3.dp))
+                    .background(if (on) palette.surfaceSelected() else Color.Transparent, RoundedCornerShape(Radius.Medium))
+                    .border(1.dp, if (on) palette.surfaceSelectedLine() else Color.Transparent, RoundedCornerShape(Radius.Medium))
+                    .focusRing(RoundedCornerShape(Radius.Medium))
                     .clickable(role = Role.Tab) { onSelect(isFirst) }
                     .semantics { selected = on }
                     .padding(vertical = 8.dp),

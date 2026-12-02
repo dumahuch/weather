@@ -5,7 +5,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import io.github.dumahuch.pogodaapp.settings.CardFill
+import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -35,13 +38,13 @@ class GlassTest {
 
     @Test
     fun blurNoiseAndColourFollowTheMockupFormulas() {
-        assertEquals(0.10f, GlassBlur.noise(0f), 1e-6f)
-        assertEquals(0.16f, GlassBlur.noise(1f), 1e-6f)
+        assertEquals(0.03f, GlassBlur.NOISE, 1e-6f)
         assertEquals(1f, GlassBlur.brightness(0f), 1e-6f)
         assertEquals(0.85f, GlassBlur.brightness(1f), 1e-6f)
         assertEquals(1.6f, GlassBlur.saturation(0f), 1e-6f)
         assertEquals(2.0f, GlassBlur.saturation(1f), 1e-6f)
-        assertEquals(12f, GlassBlur.Radius.value, 0f)
+        assertEquals(6f, GlassBlur.Radius.value, 0f)
+        assertEquals(0.25f, GlassBlur.VIVID_EXTRA, 1e-6f)
     }
 
     @Test
@@ -159,20 +162,25 @@ class GlassTest {
     }
 
     @Test
-    fun veilLightensLightGlassAndDarkensSmokyGlass() {
-        val light = CardLift.veil(0f)
-        val smoky = CardLift.veil(1f)
-        // Цвет хранит каналы в 8 битах, поэтому допуск в половину ступени (1/255).
-        assertEquals(1f, light.red, 0.005f)
-        assertEquals(CardLift.VEIL_LIGHT, light.alpha, 0.005f)
-        assertEquals(0f, smoky.red, 0.005f)
-        assertEquals(CardLift.VEIL_SMOKY, smoky.alpha, 0.005f)
-        val half = CardLift.veil(0.5f)
-        assertTrue(half.red in 0.4f..0.6f)
-        assertTrue(half.alpha in CardLift.VEIL_SMOKY..CardLift.VEIL_LIGHT)
-        // Вне диапазона значение прижимается к краю.
-        assertEquals(light, CardLift.veil(-3f))
-        assertEquals(smoky, CardLift.veil(7f))
+    fun glassShadowIsLighterByDayAndEdgeIsLightByDay() {
+        val day = Glass.flat(PogodaPalette.Neutral.copy(smoke = 0f))
+        val night = Glass.flat(PogodaPalette.Neutral.copy(smoke = 1f))
+        assertEquals(1f - DAY_SHADOW_LIGHTER, day.cardShadowColor().alpha, 0.005f)
+        assertEquals(1f, night.cardShadowColor().alpha, 0.005f)
+        assertEquals(1f, day.edgeColor().red, 0.005f)
+        assertEquals(DAY_EDGE_ALPHA, day.edgeColor().alpha, 0.005f)
+        assertEquals(night.palette.glassLine, night.edgeColor())
+    }
+
+    @Test
+    fun darkVeilOnlyOnColourKeptGlassWithLightText() {
+        val dayPalette = PogodaPalette.Neutral.copy(smoke = 0f)
+        val nightPalette = PogodaPalette.Neutral.copy(smoke = 1f)
+        assertNull(Glass(dayPalette, null, GlassBlur.card(0f), fill = CardFill.Glass).veilColor())
+        val veil = Glass(nightPalette, null, GlassBlur.card(1f), fill = CardFill.Glass).veilColor()
+        assertEquals(0f, veil!!.red, 0.005f)
+        assertEquals(SMOKY_VEIL_ALPHA, veil.alpha, 0.005f)
+        assertNull(Glass(nightPalette, null, GlassBlur.card(1f), fill = CardFill.GlassThin).veilColor())
     }
 
     @Test
