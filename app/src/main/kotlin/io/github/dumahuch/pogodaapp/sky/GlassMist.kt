@@ -277,16 +277,16 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
         private const val CHANGE = 0.01f
 
         /**
-         * Стёртое: первые 8 с чисто, потом редкие капли проступают крошечными и растут до 35-й секунды, матовость возвращается
-         * с 12-й по 45-ю (клетки ±1,5 и ±6 с). До 0.8.144 капли проступали со 2-й секунды того же размера, и казалось, что палец
-         * их не стёр (Дима 02.12.2026).
+         * Стёртое: первую минуту чисто, потом редкие капли проступают крошечными и растут до 240-й секунды, матовость возвращается
+         * со 150-й по 420-ю (клетки ±20 и ±40 с). Настоящий след пальца на запотевшем стекле держится минуты. Было: чисто 8 с
+         * (до 0.8.145), и капли проступали сразу после пальца (Дима 02.12.2026, второе видео).
          */
-        private const val BEADS_FROM = 8.0
-        private const val BEADS_TO = 35.0
-        private const val FILM_FROM = 12.0
-        private const val FILM_TO = 45.0
-        private const val SPREAD_SECONDS = 6.0
-        private const val BEADS_SPREAD_SECONDS = 1.5
+        private const val BEADS_FROM = 60.0
+        private const val BEADS_TO = 240.0
+        private const val FILM_FROM = 150.0
+        private const val FILM_TO = 420.0
+        private const val SPREAD_SECONDS = 40.0
+        private const val BEADS_SPREAD_SECONDS = 20.0
 
         /** Валик высыхает за столько секунд. */
         private const val RIM_SECONDS = 45f
