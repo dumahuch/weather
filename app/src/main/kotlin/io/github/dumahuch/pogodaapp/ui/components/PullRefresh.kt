@@ -168,7 +168,7 @@ fun rememberPullRefreshState(refreshing: Boolean, enabled: Boolean, onRefresh: (
  * во время обновления дуга вращается. Появляется в освободившемся месте над сдвинутым экраном.
  */
 @Composable
-fun PullRefreshIndicator(state: PullRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) {
+fun PullRefreshIndicator(state: PullRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
     val label = stringResource(R.string.refreshing)
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current

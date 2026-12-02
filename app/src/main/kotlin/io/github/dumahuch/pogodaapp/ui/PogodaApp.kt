@@ -44,6 +44,7 @@ import io.github.dumahuch.pogodaapp.notify.AlertNotices
 import io.github.dumahuch.pogodaapp.notify.AlertRequest
 import io.github.dumahuch.pogodaapp.places.PlaceChoice
 import io.github.dumahuch.pogodaapp.places.PlacesLogic
+import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.settings.CardShadow
 import io.github.dumahuch.pogodaapp.settings.LockScreenForm
 import io.github.dumahuch.pogodaapp.settings.MapPreload
@@ -111,6 +112,8 @@ fun PogodaApp(
     version: VersionEntry,
     cardShadow: CardShadow,
     onCardShadow: (CardShadow) -> Unit,
+    cardFill: CardFill,
+    onCardFill: (CardFill) -> Unit,
     iconStyle: WeatherIconStyle,
     onIconStyle: (WeatherIconStyle) -> Unit,
     mapPreload: MapPreload,
@@ -469,6 +472,8 @@ fun PogodaApp(
                     Layer.Settings -> SettingsScreen(
                         cardShadow = cardShadow,
                         onCardShadow = onCardShadow,
+                        cardFill = cardFill,
+                        onCardFill = onCardFill,
                         iconStyle = iconStyle,
                         onIconStyle = onIconStyle,
                         mapPreload = mapPreload,

@@ -62,6 +62,7 @@ import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -89,7 +90,7 @@ internal const val TEMPERATURE_LABEL_RISE = 24.5f
 
 /** Карточка «По часам»: заголовок и своё содержимое (лента или заглушки). */
 @Composable
-fun HourlyFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun HourlyFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) = OnGlass(LocalGlass.current) {
     val glass = LocalGlass.current
     Column(
         modifier

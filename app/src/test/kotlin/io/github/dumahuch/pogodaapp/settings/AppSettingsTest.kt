@@ -52,6 +52,19 @@ class AppSettingsTest {
     }
 
     @Test
+    fun cardFillIsGlassByDefaultAndChoiceIsRemembered() {
+        val storage = MemoryStorage()
+        assertEquals(CardFill.Glass, AppSettings(storage).cardFill.value)
+        assertEquals(CardFill.Glass, CardFill.fromKey("banana"))
+        assertEquals(CardFill.Glass, CardFill.fromKey(null))
+        AppSettings(storage).setCardFill(CardFill.SolidDark)
+        assertEquals("dark", storage.values[AppSettings.CARD_FILL])
+        assertEquals(CardFill.SolidDark, AppSettings(storage).cardFill.value)
+        AppSettings(storage).setCardFill(CardFill.SolidLight)
+        assertEquals(CardFill.SolidLight, AppSettings(storage).cardFill.value)
+    }
+
+    @Test
     fun mapPreloadIsAlwaysByDefaultAndWifiOnlyIsRemembered() {
         val storage = MemoryStorage()
         assertEquals(MapPreload.Always, AppSettings(storage).mapPreload.value)

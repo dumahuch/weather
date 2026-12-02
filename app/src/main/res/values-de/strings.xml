@@ -286,6 +286,13 @@
     <string name="settings_shadow_soft_hint">Leichter Schatten: Die Karten fügen sich sanfter in den Himmel ein.</string>
     <string name="settings_shadow_strong">Kräftig</string>
     <string name="settings_shadow_strong_hint">Stärkerer Schatten und heller Rand: Die Karten heben sich auch vor grauem Himmel ab.</string>
+    <string name="settings_card_fill">Kartenfüllung</string>
+    <string name="settings_fill_glass">Glas</string>
+    <string name="settings_fill_glass_hint">Unscharfer Himmel hinter durchsichtigem Glas.</string>
+    <string name="settings_fill_light">Deckend hell</string>
+    <string name="settings_fill_light_hint">Helle Fläche ohne Unschärfe, dunkle Schrift: auf jedem Himmel lesbar.</string>
+    <string name="settings_fill_dark">Deckend dunkel</string>
+    <string name="settings_fill_dark_hint">Dunkle Fläche ohne Unschärfe, helle Schrift: auf jedem Himmel lesbar.</string>
     <string name="settings_map_preload">Karte vorladen</string>
     <string name="settings_map_preload_always">Immer</string>
     <string name="settings_map_preload_always_hint">Bilder des gewählten Tages werden vorab geladen, auch über mobile Daten.</string>

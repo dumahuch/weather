@@ -288,6 +288,13 @@
     <string name="settings_shadow_soft_hint">Лёгкая тень: карточки мягче вписываются в небо.</string>
     <string name="settings_shadow_strong">Выраженная</string>
     <string name="settings_shadow_strong_hint">Тень сильнее и светлая кромка: карточки заметнее на сером небе.</string>
+    <string name="settings_card_fill">Заливка карточек</string>
+    <string name="settings_fill_glass">Стекло</string>
+    <string name="settings_fill_glass_hint">Размытое небо под прозрачным стеклом.</string>
+    <string name="settings_fill_light">Непрозрачное светлое</string>
+    <string name="settings_fill_light_hint">Светлая плита без размытия, тёмный текст: читается на любом небе.</string>
+    <string name="settings_fill_dark">Непрозрачное тёмное</string>
+    <string name="settings_fill_dark_hint">Тёмная плита без размытия, светлый текст: читается на любом небе.</string>
     <string name="settings_map_preload">Подгрузка карты</string>
     <string name="settings_map_preload_always">Всегда</string>
     <string name="settings_map_preload_always_hint">Кадры выбранного дня качаются заранее, в том числе по мобильной сети.</string>

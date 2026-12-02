@@ -41,7 +41,7 @@ class GlassTest {
         assertEquals(0.85f, GlassBlur.brightness(1f), 1e-6f)
         assertEquals(1.6f, GlassBlur.saturation(0f), 1e-6f)
         assertEquals(2.0f, GlassBlur.saturation(1f), 1e-6f)
-        assertEquals(10f, GlassBlur.Radius.value, 0f)
+        assertEquals(12f, GlassBlur.Radius.value, 0f)
     }
 
     @Test

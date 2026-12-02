@@ -55,6 +55,7 @@ import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.details.SubText
@@ -244,7 +245,7 @@ internal fun DaysCard(
     title: String? = null,
     legend: @Composable () -> Unit,
     row: @Composable RowScope.(index: Int) -> Unit,
-) {
+) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val locale = LocalLocale.current.platformLocale
     val dayNames = stringArrayResource(R.array.days_short).toList()

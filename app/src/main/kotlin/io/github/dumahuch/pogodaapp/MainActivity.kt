@@ -264,6 +264,7 @@ class MainActivity : ComponentActivity() {
                 val override by skyCheck.override.collectAsStateWithLifecycle()
                 val glassBlur by skyCheck.glassBlur.collectAsStateWithLifecycle()
                 val cardShadow by settings.cardShadow.collectAsStateWithLifecycle()
+                val cardFill by settings.cardFill.collectAsStateWithLifecycle()
                 val iconStyle by settings.iconStyle.collectAsStateWithLifecycle()
                 val mapPreload by settings.mapPreload.collectAsStateWithLifecycle()
                 val mapMorning by settings.mapMorning.collectAsStateWithLifecycle()
@@ -298,6 +299,7 @@ class MainActivity : ComponentActivity() {
                     override = override,
                     glassBlur = glassBlur,
                     cardShadow = cardShadow,
+                    cardFill = cardFill,
                     diagnostics = if (checkOpen) diagnostics else null,
                     onDarkIcons = ::setDarkBarIcons,
                     modifier = Modifier.fillMaxSize(),
@@ -321,6 +323,8 @@ class MainActivity : ComponentActivity() {
                                 version = versionEntry,
                                 cardShadow = cardShadow,
                                 onCardShadow = settings::setCardShadow,
+                                cardFill = cardFill,
+                                onCardFill = settings::setCardFill,
                                 iconStyle = iconStyle,
                                 onIconStyle = settings::setIconStyle,
                                 mapPreload = mapPreload,

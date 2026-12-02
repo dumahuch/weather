@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
+import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
@@ -106,13 +108,15 @@ internal fun DetailPageScreen(
                 chosen = picked.toEpochDay()
                 scope.launch { scroll.animateScrollTo(0) }
             }
-            Column(side, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (page) {
-                    DetailPage.Pressure -> PressurePage(ctx)
-                    DetailPage.Uv -> UvPage(ctx)
-                    DetailPage.Air -> AirPage(ctx)
-                    DetailPage.Pollen -> PollenPage(ctx, pollenKinds)
-                    DetailPage.SunMoon -> Unit
+            OnGlass(LocalGlass.current) {
+                Column(side, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when (page) {
+                        DetailPage.Pressure -> PressurePage(ctx)
+                        DetailPage.Uv -> UvPage(ctx)
+                        DetailPage.Air -> AirPage(ctx)
+                        DetailPage.Pollen -> PollenPage(ctx, pollenKinds)
+                        DetailPage.SunMoon -> Unit
+                    }
                 }
             }
         }

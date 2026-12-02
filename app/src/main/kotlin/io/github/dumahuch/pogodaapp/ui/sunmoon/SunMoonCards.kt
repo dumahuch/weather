@@ -57,6 +57,7 @@ import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.sky.SunPosition
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
 import io.github.dumahuch.pogodaapp.ui.pages.Mark
@@ -88,7 +89,7 @@ import kotlin.math.tan
 
 /** Карточка из стекла с отступами страниц подробностей. */
 @Composable
-internal fun Card(modifier: Modifier = Modifier, padded: Boolean = true, content: @Composable () -> Unit) {
+internal fun Card(modifier: Modifier = Modifier, padded: Boolean = true, content: @Composable () -> Unit) = OnGlass(LocalGlass.current) {
     Column(
         modifier
             .fillMaxWidth()

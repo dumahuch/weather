@@ -26,6 +26,7 @@ import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import java.time.LocalDate
@@ -39,7 +40,7 @@ private const val SEVERAL_DAYS = 3
  * На второй неделе ([outlook]) слова осторожнее: «вероятно», «ожидается» (решение Димы 26.11.2026). Правила сводки: [io.github.dumahuch.pogodaapp.forecast.WeekSummaries].
  */
 @Composable
-internal fun WeekSummaryCard(summary: WeekSummary, today: LocalDate, outlook: Boolean, modifier: Modifier = Modifier) {
+internal fun WeekSummaryCard(summary: WeekSummary, today: LocalDate, outlook: Boolean, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     Column(
         modifier

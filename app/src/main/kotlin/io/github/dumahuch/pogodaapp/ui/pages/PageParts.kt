@@ -60,6 +60,8 @@ import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Manrope
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnSky
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.focusRing
@@ -456,9 +458,9 @@ internal fun ChartCard(title: String, legend: List<Triple<Mark, Color, String>>,
     }
 }
 
-/** Неброское пояснение шкал и источников в конце страницы (вне карточек). */
+/** Неброское пояснение шкал и источников в конце страницы (вне карточек, поэтому цветом неба и на плите). */
 @Composable
-internal fun SourceNote(text: String, modifier: Modifier = Modifier) {
+internal fun SourceNote(text: String, modifier: Modifier = Modifier) = OnSky {
     Text(
         text,
         style = pogodaText(11f, 500, color = LocalPogodaPalette.current.ink.copy(alpha = 0.5f), lineHeight = 1.45f),
@@ -484,7 +486,7 @@ internal fun WeekHeader(middle: String, right: String, extra: String?, rightWidt
  * нажимается целиком и открывает страницу.
  */
 @Composable
-internal fun PageTile(title: String, onOpen: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun PageTile(title: String, onOpen: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     Column(
         modifier

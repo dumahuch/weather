@@ -54,6 +54,7 @@ import dev.chrisbanes.haze.LocalHazePerformanceMode
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.settings.CardShadow
 import io.github.dumahuch.pogodaapp.sky.Celestial
 import io.github.dumahuch.pogodaapp.sky.CloudLayers
@@ -81,6 +82,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LensSky
 import io.github.dumahuch.pogodaapp.ui.components.RainLedges
 import io.github.dumahuch.pogodaapp.ui.components.RainOnGlass
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.forCards
 import io.github.dumahuch.pogodaapp.ui.components.rememberGlass
 import io.github.dumahuch.pogodaapp.ui.mixWith
 import io.github.dumahuch.pogodaapp.weather.Condition
@@ -204,6 +206,7 @@ internal fun SkyHost(
     modifier: Modifier = Modifier,
     glassBlur: Boolean = true,
     cardShadow: CardShadow = CardShadow.Soft,
+    cardFill: CardFill = CardFill.Glass,
     content: @Composable () -> Unit,
 ) {
     val appContext = LocalContext.current.applicationContext
@@ -428,9 +431,10 @@ internal fun SkyHost(
     // Без размытия (выключатель на экране проверки) нет ни источника размытия, ни самого размытия: кадры сравниваются честно.
     // Погоду на стекле можно выключить на экране проверки ([SkyProbe]), чтобы замерить, сколько она стоит.
     val glassWeather = SkyProbe.glassWeather
+    // Непрозрачная плита (настройка «Заливка карточек»): свои цвета у карточек и кнопок, размытия нет.
     val glass = rememberGlass(
-        palette,
-        if (glassBlur) hazeState else null,
+        palette.forCards(cardFill),
+        if (glassBlur && cardFill == CardFill.Glass) hazeState else null,
         lifted = cardShadow == CardShadow.Strong,
         snow = snowDrift.takeIf { glassWeather },
         rain = rainOnGlass.takeIf { glassWeather },

@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
+import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.settings.CardShadow
 import io.github.dumahuch.pogodaapp.settings.MapPreload
 import io.github.dumahuch.pogodaapp.settings.NotificationPrefs
@@ -53,6 +54,7 @@ import io.github.dumahuch.pogodaapp.ui.components.GlassCardBox
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
@@ -96,6 +98,8 @@ data class UpdateActions(
 fun SettingsScreen(
     cardShadow: CardShadow,
     onCardShadow: (CardShadow) -> Unit,
+    cardFill: CardFill,
+    onCardFill: (CardFill) -> Unit,
     iconStyle: WeatherIconStyle,
     onIconStyle: (WeatherIconStyle) -> Unit,
     mapPreload: MapPreload,
@@ -152,9 +156,15 @@ fun SettingsScreen(
         val shadowName = stringResource(
             if (cardShadow == CardShadow.Soft) R.string.settings_shadow_soft else R.string.settings_shadow_strong,
         )
+        // Заливка в строке раздела только когда она не стекло: строка и так длинная.
+        val fillName = when (cardFill) {
+            CardFill.Glass -> null
+            CardFill.SolidLight -> stringResource(R.string.settings_fill_light)
+            CardFill.SolidDark -> stringResource(R.string.settings_fill_dark)
+        }
         SectionCard(
             title = stringResource(R.string.settings_section_view),
-            summary = "$iconName · $shadowName",
+            summary = listOfNotNull(iconName, shadowName, fillName).joinToString(" · "),
             expanded = open == SECTION_VIEW,
             onToggle = { toggleSection(SECTION_VIEW) },
         ) {
@@ -186,6 +196,27 @@ fun SettingsScreen(
                     hint = stringResource(R.string.settings_shadow_strong_hint),
                     selected = cardShadow == CardShadow.Strong,
                     onClick = { onCardShadow(CardShadow.Strong) },
+                )
+            }
+            SectionHeading(stringResource(R.string.settings_card_fill))
+            Column(Modifier.selectableGroup()) {
+                ChoiceOption(
+                    title = stringResource(R.string.settings_fill_glass),
+                    hint = stringResource(R.string.settings_fill_glass_hint),
+                    selected = cardFill == CardFill.Glass,
+                    onClick = { onCardFill(CardFill.Glass) },
+                )
+                ChoiceOption(
+                    title = stringResource(R.string.settings_fill_light),
+                    hint = stringResource(R.string.settings_fill_light_hint),
+                    selected = cardFill == CardFill.SolidLight,
+                    onClick = { onCardFill(CardFill.SolidLight) },
+                )
+                ChoiceOption(
+                    title = stringResource(R.string.settings_fill_dark),
+                    hint = stringResource(R.string.settings_fill_dark_hint),
+                    selected = cardFill == CardFill.SolidDark,
+                    onClick = { onCardFill(CardFill.SolidDark) },
                 )
             }
             SectionHeading(stringResource(R.string.settings_map_preload))
@@ -444,33 +475,36 @@ private fun SectionCard(
     onToggle: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val palette = LocalPogodaPalette.current
+    val glass = LocalGlass.current
+    val palette = glass.palette
     val angle by animateFloatAsState(if (expanded) 180f else 0f, label = "settings-arrow")
-    GlassCardBox(CardShape, LocalGlass.current, Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth()) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 68.dp)
-                    .focusRing(RoundedCornerShape(Radius.Medium))
-                    .clickable(role = Role.Button, onClick = onToggle)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = pogodaText(17f, 600))
-                    Text(summary, style = pogodaText(13f, 400, color = palette.ink2), maxLines = 1)
+    OnGlass(glass) {
+        GlassCardBox(CardShape, glass, Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 68.dp)
+                        .focusRing(RoundedCornerShape(Radius.Medium))
+                        .clickable(role = Role.Button, onClick = onToggle)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(title, style = pogodaText(17f, 600))
+                        Text(summary, style = pogodaText(13f, 400, color = palette.ink2), maxLines = 1)
+                    }
+                    LineIconView(LineIcons.ChevronDown, 22.dp, palette.ink2, Modifier.rotate(angle))
                 }
-                LineIconView(LineIcons.ChevronDown, 22.dp, palette.ink2, Modifier.rotate(angle))
-            }
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically(tween(SECTION_MILLIS, easing = FastOutSlowInEasing)) + fadeIn(tween(SECTION_MILLIS)),
-                exit = shrinkVertically(tween(SECTION_MILLIS, easing = FastOutSlowInEasing)) + fadeOut(tween(SECTION_MILLIS / 2)),
-            ) {
-                // animateContentSize: строки, которые появляются внутри раздела (виды пыльцы), сдвигают низ плавно.
-                Column(Modifier.animateContentSize().padding(bottom = 8.dp), content = content)
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = expandVertically(tween(SECTION_MILLIS, easing = FastOutSlowInEasing)) + fadeIn(tween(SECTION_MILLIS)),
+                    exit = shrinkVertically(tween(SECTION_MILLIS, easing = FastOutSlowInEasing)) + fadeOut(tween(SECTION_MILLIS / 2)),
+                ) {
+                    // animateContentSize: строки, которые появляются внутри раздела (виды пыльцы), сдвигают низ плавно.
+                    Column(Modifier.animateContentSize().padding(bottom = 8.dp), content = content)
+                }
             }
         }
     }

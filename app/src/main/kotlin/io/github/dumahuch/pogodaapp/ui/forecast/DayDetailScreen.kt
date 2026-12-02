@@ -28,6 +28,7 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.home.HourlyFrame
 import io.github.dumahuch.pogodaapp.ui.home.HourlyStrip
@@ -88,26 +89,28 @@ fun DayDetailScreen(
         )
 
         // Шапка на подложке, как «По часам»: на небе без неё текст терялся (Дима 26.11.2026).
-        Column(
-            Modifier
-                .padding(start = 20.dp, top = 12.dp, end = 20.dp)
-                .fillMaxWidth()
-                .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 64.dp)
-                Column {
-                    Text(conditionName(day.condition), style = pogodaText(21f, 600, lineHeight = 1.2f))
-                    // Максимум и минимум как на «Главной»: стрелки с оттенком, без слов (решение Димы 26.11.2026).
-                    HighLowRow(day.max, day.min, Modifier.padding(top = 4.dp))
+        OnGlass(LocalGlass.current) {
+            Column(
+                Modifier
+                    .padding(start = 20.dp, top = 12.dp, end = 20.dp)
+                    .fillMaxWidth()
+                    .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 64.dp)
+                    Column {
+                        Text(conditionName(day.condition), style = pogodaText(21f, 600, lineHeight = 1.2f))
+                        // Максимум и минимум как на «Главной»: стрелки с оттенком, без слов (решение Димы 26.11.2026).
+                        HighLowRow(day.max, day.min, Modifier.padding(top = 4.dp))
+                    }
                 }
+                Text(
+                    dayPhrase(state.forecast, day),
+                    style = pogodaText(15f, 500, lineHeight = 1.4f),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
-            Text(
-                dayPhrase(state.forecast, day),
-                style = pogodaText(15f, 500, lineHeight = 1.4f),
-                modifier = Modifier.padding(top = 12.dp),
-            )
         }
 
         Spacer(Modifier.height(16.dp))

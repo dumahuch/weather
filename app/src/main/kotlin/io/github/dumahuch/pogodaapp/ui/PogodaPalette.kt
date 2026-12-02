@@ -38,6 +38,8 @@ data class PogodaPalette(
     val darkInk: Boolean,
     /** Насколько стекло дымчатое: 0 при тёмном тексте, 1 при светлом (см. `SkyPalette.smoke`). */
     val smoke: Float,
+    /** Истина у непрозрачной плиты вместо стекла (настройка «Заливка карточек», `GlassPlate`). */
+    val solid: Boolean = false,
 ) {
     companion object {
         val Neutral = PogodaPalette(
@@ -90,5 +92,6 @@ fun PogodaPalette.mixWith(other: PogodaPalette, fraction: Float): PogodaPalette 
         infoBackdrop = lerp(infoBackdrop, other.infoBackdrop, fraction),
         darkInk = if (fraction < 0.5f) darkInk else other.darkInk,
         smoke = smoke + (other.smoke - smoke) * fraction,
+        solid = if (fraction < 0.5f) solid else other.solid,
     )
 }

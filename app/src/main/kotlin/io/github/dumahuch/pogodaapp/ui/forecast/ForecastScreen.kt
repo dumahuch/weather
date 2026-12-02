@@ -52,6 +52,7 @@ import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.DayRowsSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
@@ -102,12 +103,14 @@ fun ForecastScreen(
         PageTitle(stringResource(R.string.tab_forecast), dateLine, Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
         Spacer(Modifier.height(12.dp))
         when (state) {
-            HomeUiState.Loading -> Box(
-                Modifier
-                    .padding(horizontal = 20.dp)
-                    .fillMaxWidth()
-                    .glassCard(RoundedCornerShape(24.dp), LocalGlass.current),
-            ) { DayRowsSkeleton(rows = 7) }
+            HomeUiState.Loading -> OnGlass(LocalGlass.current) {
+                Box(
+                    Modifier
+                        .padding(horizontal = 20.dp)
+                        .fillMaxWidth()
+                        .glassCard(RoundedCornerShape(24.dp), LocalGlass.current),
+                ) { DayRowsSkeleton(rows = 7) }
+            }
 
             is HomeUiState.Content -> {
                 val todayDate = checkNotNull(today)
@@ -193,7 +196,7 @@ private fun DaysCard(
     onWeek: (Int) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
-) {
+) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val shown = remember(days, week) { days.drop(week * WEEK_DAYS).take(WEEK_DAYS) }
     val spans = remember(shown) { TemperatureRange.layout(shown) }

@@ -52,7 +52,7 @@ val DockHeight = 60.dp
  * Нижняя панель с четырьмя вкладками.
  */
 @Composable
-fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
+fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
     val glass = LocalGlass.current
     Row(
         modifier = modifier

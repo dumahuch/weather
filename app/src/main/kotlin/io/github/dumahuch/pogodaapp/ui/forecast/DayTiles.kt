@@ -48,6 +48,7 @@ import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.details.SubText
@@ -298,7 +299,7 @@ private fun DayTile(
     modifier: Modifier = Modifier,
     symbol: (@Composable () -> Unit)? = null,
     symbolAtEnd: Boolean = false,
-) {
+) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val texts: @Composable (Modifier) -> Unit = { textModifier ->
         Column(textModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
