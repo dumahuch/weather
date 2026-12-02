@@ -15,6 +15,9 @@ import kotlin.math.min
 /** Карточка считается на экране, если её рисовали не позже этого (нс): невидимые вкладки не рисуются. */
 private const val FRESH_NANOS = 500_000_000L
 
+/** Сколько ударов держать для стекла карточки, пока оно их не забрало. */
+private const val MAX_PENDING_HITS = 16
+
 /** Скругление углов карточек, dp (у кнопок-капсул половина высоты). */
 private const val CARD_CORNER_DP = 24.0
 
@@ -40,7 +43,10 @@ internal class LedgeCatcher {
     /** Карточки, видимые сейчас, в dp слоя дождя. */
     fun ledges(registry: RainLedges?, density: Float): List<Ledge> {
         if (registry == null) return emptyList()
-        return registry.fresh(System.nanoTime() - FRESH_NANOS).map {
+        val fresh = registry.fresh(System.nanoTime() - FRESH_NANOS)
+        entries.clear()
+        for (e in fresh) entries[e.id] = e
+        return fresh.map {
             val left = (it.left - origin.x) / density.toDouble()
             val top = (it.top - origin.y) / density.toDouble()
             val right = (it.right - origin.x) / density.toDouble()
@@ -49,9 +55,23 @@ internal class LedgeCatcher {
         }
     }
 
+    private val entries = HashMap<Long, RainLedges.Entry>()
+
     fun step(field: RainField, spec: PrecipSpec, t: Double, cards: List<Ledge>) {
+        // Вода, стёкшая по стеклу карточек, уходит в висящие под ними капли.
+        for (card in cards) {
+            val entry = entries[card.id] ?: continue
+            for (i in 0 until entry.drains.size / 2) rain.drain(card, card.left + entry.drains[2 * i], entry.drains[2 * i + 1])
+            entry.drains.clear()
+        }
         if (!last.isNaN()) rain.step(field, spec.rainTilt, last, t, cards, spec.strength)
         last = t
+        // Удары о верхнюю кромку отдаются стеклу карточки: там иногда собирается стекающая капля.
+        for (s in rain.fresh) {
+            val entry = entries[s.ledge] ?: continue
+            val card = cards.firstOrNull { it.id == s.ledge } ?: continue
+            if (entry.hits.size < MAX_PENDING_HITS) entry.hits += s.x - card.left
+        }
     }
 }
 

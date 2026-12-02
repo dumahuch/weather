@@ -181,7 +181,8 @@ fun PullRefreshIndicator(state: PullRefreshState, refreshing: Boolean, modifier:
                 scaleX = 0.6f + 0.4f * visible
                 scaleY = 0.6f + 0.4f * visible
             }
-            .glassButton(CircleShape, glass)
+            // Кружок почти всё время прозрачен, но рисуется: дождь о него не бьётся.
+            .glassButton(CircleShape, glass, catchRain = false)
             .then(if (refreshing) Modifier.semantics { contentDescription = label } else Modifier),
         contentAlignment = Alignment.Center,
     ) {

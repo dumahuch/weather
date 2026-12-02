@@ -305,13 +305,17 @@ private fun ChunkedBlur(glass: Glass, modifier: Modifier) {
 /** Сугроб на кнопке и нижней панели не выше этой доли их высоты. */
 private const val BUTTON_SNOW_SHARE = 0.25f
 
-/** Подложка кнопок и нижней панели: молочнее карточек, своя тень, размытие с насыщением 1,6; снег, капли и туман как у карточек. */
-fun Modifier.glassButton(shape: Shape, glass: Glass): Modifier {
+/**
+ * Подложка кнопок и нижней панели: молочнее карточек, своя тень, размытие с насыщением 1,6; снег, капли и туман как у
+ * карточек. [catchRain] выключают у кнопки, которая бывает невидимой (прозрачной), но рисуется: иначе дождь с неба
+ * разбивался бы о пустое место.
+ */
+fun Modifier.glassButton(shape: Shape, glass: Glass, catchRain: Boolean = true): Modifier {
     val palette = glass.palette
     return this
         .rasterShadow(shape, ButtonShadow, inset = false, color = palette.shadow)
         .snowDrift(shape, glass.snow, palette.glass, BUTTON_SNOW_SHARE)
-        .rainLedge(glass.rain)
+        .rainLedge(glass.rain.takeIf { catchRain })
         .clip(shape)
         .topHighlight(shape, palette.buttonHighlight)
         .border(1.dp, palette.glassLine, shape)

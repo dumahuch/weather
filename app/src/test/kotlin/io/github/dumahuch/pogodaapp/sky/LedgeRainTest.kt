@@ -113,4 +113,28 @@ class LedgeRainTest {
         rain.step(field, 0.0, 3.0, 2.0, listOf(upper), 1.0)
         assertTrue(rain.splashes.isEmpty() && rain.drips.isEmpty())
     }
+
+    @Test
+    fun waterRunningOffTheGlassFeedsTheNearestHangingDrop() {
+        val rain = LedgeRain()
+        val sites = rain.pendants(upper)
+        val near = sites.minByOrNull { kotlin.math.abs(it.x - 100.0) }!!
+        val before = near.volume
+        rain.drain(upper, upper.left + 100.0, 2.0)
+        assertEquals(before + 8.0 * LedgeRain.DRAIN_SHARE, near.volume, 1e-9)
+    }
+
+    @Test
+    fun freshSplashesKnowTheirCard() {
+        val rain = LedgeRain()
+        var any = false
+        run(rain, listOf(upper), 1.0, 3.0) {
+            for (s in rain.fresh) {
+                assertEquals(upper.id, s.ledge)
+                any = true
+            }
+        }
+        assertTrue(any)
+    }
 }
+
