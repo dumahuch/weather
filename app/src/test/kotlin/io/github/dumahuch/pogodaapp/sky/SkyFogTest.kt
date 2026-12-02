@@ -75,6 +75,8 @@ class SkyFogTest {
         val low = SkyWeather.of(Condition.Fog, null, 100.0, clearAbove, visibilityM = 900.0)
         val deep = SkyWeather.of(Condition.Fog, null, 100.0, cloudyAbove, visibilityM = 900.0)
         assertTrue(low.fogLow > 0.9 && deep.fogLow == 0.0)
+        assertTrue("над низким туманом пелены нет: ${low.deck}", low.deck < 0.1)
+        assertEquals("под сплошными облаками пелена полная", 1.0, deep.deck, 1e-9)
         assertTrue("над низким туманом облаков мало", low.cloud < 0.3 && deep.cloud > 0.9)
         assertTrue("солнце видно лучше", low.sunAlpha > deep.sunAlpha)
         val upper = SkyFog.Bands.first()

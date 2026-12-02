@@ -98,6 +98,9 @@ private const val OPACITY = 0.9f
 /** Как сильно стекающая капля смывает мелкие на своём пути при самом сильном дожде. */
 private const val CLEARING = 0.7f
 
+/** Не больше стольки чисел путей капель ждёт, пока туман их заберёт. */
+private const val MAX_TRAIL_NUMBERS = 1200
+
 private var nextSeed = 1L
 
 /**
@@ -171,6 +174,14 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
             entry.drains.addAll(exits)
             exits.clear()
         }
+        // Запотевшее стекло стирается за стекающей каплей: пути отдаются туману (если он их не забирает, не копятся).
+        val path = current.runners.path
+        if (path.isNotEmpty()) {
+            if (entry.wantsTrails && entry.trails.size < MAX_TRAIL_NUMBERS) entry.trails.addAll(path)
+            path.clear()
+        }
+        if (!entry.wantsTrails) entry.trails.clear()
+        current.runners.tracing = entry.wantsTrails
     }
 
     private fun stepped(dp: Float): Float = (dp / SIZE_STEP_DP).toInt() * SIZE_STEP_DP
