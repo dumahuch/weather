@@ -50,7 +50,10 @@ internal class WetRunner(val fast: Boolean) {
  * Стекающие капли по видео, которые прислал Дима 01.12.2026 (замер по кадрам): одновременно движется немного; обычная
  * капля сперва набухает на месте, потом ползёт рывками (едет 0,25…1 с, стоит 0,1…0,5 с) со скоростью 30…160 dp/с,
  * виляет, худеет и оставляет тонкий след, который высыхает за секунды (в ливень дольше). Изредка (в сильный дождь)
- * тонкая струйка проносится через весь экран за доли секунды. Шаг по часам дождя: стоят часы, стоят и капли.
+ * тонкая струйка проносится через весь экран за доли секунд. Шаг по часам дождя: стоят часы, стоят и капли.
+ *
+ * Обычная капля подбирает воду неподвижных капель на пути ([wet], если дана): растёт, становится тяжелее, едет быстрее и
+ * оставляет более широкий след; чем гуще вокруг капли, тем быстрее набирает. Рост ограничен [MAX_GROWTH].
  */
 internal class WetRunners(
     private val widthDp: Double,
@@ -58,6 +61,7 @@ internal class WetRunners(
     strength: Double,
     seed: Long = 9,
     compact: Boolean = false,
+    private val wet: WetMap? = null,
 ) {
     private val power = strength.coerceIn(0.0, 1.0)
     private val random = Random(seed)
@@ -171,7 +175,7 @@ internal class WetRunners(
                 }
             }
             WetRunner.SLIDE -> {
-                val weight = (r.radius / r.size).coerceIn(MIN_WEIGHT, 1.0).pow(1.5)
+                val weight = (r.radius / r.size).coerceIn(MIN_WEIGHT, MAX_WEIGHT).pow(1.5)
                 r.speed += (r.cruise * weight - r.speed) * min(1.0, dt * ACCELERATION)
                 slide(r, r.speed * dt)
                 r.timer -= dt
@@ -216,8 +220,19 @@ internal class WetRunners(
         r.travel += dy
         r.x = (r.baseX + r.amp * sin(r.travel / r.wave + r.phase)).coerceIn(0.0, widthDp)
         r.radius = max(0.0, r.radius - r.loss * dy)
+        pickUp(r, dy)
         val n = r.trail
         if (n == 0 || hypot(r.x - r.trailX[n - 1], r.y - r.trailY[n - 1]) >= r.spacing) pushTrail(r)
+    }
+
+    /** Капля, проехав [dy], подбирает воду капель в полосе своей ширины: радиус растёт, след расширяется. */
+    private fun pickUp(r: WetRunner, dy: Double) {
+        val map = wet ?: return
+        if (r.fast || r.radius <= 0.0) return
+        var sum = 0.0
+        for (i in 0 until SAMPLES) sum += map.wetAt(r.x + (i * 2.0 / (SAMPLES - 1) - 1) * r.radius, r.y)
+        r.radius = min(r.size * MAX_GROWTH, r.radius + PICKUP * (sum / SAMPLES) * dy / max(r.radius, END_RADIUS))
+        r.trailWidth = max(r.trailWidth, TRAIL_SHARE * r.radius)
     }
 
     private fun pushTrail(r: WetRunner) {
@@ -321,6 +336,11 @@ internal class WetRunners(
         private const val SLOW_LOSS = 0.0035
         private const val FAST_LOSS = 0.0006
         private const val MIN_WEIGHT = 0.35
+        private const val MAX_WEIGHT = 1.5
+        private const val MAX_GROWTH = 1.7
+        private const val PICKUP = 0.7
+        private const val SAMPLES = 5
+        private const val TRAIL_SHARE = 0.38
         private const val ACCELERATION = 8.0
         private const val STALL_CHANCE = 0.55
         private const val KINK_DP = 2.5

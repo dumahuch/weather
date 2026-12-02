@@ -1,0 +1,141 @@
+package io.github.dumahuch.pogodaapp.sky
+
+import io.github.dumahuch.pogodaapp.weather.Condition
+import io.github.dumahuch.pogodaapp.weather.RadarFrame
+import java.time.Duration
+import java.time.Instant
+
+/** Облачность по ярусам, доли неба 0…1: низкие (до 3 км), средние (3–8 км), высокие (выше 8 км, перистые). */
+internal data class CloudLayers(val low: Double, val mid: Double, val high: Double) {
+    /** Плотные облака (низкие и средние вместе): серое небо и тучи. */
+    val thick: Double get() = 1 - (1 - low.coerceIn(0.0, 1.0)) * (1 - mid.coerceIn(0.0, 1.0))
+
+    /** Общая облачность, если бы ярусы не перекрывались по-разному. */
+    val total: Double get() = 1 - (1 - thick) * (1 - high.coerceIn(0.0, 1.0))
+
+    companion object {
+        /** Ярусы из процентов прогноза; без любого из них null. */
+        fun ofPercent(low: Int?, mid: Int?, high: Int?): CloudLayers? =
+            if (low == null || mid == null || high == null) null else CloudLayers(low / 100.0, mid / 100.0, high / 100.0)
+    }
+}
+
+/** Идёт ли дождь прямо сейчас по радару: да, нет или неизвестно (радара нет, вне Германии, спорный кадр). */
+internal enum class RadarNow { Wet, Dry, Unknown }
+
+/** Небо сейчас для фона и шапки: вид погоды, осадки часа (мм), облачность (%), ярусы, ветер (км/ч). */
+internal data class LiveSky(
+    val condition: Condition,
+    val precipitationMm: Double?,
+    val coverPercent: Double?,
+    val layers: CloudLayers?,
+    val windKmh: Double?,
+    /** Вид погоды поменял радар (прогноз говорил другое). */
+    val byRadar: Boolean = false,
+)
+
+/**
+ * Небо «как сейчас за окном» (решение Димы 02.12.2026): облачность наблюдает ближайшая станция DWD, если она свежая и близко;
+ * иначе прогноз на текущие 15 минут, иначе час ленты. Идёт ли дождь, решает радар: по радару мокро, а прогноз сухой, значит
+ * дождь (или снег в мороз); прогноз обещает осадки, а радар сух, значит пасмурно без осадков. Гроза остаётся грозой.
+ * Ярусы облаков из прогноза делятся в той же пропорции, что у прогноза, только общий итог берётся у станции.
+ */
+internal object SkyNow {
+
+    /** Наблюдение станции старше этого не верим. */
+    val MAX_AGE: Duration = Duration.ofMinutes(100)
+
+    /** Дальше этого станция видит другое небо. */
+    const val MAX_DISTANCE_M = 30_000.0
+
+    /** Порог дождя по радару, мм/ч: один кадр от [WET_MM], или два подряд от [WET_PAIR_MM]; сухо, когда оба ниже [DRY_MM]. */
+    const val WET_MM = 0.5
+    const val WET_PAIR_MM = 0.15
+    const val DRY_MM = 0.05
+
+    /** Кадр радара «сейчас» не старше этого. */
+    private val FRAME_AGE: Duration = Duration.ofMinutes(12)
+
+    /** При дожде по радару облачность не меньше. */
+    private const val WET_MIN_COVER = 90.0
+
+    /** Снег вместо дождя при температуре не выше, °C. */
+    private const val SNOW_BELOW_C = 0.5
+
+    fun radarNow(frames: List<RadarFrame>?, now: Instant): RadarNow {
+        val past = past(frames, now)
+        if (past.isEmpty()) return RadarNow.Unknown
+        val last = past.last().mmPerHour
+        val before = past.getOrNull(past.size - 2)?.mmPerHour
+        return when {
+            last >= WET_MM -> RadarNow.Wet
+            before != null && last >= WET_PAIR_MM && before >= WET_PAIR_MM -> RadarNow.Wet
+            last < DRY_MM && (before == null || before < DRY_MM) -> RadarNow.Dry
+            else -> RadarNow.Unknown
+        }
+    }
+
+    /** Наблюдение станции свежее (не старше [MAX_AGE]) и близкое (не дальше [MAX_DISTANCE_M], если расстояние известно). */
+    fun fresh(at: Instant, distanceM: Double?, now: Instant): Boolean {
+        if (Duration.between(at, now) > MAX_AGE || at.isAfter(now.plus(Duration.ofMinutes(15)))) return false
+        return distanceM == null || distanceM <= MAX_DISTANCE_M
+    }
+
+    /** Сила осадков по последнему кадру радара не старше [FRAME_AGE], мм/ч. */
+    fun radarLatest(frames: List<RadarFrame>?, now: Instant): Double? = past(frames, now).lastOrNull()?.mmPerHour
+
+    private fun past(frames: List<RadarFrame>?, now: Instant): List<RadarFrame> =
+        frames.orEmpty().filter { !it.time.isAfter(now.plusSeconds(150)) && Duration.between(it.time, now) <= FRAME_AGE }
+            .sortedBy { it.time }
+
+    fun resolve(
+        condition: Condition,
+        precipitationMm: Double?,
+        forecastCoverPercent: Double?,
+        layers: CloudLayers?,
+        windKmh: Double?,
+        temperatureC: Double?,
+        stationCoverPercent: Double? = null,
+        stationWindKmh: Double? = null,
+        radar: RadarNow = RadarNow.Unknown,
+        radarMmPerHour: Double? = null,
+    ): LiveSky {
+        val station = stationCoverPercent?.coerceIn(0.0, 100.0)
+        var cover = station ?: forecastCoverPercent
+        var shared = layers
+        if (station != null && layers != null) shared = scaled(layers, station / 100.0)
+        var kind = condition
+        var mm = precipitationMm
+        var byRadar = false
+        val wetKinds = setOf(Condition.Rain, Condition.Snow)
+        if (radar == RadarNow.Wet && condition !in wetKinds && condition != Condition.Storm) {
+            kind = if (temperatureC != null && temperatureC <= SNOW_BELOW_C) Condition.Snow else Condition.Rain
+            mm = radarMmPerHour ?: precipitationMm
+            byRadar = true
+        } else if (radar == RadarNow.Dry && condition in wetKinds) {
+            kind = Condition.Cloudy
+            mm = null
+            byRadar = true
+        } else if (radar == RadarNow.Wet && radarMmPerHour != null) {
+            // Прогноз и радар согласны: сила по радару (он видит, что идёт сейчас).
+            mm = radarMmPerHour
+        }
+        if (radar == RadarNow.Wet) {
+            cover = maxOf(cover ?: WET_MIN_COVER, WET_MIN_COVER)
+            if (shared != null && shared.thick < WET_MIN_COVER / 100.0) shared = shared.copy(low = maxOf(shared.low, WET_MIN_COVER / 100.0))
+        }
+        return LiveSky(kind, mm, cover, shared, stationWindKmh ?: windKmh, byRadar)
+    }
+
+    /**
+     * Ярусы прогноза, подогнанные под общую облачность [total] со станции: доли ярусов как у прогноза. Если прогноз почти
+     * без облаков, а станция их видит, облака считаются низкими (станция меряет снизу и лучше всего видит низкие).
+     */
+    private fun scaled(layers: CloudLayers, total: Double): CloudLayers {
+        val t = total.coerceIn(0.0, 1.0)
+        val forecastTotal = layers.total
+        if (forecastTotal < 0.1) return CloudLayers(low = t, mid = 0.0, high = 0.0)
+        val k = t / forecastTotal
+        return CloudLayers((layers.low * k).coerceIn(0.0, 1.0), (layers.mid * k).coerceIn(0.0, 1.0), (layers.high * k).coerceIn(0.0, 1.0))
+    }
+}

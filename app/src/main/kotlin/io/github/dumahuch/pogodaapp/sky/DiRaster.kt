@@ -75,6 +75,7 @@ internal class DiRaster(private val maps: DiMaps) : SkyRaster {
         val clouds = CloudLayout.of(look.weather)
         val tint = DiArt.tint(w).let { t -> (look.weather.cloudShade * look.weather.cloudLift).let { k -> Rgb(t.r * k, t.g * k, t.b * k) } }
         val discs = Celestial.discs(look.bodies, sw, sh)
+        val deck = DiArt.deckColor(look.weather.darkShare)
         val veilStrength = look.veilStrength
         // Размер карты в пикселях холста: слой 1024 / 64 = 16.
         val layerK = maps.layerW / DiArt.CANVAS_W
@@ -113,6 +114,22 @@ internal class DiRaster(private val maps: DiMaps) : SkyRaster {
                             rgb[0] = r; rgb[1] = g; rgb[2] = b
                             Celestial.blend(discs, sx, sy, rgb)
                             r = rgb[0]; g = rgb[1]; b = rgb[2]
+                        }
+                        // Сплошная пелена под облаками, цветом и тоном как облака (её прозрачность по высоте экрана).
+                        val da = DiArt.deckAlpha(look.weather.deck, sy / sh)
+                        if (da > DECK_MIN_ALPHA) {
+                            val shade = DiArt.deckShade(sy / sh)
+                            var cr = min(da * 255.0, da * deck.r * shade * tint.r / 255.0)
+                            var cg = min(da * 255.0, da * deck.g * shade * tint.g / 255.0)
+                            var cb = min(da * 255.0, da * deck.b * shade * tint.b / 255.0)
+                            if (veilStrength > 0.01) {
+                                cr = lerp(cr, da * rowVeil.r, veilStrength); cg = lerp(cg, da * rowVeil.g, veilStrength); cb = lerp(cb, da * rowVeil.b, veilStrength)
+                            }
+                            rgb[0] = cr; rgb[1] = cg; rgb[2] = cb
+                            RasterKit.tone(look, rgb, da)
+                            r = rgb[0] + (1 - da) * r
+                            g = rgb[1] + (1 - da) * g
+                            b = rgb[2] + (1 - da) * b
                         }
                         // Точка в пикселях листа облаков; облака дальние первыми, как при рисовании. Вуаль красит и облака.
                         val u = (sx - cloudPlace.left) / cloudPlace.scale
@@ -161,3 +178,6 @@ internal class DiRaster(private val maps: DiMaps) : SkyRaster {
         }
     }
 }
+
+/** Пелена прозрачнее этого не считается (и не рисуется). */
+internal const val DECK_MIN_ALPHA = 0.002

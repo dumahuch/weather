@@ -60,7 +60,11 @@ internal object CloudLayout {
 
     private const val GOLDEN = 0.6180339887498949
 
-    fun count(weather: SkyWeather): Int = (BASE_COUNT + EXTRA_COUNT * clamp01(weather.density)).roundToInt()
+    /** Облаков добавляется на сплошной пелене ([SkyWeather.deck]): гряда гуще, пелена видна только в щелях между облаками. */
+    private const val DECK_COUNT = 8
+
+    fun count(weather: SkyWeather): Int =
+        (BASE_COUNT + EXTRA_COUNT * clamp01(weather.density) + DECK_COUNT * smooth(0.5, 1.0, weather.deck)).roundToInt()
 
     /** Размер облаков листа (множитель к их исходному размеру) при густоте [density]: густая облачность из крупных облаков. */
     fun size(density: Double): Double = 0.7 + 0.45 * clamp01(density)

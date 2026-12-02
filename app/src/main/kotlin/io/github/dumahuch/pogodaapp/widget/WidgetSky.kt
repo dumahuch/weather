@@ -18,6 +18,7 @@ import android.graphics.Shader
 import android.util.Log
 import io.github.dumahuch.pogodaapp.sky.Celestial
 import io.github.dumahuch.pogodaapp.sky.CloudLayout
+import io.github.dumahuch.pogodaapp.sky.DECK_MIN_ALPHA
 import io.github.dumahuch.pogodaapp.sky.DiArt
 import io.github.dumahuch.pogodaapp.sky.MoonShade
 import io.github.dumahuch.pogodaapp.sky.Placement
@@ -112,6 +113,7 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
         val sample = sampleFor(place.scale * unit * CLOUD_MEAN_SCALE)
         val sheets = HashMap<Boolean, Bitmap?>()
         paint.colorFilter = tint(look)
+        if (look.weather.deck > DECK_MIN_ALPHA) drawDeck(canvas, look, w, h)
         for (cloud in list) {
             val left = place.left + cloud.left * place.scale
             val top = place.top + cloud.top * place.scale
@@ -135,6 +137,23 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
         }
         paint.colorFilter = null
         sheets.values.forEach { it?.recycle() }
+    }
+
+    /** Сплошная пелена под облаками, как у экрана ([DiArt.deckAlpha], [DiArt.deckShade]), той же подкраской. */
+    private fun drawDeck(canvas: Canvas, look: SkyLook, w: Float, h: Float) {
+        val base = DiArt.deckColor(look.weather.darkShare)
+        val bottom = (DiArt.DECK_END * h).toFloat()
+        val colors = IntArray(DECK_STOPS + 1) { i ->
+            val y = DiArt.DECK_END * i / DECK_STOPS
+            val k = DiArt.deckShade(y)
+            color(Rgb(base.r * k, base.g * k, base.b * k), (DiArt.deckAlpha(look.weather.deck, y) * 255).roundToInt().coerceIn(0, 255))
+        }
+        val positions = FloatArray(DECK_STOPS + 1) { it.toFloat() / DECK_STOPS }
+        val deckPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, 0f, 0f, bottom, colors, positions, Shader.TileMode.CLAMP)
+            colorFilter = tint(look)
+        }
+        canvas.drawRect(0f, 0f, w, bottom, deckPaint)
     }
 
     /**
@@ -330,6 +349,7 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
         const val TAG = "PogodaWidget"
         const val MIN_EFFECT = 0.01
         const val MAX_TINT = 400f
+        const val DECK_STOPS = 16
         const val MAX_SAMPLE = 4
 
         /** Облака на листе крупнее половины листа в среднем: для выбора уменьшения берётся их средний масштаб. */

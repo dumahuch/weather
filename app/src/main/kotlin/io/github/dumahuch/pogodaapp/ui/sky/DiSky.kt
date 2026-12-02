@@ -10,7 +10,10 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.github.dumahuch.pogodaapp.sky.CloudLayout
+import io.github.dumahuch.pogodaapp.sky.DECK_MIN_ALPHA
 import io.github.dumahuch.pogodaapp.sky.DiArt
 import io.github.dumahuch.pogodaapp.sky.PlacedCloud
 import io.github.dumahuch.pogodaapp.sky.Placement
@@ -140,6 +144,8 @@ internal class DiPainter(private val store: DiBitmapStore, private val celestial
     private var tintFilter: ColorFilter? = null
     private var cloudWeather: SkyWeather? = null
     private var cloudList: List<PlacedCloud> = emptyList()
+    private var deckKey: Triple<Double, Double, Float>? = null
+    private var deckBrush: Brush? = null
 
     /**
      * [lightning]: кадр грозы (молния между облаками и грядами, свет разряда поверх всего), пусто вне разряда.
@@ -252,6 +258,9 @@ internal class DiPainter(private val store: DiBitmapStore, private val celestial
     private fun DrawScope.drawClouds(list: List<PlacedCloud>, look: SkyLook, clouds: DiClouds, w: Double, h: Double, from: Int, to: Int) {
         val place = DiArt.placeClouds(w, h, look.cloudPosition)
         val filter = tint(look)
+        if (from == 0 && look.weather.deck > DECK_MIN_ALPHA) {
+            drawRect(deckBrush(look.weather.deck, look.weather.darkShare, h.toFloat()), Offset.Zero, Size(w.toFloat(), (DiArt.DECK_END * h).toFloat()), colorFilter = filter)
+        }
         for (index in from until to) {
             val cloud = list[index]
             val left = place.left + cloud.left * place.scale
@@ -278,6 +287,32 @@ internal class DiPainter(private val store: DiBitmapStore, private val celestial
                 )
             }
         }
+    }
+
+    /**
+     * Градиент пелены (как [io.github.dumahuch.pogodaapp.sky.DiRaster]): цвет [DiArt.deckColor], вверху темнее
+     * ([DiArt.deckShade]), прозрачность [DiArt.deckAlpha] по высоте; пересоздаётся при смене плотности, цвета или высоты экрана.
+     */
+    private fun deckBrush(deck: Double, darkShare: Double, height: Float): Brush {
+        val key = Triple(deck, darkShare, height)
+        deckBrush?.let { if (key == deckKey) return it }
+        val base = DiArt.deckColor(darkShare)
+        val end = DiArt.DECK_END
+        val stops = Array(DECK_STOPS + 1) { i ->
+            val y = end * i / DECK_STOPS
+            val k = DiArt.deckShade(y) / 255.0
+            val color = Color(
+                red = (base.r * k).toFloat().coerceIn(0f, 1f),
+                green = (base.g * k).toFloat().coerceIn(0f, 1f),
+                blue = (base.b * k).toFloat().coerceIn(0f, 1f),
+                alpha = DiArt.deckAlpha(deck, y).toFloat(),
+            )
+            (i.toFloat() / DECK_STOPS) to color
+        }
+        val created = Brush.verticalGradient(*stops, startY = 0f, endY = (end * height).toFloat())
+        deckKey = key
+        deckBrush = created
+        return created
     }
 
     private fun DrawScope.drawPlaced(image: ImageBitmap, place: Placement, alpha: Float, filter: ColorFilter? = null) {
@@ -315,5 +350,8 @@ internal class DiPainter(private val store: DiBitmapStore, private val celestial
     private companion object {
         /** Множитель цвета в единицах 0…255 с запасом на подъём яркости (до 1,14 · 255 ≈ 291). */
         const val MAX_TINT = 400
+
+        /** Точек градиента пелены по высоте: плавный край без ступенек. */
+        const val DECK_STOPS = 16
     }
 }

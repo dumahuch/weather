@@ -111,7 +111,9 @@ class CloudLayoutTest {
             assertTrue("${steps[i]} %: облаков ${counts[i]} меньше, чем при ${steps[i - 1]} % (${counts[i - 1]})", counts[i] >= counts[i - 1])
         }
         assertTrue("переменная облачность (65 %) гуще прежнего «малооблачно»: ${cloudsAt(65.0).size}", cloudsAt(65.0).size >= 11)
-        assertTrue("от 80 % не реже прежнего «облачно»", cloudsAt(80.0).size >= clouds(Condition.Cloudy).size - 1)
+        // Без пелены (её облака добавлены с 0.8.141 сверх прежних): от 80 % не реже прежнего «облачно».
+        val cloudyBefore = CloudLayout.of(SkyWeather.of(Condition.Cloudy).copy(deck = 0.0)).size
+        assertTrue("от 80 % не реже прежнего «облачно»", cloudsAt(80.0).size >= cloudyBefore - 1)
         assertTrue("при 35 % облака есть, хотя код погоды говорит «ясно»", cloudsAt(35.0).size >= 6)
     }
 
@@ -150,10 +152,50 @@ class CloudLayoutTest {
     }
 
     @Test
-    fun cloudCoverIsIgnoredForRainSnowAndStorm() {
+    fun forRainSnowAndStormCloudCoverOnlyThinsTheDeck() {
         for (condition in listOf(Condition.Rain, Condition.Snow, Condition.Storm)) {
-            assertEquals("$condition", SkyWeather.of(condition, 1.0), SkyWeather.of(condition, 1.0, 10.0))
+            val solid = SkyWeather.of(condition, 1.0)
+            val showers = SkyWeather.of(condition, 1.0, 60.0)
+            assertEquals("$condition", solid.copy(deck = 0.0), showers.copy(deck = 0.0))
+            assertEquals("$condition без облачности затянуто", 1.0, solid.deck, 1e-9)
+            assertEquals("$condition ливни с просветами без пелены", 0.0, showers.deck, 1e-9)
         }
+    }
+
+    @Test
+    fun overcastSkyIsCoveredByADeckWithoutGaps() {
+        fun deck(percent: Double) = SkyWeather.of(Condition.Cloudy, null, percent).deck
+        assertEquals(0.0, SkyWeather.of(Condition.Partly, null, 70.0).deck, 1e-9)
+        assertEquals(0.0, deck(85.0), 1e-9)
+        assertTrue(deck(90.0) in 0.3..0.7)
+        assertEquals(1.0, deck(95.0), 1e-9)
+        assertEquals(1.0, deck(100.0), 1e-9)
+        assertEquals("пасмурно без процента тоже затянуто", 1.0, SkyWeather.of(Condition.Cloudy).deck, 1e-9)
+        assertEquals("туман пока без пелены", 0.0, SkyWeather.of(Condition.Fog).deck, 0.0)
+    }
+
+    @Test
+    fun highCloudsGiveLightHazeNotGrayOvercast() {
+        val cirrus = SkyWeather.of(Condition.Cloudy, null, 100.0, CloudLayers(low = 0.0, mid = 0.0, high = 1.0))
+        val stratus = SkyWeather.of(Condition.Cloudy, null, 100.0, CloudLayers(low = 1.0, mid = 0.2, high = 0.0))
+        assertTrue("перистые не серые: ${cirrus.gray}", cirrus.gray < 0.05)
+        assertTrue("дымка тоньше пелены: ${cirrus.deck}", cirrus.deck in 0.3..0.5)
+        assertTrue(cirrus.density < stratus.density)
+        assertEquals(1.0, stratus.deck, 1e-9)
+        assertEquals(SkyWeather.of(Condition.Cloudy, null, 100.0).gray, stratus.gray, 1e-9)
+    }
+
+    @Test
+    fun windFromDataSetsTheCloudSpeed() {
+        val calm = SkyWeather.of(Condition.Cloudy, null, 100.0, windKmh = 0.0)
+        val breeze = SkyWeather.of(Condition.Cloudy, null, 100.0, windKmh = 20.0)
+        val gale = SkyWeather.of(Condition.Cloudy, null, 100.0, windKmh = 80.0)
+        val hurricane = SkyWeather.of(Condition.Cloudy, null, 100.0, windKmh = 400.0)
+        assertEquals(150.0, calm.driftPeriodSeconds, 1e-9)
+        assertEquals(75.0, breeze.driftPeriodSeconds, 1e-9)
+        assertEquals(30.0, gale.driftPeriodSeconds, 1e-9)
+        assertTrue(hurricane.driftPeriodSeconds >= 25.0)
+        assertEquals("ветер действует и в дождь", 20.0, SkyWeather.of(Condition.Rain, 1.0, windKmh = 20.0).wind, 1e-9)
     }
 
     @Test
@@ -166,7 +208,8 @@ class CloudLayoutTest {
         assertEquals(withoutCover, SkyWeather.of(Condition.Fog, null, 100.0))
         assertTrue("туман не реже пасмурного: ${withoutCover.density}", withoutCover.density >= SkyWeather.of(Condition.Cloudy, null, 90.0).density)
         assertTrue("у тумана есть мгла", withoutCover.fog > 0.5)
-        assertTrue("число облаков не меньше, чем при пасмурном: ${clouds(Condition.Fog).size}", clouds(Condition.Fog).size >= clouds(Condition.Cloudy).size - 1)
+        val cloudyBefore = CloudLayout.of(SkyWeather.of(Condition.Cloudy).copy(deck = 0.0)).size
+        assertTrue("число облаков не меньше, чем при пасмурном без пелены: ${clouds(Condition.Fog).size}", clouds(Condition.Fog).size >= cloudyBefore - 1)
     }
 
     @Test

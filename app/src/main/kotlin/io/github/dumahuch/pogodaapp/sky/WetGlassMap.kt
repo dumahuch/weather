@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.sky
 
 import java.util.Random
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -28,12 +29,21 @@ internal class WetMap(
     val keyRows: Int,
     val keys: ByteArray,
     val drops: Int,
-)
+) {
+    /** Сколько воды в точке ([xDp], [yDp]): 0 сухо, 1 самая толстая вода; вне стекла 0. */
+    fun wetAt(xDp: Double, yDp: Double): Double {
+        val c = floor(xDp * texelsPerDp).toInt()
+        val r = floor(yDp * texelsPerDp).toInt()
+        if (c !in 0 until cols || r !in 0 until rows) return 0.0
+        return (water[r * cols + c].toInt() and 0xFF) / 255.0
+    }
+}
 
 /**
  * Капли по снимкам и видео мокрых окон, которые прислал Дима 01.12.2026: тысячи мелких и редкие крупные (размеры по
  * степенному закону), мелкие круглые, крупные неровные и тяжелее снизу, у части хвост вверх (капля уже сползала), около
- * трети лежит цепочками вдоль старых извилистых путей. Капли не касаются друг друга.
+ * трети лежит цепочками вдоль старых извилистых путей. Часть капель слита по две-три (коснувшиеся капли стягиваются в
+ * одну с перемычкой), чем сильнее дождь, тем таких больше; остальные не касаются друг друга.
  */
 internal object WetGlassMap {
     const val TEXELS_PER_DP = 2.5
@@ -54,6 +64,14 @@ internal object WetGlassMap {
     private const val TAIL_SHARE = 0.25
     private const val PERSISTENT_FROM_DP = 2.6
     private const val HEIGHT_SHARE = 0.55
+    private const val MERGE_MIN_RADIUS_DP = 0.7
+    private const val MERGE_FROM = 0.15
+    private const val MERGE_GAIN = 0.2
+    private const val MERGE_THREE_SHARE = 0.3
+    private const val MERGE_SMALLEST = 0.35
+    private const val MERGE_OVERLAP_MIN = 0.7
+    private const val MERGE_SOFT = 0.7
+    private const val MERGE_AREA_SHARE = 0.85
 
     /** Доля стекла под водой при силе дождя [strength] (0…1): моросью 12 %, ливнем 30 %. */
     fun coverage(strength: Double): Double = 0.12 + 0.18 * strength.coerceIn(0.0, 1.0)
@@ -63,6 +81,9 @@ internal object WetGlassMap {
 
     /** Высота капли радиуса [radiusDp] в середине, dp: мелкие почти полусферы, крупные растекаются. */
     fun height(radiusDp: Double): Double = min(MAX_HEIGHT_DP, HEIGHT_SHARE * radiusDp)
+
+    /** Доля капель, которые слиты с соседями, при силе дождя [strength] (0…1). */
+    fun mergeShare(strength: Double): Double = MERGE_FROM + MERGE_GAIN * strength.coerceIn(0.0, 1.0)
 
     /** Радиус по степенному закону между [MIN_RADIUS_DP] и [top] для равномерного [u] (0…1). */
     fun radius(u: Double, top: Double): Double {
@@ -94,13 +115,34 @@ internal object WetGlassMap {
             } else {
                 random.nextDouble() * widthDp
             }
-            val drop = Drop(x, y, r, random)
+            val merged = r >= MERGE_MIN_RADIUS_DP && random.nextDouble() < mergeShare(strength)
+            val drop = Drop(x, y, r, random, if (merged) lobesFor(r, random) else emptyList())
             if (!canvas.free(drop)) continue
             canvas.paint(drop)
-            area += PI * r * r
+            area += PI * (r * r + drop.lobes.sumOf { it.r * it.r } * MERGE_AREA_SHARE)
             drops++
         }
         return WetMap(cols, rows, TEXELS_PER_DP, canvas.water, keyCols, keyRows, canvas.keys, drops)
+    }
+
+    /** Соседи слитой капли: одна или две меньшие, наполовину перекрытые с большой. */
+    private fun lobesFor(r: Double, random: Random): List<Lobe> {
+        val count = if (random.nextDouble() < MERGE_THREE_SHARE) 2 else 1
+        return List(count) {
+            val small = max(MIN_RADIUS_DP, r * (MERGE_SMALLEST + (1 - MERGE_SMALLEST) * random.nextDouble()))
+            val angle = random.nextDouble() * 2 * PI
+            val away = (r + small) * (MERGE_OVERLAP_MIN + (1 - MERGE_OVERLAP_MIN) * random.nextDouble())
+            Lobe(cos(angle) * away, sin(angle) * away, small)
+        }
+    }
+
+    /** Капля, слившаяся с главной: центр на ([dx], [dy]) dp от неё, радиус [r]. */
+    private class Lobe(val dx: Double, val dy: Double, val r: Double)
+
+    /** Мягкий минимум: у двух близких краёв выходит перемычка, а не излом. */
+    private fun softMin(a: Double, b: Double): Double {
+        val h = max(MERGE_SOFT - abs(a - b), 0.0) / MERGE_SOFT
+        return min(a, b) - h * h * MERGE_SOFT * 0.25
     }
 
     /** Извилистый старый путь сверху вниз: вдоль него лежат цепочки мелких капель. */
@@ -116,7 +158,7 @@ internal object WetGlassMap {
     }
 
     /** Одна капля: центр и радиус в dp, неровность края, «яйцо» (тяжёлый низ), хвост вверх, ключ жизни. */
-    private class Drop(val x: Double, val y: Double, val r: Double, random: Random) {
+    private class Drop(val x: Double, val y: Double, val r: Double, random: Random, val lobes: List<Lobe> = emptyList()) {
         val round = r < ROUND_BELOW_DP
         val a2 = if (round) 0.0 else 0.04 + 0.1 * random.nextDouble()
         val a3 = if (round) 0.0 else 0.03 + 0.08 * random.nextDouble()
@@ -127,11 +169,17 @@ internal object WetGlassMap {
         val h = height(r) / MAX_HEIGHT_DP
         val key = if (r >= PERSISTENT_FROM_DP) PERSISTENT_KEY else 1 + random.nextInt(PERSISTENT_KEY - 1)
 
+        /** Расстояние до края капли радиуса [radius] с центром в начале координат: меньше 1 внутри. */
+        private fun reach(dx: Double, dy: Double, radius: Double): Double {
+            val theta = atan2(dy, dx)
+            val edge = radius * (1 + a2 * cos(2 * theta + p2) + a3 * cos(3 * theta + p3)) * (if (dy > 0) 1 + egg else 1 - egg)
+            return hypot(dx, dy) / edge
+        }
+
         /** Высота воды (доля от наибольшей) в точке на ([dx], [dy]) dp от центра, 0 вне капли. */
         fun at(dx: Double, dy: Double): Double {
-            val theta = atan2(dy, dx)
-            val edge = r * (1 + a2 * cos(2 * theta + p2) + a3 * cos(3 * theta + p3)) * (if (dy > 0) 1 + egg else 1 - egg)
-            val d = hypot(dx, dy) / edge
+            var d = reach(dx, dy, r)
+            for (lobe in lobes) d = softMin(d, reach(dx - lobe.dx, dy - lobe.dy, lobe.r))
             var out = if (d < 1) h * sqrt(1 - d * d) else 0.0
             if (tail && dy < 0) {
                 val tx = dx / (r * TAIL_WIDTH)
@@ -142,9 +190,16 @@ internal object WetGlassMap {
             return out
         }
 
-        /** Сколько места капля занимает вверх (хвост) и в стороны и вниз, dp. */
-        val up: Double get() = if (tail) r * (TAIL_LIFT + TAIL_LENGTH) else r * (1 + a2 + a3)
-        val side: Double get() = r * (1 + a2 + a3) * (1 + egg)
+        private val wobble = 1 + a2 + a3
+
+        /** Сколько места капля занимает вверх (хвост, слитые соседи), dp. */
+        val up: Double = max(
+            if (tail) r * (TAIL_LIFT + TAIL_LENGTH) else r * wobble,
+            lobes.maxOfOrNull { it.r * wobble - it.dy } ?: 0.0,
+        )
+
+        /** Сколько места капля занимает в стороны и вниз, dp. */
+        val side: Double = max(r * wobble, lobes.maxOfOrNull { hypot(it.dx, it.dy) + it.r * wobble } ?: 0.0) * (1 + egg)
     }
 
     private const val TAIL_WIDTH = 0.42
@@ -158,6 +213,13 @@ internal object WetGlassMap {
         fun free(drop: Drop): Boolean {
             val reach = drop.side + GAP_DP
             if (wet(drop.x, drop.y)) return false
+            for (lobe in drop.lobes) if (wet(drop.x + lobe.dx, drop.y + lobe.dy)) return false
+            if (drop.lobes.isNotEmpty()) {
+                for (i in 0 until PROBES) {
+                    val a = 2 * PI * i / PROBES
+                    if (wet(drop.x + cos(a) * reach * INNER_PROBE, drop.y + sin(a) * reach * INNER_PROBE)) return false
+                }
+            }
             for (i in 0 until PROBES) {
                 val a = 2 * PI * i / PROBES
                 val dy = sin(a) * (if (sin(a) < 0) drop.up + GAP_DP else reach)
@@ -193,5 +255,6 @@ internal object WetGlassMap {
     }
 
     private const val PROBES = 8
+    private const val INNER_PROBE = 0.55
     private const val MAX_BYTE = 255
 }

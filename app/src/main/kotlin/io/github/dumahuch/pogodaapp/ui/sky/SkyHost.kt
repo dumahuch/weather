@@ -55,6 +55,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.settings.CardShadow
 import io.github.dumahuch.pogodaapp.sky.Celestial
+import io.github.dumahuch.pogodaapp.sky.CloudLayers
 import io.github.dumahuch.pogodaapp.sky.DiArt
 import io.github.dumahuch.pogodaapp.sky.DiMaps
 import io.github.dumahuch.pogodaapp.sky.DiRaster
@@ -107,23 +108,31 @@ internal data class SkyInput(
     val visibilityM: Double? = null,
     /** Температура воздуха сейчас (°C): от неё зависит иней на стекле. */
     val temperatureC: Double? = null,
+    /** Облачность по ярусам (низкие, средние, высокие): перистые светлее и тоньше туч. */
+    val layers: CloudLayers? = null,
+    /** Вид погоды поправил радар ([live]): шапка показывает его же. */
+    val byRadar: Boolean = false,
 )
 
-/** Небо показывается только когда есть прогноз; вид погоды берётся из первого часа ленты. */
+/**
+ * Небо показывается только когда есть прогноз. Вид погоды и облачность на сейчас (как у шапки; облачность на текущие
+ * 15 минут, без неё из первого часа ленты), осадки из первого часа ленты; наблюдения добавляет [live].
+ */
 internal fun HomeUiState.skyInput(): SkyInput? {
     val content = this as? HomeUiState.Content ?: return null
     val details = content.forecast.detailsAt(Instant.now())
     return SkyInput(
         latitude = content.place.latitude,
         longitude = content.place.longitude,
-        condition = content.strip.firstOrNull()?.condition ?: content.forecast.current.condition,
+        condition = content.forecast.current.condition,
         precipitationMm = content.strip.firstOrNull()?.precipitationMm,
-        cloudCoverPercent = content.strip.firstOrNull()?.cloudCover?.toDouble(),
+        cloudCoverPercent = (content.forecast.current.cloudCover ?: content.strip.firstOrNull()?.cloudCover)?.toDouble(),
         windKmh = details?.windKmh,
         windFromDegrees = details?.windDirection,
         humidity = details?.humidity,
         visibilityM = details?.visibilityM,
         temperatureC = content.forecast.current.temperature,
+        layers = details?.let { CloudLayers.ofPercent(it.cloudLowPercent, it.cloudMidPercent, it.cloudHighPercent) },
     )
 }
 
@@ -601,6 +610,8 @@ private fun buildSky(input: SkyInput, override: SkyOverride, now: Instant): SkyS
                 override.oldMoon,
             ),
         SunPosition.atSolarHour(input.latitude, now, 12.0).elevation,
+        layers = if (measured) input.layers else null,
+        windKmh = if (measured) input.windKmh else null,
     )
 }
 

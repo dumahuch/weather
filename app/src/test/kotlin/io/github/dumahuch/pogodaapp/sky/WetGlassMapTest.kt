@@ -58,6 +58,55 @@ class WetGlassMapTest {
         assertTrue(WetGlassMap.PERSISTENT_KEY in WetGlassMap.generate(width, height, 1.0).keys.map { it.toInt() and 0xFF })
     }
 
+    /** Связные пятна воды (4 соседа): границы в клетках и число клеток. */
+    private fun blobs(map: WetMap): List<IntArray> {
+        val seen = BooleanArray(map.water.size)
+        val out = ArrayList<IntArray>()
+        val stack = ArrayDeque<Int>()
+        for (start in map.water.indices) {
+            if (seen[start] || map.water[start].toInt() == 0) continue
+            var c0 = Int.MAX_VALUE; var c1 = -1; var r0 = Int.MAX_VALUE; var r1 = -1; var count = 0
+            seen[start] = true
+            stack.addLast(start)
+            while (stack.isNotEmpty()) {
+                val i = stack.removeLast()
+                val c = i % map.cols
+                val r = i / map.cols
+                c0 = minOf(c0, c); c1 = maxOf(c1, c); r0 = minOf(r0, r); r1 = maxOf(r1, r); count++
+                for ((nc, nr) in listOf(c - 1 to r, c + 1 to r, c to r - 1, c to r + 1)) {
+                    if (nc !in 0 until map.cols || nr !in 0 until map.rows) continue
+                    val j = nr * map.cols + nc
+                    if (!seen[j] && map.water[j].toInt() != 0) { seen[j] = true; stack.addLast(j) }
+                }
+            }
+            out += intArrayOf(c1 - c0 + 1, r1 - r0 + 1, count)
+        }
+        return out
+    }
+
+    @Test
+    fun someDropsAreMergedIntoOddOblongShapes() {
+        val share = { s: Double ->
+            val big = blobs(WetGlassMap.generate(300.0, 500.0, s)).filter { it[2] >= 60 }
+            // Одиночная капля почти круглая (с хвостом до 1:1,3), слитая вытянута или с перемычкой.
+            big.count { maxOf(it[0], it[1]).toDouble() / minOf(it[0], it[1]) > 1.6 }.toDouble() / big.size
+        }
+        assertTrue("${share(0.5)}", share(0.5) > 0.04)
+        assertTrue(WetGlassMap.mergeShare(1.0) > WetGlassMap.mergeShare(0.0))
+        assertTrue(WetGlassMap.mergeShare(0.0) in 0.05..0.4 && WetGlassMap.mergeShare(1.0) < 0.5)
+    }
+
+    @Test
+    fun wetAtReadsTheDepthOfTheWaterAndZeroOutside() {
+        val map = WetGlassMap.generate(100.0, 100.0, 0.8)
+        val i = map.water.indexOfFirst { it.toInt() != 0 }
+        val x = (i % map.cols + 0.5) / map.texelsPerDp
+        val y = (i / map.cols + 0.5) / map.texelsPerDp
+        assertEquals((map.water[i].toInt() and 0xFF) / 255.0, map.wetAt(x, y), 1e-9)
+        assertEquals(0.0, map.wetAt(-1.0, 5.0), 0.0)
+        assertEquals(0.0, map.wetAt(5.0, 1e6), 0.0)
+    }
+
     @Test
     fun theSameSeedGivesTheSameGlass() {
         val a = WetGlassMap.generate(200.0, 300.0, 0.4)

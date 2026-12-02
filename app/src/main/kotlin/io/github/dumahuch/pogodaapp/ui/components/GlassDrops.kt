@@ -205,7 +205,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
 
     private inner class CardWet(val key: Key, map: WetMap, private val px: Float, compact: Boolean, seed: Long, animate: Boolean) {
         val shader = RuntimeShader(CARD_WET_AGSL)
-        val runners = WetRunners(map.cols / map.texelsPerDp, map.rows / map.texelsPerDp, key.strength, seed, compact)
+        val runners = WetRunners(map.cols / map.texelsPerDp, map.rows / map.texelsPerDp, key.strength, seed, compact, map)
         private val heads = FloatArray(WetRunners.MAX_RUNNERS * 4)
         private val boxes = FloatArray(WetRunners.MAX_RUNNERS * 4)
         private val points = FloatArray(WetRunners.MAX_RUNNERS * WetRunners.MAX_POINTS * 4)
