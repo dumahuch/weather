@@ -37,8 +37,9 @@ class SkyNowTest {
         val live = SkyNow.resolve(Condition.Partly, null, 40.0, layers, 10.0, 8.0, stationCoverPercent = 100.0, stationWindKmh = 30.0)
         assertEquals(100.0, live.coverPercent!!, 1e-9)
         assertEquals(30.0, live.windKmh!!, 1e-9)
-        assertEquals(live.layers!!.low, live.layers!!.mid, 1e-9)
-        assertTrue("ярусы подтянуты к станции: ${live.layers!!.total}", live.layers!!.total > 0.8)
+        val shared = live.layers!!
+        assertEquals(shared.low, shared.mid, 1e-9)
+        assertTrue("ярусы подтянуты к станции: ${shared.total}", shared.total > 0.8)
         assertEquals(Condition.Partly, live.condition)
         assertFalse(live.byRadar)
         val clearForecast = SkyNow.resolve(Condition.Clear, null, 0.0, CloudLayers(0.0, 0.0, 0.0), null, 8.0, stationCoverPercent = 90.0)
