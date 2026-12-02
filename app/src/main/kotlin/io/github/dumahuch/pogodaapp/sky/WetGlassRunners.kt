@@ -31,6 +31,7 @@ internal class WetRunner(val fast: Boolean) {
     internal var dryTime = 1.0
     internal var spacing = 1.0
     internal var loss = 0.0
+    internal var rest = 0.0
     val trailX = DoubleArray(WetRunners.MAX_TRAIL)
     val trailY = DoubleArray(WetRunners.MAX_TRAIL)
     val trailW = DoubleArray(WetRunners.MAX_TRAIL)
@@ -124,6 +125,25 @@ internal class WetRunners(
         runners += r
     }
 
+    /**
+     * На верхнюю кромку в точке [x] (dp) упала капля с карточки выше: она всегда остаётся на стекле (и на малом), сидит у
+     * кромки несколько секунд и сползает вниз, а ушедшая за нижнюю кромку вода снова висит под стеклом.
+     */
+    fun land(x: Double) {
+        if (runners.size >= MAX_RUNNERS) return
+        val r = WetRunner(fast = false)
+        slow(r)
+        r.size = LAND_SIZE_MIN + (LAND_SIZE_MAX - LAND_SIZE_MIN) * random.nextDouble()
+        r.trailWidth = TRAIL_SHARE * r.size
+        r.swell = LAND_SWELL
+        r.rest = (if (still) LAND_REST_COMPACT else LAND_REST) * (0.5 + random.nextDouble())
+        r.baseX = x.coerceIn(SIDE_MARGIN, (widthDp - SIDE_MARGIN).coerceAtLeast(SIDE_MARGIN))
+        r.amp = min(r.amp, LAND_AMP)
+        r.y = r.size * LAND_DEPTH
+        r.x = r.baseX + r.amp * sin(r.phase)
+        runners += r
+    }
+
     private fun spawn() {
         val fast = power > FAST_FROM && random.nextDouble() < FAST_SHARE * power
         val r = WetRunner(fast)
@@ -169,8 +189,15 @@ internal class WetRunners(
                 val p = (r.timer / r.swell).coerceIn(0.0, 1.0)
                 r.radius = r.size * p * p * (3 - 2 * p)
                 if (p >= 1.0) {
-                    r.state = WetRunner.SLIDE
-                    r.timer = slideTime(r)
+                    if (r.rest > 0.0) {
+                        // Упавшая сверху капля сперва сидит у кромки, потом сползает.
+                        r.state = WetRunner.STALL
+                        r.timer = r.rest
+                        r.rest = 0.0
+                    } else {
+                        r.state = WetRunner.SLIDE
+                        r.timer = slideTime(r)
+                    }
                     pushTrail(r)
                 }
             }
@@ -323,7 +350,16 @@ internal class WetRunners(
         private const val MIN_COUNT = 2
         private const val REF_AREA = 410.0 * 890.0
         private const val MIN_AREA_SHARE = 0.3
-        private const val HIT_SHARE = 0.25
+        private const val HIT_SHARE = 0.4
+
+        /** Упавшая сверху капля: размер, мгновенное набухание, сколько сидит у кромки (на малом стекле дольше), виляние, глубина. */
+        private const val LAND_SIZE_MIN = 2.2
+        private const val LAND_SIZE_MAX = 3.0
+        private const val LAND_SWELL = 0.06
+        private const val LAND_REST = 0.8
+        private const val LAND_REST_COMPACT = 5.0
+        private const val LAND_AMP = 1.5
+        private const val LAND_DEPTH = 0.9
         private const val HIT_Y = 1.5
         private const val WARM_UP = 4.0
         private const val MAX_CATCH_UP = 0.5

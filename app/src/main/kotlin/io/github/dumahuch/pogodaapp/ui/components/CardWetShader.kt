@@ -3,18 +3,21 @@ package io.github.dumahuch.pogodaapp.ui.components
 /**
  * Шейдер мокрого стекла карточки. Неподвижные капли из карты толщины [water]: по разности соседних клеток наклон
  * поверхности, по наклону преломление (внутри капли перевёрнутое небо из снимка [sky]), тёмная кромка и блик сверху
- * слева; ключ жизни [keys] решает, когда капля появляется и высыхает. Стекающие капли и их следы приходят массивами:
+ * слева; ключ жизни [keys] решает, когда капля появляется и высыхает, порядок [order] сравнивается с намоканием [soak]
+ * (0…1 за полторы минуты дождя): стекло мокнет по одной капле, а не сразу. Стекающие капли и их следы приходят массивами:
  * голова, ломаная следа, рамка. Под следом мелкие капли смыты. Вне капель прозрачно: заливка стекла видна как есть.
  */
 internal const val CARD_WET_AGSL = """
 uniform shader water;
 uniform shader keys;
+uniform shader order;
 uniform shader sky;
 uniform float texel;
 uniform float slopeScale;
 uniform float time;
 uniform float refraction;
 uniform float amount;
+uniform float soak;
 uniform float clearing;
 uniform float px;
 uniform float opacity;
@@ -38,7 +41,8 @@ half4 main(float2 p) {
     float hx = water.eval(p + float2(texel, 0.0)).a - water.eval(p - float2(texel, 0.0)).a;
     float hy = water.eval(p + float2(0.0, texel)).a - water.eval(p - float2(0.0, texel)).a;
     float2 g = float2(hx, hy) * slopeScale;
-    float hs = h - (1.0 - life(keys.eval(p).a, time)) - (1.0 - amount);
+    float ord = order.eval(p).a;
+    float hs = h - (1.0 - life(keys.eval(p).a, time)) - (1.0 - smoothstep(ord, ord + 0.04, soak));
 
     float hd = 0.0;
     float2 gd = float2(0.0);

@@ -46,6 +46,21 @@ class WetGlassMapTest {
     }
 
     @Test
+    fun calmRainScattersFewDropsOnTheGlassAndEachDropHasItsMoment() {
+        assertEquals(0.15, WetGlassMap.scatter(0.0), 1e-9)
+        assertEquals(1.0, WetGlassMap.scatter(60.0), 1e-9)
+        val calm = WetGlassMap.generate(200.0, 300.0, 0.6, share = WetGlassMap.scatter(5.0))
+        val windy = WetGlassMap.generate(200.0, 300.0, 0.6, share = WetGlassMap.scatter(50.0))
+        assertTrue(wetShare(calm) < wetShare(windy) * 0.3)
+        for (row in 0 until windy.rows) for (col in 0 until windy.cols) {
+            if (windy.water[row * windy.cols + col].toInt() == 0) continue
+            val k = (row / WetGlassMap.KEY_STEP) * windy.keyCols + col / WetGlassMap.KEY_STEP
+            assertTrue((windy.order[k].toInt() and 0xFF) != 0)
+        }
+        assertTrue(windy.order.map { it.toInt() and 0xFF }.filter { it != 0 }.toSet().size > 100)
+    }
+
+    @Test
     fun everyWetCellHasALifeKey() {
         val map = WetGlassMap.generate(200.0, 300.0, 0.6)
         for (row in 0 until map.rows) for (col in 0 until map.cols) {

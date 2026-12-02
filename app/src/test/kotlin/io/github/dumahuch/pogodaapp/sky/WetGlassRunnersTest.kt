@@ -133,6 +133,26 @@ class WetGlassRunnersTest {
     }
 
     @Test
+    fun aDropFallingFromTheCardAboveStaysEvenOnSmallGlassSitsThenSlidesOff() {
+        val dock = WetRunners(300.0, 68.0, 0.5, seed = 6, compact = true)
+        var t = 3.0
+        dock.advance(t)
+        dock.land(150.0)
+        assertEquals(1, dock.runners.size)
+        val drop = dock.runners.first()
+        repeat(30) {
+            t += 0.05
+            dock.advance(t)
+        }
+        assertTrue("сидит у кромки", drop.y < 4.0 && drop.radius > 2.0)
+        while (t < 30.0) {
+            t += 0.05
+            dock.advance(t)
+        }
+        assertTrue("сползла и ушла под стекло", dock.exits.isNotEmpty() || drop.y > 20.0)
+    }
+
+    @Test
     fun dropsLeavingTheBottomEdgeAreHandedOver() {
         val r = WetRunners(370.0, 120.0, 1.0, seed = 5)
         var t = 3.0
@@ -151,7 +171,7 @@ class WetGlassRunnersTest {
     private fun fullyWet(w: Double, h: Double, water: Byte): WetMap {
         val cols = (w * 2.5).toInt()
         val rows = (h * 2.5).toInt()
-        return WetMap(cols, rows, 2.5, ByteArray(cols * rows) { water }, 1, 1, ByteArray(1), 0)
+        return WetMap(cols, rows, 2.5, ByteArray(cols * rows) { water }, 1, 1, ByteArray(1), ByteArray(1), 0)
     }
 
     private fun biggestGrowth(wet: WetMap?): Double {

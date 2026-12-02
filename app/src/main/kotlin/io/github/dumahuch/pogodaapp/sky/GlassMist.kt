@@ -272,15 +272,19 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
         const val BRUSH_DP = 11.0
         private const val EDGE_DP = 1.5
         private const val JAG_DP = 0.6
-        private const val RIM_DP = 5.0
+        private const val RIM_DP = 3.0
         private const val HALF = 0.5f
         private const val CHANGE = 0.01f
 
-        /** Стёртое: редкие капли проступают с 2-й по 12-ю секунду, матовость возвращается с 8-й по 40-ю (клетки ±1,5 и ±6 с). */
-        private const val BEADS_FROM = 2.0
-        private const val BEADS_TO = 12.0
-        private const val FILM_FROM = 8.0
-        private const val FILM_TO = 40.0
+        /**
+         * Стёртое: первые 8 с чисто, потом редкие капли проступают крошечными и растут до 35-й секунды, матовость возвращается
+         * с 12-й по 45-ю (клетки ±1,5 и ±6 с). До 0.8.144 капли проступали со 2-й секунды того же размера, и казалось, что палец
+         * их не стёр (Дима 02.12.2026).
+         */
+        private const val BEADS_FROM = 8.0
+        private const val BEADS_TO = 35.0
+        private const val FILM_FROM = 12.0
+        private const val FILM_TO = 45.0
         private const val SPREAD_SECONDS = 6.0
         private const val BEADS_SPREAD_SECONDS = 1.5
 

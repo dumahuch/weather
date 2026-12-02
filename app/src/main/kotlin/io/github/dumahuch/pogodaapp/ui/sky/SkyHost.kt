@@ -25,6 +25,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
@@ -408,8 +409,11 @@ internal fun SkyHost(
     val rainStrength = precip?.takeIf { it.kind == PrecipKind.Rain }?.strength
     // В мороз капли на стекле замерзают: вместо них иней.
     val frosty = frostTarget(input, override) > 0f
-    val rainOnGlass = remember(rainStrength, animationsOn, frosty) {
-        rainStrength?.takeUnless { frosty }?.let { RainOnGlass(precipClock, it, lensSky, animationsOn) }
+    // Стекло мокнет с начала дождя (по часам дождя), россыпь капель зависит от ветра (ступенью 5 км/ч, чтобы стекло не пересобиралось).
+    val wetSince = remember(raining) { Snapshot.withoutReadObservation { precipClock.value } }
+    val rainWind = precip?.windKmh?.let { (it / WIND_STEP_KMH).roundToInt() * WIND_STEP_KMH } ?: 0.0
+    val rainOnGlass = remember(rainStrength, animationsOn, frosty, rainWind, wetSince) {
+        rainStrength?.takeUnless { frosty }?.let { RainOnGlass(precipClock, it, lensSky, animationsOn, rainWind, wetSince) }
     }
 
     // Гроза: вспышки, молния и отблеск на стекле, только с анимацией и когда небо уже видно.
@@ -589,6 +593,9 @@ private suspend fun recordSky(
     }
     return layer.toImageBitmap()
 }
+
+/** Ветер для капель на стекле берётся ступенью столько км/ч. */
+private const val WIND_STEP_KMH = 5.0
 
 /** Как часто обновляется небо в линзах капель: облака плывут медленно, чаще не нужно. */
 private const val LENS_REPEAT_MILLIS = 10_000L

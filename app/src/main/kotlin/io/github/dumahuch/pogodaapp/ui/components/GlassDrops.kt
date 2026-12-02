@@ -39,11 +39,20 @@ import java.nio.ByteBuffer
 class LensSky(val image: ImageBitmap, val top: Float, val widthPx: Int)
 
 /**
- * Дождь на стекле карточек: общие часы осадков [clock] (секунды), сила дождя и картинка неба для капель (пока её нет,
- * капель не видно). [animate] выключено системой: стекло показывается уже мокрым и неподвижным.
+ * Дождь на стекле карточек: общие часы осадков [clock] (секунды), сила дождя, ветер [windKmh] (от него, сколько капель
+ * долетает до стекла), с какого момента часов идёт дождь [wetSince] (стекло мокнет от него, на всех вкладках одинаково)
+ * и картинка неба для капель (пока её нет, капель не видно). [animate] выключено системой: стекло показывается уже мокрым
+ * и неподвижным.
  */
 @Stable
-class RainOnGlass(val clock: State<Double>, val strength: Double, val lens: State<LensSky?>, val animate: Boolean) {
+class RainOnGlass(
+    val clock: State<Double>,
+    val strength: Double,
+    val lens: State<LensSky?>,
+    val animate: Boolean,
+    val windKmh: Double = 0.0,
+    val wetSince: Double = 0.0,
+) {
     /** Где на экране карточки, о которые бьётся дождь с неба ([rainLedge]); через них стекло знает удары и отдаёт воду. */
     val ledges = RainLedges()
 }
@@ -74,8 +83,11 @@ private const val COMPACT_SHARE = 0.6
 /** Карта капель пересоздаётся, только когда размер изменился больше чем на это (dp). */
 private const val SIZE_STEP_DP = 2f
 
-/** Капли проявляются после начала дождя за столько секунд часов дождя. */
+/** Стекающие капли проявляются за столько секунд часов дождя после того, как стекло собрано. */
 private const val APPEAR_SECONDS = 4.0
+
+/** Россыпь капель набирается за столько секунд дождя: по одной капле (до 0.8.144 за 4 с разом, Дима 02.12.2026: слишком быстро). */
+private const val SOAK_SECONDS = 90.0
 
 /** Насколько далеко капля «видит» небо (перевёрнутая картинка внутри), dp на единицу наклона. */
 private const val REFRACTION_DP = 22f
@@ -106,10 +118,10 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
     private val lens = LensSampler()
     private val paint = Paint()
 
-    private data class Key(val widthDp: Float, val heightDp: Float, val strength: Double)
+    private data class Key(val widthDp: Float, val heightDp: Float, val strength: Double, val share: Double)
 
     fun update(rain: RainOnGlass) {
-        if (rain.strength != this.rain.strength) look = null
+        if (rain.strength != this.rain.strength || rain.windKmh != this.rain.windKmh) look = null
         this.rain = rain
         invalidateDraw()
     }
@@ -130,13 +142,15 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
     override fun ContentDrawScope.draw() {
         val px = density
         val t = rain.clock.value
-        val current = lookFor(Key(stepped(size.width / px), stepped(size.height / px), rain.strength), px)
+        val share = WetGlassMap.scatter(rain.windKmh)
+        val current = lookFor(Key(stepped(size.width / px), stepped(size.height / px), rain.strength, share), px)
         val sky = rain.lens.value
         if (current != null && sky != null) {
             if (appearFrom.isNaN()) appearFrom = t
             val amount = if (rain.animate) ((t - appearFrom) / APPEAR_SECONDS).coerceIn(0.0, 1.0).toFloat() else 1f
             exchange(current, size.width, size.height)
-            current.frame(t, amount)
+            val soak = if (rain.animate) ((t - rain.wetSince) / SOAK_SECONDS).coerceIn(0.0, 1.0).toFloat() else 1f
+            current.frame(t, amount, soak)
             paint.shader = current.shader.also { it.setInputShader("sky", lens.shaderFor(sky, rootX, rootY)) }
             drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
         }
@@ -146,8 +160,12 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
     /** Удары сверху становятся стекающими каплями, ушедшие вниз капли отдаются висящим под карточкой. */
     private fun exchange(current: CardWet, width: Float, height: Float) {
         val entry = rain.ledges.at(rootX, rootY, rootX + width, rootY + height) ?: return
-        if (rain.animate) for (x in entry.hits) current.runners.hit(x)
+        if (rain.animate) {
+            for (x in entry.hits) current.runners.hit(x)
+            for (x in entry.landed) current.runners.land(x)
+        }
         entry.hits.clear()
+        entry.landed.clear()
         val exits = current.runners.exits
         if (exits.isNotEmpty()) {
             entry.drains.addAll(exits)
@@ -169,7 +187,13 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
         pending = coroutineScope.launch {
             try {
                 val map = withContext(Dispatchers.Default) {
-                    WetGlassMap.generate(key.widthDp.toDouble(), key.heightDp.toDouble(), key.strength * (if (compact) COMPACT_SHARE else 1.0), seed)
+                    WetGlassMap.generate(
+                        key.widthDp.toDouble(),
+                        key.heightDp.toDouble(),
+                        key.strength * (if (compact) COMPACT_SHARE else 1.0),
+                        seed,
+                        key.share,
+                    )
                 }
                 look = CardWet(key, map, px, compact, seed, animate)
                 appearFrom = Double.NaN
@@ -197,6 +221,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
             val texelPx = px / map.texelsPerDp.toFloat()
             shader.setInputShader("water", mapShader(alphaBitmap(map.cols, map.rows, map.water), texelPx, linear = true))
             shader.setInputShader("keys", mapShader(alphaBitmap(map.keyCols, map.keyRows, map.keys), texelPx * WetGlassMap.KEY_STEP, linear = false))
+            shader.setInputShader("order", mapShader(alphaBitmap(map.keyCols, map.keyRows, map.order), texelPx * WetGlassMap.KEY_STEP, linear = false))
             shader.setFloatUniform("texel", texelPx)
             shader.setFloatUniform("slopeScale", (WetGlassMap.MAX_HEIGHT_DP * map.texelsPerDp / 2).toFloat())
             shader.setFloatUniform("refraction", REFRACTION_DP * px)
@@ -208,13 +233,14 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
             upload()
         }
 
-        fun frame(t: Double, amount: Float) {
+        fun frame(t: Double, amount: Float, soak: Float) {
             if (moving) {
                 runners.advance(t)
                 upload()
             }
             shader.setFloatUniform("time", t.toFloat())
             shader.setFloatUniform("amount", amount)
+            shader.setFloatUniform("soak", soak)
         }
 
         private fun upload() {

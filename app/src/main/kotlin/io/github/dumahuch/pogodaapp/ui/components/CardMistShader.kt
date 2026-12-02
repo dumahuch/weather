@@ -7,7 +7,10 @@ package io.github.dumahuch.pogodaapp.ui.components
  * Матовость берёт цвет неба за стеклом ([sky]): светлое (солнце, фонарь) светится сквозь неё пятном. Внутри капли
  * перевёрнутое небо, тёмная кромка и блик, как у дождевых. Карта [mask] от пальца: красный матовость (0 стёрто),
  * зелёный редкие капли, которыми стёртое запотевает раньше, синий валик сдвинутой воды (там капли крупнее и чаще).
- * Стекающие капли [heads]: центр, радиус в пикселях, вытянутость вверх.
+ * Стекающие капли [heads]: центр, радиус в пикселях, вытянутость вверх. [ripe] зрелость тумана (0 только что появился,
+ * 1 через пару минут): капли сливаются, их становится меньше, а сами они крупнее. На стёртом месте капли проступают
+ * крошечными и растут вместе с зелёным каналом (Дима 02.12.2026: «капель слишком много, должно быть меньше и крупнее»,
+ * «при стирании капли остаются»).
  */
 internal const val CARD_MIST_AGSL = """
 uniform shader mask;
@@ -15,6 +18,7 @@ uniform shader sky;
 uniform float px;
 uniform float2 size;
 uniform float level;
+uniform float ripe;
 uniform float3 tint;
 uniform float refraction;
 uniform float4 heads[6];
@@ -71,10 +75,13 @@ half4 main(float2 p) {
     float wetter = clamp(0.4 * bottom + 0.5 * edge, 0.0, 1.0);
 
     float3 fine = bead(q, 1.1, 0.9, 0.25, 0.5, 0.0);
-    float midShare = film * midStage * (0.28 + 0.3 * wetter) + (1.0 - film) * regrow * 0.45 + rim * 0.55;
-    float3 a = bead(q, 4.5, midShare, 0.45, 1.2, 11.0);
-    float bigShare = film * bigStage * (0.06 + 0.25 * wetter) + rim * 0.6;
-    float3 b = bead(q, 11.0, bigShare, 1.3, 2.4 + 0.8 * rim, 23.0);
+    float grow = smoothstep(0.0, 1.0, ripe);
+    // На стёртом месте капли растут с зелёным каналом: сразу после пальца их нет совсем.
+    float sized = mix(1.0, 0.25 + 0.75 * regrow, 1.0 - film);
+    float midShare = film * midStage * mix(0.2, 0.1, grow) * (1.0 + wetter) + (1.0 - film) * regrow * 0.2 + rim * 0.3;
+    float3 a = bead(q, 5.0, midShare, mix(0.3, 0.9, grow) * sized, mix(0.7, 2.0, grow) * sized, 11.0);
+    float bigShare = film * bigStage * grow * (0.05 + 0.2 * wetter) + rim * 0.35;
+    float3 b = bead(q, 12.0, bigShare, 1.6, 2.8 + 0.6 * rim, 23.0);
     float3 d = a.x >= b.x ? a : b;
 
     for (int i = 0; i < 6; i++) {
