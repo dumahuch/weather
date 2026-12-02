@@ -1,0 +1,119 @@
+package io.github.dumahuch.pogodaapp.sky
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Запотевшее стекло: палец стирает дочиста, валик по краю, запотевание в два этапа, капли со следа. */
+class GlassMistTest {
+
+    private fun index(glass: MistWipe, x: Double, y: Double): Int = (y / glass.cell).toInt() * glass.cols + (x / glass.cell).toInt()
+
+    private fun run(glass: MistWipe, seconds: Double, level: Double = 1.0, animate: Boolean = true) {
+        var t = 0.0
+        while (t < seconds) {
+            glass.step(0.05, level, animate)
+            t += 0.05
+        }
+    }
+
+    @Test
+    fun `a finger clears its path completely and leaves the rest fogged`() {
+        val glass = MistWipe(350.0, 250.0)
+        glass.wipe(60.0, 100.0, 240.0, 100.0)
+        assertEquals(0f, glass.film(index(glass, 150.0, 100.0)), 1e-6f)
+        assertEquals(0f, glass.film(index(glass, 150.0, 100.0 + MistWipe.BRUSH_DP * 0.6)), 1e-6f)
+        assertEquals(1f, glass.film(index(glass, 150.0, 160.0)), 1e-6f)
+        assertEquals(1f, glass.film(index(glass, 150.0, 40.0)), 1e-6f)
+        assertTrue(glass.active)
+    }
+
+    @Test
+    fun `water pushed by the finger lies in a ridge along the edge of the path`() {
+        val glass = MistWipe(350.0, 250.0)
+        glass.wipe(60.0, 100.0, 240.0, 100.0)
+        val ridge = (0..12).maxOf { glass.rim(index(glass, 150.0, 100.0 + MistWipe.BRUSH_DP + it * 0.5)) }
+        assertTrue(ridge > 0.5f)
+        assertEquals(0f, glass.rim(index(glass, 150.0, 100.0)), 1e-6f)
+        assertEquals(0f, glass.rim(index(glass, 150.0, 150.0)), 1e-6f)
+    }
+
+    @Test
+    fun `wiped glass fogs again with sparse drops first and the film later`() {
+        val glass = MistWipe(350.0, 250.0)
+        glass.wipe(60.0, 100.0, 240.0, 100.0)
+        val centre = index(glass, 150.0, 100.0)
+        val path = (70..230 step 4).map { index(glass, it.toDouble(), 100.0) }
+        run(glass, 1.0, animate = false)
+        assertEquals(0f, glass.beads(centre), 0.05f)
+        assertTrue(path.map { glass.beads(it) }.average() < 0.05)
+        run(glass, 9.0, animate = false)
+        assertTrue(path.map { glass.beads(it) }.average() > 0.4)
+        assertTrue(path.map { glass.film(it) }.average() < 0.25)
+        run(glass, 50.0, animate = false)
+        assertTrue(path.all { glass.film(it) > 0.999f })
+        assertFalse(glass.step(0.05, 1.0, false))
+    }
+
+    @Test
+    fun `drops run down from the bottom of strokes and clear a trail`() {
+        val glass = MistWipe(350.0, 400.0, seed = 3)
+        for (y in listOf(60.0, 120.0)) glass.wipe(20.0, y, 330.0, y)
+        var seen = 0
+        var lowest = 0.0
+        repeat(120) {
+            glass.step(0.05, 1.0, true)
+            seen = maxOf(seen, glass.drips.size)
+            glass.drips.forEach { lowest = maxOf(lowest, it.y) }
+        }
+        assertTrue(seen > 0)
+        assertTrue(glass.drips.size <= MistWipe.MAX_DRIPS)
+        assertTrue(lowest > 120.0 + MistWipe.BRUSH_DP + 5)
+        val drip = glass.drips.firstOrNull() ?: return
+        assertTrue(glass.film(index(glass, drip.x, drip.y - drip.radius - 3)) < 0.5f)
+    }
+
+    @Test
+    fun `no drops run without animation or in light mist`() {
+        val still = MistWipe(350.0, 250.0, seed = 3)
+        still.wipe(20.0, 60.0, 330.0, 60.0)
+        repeat(100) { still.step(0.05, 1.0, false) }
+        assertEquals(0, still.drips.size)
+        val light = MistWipe(350.0, 250.0, seed = 3)
+        light.wipe(20.0, 60.0, 330.0, 60.0)
+        repeat(100) { light.step(0.05, 0.2, true) }
+        assertEquals(0, light.drips.size)
+    }
+
+    @Test
+    fun `a drop that starts by itself reaches its end and is gone`() {
+        val glass = MistWipe(300.0, 200.0, seed = 5)
+        assertTrue(glass.startRun())
+        repeat(400) { glass.step(0.05, 1.0, true) }
+        assertEquals(0, glass.drips.size)
+    }
+
+    @Test
+    fun `cells stay small on a card and fewer on a tall one`() {
+        assertEquals(2.0, MistWipe(350.0, 250.0).cell, 1e-9)
+        val tall = MistWipe(360.0, 2400.0)
+        assertTrue(tall.cols * tall.rows <= 40_500)
+    }
+
+    @Test
+    fun `the packed picture carries film, drops and ridge`() {
+        val glass = MistWipe(100.0, 60.0)
+        val pixels = IntArray(glass.cols * glass.rows)
+        glass.pack(pixels)
+        assertEquals(0xFFFF0000.toInt(), pixels[0])
+        glass.wipe(10.0, 30.0, 90.0, 30.0)
+        glass.pack(pixels)
+        assertEquals(0, (pixels[index(glass, 50.0, 30.0)] shr 16) and 0xFF)
+        val heads = FloatArray(MistWipe.MAX_DRIPS * 4)
+        glass.startRun()
+        glass.packDrips(3.5f, heads)
+        assertTrue(heads[2] > 0f)
+        assertEquals(0f, heads[6], 0f)
+    }
+}

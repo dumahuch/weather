@@ -11,7 +11,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -104,9 +103,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
     private var pending: Job? = null
     private var pendingKey: Key? = null
     private var appearFrom = Double.NaN
-    private var lensImage: ImageBitmap? = null
-    private var skyShader: BitmapShader? = null
-    private val skyMatrix = Matrix()
+    private val lens = LensSampler()
     private val paint = Paint()
 
     private data class Key(val widthDp: Float, val heightDp: Float, val strength: Double)
@@ -140,7 +137,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
             val amount = if (rain.animate) ((t - appearFrom) / APPEAR_SECONDS).coerceIn(0.0, 1.0).toFloat() else 1f
             exchange(current, size.width, size.height)
             current.frame(t, amount)
-            paint.shader = current.shader.also { it.setInputShader("sky", skyFor(sky)) }
+            paint.shader = current.shader.also { it.setInputShader("sky", lens.shaderFor(sky, rootX, rootY)) }
             drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
         }
         drawContent()
@@ -156,21 +153,6 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
             entry.drains.addAll(exits)
             exits.clear()
         }
-    }
-
-    /** Снимок неба, сдвинутый так, что точка карточки видит то небо, что прямо за ней. */
-    private fun skyFor(sky: LensSky): BitmapShader {
-        val shader = skyShader?.takeIf { sky.image === lensImage }
-            ?: BitmapShader(sky.image.asAndroidBitmap(), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
-                it.filterMode = BitmapShader.FILTER_MODE_LINEAR
-                skyShader = it
-                lensImage = sky.image
-            }
-        val scale = sky.widthPx.toFloat() / sky.image.width
-        skyMatrix.setScale(scale, scale)
-        skyMatrix.postTranslate(-rootX, sky.top - rootY)
-        shader.setLocalMatrix(skyMatrix)
-        return shader
     }
 
     private fun stepped(dp: Float): Float = (dp / SIZE_STEP_DP).toInt() * SIZE_STEP_DP

@@ -1,8 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.Paint
-import android.graphics.RectF
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.withFrameNanos
@@ -13,7 +11,6 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
@@ -29,6 +26,7 @@ import androidx.compose.ui.unit.IntSize
 import io.github.dumahuch.pogodaapp.sky.FogWipe
 import io.github.dumahuch.pogodaapp.sky.FrostComposer
 import io.github.dumahuch.pogodaapp.sky.GlassFrost
+import io.github.dumahuch.pogodaapp.sky.MistWipe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -38,13 +36,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** Непрозрачность плёнки при густоте 1 (до 0.8.76 было 0,4, Дима 21.11: «слишком сильный»); ниже [MIN_COVER] плёнки нет. */
-private const val FOG_ALPHA = 0.26f
+/** Ниже такой доли инея нет совсем. */
 private const val MIN_COVER = 0.02f
-
-/** Плёнка молочно-белая с долей цвета стекла (ночью не светится серым пятном). */
-private val FOG_WHITE = Color(0xFFF1F5F9)
-private const val FOG_TINT = 0.3f
 
 /** Иней белый с долей цвета стекла (подхватывает свет неба). */
 private val FROST_WHITE = Color(0xFFF7FBFF)
@@ -56,63 +49,47 @@ private const val FROST_PX_PER_DP = 3.0
 /** Готовый иней проявляется за столько наносекунд, а не появляется рывком. */
 private const val FROST_APPEAR_NANOS = 400_000_000f
 
-/** Плёнка ровная (пятна по клеткам в 0.8.19 читались квадратами), к низу стекла чуть гуще: там оседает больше влаги. */
-private const val BOTTOM_EXTRA = 0.3f
-
 /**
- * Общее у двух половин высокой карточки ([GlassCardBox]): палец ловит внешняя коробка ([fogWiping]), а плёнку рисует
- * подложка под содержимым ([glassFog] с этим [FogPatch]).
+ * Общее у двух половин высокой карточки ([GlassCardBox]): палец ловит внешняя коробка ([fogWiping], [frostWiping]), а туман
+ * и иней рисует подложка под содержимым ([glassFog], [glassFrost] с этим [FogPatch]).
  */
 @Stable
 class FogPatch {
     internal var wipe: FogWipe? = null
     internal var onWiped: (() -> Unit)? = null
+    internal var mist: MistWipe? = null
+    internal var onMistWiped: (() -> Unit)? = null
 }
-
-/**
- * Запотевшее стекло: молочная плёнка густотой [fog] (0…1) под содержимым карточки. Палец, прошедший по стеклу, стирает
- * плёнку, через несколько секунд она медленно возвращается. Касания только читаются, прокрутка и нажатия работают как
- * раньше. С [patch] касания ловит [fogWiping] на внешней коробке.
- */
-internal fun Modifier.glassFog(fog: State<Float>?, tint: Color, patch: FogPatch? = null): Modifier =
-    if (fog == null) this else this then GlassFogElement(fog, tint, patch, draws = true)
-
-/** Только ловит палец для плёнки, которую рисует [glassFog] с тем же [patch]. */
-internal fun Modifier.fogWiping(fog: State<Float>?, patch: FogPatch): Modifier =
-    if (fog == null) this else this then GlassFogElement(fog, Color.Unspecified, patch, draws = false)
 
 /**
  * Иней на стекле из картинок ([FrostComposer], рисует [FrostLook]), [frost] доля стекла под ним (0…1). Тёплый палец протапливает
  * след, через несколько секунд он снова замерзает (около минуты). С [patch] касания ловит [frostWiping] на внешней коробке.
  */
 internal fun Modifier.glassFrost(frost: State<Float>?, tint: Color, patch: FogPatch? = null): Modifier =
-    if (frost == null) this else this then GlassFogElement(frost, tint, patch, draws = true, frosty = true)
+    if (frost == null) this else this then GlassFogElement(frost, tint, patch, draws = true)
 
 /** Только ловит палец для инея, который рисует [glassFrost] с тем же [patch]. */
 internal fun Modifier.frostWiping(frost: State<Float>?, patch: FogPatch): Modifier =
-    if (frost == null) this else this then GlassFogElement(frost, Color.Unspecified, patch, draws = false, frosty = true)
+    if (frost == null) this else this then GlassFogElement(frost, Color.Unspecified, patch, draws = false)
 
 private class GlassFogElement(
     val fog: State<Float>,
     val tint: Color,
     val patch: FogPatch?,
     val draws: Boolean,
-    val frosty: Boolean = false,
 ) : ModifierNodeElement<GlassFogNode>() {
-    override fun create() = GlassFogNode(fog, tint, patch ?: FogPatch(), draws, listens = patch == null || !draws, frosty)
+    override fun create() = GlassFogNode(fog, tint, patch ?: FogPatch(), draws, listens = patch == null || !draws)
 
     override fun update(node: GlassFogNode) = node.update(fog, tint)
 
     override fun equals(other: Any?): Boolean =
-        other is GlassFogElement && other.fog === fog && other.tint == tint && other.patch === patch && other.draws == draws &&
-            other.frosty == frosty
+        other is GlassFogElement && other.fog === fog && other.tint == tint && other.patch === patch && other.draws == draws
 
     override fun hashCode(): Int =
-        (((System.identityHashCode(fog) * 31 + tint.hashCode()) * 31 + System.identityHashCode(patch)) * 31 + draws.hashCode()) * 31 +
-            frosty.hashCode()
+        ((System.identityHashCode(fog) * 31 + tint.hashCode()) * 31 + System.identityHashCode(patch)) * 31 + draws.hashCode()
 
     override fun InspectorInfo.inspectableProperties() {
-        name = if (frosty) "glassFrost" else "glassFog"
+        name = "glassFrost"
     }
 }
 
@@ -122,10 +99,9 @@ private class GlassFogNode(
     private val patch: FogPatch,
     private val draws: Boolean,
     private val listens: Boolean,
-    private val frosty: Boolean,
 ) : Modifier.Node(), DrawModifierNode, PointerInputModifierNode, CompositionLocalConsumerModifierNode {
 
-    /** Иней для текущего размера стекла, его ключ, сборка в фоне и проявление готового (только у инея). */
+    /** Иней для текущего размера стекла, его ключ, сборка в фоне и проявление готового. */
     private var look: FrostLook? = null
     private var sheet: Bitmap? = null
     private var sheetKey = 0L
@@ -134,9 +110,6 @@ private class GlassFogNode(
 
     private var bitmap: Bitmap? = null
     private var pixels = IntArray(0)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val target = RectF()
-    private var drawnCover = -1f
     private var dirty = true
     private var recovery: Job? = null
     private val listener: () -> Unit = ::wiped
@@ -189,15 +162,8 @@ private class GlassFogNode(
         val cover = fog.value
         if (draws && cover >= MIN_COVER && size.width >= 1f && size.height >= 1f) {
             val glass = glassFor(size.width / density, size.height / density)
-            if (dirty || (!frosty && cover != drawnCover)) render(glass, cover)
-            val made = bitmap
-            if (made != null && frosty) {
-                drawFrost(made, cover)
-            } else if (made != null) {
-                // Сглаживание при растяжке маленькой картинки даёт ровную плёнку и мягкий край следа.
-                target.set(0f, 0f, size.width, size.height)
-                drawIntoCanvas { it.nativeCanvas.drawBitmap(made, null, target, paint) }
-            }
+            if (dirty) render(glass)
+            bitmap?.let { drawFrost(it, cover) }
         }
         drawContent()
     }
@@ -258,20 +224,16 @@ private class GlassFogNode(
     private fun glassFor(widthDp: Float, heightDp: Float): FogWipe {
         val current = patch.wipe?.takeIf { abs(it.widthDp - widthDp) < 1 && abs(it.heightDp - heightDp) < 1 }
         if (current != null && bitmap != null) return current
-        val fresh = current ?: if (frosty) {
-            FogWipe(
-                widthDp.toDouble(),
-                heightDp.toDouble(),
-                GlassFrost.MELT_HOLD_SECONDS,
-                GlassFrost.REFREEZE_SECONDS,
-                GlassFrost.CELL_DP,
-                GlassFrost.MAX_CELLS,
-                FogWipe.FROST_BRUSH_DP,
-                FogWipe.FROST_MAX_CLEAR,
-            )
-        } else {
-            FogWipe(widthDp.toDouble(), heightDp.toDouble())
-        }
+        val fresh = current ?: FogWipe(
+            widthDp.toDouble(),
+            heightDp.toDouble(),
+            GlassFrost.MELT_HOLD_SECONDS,
+            GlassFrost.REFREEZE_SECONDS,
+            GlassFrost.CELL_DP,
+            GlassFrost.MAX_CELLS,
+            FogWipe.FROST_BRUSH_DP,
+            FogWipe.FROST_MAX_CLEAR,
+        )
         patch.wipe = fresh
         val count = fresh.cols * fresh.rows
         pixels = IntArray(count)
@@ -280,25 +242,10 @@ private class GlassFogNode(
         return fresh
     }
 
-    /** Клетки плёнки в маленькую картинку; у инея в ней только след пальца (прозрачность: сколько инея осталось). */
-    private fun render(glass: FogWipe, cover: Float) {
-        if (frosty) {
-            for (i in pixels.indices) pixels[i] = ((glass.cover(i) * 255).roundToInt() shl 24) or 0xFFFFFF
-            bitmap?.setPixels(pixels, 0, glass.cols, 0, 0, glass.cols, glass.rows)
-            dirty = false
-            return
-        }
-        val base = lerp(FOG_WHITE, (if (tint.isSpecified) tint else FOG_WHITE).copy(alpha = 1f), FOG_TINT).toArgb() and 0x00FFFFFF
-        for (row in 0 until glass.rows) {
-            val lower = 1f - BOTTOM_EXTRA / 2 + BOTTOM_EXTRA * (row + 0.5f) / glass.rows
-            for (col in 0 until glass.cols) {
-                val i = row * glass.cols + col
-                val alpha = (FOG_ALPHA * cover * lower * glass.cover(i)).coerceIn(0f, 1f)
-                pixels[i] = ((alpha * 255).roundToInt() shl 24) or base
-            }
-        }
+    /** След пальца в маленькую картинку: прозрачность это сколько инея осталось. */
+    private fun render(glass: FogWipe) {
+        for (i in pixels.indices) pixels[i] = ((glass.cover(i) * 255).roundToInt() shl 24) or 0xFFFFFF
         bitmap?.setPixels(pixels, 0, glass.cols, 0, 0, glass.cols, glass.rows)
-        drawnCover = cover
         dirty = false
     }
 
