@@ -26,7 +26,10 @@ internal class SkyState(
         /** Сколько времён суток держим в памяти и рисуем одновременно. */
         const val MAX_SCENES = 2
 
-        /** [precipitationMm] осадки текущего часа (если известны): от них зависит густота облаков дождя и снега. */
+        /**
+         * [precipitationMm] осадки текущего часа (если известны): от них зависит густота облаков дождя и снега; [layers] ярусы
+         * облаков и [windKmh] ветер сейчас (см. [SkyWeather.of]).
+         */
         fun of(
             sun: SunPosition.Sun,
             condition: Condition,
@@ -34,8 +37,10 @@ internal class SkyState(
             cloudCoverPercent: Double? = null,
             moon: MoonSky? = null,
             sunPeak: Double? = null,
+            layers: CloudLayers? = null,
+            windKmh: Double? = null,
         ): SkyState {
-            val weather = SkyWeather.of(condition, precipitationMm, cloudCoverPercent)
+            val weather = SkyWeather.of(condition, precipitationMm, cloudCoverPercent, layers, windKmh)
             val weights = SkyTimeOfDay.weights(sun.elevation, sun.solarHour).strongest(MAX_SCENES)
             val veil = SkyColors.veil(sun.elevation, SkyTimeOfDay.evening(sun.solarHour), weather)
             return SkyState(sun, weights, weather, veil, Celestial.bodies(sun, moon, sunPeak ?: MoonSky.DEFAULT_PEAK, weather.sunAlpha))

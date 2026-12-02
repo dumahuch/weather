@@ -57,6 +57,7 @@ import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import io.github.dumahuch.pogodaapp.ui.SplashThemes
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroConditionOverride
+import io.github.dumahuch.pogodaapp.ui.home.LocalHeroLiveCondition
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroSolarHourOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWetOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWindOverride
@@ -75,6 +76,8 @@ import io.github.dumahuch.pogodaapp.ui.sky.SkyHost
 import io.github.dumahuch.pogodaapp.ui.sky.TapSequence
 import io.github.dumahuch.pogodaapp.ui.sky.sampleAlerts
 import io.github.dumahuch.pogodaapp.ui.sky.samplePollen
+import io.github.dumahuch.pogodaapp.ui.sky.live
+import io.github.dumahuch.pogodaapp.ui.sky.rememberSkyObservation
 import io.github.dumahuch.pogodaapp.ui.sky.skyInput
 import io.github.dumahuch.pogodaapp.update.UpdateCenter
 import io.github.dumahuch.pogodaapp.update.UpdateInstaller
@@ -286,7 +289,10 @@ class MainActivity : ComponentActivity() {
                 val versionEntry = remember(taps) {
                     VersionEntry(versionLabel) { if (taps.tap(SystemClock.uptimeMillis())) skyCheck.show() }
                 }
-                val input = remember(state) { state.skyInput() }
+                val forecastSky = remember(state) { state.skyInput() }
+                // Небо как за окном: облачность и ветер ближайшей станции, дождь по радару (решение Димы 02.12.2026).
+                val observation by rememberSkyObservation(forecastSky?.latitude, forecastSky?.longitude)
+                val input = remember(forecastSky, observation) { forecastSky?.live(observation, Instant.now()) }
                 SkyHost(
                     input = input,
                     override = override,
@@ -300,6 +306,7 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(
                             LocalWeatherIconStyle provides iconStyle,
                             LocalHeroConditionOverride provides override.condition,
+                            LocalHeroLiveCondition provides input?.takeIf { it.byRadar }?.condition,
                             LocalHeroSolarHourOverride provides override.solarHour,
                             LocalHeroWindOverride provides override.windy,
                             LocalHeroWetOverride provides override.wet,

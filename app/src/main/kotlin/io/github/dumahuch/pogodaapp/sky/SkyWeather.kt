@@ -8,8 +8,10 @@ import io.github.dumahuch.pogodaapp.weather.Condition
  * [dark] насколько затемнено (гроза темнее всего), [fog] густота тумана (для цвета неба),
  * [wind] условная скорость ветра в км/ч: от неё зависит скорость дрейфа облаков,
  * [density] насколько густо лежат облака фона «Ди»: от почти чистого неба (0) до сплошной гряды (1), по ней [CloudLayout] выбирает число и размер облаков,
- * [darkShare] какая доля облаков «Ди» берётся с тёмного (грозового) листа: 0 все светлые, 1 все тёмные.
- * Настоящий процент облачности из прогноза подключён (см. [of]); ветер пока условный.
+ * [darkShare] какая доля облаков «Ди» берётся с тёмного (грозового) листа: 0 все светлые, 1 все тёмные,
+ * [deck] непрозрачность сплошной облачной пелены под отдельными облаками (0 нет, 1 небо затянуто целиком; решение Димы 02.12.2026:
+ * при пасмурности без голубых просветов).
+ * Облачность и ветер берутся настоящие, если известны (см. [of]); без них по таблице вида погоды.
  */
 internal data class SkyWeather(
     val cloud: Double,
@@ -19,6 +21,7 @@ internal data class SkyWeather(
     val wind: Double,
     val density: Double = 0.5,
     val darkShare: Double = if (dark >= 0.1) 1.0 else 0.0,
+    val deck: Double = 0.0,
 ) {
     /**
      * Множитель цвета светлых облаков: при плотной облачности без осадков они темнеют до светло-серых (0,86 при сплошной;
@@ -43,6 +46,7 @@ internal data class SkyWeather(
 
     companion object {
         private const val MAX_CLOUD_LIFT = 0.14
+        private const val MIN_DRIFT_PERIOD = 25.0
         private const val SUN_GRAY_START = 0.1
         private const val SUN_GRAY_SPAN = 0.55
         private const val SUN_GRAY_FADE = 0.7
@@ -58,23 +62,51 @@ internal data class SkyWeather(
          * густота облаков (морось против ливня); без них берётся средняя сила.
          * [cloudCoverPercent] облачность из прогноза: у ясного, переменного и пасмурного неба облака плавно следуют ей,
          * а не трём ступеням кода погоды (код 2 это 50–80 % неба, код 3 от 80 %). У тумана облака считаются так же, но не реже
-         * [FOG_MIN_COVER], без процента как при сплошной облачности, облака только светлые (с 0.7.14). Остальные виды погоды определяет код.
+         * [FOG_MIN_COVER], без процента как при сплошной облачности, облака только светлые (с 0.7.14), пелены нет (туман
+         * переделывается отдельно). Остальные виды погоды определяет код, а облачность (если есть) решает только пелену: ливни с
+         * просветами. [layers] ярусы облаков: перистые светлее и тоньше туч. [windKmh] ветер сейчас: от него скорость облаков.
          */
-        fun of(condition: Condition, precipitationMm: Double? = null, cloudCoverPercent: Double? = null): SkyWeather {
-            if (cloudCoverPercent != null && condition in COVER_CONDITIONS) return byCover(cloudCoverPercent / 100.0)
+        fun of(
+            condition: Condition,
+            precipitationMm: Double? = null,
+            cloudCoverPercent: Double? = null,
+            layers: CloudLayers? = null,
+            windKmh: Double? = null,
+        ): SkyWeather {
+            val cover = cloudCoverPercent?.div(100.0)
+            val base = if (cover != null && condition in COVER_CONDITIONS) byCover(cover, layers) else table(condition, precipitationMm, cover, layers)
+            return if (windKmh != null) base.copy(wind = windKmh.coerceIn(0.0, MAX_WIND_KMH)) else base
+        }
+
+        private fun table(condition: Condition, precipitationMm: Double?, cover: Double?, layers: CloudLayers?): SkyWeather {
             val strength = precipitationMm?.let { smooth(MIN_PRECIPITATION_MM, HEAVY_PRECIPITATION_MM, it) } ?: 0.5
+            // Осадки идут из сплошных облаков; при ливнях с просветами (облачность из данных ниже) пелена тоньше.
+            val wetDeck = deckOf(cover ?: 1.0, 0.0)
             return when (condition) {
                 Condition.Clear -> SkyWeather(cloud = 0.14, gray = 0.0, dark = 0.0, fog = 0.0, wind = 8.0, density = 0.0)
                 Condition.Partly -> SkyWeather(cloud = 0.45, gray = 0.18, dark = 0.04, fog = 0.0, wind = 14.0, density = 0.22)
-                Condition.Cloudy -> SkyWeather(cloud = 0.95, gray = 0.62, dark = 0.12, fog = 0.0, wind = 16.0, density = 0.62, darkShare = 0.1)
-                Condition.Rain -> SkyWeather(cloud = 1.0, gray = 0.72, dark = 0.22, fog = 0.08, wind = 22.0, density = 0.70 + 0.27 * strength)
-                Condition.Storm -> SkyWeather(cloud = 1.0, gray = 0.80, dark = 0.46, fog = 0.0, wind = 55.0, density = 1.0)
-                Condition.Snow -> SkyWeather(cloud = 0.95, gray = 0.70, dark = 0.06, fog = 0.15, wind = 14.0, density = 0.62 + 0.28 * strength)
-                Condition.Fog -> byCover(maxOf(cloudCoverPercent?.div(100.0) ?: 1.0, FOG_MIN_COVER)).copy(fog = FOG_DENSITY, wind = FOG_WIND, darkShare = 0.0)
+                Condition.Cloudy -> SkyWeather(cloud = 0.95, gray = 0.62, dark = 0.12, fog = 0.0, wind = 16.0, density = 0.62, darkShare = 0.1, deck = 1.0)
+                Condition.Rain -> SkyWeather(cloud = 1.0, gray = 0.72, dark = 0.22, fog = 0.08, wind = 22.0, density = 0.70 + 0.27 * strength, deck = wetDeck)
+                Condition.Storm -> SkyWeather(cloud = 1.0, gray = 0.80, dark = 0.46, fog = 0.0, wind = 55.0, density = 1.0, deck = wetDeck)
+                Condition.Snow -> SkyWeather(cloud = 0.95, gray = 0.70, dark = 0.06, fog = 0.15, wind = 14.0, density = 0.62 + 0.28 * strength, deck = wetDeck)
+                Condition.Fog -> byCover(maxOf(cover ?: 1.0, FOG_MIN_COVER), layers).copy(fog = FOG_DENSITY, wind = FOG_WIND, darkShare = 0.0, deck = 0.0)
             }
         }
 
         private const val FOG_DENSITY = 0.9
+
+        /** Сильнее этого ветра облака быстрее не плывут, км/ч. */
+        private const val MAX_WIND_KMH = 100.0
+
+        /** Пелена появляется с этой облачности и затягивает небо целиком к [DECK_FULL]. */
+        const val DECK_FROM = 0.85
+        const val DECK_FULL = 0.95
+
+        /** Высокие (перистые) облака в густоту отдельных облаков идут с этим весом: они тонкие и светлые. */
+        private const val HIGH_WEIGHT = 0.4
+
+        /** Пелена из одних высоких облаков: светлая дымка не плотнее этого. */
+        private const val HAZE_MAX = 0.45
         private const val FOG_WIND = 4.0
 
         /** Виды погоды без осадков, у которых облака считаются по проценту облачности. */
@@ -86,17 +118,31 @@ internal data class SkyWeather(
          * с step-29 облака плотные светло-серые (см. [cloudShade]): грозовой лист идёт только в одном из десяти облаков при
          * сплошной облачности, затемнение неба почти нет (решение Димы 07.11.2026).
          */
-        private fun byCover(cover: Double): SkyWeather {
+        private fun byCover(cover: Double, layers: CloudLayers? = null): SkyWeather {
             val c = cover.coerceIn(0.0, 1.0)
+            // С ярусами: серость и тучи от плотных облаков (низкие и средние), перистые добавляют только светлые облака и дымку.
+            val thick = layers?.thick?.coerceAtMost(c) ?: c
+            val g = thick + (c - thick) * HIGH_WEIGHT
             return SkyWeather(
-                cloud = curve(c, 0.0 to 0.10, 0.2 to 0.20, 0.5 to 0.42, 0.8 to 0.88, 1.0 to 0.97),
-                gray = curve(c, 0.0 to 0.0, 0.5 to 0.12, 0.8 to 0.55, 1.0 to 0.66),
-                dark = curve(c, 0.0 to 0.0, 0.5 to 0.02, 0.8 to 0.04, 1.0 to 0.05),
+                cloud = curve(g, 0.0 to 0.10, 0.2 to 0.20, 0.5 to 0.42, 0.8 to 0.88, 1.0 to 0.97),
+                gray = curve(thick, 0.0 to 0.0, 0.5 to 0.12, 0.8 to 0.55, 1.0 to 0.66),
+                dark = curve(thick, 0.0 to 0.0, 0.5 to 0.02, 0.8 to 0.04, 1.0 to 0.05),
                 fog = 0.0,
                 wind = 8.0 + 8.0 * c,
-                density = curve(c, 0.0 to 0.0, 0.2 to 0.08, 0.5 to 0.30, 0.8 to 0.58, 1.0 to 0.72),
-                darkShare = curve(c, 0.0 to 0.0, 0.9 to 0.0, 1.0 to 0.1),
+                density = curve(g, 0.0 to 0.0, 0.2 to 0.08, 0.5 to 0.30, 0.8 to 0.58, 1.0 to 0.72),
+                darkShare = curve(thick, 0.0 to 0.0, 0.9 to 0.0, 1.0 to 0.1),
+                deck = deckOf(g, c - thick),
             )
+        }
+
+        /**
+         * Пелена при облачности [cover] (с учётом веса перистых): от [DECK_FROM] до [DECK_FULL] просветы закрываются; [high] доля
+         * одних высоких облаков: они дают светлую дымку до [HAZE_MAX], даже когда отдельных облаков мало.
+         */
+        private fun deckOf(cover: Double, high: Double): Double {
+            val solid = smooth(DECK_FROM, DECK_FULL, cover)
+            val haze = HAZE_MAX * smooth(0.4, 1.0, high)
+            return maxOf(solid, haze)
         }
 
         /** Значение ломаной по точкам [points] (x по возрастанию) в [x]. */
@@ -117,6 +163,9 @@ internal data class SkyWeather(
         const val HEAVY_PRECIPITATION_MM = 4.0
     }
 
-    /** Сколько секунд длится один период покачивания облаков: ветер ускоряет дрейф. */
-    val driftPeriodSeconds: Double get() = 150.0 - wind * 1.5
+    /**
+     * Сколько секунд длится один период покачивания облаков: ветер ускоряет дрейф (в штиль 150 с, 20 км/ч вдвое быстрее,
+     * 80 км/ч впятеро), но не быстрее [MIN_DRIFT_PERIOD] (при урагане облака не мельтешат).
+     */
+    val driftPeriodSeconds: Double get() = maxOf(MIN_DRIFT_PERIOD, 150.0 / (1.0 + wind.coerceAtLeast(0.0) / 20.0))
 }

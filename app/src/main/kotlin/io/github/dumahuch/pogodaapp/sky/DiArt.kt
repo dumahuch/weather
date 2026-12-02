@@ -107,6 +107,38 @@ internal object DiArt {
         return Placement(left = -clamp01(position) * room, top = CLOUD_TOP * height, scale = scale)
     }
 
+    /**
+     * Сплошная облачная пелена под отдельными облаками (решение Димы 02.12.2026): лежит в слое облаков, плотная до [DECK_SOLID]
+     * высоты экрана и сходит на нет к [DECK_END] (за горами её уже не видно, у горизонта чуть светлее). Цвет как у тени
+     * бумажных облаков (чуть темнее среднего цвета листа: облака читаются выпуклыми поверх неё), у грозовых с их листа;
+     * вверху на [DECK_TOP_SHADE] темнее, как основание сплошных облаков над головой. Подкрашивается и тонируется как облака.
+     */
+    const val DECK_SOLID = 0.46
+    const val DECK_END = 0.62
+    const val DECK_TOP_SHADE = 0.93
+    val DECK_LIGHT = Rgb(200.0, 205.0, 204.0)
+    val DECK_STORM = Rgb(70.0, 86.0, 100.0)
+
+    /** Цвет пелены (0…255, без прозрачности) при доле грозовых облаков [darkShare]. */
+    fun deckColor(darkShare: Double): Rgb {
+        val k = clamp01(darkShare)
+        return Rgb(
+            DECK_LIGHT.r + (DECK_STORM.r - DECK_LIGHT.r) * k,
+            DECK_LIGHT.g + (DECK_STORM.g - DECK_LIGHT.g) * k,
+            DECK_LIGHT.b + (DECK_STORM.b - DECK_LIGHT.b) * k,
+        )
+    }
+
+    /** Непрозрачность пелены [deck] на высоте [y] (доля высоты экрана, 0 верх). */
+    fun deckAlpha(deck: Double, y: Double): Double {
+        if (deck <= 0.0) return 0.0
+        val t = clamp01((y - DECK_SOLID) / (DECK_END - DECK_SOLID))
+        return clamp01(deck) * (1 - t * t * (3 - 2 * t))
+    }
+
+    /** Яркость пелены на высоте [y]: вверху темнее на [DECK_TOP_SHADE], к [DECK_SOLID] обычная. */
+    fun deckShade(y: Double): Double = DECK_TOP_SHADE + (1 - DECK_TOP_SHADE) * clamp01(y / DECK_SOLID)
+
     /** Подкраска светлых бумажных облаков под время суток (умножается на цвет облака). */
     fun tint(scene: SkyScene): Rgb = when (scene) {
         SkyScene.Dawn -> Rgb(250.0, 222.0, 232.0)

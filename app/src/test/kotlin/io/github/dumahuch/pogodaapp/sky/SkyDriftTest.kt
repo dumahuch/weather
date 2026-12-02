@@ -44,13 +44,14 @@ class SkyDriftTest {
 
     @Test
     fun cloudsCoverMostOfFullSpeedDistanceInTheFirstTenSeconds() {
-        // Новая фаза даёт от 0,86 (гроза, самый быстрый дрейф) до 0,97 пути на наибольшей скорости.
-        // Старая давала от 0,06 до 0,30: сдвиг за десять секунд был почти незаметен.
+        // Новая фаза даёт не меньше 0,9 пути на наибольшей скорости (за десять секунд или за восьмую часть периода, если ветер
+        // быстрый: за четверть периода покачивание доходит до края и замедляется). Старая давала от 0,06 до 0,30.
         for (condition in Condition.entries) {
             val weather = SkyWeather.of(condition)
             val fastest = SkyDrift.AMPLITUDE * SkyDrift.speed(weather)
-            val moved = abs(shift(weather, 0.5, 10.0))
-            assertTrue("$condition: за десять секунд $moved из возможных ${fastest * 10}", moved > 0.8 * fastest * 10)
+            val seconds = minOf(10.0, weather.driftPeriodSeconds / 8)
+            val moved = abs(shift(weather, 0.5, seconds))
+            assertTrue("$condition: за $seconds с $moved из возможных ${fastest * seconds}", moved > 0.8 * fastest * seconds)
         }
     }
 

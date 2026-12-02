@@ -361,8 +361,11 @@ internal fun ContentTop(
     val details = remember(forecast, now) { forecast.detailsAt(now) }
     val rain = remember(forecast, now) { precipitationCaption(forecast, now) }
     val hourNow = remember(forecast, now) { forecast.strip(now, 1).firstOrNull() }
-    // Идут осадки сейчас (по коду погоды), а в часовых данных их нет или слишком мало для части суток: «Нет» тут было бы ложью.
-    val wetNow = current.condition == Condition.Rain || current.condition == Condition.Storm || current.condition == Condition.Snow
+    // Вид погоды сейчас: радар мог поправить прогноз (тогда и небо такое же).
+    val live = LocalHeroLiveCondition.current
+    val condition = live ?: current.condition
+    // Идут осадки сейчас (по коду погоды или радару), а в часовых данных их нет или слишком мало для части суток: «Нет» тут было бы ложью.
+    val wetNow = condition == Condition.Rain || condition == Condition.Storm || condition == Condition.Snow
     val noRainAhead = rain == PrecipitationCaption.None
     val dash = "–"
     val kmh = stringResource(R.string.kmh_unit)
@@ -395,7 +398,7 @@ internal fun ContentTop(
         digitsSize = heroDigitsSize(current.temperature),
         description = temperatureText(current.temperature),
         icon = heroIconFor(
-            LocalHeroConditionOverride.current ?: current.condition,
+            LocalHeroConditionOverride.current ?: condition,
             isDay = heroDay,
             windy = LocalHeroWindOverride.current ?: isStrongWind(details?.windKmh),
             wet = LocalHeroWetOverride.current ?: isStormWet(hourNow?.precipitationMm),
@@ -412,7 +415,7 @@ internal fun ContentTop(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            if (current.drizzle) stringResource(R.string.wx_drizzle) else conditionName(current.condition),
+            if (current.drizzle && live == null) stringResource(R.string.wx_drizzle) else conditionName(condition),
             style = pogodaText(21f, 600),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 10.dp),
