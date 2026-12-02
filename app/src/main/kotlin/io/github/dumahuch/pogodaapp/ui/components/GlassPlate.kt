@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import io.github.dumahuch.pogodaapp.settings.CardFill
+import io.github.dumahuch.pogodaapp.sky.GlassFloors
 import io.github.dumahuch.pogodaapp.sky.GlassPlate
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
@@ -19,10 +20,14 @@ private val DarkPlate: PogodaPalette by lazy { GlassPlate.palette(dark = true).t
  * не зависящие от неба. Текст на самом небе (температура, заголовки страниц) по-прежнему берёт цвета неба.
  */
 internal fun PogodaPalette.forCards(fill: CardFill): PogodaPalette = when (fill) {
-    CardFill.Glass -> this
+    CardFill.Glass, CardFill.GlassThin -> this
     CardFill.SolidLight -> LightPlate
     CardFill.SolidDark -> DarkPlate
 }
+
+/** Нижние пределы плотности стекла для заливки [CardFill]; у плит не нужны (их цвета свои), там как у стекла по умолчанию. */
+internal val CardFill.floors: GlassFloors
+    get() = if (this == CardFill.GlassThin) GlassFloors.Thin else GlassFloors.ColorKept
 
 /** Непрозрачная плита вместо стекла: размытия нет, текст на ней берёт цвета плиты ([OnGlass]). */
 val Glass.solid: Boolean get() = palette.solid

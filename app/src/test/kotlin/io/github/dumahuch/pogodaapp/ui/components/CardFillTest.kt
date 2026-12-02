@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.ui.components
 
 import androidx.compose.ui.graphics.Color
 import io.github.dumahuch.pogodaapp.settings.CardFill
+import io.github.dumahuch.pogodaapp.sky.GlassFloors
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.mixWith
 import io.github.dumahuch.pogodaapp.ui.surfaceNested
@@ -20,6 +21,11 @@ class CardFillTest {
     @Test
     fun glassKeepsTheSkyColours() {
         assertSame(sky, sky.forCards(CardFill.Glass))
+        assertSame(sky, sky.forCards(CardFill.GlassThin))
+        assertTrue(CardFill.Glass.isGlass && CardFill.GlassThin.isGlass)
+        assertFalse(CardFill.SolidLight.isGlass || CardFill.SolidDark.isGlass)
+        assertEquals(GlassFloors.ColorKept, CardFill.Glass.floors)
+        assertEquals(GlassFloors.Thin, CardFill.GlassThin.floors)
         assertFalse(Glass.flat(sky).solid)
     }
 

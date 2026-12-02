@@ -289,8 +289,10 @@
     <string name="settings_shadow_strong">Выраженная</string>
     <string name="settings_shadow_strong_hint">Тень сильнее и светлая кромка: карточки заметнее на сером небе.</string>
     <string name="settings_card_fill">Заливка карточек</string>
-    <string name="settings_fill_glass">Стекло</string>
-    <string name="settings_fill_glass_hint">Размытое небо под прозрачным стеклом.</string>
+    <string name="settings_fill_glass">Стекло: цвет сохранён</string>
+    <string name="settings_fill_glass_hint">Небо слегка размыто, без белой плёнки там, где текст и так читается.</string>
+    <string name="settings_fill_thin">Стекло: почти без плёнки</string>
+    <string name="settings_fill_thin_hint">Небо слегка размыто под тонкой светлой плёнкой.</string>
     <string name="settings_fill_light">Непрозрачное светлое</string>
     <string name="settings_fill_light_hint">Светлая плита без размытия, тёмный текст: читается на любом небе.</string>
     <string name="settings_fill_dark">Непрозрачное тёмное</string>

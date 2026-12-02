@@ -14,6 +14,9 @@ internal class SkyThemeDriver(private val sampler: SkySampler) {
     private var previousWeather: SkyWeather? = null
     private var previousHour = 0.0
 
+    /** Нижние пределы плотности стекла по настройке «Заливка карточек». */
+    var floors: GlassFloors = GlassFloors.ColorKept
+
     /** Цвета фона и оценка текста для неба [state] с облаками в положении [cloudPosition] и подъёмом гряд «Ди» [lift]. */
     fun measure(state: SkyState, cloudPosition: Double, lift: Double = 0.0): InkScores {
         val raw = sampler.backdrops(state.look(cloudPosition, lift))
@@ -31,7 +34,7 @@ internal class SkyThemeDriver(private val sampler: SkySampler) {
     }
 
     /** Палитра с учётом того, что с прошлого вызова прошло [seconds] секунд (от этого зависит плавность смены текста). */
-    fun palette(scores: InkScores, seconds: Double): SkyPalette = SkyTheme.palette(scores, ink.update(scores, seconds))
+    fun palette(scores: InkScores, seconds: Double): SkyPalette = SkyTheme.palette(scores, ink.update(scores, seconds), floors)
 
     /** Истина, когда цвет текста дошёл до выбранного и больше не меняется. */
     val settled: Boolean get() = ink.position == ink.targetPosition

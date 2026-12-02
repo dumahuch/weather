@@ -156,9 +156,10 @@ fun SettingsScreen(
         val shadowName = stringResource(
             if (cardShadow == CardShadow.Soft) R.string.settings_shadow_soft else R.string.settings_shadow_strong,
         )
-        // Заливка в строке раздела только когда она не стекло: строка и так длинная.
+        // Заливка в строке раздела только когда она не стекло по умолчанию: строка и так длинная.
         val fillName = when (cardFill) {
             CardFill.Glass -> null
+            CardFill.GlassThin -> stringResource(R.string.settings_fill_thin)
             CardFill.SolidLight -> stringResource(R.string.settings_fill_light)
             CardFill.SolidDark -> stringResource(R.string.settings_fill_dark)
         }
@@ -205,6 +206,12 @@ fun SettingsScreen(
                     hint = stringResource(R.string.settings_fill_glass_hint),
                     selected = cardFill == CardFill.Glass,
                     onClick = { onCardFill(CardFill.Glass) },
+                )
+                ChoiceOption(
+                    title = stringResource(R.string.settings_fill_thin),
+                    hint = stringResource(R.string.settings_fill_thin_hint),
+                    selected = cardFill == CardFill.GlassThin,
+                    onClick = { onCardFill(CardFill.GlassThin) },
                 )
                 ChoiceOption(
                     title = stringResource(R.string.settings_fill_light),

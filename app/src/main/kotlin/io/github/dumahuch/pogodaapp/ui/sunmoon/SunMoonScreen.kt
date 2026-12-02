@@ -160,12 +160,11 @@ internal fun durationText(duration: Duration): String {
 
 /**
  * Список «7 дней»: подписи столбцов стоят над своими столбцами (как в строках: колонка дня, зазор 8 dp); восход и закат с
- * длиной дня, начало вечернего золотого часа золотым цветом и облака в нём, освещённость луны в процентах.
+ * длиной дня, начало вечернего золотого часа (цветом текста с 0.8.148) и облака в нём, освещённость луны в процентах.
  */
 @Composable
 private fun WeekCard(ctx: SunMoonContext, dates: List<LocalDate>, onSelect: (LocalDate) -> Unit) {
     val palette = LocalPogodaPalette.current
-    val gold = goldInk()
     val header = pogodaText(11.5f, 600, color = palette.ink2)
     DaysCard(
         dates = dates,
@@ -192,7 +191,7 @@ private fun WeekCard(ctx: SunMoonContext, dates: List<LocalDate>, onSelect: (Loc
         val golden = day?.eveningGolden
         val clouds = golden?.let { spanClouds(ctx.forecast, it) }
         Column(Modifier.width(GOLDEN_COLUMN), horizontalAlignment = Alignment.End) {
-            Text(golden?.let { clockText(it.from, ctx.zone) } ?: "–", style = pogodaText(15f, 700, color = gold, tabular = true), maxLines = 1)
+            Text(golden?.let { clockText(it.from, ctx.zone) } ?: "–", style = pogodaText(15f, 700, tabular = true), maxLines = 1)
             clouds?.let {
                 Text(stringResource(R.string.sun_moon_days_clouds, percentText(it.percent)), style = pogodaText(11f, 500, color = palette.ink2, tabular = true), maxLines = 1)
             }

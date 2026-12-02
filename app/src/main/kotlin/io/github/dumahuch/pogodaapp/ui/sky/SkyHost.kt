@@ -82,6 +82,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LensSky
 import io.github.dumahuch.pogodaapp.ui.components.RainLedges
 import io.github.dumahuch.pogodaapp.ui.components.RainOnGlass
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.floors
 import io.github.dumahuch.pogodaapp.ui.components.forCards
 import io.github.dumahuch.pogodaapp.ui.components.rememberGlass
 import io.github.dumahuch.pogodaapp.ui.mixWith
@@ -292,7 +293,7 @@ internal fun SkyHost(
     // Водитель цветов не потокобезопасен: прерванный счёт прежнего цикла мог ещё идти, когда начинается новый.
     val driverLock = remember(driver) { Mutex() }
     var skyPalette by remember { mutableStateOf<PogodaPalette?>(null) }
-    LaunchedEffect(driver, sky, animationsOn, running, diagnostics != null) {
+    LaunchedEffect(driver, sky, animationsOn, running, diagnostics != null, cardFill) {
         val themeDriver = driver ?: return@LaunchedEffect
         val state = sky ?: return@LaunchedEffect
         if (!running) return@LaunchedEffect
@@ -311,6 +312,7 @@ internal fun SkyHost(
             // главный поток в это время рисует кадры. Палитра отдаётся экрану уже на главном.
             val (palette, ui, settled) = withContext(Dispatchers.Default) {
                 driverLock.withLock {
+                    themeDriver.floors = cardFill.floors
                     val scores = themeDriver.measure(state, cloudPosition, lift)
                     val computed = themeDriver.palette(scores, seconds)
                     Triple(computed, computed.toUi(), themeDriver.settled)
@@ -434,7 +436,8 @@ internal fun SkyHost(
     // Непрозрачная плита (настройка «Заливка карточек»): свои цвета у карточек и кнопок, размытия нет.
     val glass = rememberGlass(
         palette.forCards(cardFill),
-        if (glassBlur && cardFill == CardFill.Glass) hazeState else null,
+        if (glassBlur && cardFill.isGlass) hazeState else null,
+        fill = cardFill,
         lifted = cardShadow == CardShadow.Strong,
         snow = snowDrift.takeIf { glassWeather },
         rain = rainOnGlass.takeIf { glassWeather },

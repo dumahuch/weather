@@ -287,8 +287,10 @@
     <string name="settings_shadow_strong">Kräftig</string>
     <string name="settings_shadow_strong_hint">Stärkerer Schatten und heller Rand: Die Karten heben sich auch vor grauem Himmel ab.</string>
     <string name="settings_card_fill">Kartenfüllung</string>
-    <string name="settings_fill_glass">Glas</string>
-    <string name="settings_fill_glass_hint">Unscharfer Himmel hinter durchsichtigem Glas.</string>
+    <string name="settings_fill_glass">Glas: Farbe bleibt</string>
+    <string name="settings_fill_glass_hint">Leicht unscharfer Himmel, ohne weiße Schicht, wo der Text ohnehin lesbar ist.</string>
+    <string name="settings_fill_thin">Glas: fast ohne Schicht</string>
+    <string name="settings_fill_thin_hint">Leicht unscharfer Himmel unter einer dünnen hellen Schicht.</string>
     <string name="settings_fill_light">Deckend hell</string>
     <string name="settings_fill_light_hint">Helle Fläche ohne Unschärfe, dunkle Schrift: auf jedem Himmel lesbar.</string>
     <string name="settings_fill_dark">Deckend dunkel</string>

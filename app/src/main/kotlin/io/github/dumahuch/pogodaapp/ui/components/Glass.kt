@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -49,6 +50,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
+import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.sky.SkyProbe
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +70,7 @@ class Glass internal constructor(
     val palette: PogodaPalette,
     internal val haze: HazeState?,
     internal val cardBlur: HazeBlurStyle,
-    /** Тень карточек «Выраженная» (настройка): вторая тень, светлая кромка и вуаль у всех стеклянных карточек, см. [CardLift]. */
+    /** Тень карточек «Выраженная» (настройка): вторая тень и светлая кромка у всех стеклянных карточек, см. [CardLift]. */
     internal val lifted: Boolean = false,
     /** Высота сугроба на верхней кромке карточек в dp (0 без снега), пусто у стекла без неба; см. [snowDrift]. */
     internal val snow: State<Float>? = null,
@@ -80,6 +82,8 @@ class Glass internal constructor(
     internal val frost: State<Float>? = null,
     /** Свет вспышки грозы (0…1), пусто без грозы; стекло на миг светлеет, см. [glassFlash]. */
     internal val flash: State<Float>? = null,
+    /** Заливка из настройки: какое из двух стёкол (или плита), от неё зависят насыщенность, вуаль и тень. */
+    internal val fill: CardFill = CardFill.Glass,
 ) {
     companion object {
         /** Стекло без размытия: пока неба нет и в проверках. */
@@ -103,24 +107,53 @@ fun rememberGlass(
     fog: FogOnGlass? = null,
     frost: State<Float>? = null,
     flash: State<Float>? = null,
+    fill: CardFill = CardFill.Glass,
 ): Glass {
     val step = (palette.smoke.coerceIn(0f, 1f) * SMOKE_STEPS).roundToInt()
     val color = SkyProbe.blurColor
     val grain = SkyProbe.blurNoise
-    val cardBlur = remember(step, color, grain) { GlassBlur.card(step / SMOKE_STEPS.toFloat(), color, grain) }
-    return remember(palette, haze, cardBlur, lifted, snow, rain, fog, frost, flash) { Glass(palette, haze, cardBlur, lifted, snow, rain, fog, frost, flash) }
+    val vivid = fill == CardFill.Glass
+    val cardBlur = remember(step, color, grain, vivid) { GlassBlur.card(step / SMOKE_STEPS.toFloat(), color, grain, vivid) }
+    return remember(palette, haze, cardBlur, lifted, snow, rain, fog, frost, flash, fill) {
+        Glass(palette, haze, cardBlur, lifted, snow, rain, fog, frost, flash, fill)
+    }
 }
 
+/** Доля, на которую тень стекла днём легче макетной: чёрная тень под прозрачным стеклом на жёлтом небе выглядит грязной. */
+internal const val DAY_SHADOW_LIGHTER = 0.3f
+
+/** Светлая кромка стекла днём (как у css.glass): на прозрачном стекле край держится на ней. */
+internal const val DAY_EDGE_ALPHA = 0.30f
+
+/** Тёмная вуаль «Стекла: цвет сохранён» при светлом тексте (ночью): она поднимает его контраст, не белит небо. */
+internal const val SMOKY_VEIL_ALPHA = 0.10f
+
+/** Цвет тени карточек: у стекла днём легче на [DAY_SHADOW_LIGHTER], ночью как в макете; у плиты как в макете. */
+internal fun Glass.cardShadowColor(): Color =
+    if (solid) CardShadowColor else CardShadowColor.copy(alpha = 1f - DAY_SHADOW_LIGHTER * (1f - palette.smoke.coerceIn(0f, 1f)))
+
+/** Линия по краю: у стекла днём светлая ([DAY_EDGE_ALPHA] белого), ночью цвета текста; у плиты своя. */
+internal fun Glass.edgeColor(): Color =
+    if (solid) palette.glassLine else lerp(Color.White.copy(alpha = DAY_EDGE_ALPHA), palette.glassLine, palette.smoke.coerceIn(0f, 1f))
+
+/** Вуаль над заливкой: только у «Стекла: цвет сохранён», чёрная и только при светлом тексте; иначе пусто. */
+internal fun Glass.veilColor(): Color? =
+    if (fill == CardFill.Glass && !solid && palette.smoke > 0f) Color.Black.copy(alpha = SMOKY_VEIL_ALPHA * palette.smoke.coerceIn(0f, 1f)) else null
+
 /**
- * Размытие под стеклом (Haze). Размытие 12 dp (по макету было 10, Дима 02.12.2026: «капельку» мягче и прозрачнее), у карточек яркость
- * и насыщенность фона зависят от того, насколько стекло дымчатое («Авто»: днём лёгкое, при светлом тексте
- * дымчатое), у кнопок и нижней панели всегда насыщенность 1,6 и зерно 0,08.
+ * Размытие под стеклом (Haze). С 0.8.148 размытие 6 dp и зерно 0,03 (Дима 02.12.2026 выбрал по макету «Структура стекла»:
+ * при 12 dp и зерне 0,10–0,16 стекло было матовым). У карточек яркость и насыщенность фона зависят от того, насколько
+ * стекло дымчатое («Авто»: днём лёгкое, при светлом тексте дымчатое); у «Стекла: цвет сохранён» насыщенность выше на
+ * [VIVID_EXTRA]. У кнопок и нижней панели насыщенность 1,6.
  */
 internal object GlassBlur {
-    val Radius: Dp = 12.dp
+    val Radius: Dp = 6.dp
 
-    /** Зерно карточек: 0,10 у лёгкого стекла, 0,16 у дымчатого. */
-    fun noise(smoke: Float): Float = 0.10f + 0.06f * smoke
+    /** Зерно у всех стёкол: совсем без него на плавных переходах неба могут проступить полосы. */
+    const val NOISE = 0.03f
+
+    /** Добавка к насыщенности у «Стекла: цвет сохранён». */
+    const val VIVID_EXTRA = 0.25f
 
     /** Яркость фона под карточкой: от 1 до 0,85. */
     fun brightness(smoke: Float): Float = 1f - 0.15f * smoke
@@ -139,17 +172,18 @@ internal object GlassBlur {
     }
 
     /** Стиль размытия карточки; [color] и [grain] выключают яркость с насыщением и зерно только для замера на экране проверки. */
-    fun card(smoke: Float, color: Boolean = true, grain: Boolean = true): HazeBlurStyle = HazeBlurStyle {
+    fun card(smoke: Float, color: Boolean = true, grain: Boolean = true, vivid: Boolean = false): HazeBlurStyle = HazeBlurStyle {
         blurRadius(Radius)
-        noiseFactor(if (grain) noise(smoke) else 0f)
+        noiseFactor(if (grain) NOISE else 0f)
         if (color) {
-            colorEffects(listOf(HazeColorEffect.colorFilter(ColorFilter.colorMatrix(colorMatrix(saturation(smoke), brightness(smoke))))))
+            val saturation = saturation(smoke) + if (vivid) VIVID_EXTRA else 0f
+            colorEffects(listOf(HazeColorEffect.colorFilter(ColorFilter.colorMatrix(colorMatrix(saturation, brightness(smoke))))))
         }
     }
 
     val Button: HazeBlurStyle = HazeBlurStyle {
         blurRadius(Radius)
-        noiseFactor(0.08f)
+        noiseFactor(NOISE)
         colorEffects(listOf(HazeColorEffect.colorFilter(ColorFilter.colorMatrix(colorMatrix(1.6f, 1f)))))
     }
 }
@@ -183,8 +217,8 @@ internal val CardRim = listOf(
 internal val CardRimColor = Color(224, 230, 235)
 
 /**
- * Добавка, которая отделяет карточки от серого неба сильнее обычного: вторая тень под обычной, тонкая светлая кромка и
- * лёгкая вуаль, отодвигающая заливку от цвета неба. С 0.5.3 она была только у плиток «Подробно», с 0.5.4 это ступень
+ * Добавка, которая отделяет карточки от серого неба сильнее обычного: вторая тень под обычной и тонкая светлая кромка.
+ * Белой вуали над заливкой с 0.8.148 нет: она возвращала стеклу матовость (разбор 02.12.2026). С 0.5.3 она была только у плиток «Подробно», с 0.5.4 это ступень
  * «Выраженная» настройки «Тень карточек» и действует на все стеклянные карточки ([Glass.lifted]).
  * Обычная тень и блик остаются как в макете, добавка лежит поверх них.
  */
@@ -197,16 +231,6 @@ internal object CardLift {
 
     /** Прозрачность светлой кромки: заметна на любом небе, но не превращается в рамку. */
     const val RIM_ALPHA = 0.30f
-
-    /** Вуаль над заливкой: у светлого стекла белая, у дымчатого чёрная, между ними плавно; она всегда повышает контраст текста. */
-    const val VEIL_LIGHT = 0.10f
-    const val VEIL_SMOKY = 0.08f
-
-    fun veil(smoke: Float): Color {
-        val k = smoke.coerceIn(0f, 1f)
-        val gray = 1f - k
-        return Color(gray, gray, gray, VEIL_LIGHT + (VEIL_SMOKY - VEIL_LIGHT) * k)
-    }
 }
 
 /** Тень кнопок и нижней панели: `0 8px 20px -10px`. */
@@ -216,7 +240,7 @@ internal val ButtonShadow = listOf(ShadowLayer(0f, 8f, 20f, -10f, 1f))
  * Стекло карточек: размытый фон, заливка цвета неба, блик по верхней левой кромке, тонкая линия, семислойная
  * тень снаружи и блик по кромке внутри. Всё по макету (`.glass`). Без размытия ([Glass.flat]) рисуется
  * то же самое, кроме самого размытия. Если у стекла включена ступень «Выраженная» ([Glass.lifted]), добавляются вторая
- * тень, светлая кромка и вуаль ([CardLift]).
+ * тень и светлая кромка ([CardLift]).
  */
 fun Modifier.glassCard(shape: Shape, glass: Glass): Modifier = glassFrame(shape, glass).glassFill(shape, glass, blur = true)
 
@@ -224,18 +248,18 @@ fun Modifier.glassCard(shape: Shape, glass: Glass): Modifier = glassFrame(shape,
 private fun Modifier.glassFrame(shape: Shape, glass: Glass): Modifier {
     val palette = glass.palette
     return this
-        .then(if (glass.lifted) Modifier.rasterShadow(shape, CardLift.Shadow, inset = false, color = CardShadowColor) else Modifier)
-        .rasterShadow(shape, CardShadow, inset = false, color = CardShadowColor)
+        .then(if (glass.lifted) Modifier.rasterShadow(shape, CardLift.Shadow, inset = false, color = glass.cardShadowColor()) else Modifier)
+        .rasterShadow(shape, CardShadow, inset = false, color = glass.cardShadowColor())
         .snowDrift(shape, glass.snow, palette.glass)
         .rainLedge(glass.rain)
         .clip(shape)
         .rasterShadow(shape, CardRim, inset = true, color = CardRimColor)
         .topHighlight(shape, palette.glassHighlight)
-        .border(1.dp, palette.glassLine, shape)
+        .border(1.dp, glass.edgeColor(), shape)
 }
 
 /**
- * Внутри карточки: размытый фон (если [blur]), заливка цвета неба, вуаль ступени «Выраженная», блик и светлая кромка, туман
+ * Внутри карточки: размытый фон (если [blur]), заливка цвета неба, тёмная вуаль ночью ([veilColor]), блик и светлая кромка, туман
  * и капли. С [fogPatch] и [frostPatch] палец для тумана и инея ловит внешняя коробка ([GlassCardBox]).
  */
 private fun Modifier.glassFill(shape: Shape, glass: Glass, blur: Boolean, fogPatch: FogPatch? = null, frostPatch: FogPatch? = null): Modifier {
@@ -244,7 +268,7 @@ private fun Modifier.glassFill(shape: Shape, glass: Glass, blur: Boolean, fogPat
     return this
         .then(if (blur) Modifier.hazeGlass(glass, glass.cardBlur) else Modifier)
         .background(palette.glass, shape)
-        .then(if (lifted) Modifier.background(CardLift.veil(palette.smoke), shape) else Modifier)
+        .then(glass.veilColor()?.let { Modifier.background(it, shape) } ?: Modifier)
         .background(
             Brush.linearGradient(0f to palette.sheen, 0.55f to Color.Transparent),
             shape,
@@ -318,7 +342,7 @@ fun Modifier.glassButton(shape: Shape, glass: Glass, catchRain: Boolean = true):
         .rainLedge(glass.rain.takeIf { catchRain })
         .clip(shape)
         .topHighlight(shape, palette.buttonHighlight)
-        .border(1.dp, palette.glassLine, shape)
+        .border(1.dp, glass.edgeColor(), shape)
         .hazeGlass(glass, GlassBlur.Button)
         .background(palette.buttonBackground, shape)
         .glassFlash(glass.flash)
