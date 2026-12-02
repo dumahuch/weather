@@ -12,8 +12,8 @@ import java.time.Instant
  */
 class StationClientTest {
 
-    private fun answer(cover: String = "88", wind: String = "5.0", stamp: String = "\"2026-12-02T09:30:00+00:00\"") = """
-        {"weather":{"source_id":1234,"timestamp":$stamp,"cloud_cover":$cover,"condition":"dry","wind_speed_10":$wind,
+    private fun answer(cover: String = "88", wind: String = "5.0", stamp: String = "\"2026-12-02T09:30:00+00:00\"", visibility: String = "350") = """
+        {"weather":{"source_id":1234,"timestamp":$stamp,"cloud_cover":$cover,"condition":"dry","wind_speed_10":$wind,"visibility":$visibility,
           "precipitation_10":0.0,"temperature":5.1,"icon":"cloudy"},
          "sources":[{"id":99,"distance":40000.0,"observation_type":"synop"},
                     {"id":1234,"dwd_station_id":"02014","station_name":"Hannover","distance":6300.5,"observation_type":"synop"}]}
@@ -36,12 +36,14 @@ class StationClientTest {
         assertEquals("м/с в км/ч", 18.0, now.windKmh!!, 1e-9)
         assertEquals(Instant.parse("2026-12-02T09:30:00Z"), now.at)
         assertEquals(6300.5, now.distanceM!!, 1e-9)
+        assertEquals("видимость в метрах", 350.0, now.visibilityM!!, 1e-9)
     }
 
     @Test
     fun missingValuesStayEmptyAndBrokenAnswersGiveNull() {
-        val empty = StationParser.parse(answer(cover = "null", wind = "null"))!!
+        val empty = StationParser.parse(answer(cover = "null", wind = "null", visibility = "null"))!!
         assertNull(empty.coverPercent)
+        assertNull(empty.visibilityM)
         assertNull(empty.windKmh)
         assertNull(StationParser.parse(answer(stamp = "null")))
         assertNull(StationParser.parse("{\"weather\":"))

@@ -10,7 +10,7 @@ import io.github.dumahuch.pogodaapp.weather.Condition
  * [density] насколько густо лежат облака фона «Ди»: от почти чистого неба (0) до сплошной гряды (1), по ней [CloudLayout] выбирает число и размер облаков,
  * [darkShare] какая доля облаков «Ди» берётся с тёмного (грозового) листа: 0 все светлые, 1 все тёмные,
  * [deck] непрозрачность сплошной облачной пелены под отдельными облаками (0 нет, 1 небо затянуто целиком; решение Димы 02.12.2026:
- * при пасмурности без голубых просветов).
+ * при пасмурности без голубых просветов), [fogLow] насколько туман низкий (0 под облаками, 1 только у земли под ясным небом).
  * Облачность и ветер берутся настоящие, если известны (см. [of]); без них по таблице вида погоды.
  */
 internal data class SkyWeather(
@@ -22,6 +22,7 @@ internal data class SkyWeather(
     val density: Double = 0.5,
     val darkShare: Double = if (dark >= 0.1) 1.0 else 0.0,
     val deck: Double = 0.0,
+    val fogLow: Double = 0.0,
 ) {
     /**
      * Множитель цвета светлых облаков: при плотной облачности без осадков они темнеют до светло-серых (0,86 при сплошной;
@@ -42,7 +43,7 @@ internal data class SkyWeather(
      * бледное пятно (Дима 11.11.2026: в тумане и под облаками яркий диск не похож на настоящее небо). Свечение у картинки солнца
      * общее с диском и гаснет вместе с ним.
      */
-    val sunAlpha: Double get() = ((1.0 - SUN_GRAY_FADE * ((gray - SUN_GRAY_START) / SUN_GRAY_SPAN).coerceIn(0.0, 1.0)) * (1.0 - SUN_FOG_FADE * fog.coerceIn(0.0, 1.0))).coerceAtLeast(MIN_SUN_ALPHA)
+    val sunAlpha: Double get() = ((1.0 - SUN_GRAY_FADE * ((gray - SUN_GRAY_START) / SUN_GRAY_SPAN).coerceIn(0.0, 1.0)) * (1.0 - SUN_FOG_FADE * fog.coerceIn(0.0, 1.0) * (1.0 - LOW_FOG_SUN * fogLow.coerceIn(0.0, 1.0)))).coerceAtLeast(MIN_SUN_ALPHA)
 
     companion object {
         private const val MAX_CLOUD_LIFT = 0.14
@@ -51,6 +52,7 @@ internal data class SkyWeather(
         private const val SUN_GRAY_SPAN = 0.55
         private const val SUN_GRAY_FADE = 0.7
         private const val SUN_FOG_FADE = 0.6
+        private const val LOW_FOG_SUN = 0.6
         private const val MIN_SUN_ALPHA = 0.2
 
         /** Туман лежит под сплошной облачностью: при любом проценте из прогноза облака считаются не реже, чем при этой доле неба. */
@@ -62,9 +64,10 @@ internal data class SkyWeather(
          * густота облаков (морось против ливня); без них берётся средняя сила.
          * [cloudCoverPercent] облачность из прогноза: у ясного, переменного и пасмурного неба облака плавно следуют ей,
          * а не трём ступеням кода погоды (код 2 это 50–80 % неба, код 3 от 80 %). У тумана облака считаются так же, но не реже
-         * [FOG_MIN_COVER], без процента как при сплошной облачности, облака только светлые (с 0.7.14), пелены нет (туман
-         * переделывается отдельно). Остальные виды погоды определяет код, а облачность (если есть) решает только пелену: ливни с
+         * [FOG_MIN_COVER], без процента как при сплошной облачности, облака только светлые (с 0.7.14), пелены нет; над низким
+         * туманом небо по средним и высоким облакам (см. [fogSky]). Остальные виды погоды определяет код, а облачность (если есть) решает только пелену: ливни с
          * просветами. [layers] ярусы облаков: перистые светлее и тоньше туч. [windKmh] ветер сейчас: от него скорость облаков.
+         * [visibilityM] видимость: от неё густота тумана ([SkyFog.density]).
          */
         fun of(
             condition: Condition,
@@ -72,9 +75,14 @@ internal data class SkyWeather(
             cloudCoverPercent: Double? = null,
             layers: CloudLayers? = null,
             windKmh: Double? = null,
+            visibilityM: Double? = null,
         ): SkyWeather {
             val cover = cloudCoverPercent?.div(100.0)
-            val base = if (cover != null && condition in COVER_CONDITIONS) byCover(cover, layers) else table(condition, precipitationMm, cover, layers)
+            val base = when {
+                condition == Condition.Fog -> fogSky(cover, layers, visibilityM)
+                cover != null && condition in COVER_CONDITIONS -> byCover(cover, layers)
+                else -> table(condition, precipitationMm, cover, layers)
+            }
             return if (windKmh != null) base.copy(wind = windKmh.coerceIn(0.0, MAX_WIND_KMH)) else base
         }
 
@@ -89,11 +97,23 @@ internal data class SkyWeather(
                 Condition.Rain -> SkyWeather(cloud = 1.0, gray = 0.72, dark = 0.22, fog = 0.08, wind = 22.0, density = 0.70 + 0.27 * strength, deck = wetDeck)
                 Condition.Storm -> SkyWeather(cloud = 1.0, gray = 0.80, dark = 0.46, fog = 0.0, wind = 55.0, density = 1.0, deck = wetDeck)
                 Condition.Snow -> SkyWeather(cloud = 0.95, gray = 0.70, dark = 0.06, fog = 0.15, wind = 14.0, density = 0.62 + 0.28 * strength, deck = wetDeck)
-                Condition.Fog -> byCover(maxOf(cover ?: 1.0, FOG_MIN_COVER), layers).copy(fog = FOG_DENSITY, wind = FOG_WIND, darkShare = 0.0, deck = 0.0)
+                Condition.Fog -> fogSky(cover, layers, null)
             }
         }
 
-        private const val FOG_DENSITY = 0.9
+        /**
+         * Туман: густота по видимости [visibilityM]. Под облаками (или без ярусов) облака не реже [FOG_MIN_COVER]; низкий туман
+         * (над ним мало средних и высоких облаков, [SkyFog.ground]) лежит у земли, а небо над ним по средним и высоким облакам.
+         */
+        private fun fogSky(cover: Double?, layers: CloudLayers?, visibilityM: Double?): SkyWeather {
+            val under = maxOf(cover ?: 1.0, FOG_MIN_COVER)
+            val fog = SkyFog.density(visibilityM)
+            val low = layers?.let { SkyFog.ground(it, fog) } ?: 0.0
+            val above = layers?.let { 1 - (1 - it.mid.coerceIn(0.0, 1.0)) * (1 - it.high.coerceIn(0.0, 1.0)) } ?: under
+            val skyLayers = layers?.let { if (low > 0) it.copy(low = it.low * (1 - low)) else it }
+            return byCover(under + (above - under) * low, skyLayers)
+                .copy(fog = fog, wind = FOG_WIND, darkShare = 0.0, deck = 0.0, fogLow = low)
+        }
 
         /** Сильнее этого ветра облака быстрее не плывут, км/ч. */
         private const val MAX_WIND_KMH = 100.0

@@ -127,6 +127,8 @@ internal fun SkyInput.live(observation: SkyObservation?, now: Instant): SkyInput
         layers = live.layers,
         windKmh = live.windKmh,
         byRadar = live.byRadar,
+        // Видимость станции точнее прогноза: от неё густота тумана на небе и на стекле.
+        visibilityM = station?.visibilityM ?: visibilityM,
     )
 }
 
