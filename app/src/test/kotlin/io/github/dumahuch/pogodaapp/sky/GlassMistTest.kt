@@ -40,18 +40,18 @@ class GlassMistTest {
     }
 
     @Test
-    fun `wiped glass fogs again with sparse drops first and the film later`() {
+    fun `wiped glass stays clear for seconds then tiny drops grow before the film returns`() {
         val glass = MistWipe(350.0, 250.0)
         glass.wipe(60.0, 100.0, 240.0, 100.0)
-        val centre = index(glass, 150.0, 100.0)
         val path = (70..230 step 4).map { index(glass, it.toDouble(), 100.0) }
-        run(glass, 1.0, animate = false)
-        assertEquals(0f, glass.beads(centre), 0.05f)
-        assertTrue(path.map { glass.beads(it) }.average() < 0.05)
-        run(glass, 9.0, animate = false)
-        assertTrue(path.map { glass.beads(it) }.average() > 0.4)
-        assertTrue(path.map { glass.film(it) }.average() < 0.25)
-        run(glass, 50.0, animate = false)
+        run(glass, 6.0, animate = false)
+        assertTrue("сразу после пальца капель нет", path.map { glass.beads(it) }.average() < 0.01)
+        assertTrue(path.map { glass.film(it) }.average() < 0.01)
+        run(glass, 18.0, animate = false)
+        val beads = path.map { glass.beads(it) }.average()
+        assertTrue("$beads", beads > 0.3)
+        assertTrue(path.map { glass.film(it) }.average() < 0.5)
+        run(glass, 40.0, animate = false)
         assertTrue(path.all { glass.film(it) > 0.999f })
         assertFalse(glass.step(0.05, 1.0, false))
     }

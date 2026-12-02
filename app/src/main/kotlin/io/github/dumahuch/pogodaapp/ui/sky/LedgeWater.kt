@@ -66,11 +66,13 @@ internal class LedgeCatcher {
         }
         if (!last.isNaN()) rain.step(field, spec.rainTilt, last, t, cards, spec.strength)
         last = t
-        // Удары о верхнюю кромку отдаются стеклу карточки: там иногда собирается стекающая капля.
+        // Удары о верхнюю кромку отдаются стеклу карточки: там иногда собирается стекающая капля. Капля, упавшая с карточки
+        // выше, остаётся на стекле всегда, и на малом (нижнее меню, кнопки): так видно, что вода переходит со стекла на стекло.
         for (s in rain.fresh) {
             val entry = entries[s.ledge] ?: continue
             val card = cards.firstOrNull { it.id == s.ledge } ?: continue
-            if (entry.hits.size < MAX_PENDING_HITS) entry.hits += s.x - card.left
+            val into = if (s.fromDrip) entry.landed else entry.hits
+            if (into.size < MAX_PENDING_HITS) into += s.x - card.left
         }
     }
 }
@@ -82,7 +84,7 @@ internal fun DrawScope.drawLedgeWater(rain: LedgeRain, cards: List<Ledge>, t: Do
     for (s in rain.splashes) {
         val age = t - s.born
         if (age < 0) continue
-        if (age < CROWN_SECONDS && !s.fromDrip) {
+        if (age < CROWN_SECONDS) {
             val k = (1 - age / CROWN_SECONDS).toFloat()
             val w = s.crown.toFloat() * px * (0.6f + 0.4f * (1 - k))
             drawOval(water.copy(alpha = SPLASH_ALPHA * k), Offset(s.x.toFloat() * px - w / 2, s.y.toFloat() * px - w * 0.3f), Size(w, w * 0.3f), style = Stroke(0.6f * px))

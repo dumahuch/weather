@@ -18,7 +18,8 @@ import kotlin.math.sqrt
  * Неподвижные капли мокрого стекла: карта толщины воды [water] на сетке [cols] × [rows] ([texelsPerDp] клеток на dp,
  * 255 это [WetGlassMap.MAX_HEIGHT_DP]) и ключи жизни капель [keys] на сетке [keyCols] × [keyRows] вдвое реже
  * (0 нет капли, [WetGlassMap.PERSISTENT_KEY] капля не исчезает). Видеокарта по ключу решает, когда капля появляется
- * и когда высыхает, по толщине считает наклон поверхности, а по нему преломление неба.
+ * и когда высыхает, по толщине считает наклон поверхности, а по нему преломление неба. [order] на той же сетке, что
+ * ключи: в какой момент намокания (1…255 из 255) капля появляется, чтобы стекло мокло по одной капле, а не сразу.
  */
 internal class WetMap(
     val cols: Int,
@@ -28,6 +29,7 @@ internal class WetMap(
     val keyCols: Int,
     val keyRows: Int,
     val keys: ByteArray,
+    val order: ByteArray,
     val drops: Int,
 ) {
     /** Сколько воды в точке ([xDp], [yDp]): 0 сухо, 1 самая толстая вода; вне стекла 0. */
@@ -73,8 +75,19 @@ internal object WetGlassMap {
     private const val MERGE_SOFT = 0.7
     private const val MERGE_AREA_SHARE = 0.85
 
-    /** Доля стекла под водой при силе дождя [strength] (0…1): моросью 12 %, ливнем 30 %. */
+    /** Доля стекла под водой при силе дождя [strength] (0…1): моросью 12 %, ливнем 30 % (при сильном ветре, см. [scatter]). */
     fun coverage(strength: Double): Double = 0.12 + 0.18 * strength.coerceIn(0.0, 1.0)
+
+    /**
+     * Какая доля россыпи капель долетает до стекла при ветре [windKmh]: дождь за карточками падает почти отвесно и в стекло
+     * лицом не бьёт, в штиль капель 15 % от полной россыпи, к 45 км/ч полная (Дима 02.12.2026: «капли будто попадают
+     * перпендикулярно, их слишком много»). Вода сверху (удары о кромку) от этого не зависит.
+     */
+    fun scatter(windKmh: Double): Double = SCATTER_CALM + (1 - SCATTER_CALM) * smooth(SCATTER_FROM_KMH, SCATTER_FULL_KMH, windKmh)
+
+    private const val SCATTER_CALM = 0.15
+    private const val SCATTER_FROM_KMH = 10.0
+    private const val SCATTER_FULL_KMH = 45.0
 
     /** Самая крупная неподвижная капля, dp: в морось мельче. */
     fun maxRadius(strength: Double): Double = 2.2 + 2.3 * strength.coerceIn(0.0, 1.0)
@@ -93,16 +106,16 @@ internal object WetGlassMap {
         return (a + u * (b - a)).pow(1 / e)
     }
 
-    fun generate(widthDp: Double, heightDp: Double, strength: Double, seed: Long = 5): WetMap {
+    fun generate(widthDp: Double, heightDp: Double, strength: Double, seed: Long = 5, share: Double = 1.0): WetMap {
         val cols = max(1, ceil(widthDp * TEXELS_PER_DP).toInt())
         val rows = max(1, ceil(heightDp * TEXELS_PER_DP).toInt())
         val keyCols = (cols + KEY_STEP - 1) / KEY_STEP
         val keyRows = (rows + KEY_STEP - 1) / KEY_STEP
-        val canvas = Canvas(cols, rows, ByteArray(cols * rows), keyCols, keyRows, ByteArray(keyCols * keyRows))
+        val canvas = Canvas(cols, rows, ByteArray(cols * rows), keyCols, keyRows, ByteArray(keyCols * keyRows), ByteArray(keyCols * keyRows))
         val random = Random(seed)
         val chains = List(max(2, (widthDp / CHAIN_SPACING_DP).toInt())) { Chain(random, widthDp) }
         val top = maxRadius(strength)
-        val goal = coverage(strength) * widthDp * heightDp
+        val goal = coverage(strength) * share.coerceIn(0.0, 1.0) * widthDp * heightDp
         var area = 0.0
         var drops = 0
         var attempts = 0
@@ -122,7 +135,7 @@ internal object WetGlassMap {
             area += PI * (r * r + drop.lobes.sumOf { it.r * it.r } * MERGE_AREA_SHARE)
             drops++
         }
-        return WetMap(cols, rows, TEXELS_PER_DP, canvas.water, keyCols, keyRows, canvas.keys, drops)
+        return WetMap(cols, rows, TEXELS_PER_DP, canvas.water, keyCols, keyRows, canvas.keys, canvas.order, drops)
     }
 
     /** Соседи слитой капли: одна или две меньшие, наполовину перекрытые с большой. */
@@ -168,6 +181,7 @@ internal object WetGlassMap {
         val tail = r >= TAIL_FROM_DP && random.nextDouble() < TAIL_SHARE
         val h = height(r) / MAX_HEIGHT_DP
         val key = if (r >= PERSISTENT_FROM_DP) PERSISTENT_KEY else 1 + random.nextInt(PERSISTENT_KEY - 1)
+        val order = 1 + random.nextInt(PERSISTENT_KEY)
 
         /** Расстояние до края капли радиуса [radius] с центром в начале координат: меньше 1 внутри. */
         private fun reach(dx: Double, dy: Double, radius: Double): Double {
@@ -207,7 +221,15 @@ internal object WetGlassMap {
     private const val TAIL_LENGTH = 0.95
     private const val TAIL_HEIGHT = 0.55
 
-    private class Canvas(val cols: Int, val rows: Int, val water: ByteArray, val keyCols: Int, val keyRows: Int, val keys: ByteArray) {
+    private class Canvas(
+        val cols: Int,
+        val rows: Int,
+        val water: ByteArray,
+        val keyCols: Int,
+        val keyRows: Int,
+        val keys: ByteArray,
+        val order: ByteArray,
+    ) {
 
         /** Капля [drop] не касается уже нарисованных (с зазором [GAP_DP]): проверяются середина и края. */
         fun free(drop: Drop): Boolean {
@@ -249,7 +271,10 @@ internal object WetGlassMap {
                 if (v > (water[i].toInt() and MAX_BYTE)) water[i] = v.toByte()
                 // Ключ на редкой сетке: клетка, куда попала вода капли, живёт вместе с ней.
                 val k = (row / KEY_STEP) * keyCols + col / KEY_STEP
-                if (keys[k].toInt() == 0) keys[k] = drop.key.toByte()
+                if (keys[k].toInt() == 0) {
+                    keys[k] = drop.key.toByte()
+                    order[k] = drop.order.toByte()
+                }
             }
         }
     }

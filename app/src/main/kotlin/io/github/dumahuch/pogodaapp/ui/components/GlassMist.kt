@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -41,10 +42,20 @@ import kotlin.math.abs
 
 /**
  * Туман на стекле карточек: густота [level] (0…1, плавно проступает и сходит), снимок неба для капель и свечения [lens]
- * (общий с дождём), [animate] выключено системой: капли не срываются.
+ * (общий с дождём), [animate] выключено системой: капли не срываются и туман сразу зрелый. Зрелость считается от появления
+ * тумана ([SystemClock.elapsedRealtime]), а не от открытия экрана: на всех вкладках она одна.
  */
 @Stable
-class FogOnGlass(val level: State<Float>, val lens: State<LensSky?>, val animate: Boolean)
+class FogOnGlass(val level: State<Float>, val lens: State<LensSky?>, val animate: Boolean) {
+    private val since = SystemClock.elapsedRealtime()
+
+    /** Зрелость тумана 0…1: за [RIPEN_MILLIS] капли сливаются, их становится меньше, а сами они крупнее. */
+    val ripe: Float get() = if (!animate) 1f else ((SystemClock.elapsedRealtime() - since) / RIPEN_MILLIS.toFloat()).coerceIn(0f, 1f)
+}
+
+/** Туман созревает за столько миллисекунд, пока созревает, стекло перерисовывается раз в [RIPEN_STEP_MILLIS]. */
+private const val RIPEN_MILLIS = 120_000L
+private const val RIPEN_STEP_MILLIS = 2_000L
 
 /**
  * Запотевшее стекло под содержимым карточки (решение Димы 02.12.2026: по его снимкам запотевших окон, палец стирает
@@ -133,6 +144,13 @@ private class GlassMistNode(
                 if (ready && glass.startRun()) wiped()
             }
         }
+        // Пока туман созревает, капли понемногу крупнеют и редеют.
+        coroutineScope.launch {
+            while (fog.ripe < 1f) {
+                delay(RIPEN_STEP_MILLIS)
+                invalidateDraw()
+            }
+        }
     }
 
     override fun onDetach() {
@@ -193,6 +211,7 @@ private class GlassMistNode(
             look.setFloatUniform("px", density)
             look.setFloatUniform("size", size.width, size.height)
             look.setFloatUniform("level", level)
+            look.setFloatUniform("ripe", fog.ripe)
             look.setFloatUniform("tint", glassTint.red, glassTint.green, glassTint.blue)
             look.setFloatUniform("refraction", REFRACTION_DP * density)
             if (headsOk) {
