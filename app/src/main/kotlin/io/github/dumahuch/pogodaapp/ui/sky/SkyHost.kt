@@ -75,6 +75,7 @@ import io.github.dumahuch.pogodaapp.sky.SunPosition
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaColors
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.FogOnGlass
 import io.github.dumahuch.pogodaapp.ui.components.LensSky
 import io.github.dumahuch.pogodaapp.ui.components.RainLedges
 import io.github.dumahuch.pogodaapp.ui.components.RainOnGlass
@@ -373,12 +374,17 @@ internal fun SkyHost(
 
     // Часы дождя и снега общие для неба и капель на стекле карточек.
     val precipClock = rememberPrecipClock(precip != null && animationsOn && running && !SkyPause.active)
-    // Небо для линз капель: тот же маленький снимок, раз в 10 с, пока идёт дождь (и на экране проверки тоже).
+    val fog = rememberGlassFog(input, override, animationsOn, running)
+    val frost = rememberGlassFrost(input, override, animationsOn, running)
+
+    // Небо для линз капель и свечения тумана: тот же маленький снимок, раз в 10 с, пока идёт дождь или стекло запотело
+    // (и на экране проверки тоже).
     val raining = precip?.kind == PrecipKind.Rain
+    val fogged = fog != null
     val lensLayer = rememberGraphicsLayer()
     val lensSky = remember { mutableStateOf<LensSky?>(null) }
-    LaunchedEffect(raining, ready, running) {
-        if (!raining || !ready || !running) return@LaunchedEffect
+    LaunchedEffect(raining, fogged, ready, running) {
+        if (!(raining || fogged) || !ready || !running) return@LaunchedEffect
         while (true) {
             val state = latestSky
             val colors = latestPalette
@@ -411,8 +417,7 @@ internal fun SkyHost(
     val lightning = rememberLightning(storming && animationsOn && running && ready)
     val glassFlash = remember(lightning) { derivedStateOf { lightning.value?.frame?.flash?.toFloat() ?: 0f } }
 
-    val fog = rememberGlassFog(input, override, animationsOn, running)
-    val frost = rememberGlassFrost(input, override, animationsOn, running)
+    val fogOnGlass = remember(fog, animationsOn) { fog?.let { FogOnGlass(it, lensSky, animationsOn) } }
 
     // Стекло размывает то, что нарисовано на небе (вместе с начальным градиентом, пока неба ещё нет).
     val hazeState = rememberHazeState()
@@ -425,7 +430,7 @@ internal fun SkyHost(
         lifted = cardShadow == CardShadow.Strong,
         snow = snowDrift.takeIf { glassWeather },
         rain = rainOnGlass.takeIf { glassWeather },
-        fog = fog?.takeIf { glassWeather },
+        fog = fogOnGlass?.takeIf { glassWeather },
         frost = frost?.takeIf { glassWeather },
         flash = glassFlash.takeIf { glassWeather },
     )

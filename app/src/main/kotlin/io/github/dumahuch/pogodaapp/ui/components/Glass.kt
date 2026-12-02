@@ -74,8 +74,8 @@ class Glass internal constructor(
     internal val snow: State<Float>? = null,
     /** Капли дождя на стекле карточек, пусто без дождя; см. [glassDrops]. */
     internal val rain: RainOnGlass? = null,
-    /** Густота запотевания стекла (0…1), пусто без тумана и сырости; см. [glassFog]. */
-    internal val fog: State<Float>? = null,
+    /** Запотевание стекла (густота и небо для капель), пусто без тумана и сырости; см. [glassFog]. */
+    internal val fog: FogOnGlass? = null,
     /** Доля стекла под инеем (0…1), пусто без мороза; см. [glassFrost]. */
     internal val frost: State<Float>? = null,
     /** Свет вспышки грозы (0…1), пусто без грозы; стекло на миг светлеет, см. [glassFlash]. */
@@ -100,7 +100,7 @@ fun rememberGlass(
     lifted: Boolean = false,
     snow: State<Float>? = null,
     rain: RainOnGlass? = null,
-    fog: State<Float>? = null,
+    fog: FogOnGlass? = null,
     frost: State<Float>? = null,
     flash: State<Float>? = null,
 ): Glass {
