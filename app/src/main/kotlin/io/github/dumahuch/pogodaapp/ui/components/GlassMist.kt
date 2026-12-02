@@ -62,24 +62,25 @@ private const val RIPEN_STEP_MILLIS = 2_000L
  * дочиста). Касания только читаются, прокрутка и нажатия работают как раньше. С [patch] касания ловит [fogWiping] на
  * внешней коробке.
  */
-internal fun Modifier.glassFog(fog: FogOnGlass?, tint: Color, patch: FogPatch? = null): Modifier =
-    if (fog == null) this else this then GlassMistElement(fog, tint, patch, draws = true)
+internal fun Modifier.glassFog(fog: FogOnGlass?, tint: Color, patch: FogPatch? = null, rain: RainOnGlass? = null): Modifier =
+    if (fog == null) this else this then GlassMistElement(fog, tint, patch, draws = true, rain = rain)
 
 /** Только ловит палец для тумана, который рисует [glassFog] с тем же [patch]. */
 internal fun Modifier.fogWiping(fog: FogOnGlass?, patch: FogPatch): Modifier =
     if (fog == null) this else this then GlassMistElement(fog, Color.Unspecified, patch, draws = false)
 
-private class GlassMistElement(val fog: FogOnGlass, val tint: Color, val patch: FogPatch?, val draws: Boolean) :
+private class GlassMistElement(val fog: FogOnGlass, val tint: Color, val patch: FogPatch?, val draws: Boolean, val rain: RainOnGlass? = null) :
     ModifierNodeElement<GlassMistNode>() {
-    override fun create() = GlassMistNode(fog, tint, patch ?: FogPatch(), draws, listens = patch == null || !draws)
+    override fun create() = GlassMistNode(fog, tint, patch ?: FogPatch(), draws, listens = patch == null || !draws, rain = rain)
 
-    override fun update(node: GlassMistNode) = node.update(fog, tint)
+    override fun update(node: GlassMistNode) = node.update(fog, tint, rain)
 
     override fun equals(other: Any?): Boolean =
-        other is GlassMistElement && other.fog === fog && other.tint == tint && other.patch === patch && other.draws == draws
+        other is GlassMistElement && other.fog === fog && other.tint == tint && other.patch === patch && other.draws == draws && other.rain === rain
 
     override fun hashCode(): Int =
-        ((System.identityHashCode(fog) * 31 + tint.hashCode()) * 31 + System.identityHashCode(patch)) * 31 + draws.hashCode()
+        (((System.identityHashCode(fog) * 31 + tint.hashCode()) * 31 + System.identityHashCode(patch)) * 31 + draws.hashCode()) * 31 +
+            System.identityHashCode(rain)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "glassFog"
@@ -90,6 +91,9 @@ private const val TAG = "GlassMist"
 
 /** Ниже этой густоты тумана нет совсем. */
 private const val MIN_LEVEL = 0.02f
+
+/** Один путь капли в списке: x1, y1, x2, y2, полуширина. */
+private const val TRAIL_STEP = 5
 
 /** Насколько далеко капля «видит» небо, dp на единицу наклона (как у дождевых капель). */
 private const val REFRACTION_DP = 22f
@@ -105,6 +109,7 @@ private class GlassMistNode(
     private val patch: FogPatch,
     private val draws: Boolean,
     private val listens: Boolean,
+    private var rain: RainOnGlass?,
 ) : Modifier.Node(), DrawModifierNode, PointerInputModifierNode, GlobalPositionAwareModifierNode {
 
     private val seed = nextMistSeed++
@@ -123,9 +128,15 @@ private class GlassMistNode(
     private var recovery: Job? = null
     private val listener: () -> Unit = ::wiped
 
-    fun update(fog: FogOnGlass, tint: Color) {
+    /** Запись этой карточки у дождя, которой туман сказал, что ждёт пути капель. */
+    private var listening: RainLedges.Entry? = null
+
+    fun update(fog: FogOnGlass, tint: Color, rain: RainOnGlass?) {
+        if (rain !== this.rain) listening?.wantsTrails = false
+        listening = null
         this.fog = fog
         this.tint = tint
+        this.rain = rain
         invalidateDraw()
     }
 
@@ -155,6 +166,8 @@ private class GlassMistNode(
 
     override fun onDetach() {
         if (patch.onMistWiped === listener) patch.onMistWiped = null
+        listening?.wantsTrails = false
+        listening = null
         recovery = null
     }
 
@@ -168,6 +181,10 @@ private class GlassMistNode(
     private fun wiped() {
         dirty = true
         invalidateDraw()
+        recover()
+    }
+
+    private fun recover() {
         if (recovery?.isActive == true) return
         recovery = coroutineScope.launch {
             var last = -1L
@@ -191,6 +208,7 @@ private class GlassMistNode(
         val level = fog.level.value
         if (draws && level >= MIN_LEVEL && size.width >= 1f && size.height >= 1f) {
             val glass = glassFor(size.width / density, size.height / density)
+            takeRainTrails(glass)
             val look = shader ?: RuntimeShader(CARD_MIST_AGSL).also { shader = it }
             val made = mask
             if (made != null && dirty) {
@@ -228,7 +246,41 @@ private class GlassMistNode(
             paint.shader = look
             drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
         }
+        if (level < MIN_LEVEL) {
+            listening?.wantsTrails = false
+            listening = null
+        }
         drawContent()
+    }
+
+    /**
+     * Дождевые капли, стёкшие по этому стеклу с прошлого кадра, стирают за собой дорожки. Карточку у дождя находят по границам
+     * в окне; пока туман виден, дождь записывает пути капель (на кадр позже: капли рисуются после тумана).
+     */
+    private fun ContentDrawScope.takeRainTrails(glass: MistWipe) {
+        val entry = rain?.ledges?.at(rootX, rootY, rootX + size.width, rootY + size.height)
+        if (entry == null) {
+            listening?.wantsTrails = false
+            listening = null
+            return
+        }
+        if (entry !== listening) {
+            listening?.wantsTrails = false
+            listening = entry
+        }
+        entry.wantsTrails = true
+        val trails = entry.trails
+        var changed = false
+        var i = 0
+        while (i + 4 < trails.size) {
+            if (glass.trail(trails[i], trails[i + 1], trails[i + 2], trails[i + 3], trails[i + 4])) changed = true
+            i += TRAIL_STEP
+        }
+        trails.clear()
+        if (changed) {
+            dirty = true
+            recover()
+        }
     }
 
     /** Небо за стеклом из снимка; пока снимка нет, ровный цвет стекла. */

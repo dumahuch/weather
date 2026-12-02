@@ -171,7 +171,7 @@ class CloudLayoutTest {
         assertEquals(1.0, deck(95.0), 1e-9)
         assertEquals(1.0, deck(100.0), 1e-9)
         assertEquals("пасмурно без процента тоже затянуто", 1.0, SkyWeather.of(Condition.Cloudy).deck, 1e-9)
-        assertEquals("туман пока без пелены", 0.0, SkyWeather.of(Condition.Fog).deck, 0.0)
+        assertEquals("туман под облаками затянут пеленой", 1.0, SkyWeather.of(Condition.Fog).deck, 1e-9)
     }
 
     @Test

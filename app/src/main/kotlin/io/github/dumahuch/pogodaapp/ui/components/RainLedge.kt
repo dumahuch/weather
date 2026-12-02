@@ -30,6 +30,12 @@ class RainLedges {
 
         /** Капли, стёкшие по стеклу за нижнюю кромку: пары (x в dp от левого края, радиус dp). */
         val drains = ArrayList<Double>()
+
+        /** Стекло карточки запотело и хочет знать пути стекающих капель (пока `false`, они не записываются). */
+        var wantsTrails = false
+
+        /** Пути стекающих капель, ещё не забранные туманом: пятёрки (x1, y1, x2, y2 в dp от левого верхнего угла, полуширина следа dp). */
+        val trails = ArrayList<Double>()
     }
 
     private val entries = ArrayList<Entry>()

@@ -116,4 +116,27 @@ class GlassMistTest {
         assertTrue(heads[2] > 0f)
         assertEquals(0f, heads[6], 0f)
     }
+
+    @Test
+    fun `a raindrop running down the glass clears a narrow trail that fogs over again later`() {
+        val glass = MistWipe(350.0, 250.0)
+        assertTrue(glass.trail(120.0, 40.0, 122.0, 160.0, 2.4))
+        assertEquals(0f, glass.film(index(glass, 121.0, 100.0)), 1e-6f)
+        assertEquals("рядом туман на месте", 1f, glass.film(index(glass, 140.0, 100.0)), 1e-6f)
+        assertEquals("валика от капли нет", 0f, glass.rim(index(glass, 121.0 + 4.0, 100.0)), 1e-6f)
+        assertFalse("тот же путь второй раз ничего не стирает", glass.trail(120.0, 40.0, 122.0, 160.0, 2.4))
+        run(glass, 40.0, animate = false)
+        assertEquals("первую минуту дорожка чистая", 0f, glass.film(index(glass, 121.0, 100.0)), 1e-6f)
+        run(glass, 460.0, animate = false)
+        assertEquals(1f, glass.film(index(glass, 121.0, 100.0)), 1e-6f)
+    }
+
+    @Test
+    fun `a thin streak still leaves a visible trail and drops outside the glass are ignored`() {
+        val glass = MistWipe(350.0, 250.0)
+        assertTrue(glass.trail(200.0, 10.0, 200.0, 200.0, 0.4))
+        assertTrue(glass.film(index(glass, 200.0, 100.0)) < 0.5f)
+        assertFalse(glass.trail(-40.0, 10.0, -40.0, 200.0, 2.0))
+        assertFalse(glass.trail(500.0, 10.0, 500.0, 200.0, 2.0))
+    }
 }

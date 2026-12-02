@@ -81,6 +81,13 @@ internal class WetRunners(
     /** Где капли ушли за нижнюю кромку: пары (x dp, радиус dp); забирает тот, кто ловит воду под карточкой. */
     val exits = ArrayList<Double>()
 
+    /**
+     * Куда капли проползли вниз с прошлого забора: пятёрки (x1, y1, x2, y2 dp, полуширина следа dp). Пишется, только пока
+     * [tracing] включено (стекло запотело, и туман стирается за каплей); забирает тот, кто рисует туман.
+     */
+    val path = ArrayList<Double>()
+    var tracing = false
+
     /** Сдвигает капли к моменту [t] часов дождя (секунды). Первый вызов прокручивает несколько секунд, чтобы следы уже были. */
     fun advance(t: Double) {
         if (last.isNaN()) {
@@ -90,6 +97,7 @@ internal class WetRunners(
                 step(MAX_STEP)
                 warm += MAX_STEP
             }
+            path.clear()
             return
         }
         var dt = t - last
@@ -106,7 +114,18 @@ internal class WetRunners(
     private fun step(dt: Double) {
         val alive = runners.count { it.state != WetRunner.DONE }
         if (alive < target && runners.size < MAX_RUNNERS && random.nextDouble() < SPAWN_RATE * (1 + 2.5 * power) * dt) spawn()
-        for (runner in runners) move(runner, dt)
+        for (runner in runners) {
+            val fromX = runner.x
+            val fromY = runner.y
+            move(runner, dt)
+            if (tracing && runner.radius > 0.0 && runner.y > fromY && path.size < MAX_PATH) {
+                path += fromX
+                path += fromY
+                path += runner.x
+                path += runner.y
+                path += runner.trailWidth
+            }
+        }
         runners.removeAll { it.finished }
     }
 
@@ -346,6 +365,9 @@ internal class WetRunners(
         const val MAX_TRAIL = 11
         const val MAX_POINTS = MAX_TRAIL + 1
         const val MAX_STEP = 0.05
+
+        /** Не больше стольки чисел пути между забором (120 отрезков). */
+        private const val MAX_PATH = 600
 
         private const val MIN_COUNT = 2
         private const val REF_AREA = 410.0 * 890.0

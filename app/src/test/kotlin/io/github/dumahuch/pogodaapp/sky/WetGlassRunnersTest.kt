@@ -195,4 +195,29 @@ class WetGlassRunnersTest {
         assertEquals(dry, empty, 1e-9)
         assertTrue("$wet", wet > 1.2 && wet <= 1.7 + 1e-9)
     }
+
+    @Test
+    fun pathsAreRecordedOnlyWhileTracingAndGoDownOnly() {
+        val off = run(0.8, 20.0)
+        assertTrue("без слежения пути не пишутся", off.path.isEmpty())
+        val r = WetRunners(width, height, 0.8)
+        r.tracing = true
+        var t = 3.0
+        r.advance(t)
+        assertTrue("прогрев не пишет путей", r.path.isEmpty())
+        var segments = 0
+        while (t < 33.0) {
+            t += 0.03
+            r.advance(t)
+            var i = 0
+            while (i + 4 < r.path.size) {
+                assertTrue("только вниз", r.path[i + 3] > r.path[i + 1])
+                assertTrue("ширина следа положительна", r.path[i + 4] >= 0.0)
+                segments++
+                i += 5
+            }
+            r.path.clear()
+        }
+        assertTrue("за 30 с есть пути: $segments", segments > 20)
+    }
 }

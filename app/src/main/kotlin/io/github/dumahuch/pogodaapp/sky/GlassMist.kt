@@ -17,6 +17,7 @@ import kotlin.math.sqrt
  * вода, сдвинутая пальцем ([rim]). Стёртое запотевает заново в два этапа, как настоящее стекло: сначала редкие капли
  * ([beads]), потом сплошная матовость ([film]). Из нижнего края следа через 1–3 с иногда срывается капля и стекает,
  * оставляя чистую дорожку, которая тоже запотевает заново; в густом тумане капли изредка срываются и сами ([startRun]).
+ * Дождевые капли, стекающие по тому же стеклу, чистят такие же дорожки ([trail]).
  * Всё в dp и секундах. Рисует [io.github.dumahuch.pogodaapp.ui.components.glassFog].
  */
 internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 1) {
@@ -73,10 +74,22 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
     }
 
     /**
+     * Дождевая капля проползла по стеклу от ([x1], [y1]) до ([x2], [y2]) (полуширина её мокрого следа [half] dp): за ней
+     * чистая дорожка, как от стекающей капли тумана; воды в валик она не сдвигает. `true`, если что-то стёрлось.
+     */
+    fun trail(x1: Double, y1: Double, x2: Double, y2: Double, half: Double): Boolean {
+        val width = max(half * RAIN_TRAIL_SHARE, RAIN_TRAIL_MIN_DP)
+        val reach = width + cell * 0.5 + JAG_DP
+        if (max(x1, x2) < -reach || min(x1, x2) > widthDp + reach || max(y1, y2) < -reach || min(y1, y2) > heightDp + reach) return false
+        return sweep(x1, y1, x2, y2, width, cell * 0.5, withRim = false)
+    }
+
+    /**
      * Стирает клетки вдоль отрезка: чисто ближе [half] dp, мягкий край шириной 2 × [edge]. С [withRim] у края следа
      * собирается валик воды.
      */
-    private fun sweep(x1: Double, y1: Double, x2: Double, y2: Double, half: Double, edge: Double, withRim: Boolean) {
+    private fun sweep(x1: Double, y1: Double, x2: Double, y2: Double, half: Double, edge: Double, withRim: Boolean): Boolean {
+        var changed = false
         val reach = half + edge + JAG_DP + (if (withRim) RIM_DP else 0.0)
         val left = ((min(x1, x2) - reach) / cell).toInt().coerceIn(0, cols - 1)
         val right = ((max(x1, x2) + reach) / cell).toInt().coerceIn(0, cols - 1)
@@ -93,6 +106,7 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
                     age[i] = 0f
                     rimWater[i] *= 1f - value
                     active = true
+                    changed = true
                 }
                 if (withRim && value < HALF) {
                     val bump = rimBump(d - (half - edge), RIM_DP + 2 * edge) * (1f - value)
@@ -103,6 +117,7 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
                 }
             }
         }
+        return changed
     }
 
     /** Холм валика на расстоянии [e] от начала края следа, шириной [width]: 0 на краях, 1 в середине. */
@@ -316,6 +331,10 @@ internal class MistWipe(val widthDp: Double, val heightDp: Double, seed: Long = 
 
         /** Дорожка за каплей: полуширина от радиуса капли. */
         private const val TRAIL_SHARE = 0.8
+
+        /** Дорожка за дождевой каплей: доля полуширины её мокрого следа, не уже 1,5 dp (тонкие струйки тоже оставляют след). */
+        private const val RAIN_TRAIL_SHARE = 1.0
+        private const val RAIN_TRAIL_MIN_DP = 1.5
 
         /** Сама капля срывается в густом тумане (от 0,7) раз в 18–45 с на карточку выше 80 dp, в верхней половине. */
         const val RUN_LEVEL = 0.7
