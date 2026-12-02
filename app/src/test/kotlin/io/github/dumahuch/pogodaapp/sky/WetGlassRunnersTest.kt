@@ -147,5 +147,32 @@ class WetGlassRunnersTest {
             assertTrue(r.exits[2 * i + 1] > 0.0)
         }
     }
-}
 
+    private fun fullyWet(w: Double, h: Double, water: Byte): WetMap {
+        val cols = (w * 2.5).toInt()
+        val rows = (h * 2.5).toInt()
+        return WetMap(cols, rows, 2.5, ByteArray(cols * rows) { water }, 1, 1, ByteArray(1), 0)
+    }
+
+    private fun biggestGrowth(wet: WetMap?): Double {
+        val r = WetRunners(width, height, 0.8, seed = 6, wet = wet)
+        var best = 0.0
+        var t = 0.0
+        while (t < 20.0) {
+            t += 0.05
+            r.advance(t)
+            for (d in r.runners) if (!d.fast && d.state != WetRunner.SWELL) best = maxOf(best, d.radius / d.size)
+        }
+        return best
+    }
+
+    @Test
+    fun dropsPickUpWaterOnTheWayAndGrowAtMostToTheLimit() {
+        val dry = biggestGrowth(null)
+        val empty = biggestGrowth(fullyWet(width, height, 0))
+        val wet = biggestGrowth(fullyWet(width, height, -1))
+        assertTrue("$dry", dry <= 1.0 + 1e-9)
+        assertEquals(dry, empty, 1e-9)
+        assertTrue("$wet", wet > 1.2 && wet <= 1.7 + 1e-9)
+    }
+}
