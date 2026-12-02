@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import io.github.dumahuch.pogodaapp.sky.Celestial
 import io.github.dumahuch.pogodaapp.sky.Rgb
 import io.github.dumahuch.pogodaapp.sky.SkyFog
 import io.github.dumahuch.pogodaapp.sky.SkyState
@@ -39,9 +41,18 @@ private const val TEXTURE_WIDTH = 256
 private const val TEXTURE_HEIGHT = 64
 private const val TEXTURE_SEED = 13L
 
+/** Свечение: на этой доле радиуса яркость падает до этой доли. */
+private const val GLOW_MIDDLE_AT = 0.3f
+private const val GLOW_MIDDLE = 0.4
+
+/** Свет солнца и луны сквозь туман. */
+private val SUN_GLOW = Rgb(255.0, 246.0, 230.0)
+private val MOON_GLOW = Rgb(225.0, 232.0, 245.0)
+
 /**
- * Туман на небе: дымка и плывущие полосы ([SkyFog]). Лежит внутри источника размытия, как дождь и снег, поэтому стекло
- * карточек размывает и его. [moving] выключено (анимации выключены или приложение свёрнуто): полосы стоят.
+ * Туман на небе: дымка по густоте и низкости тумана, плывущие по ветру полосы и свечение солнца и луны ([SkyFog]). Лежит
+ * внутри источника размытия, как дождь и снег, поэтому стекло карточек размывает и его. [moving] выключено (анимации
+ * выключены или приложение свёрнуто): полосы стоят.
  */
 @Composable
 internal fun FogLayer(sky: SkyState, moving: Boolean, modifier: Modifier = Modifier) {
@@ -50,7 +61,7 @@ internal fun FogLayer(sky: SkyState, moving: Boolean, modifier: Modifier = Modif
     val time = rememberFogTime(moving)
     val painter = remember { FogPainter() }
     val color = argb(1.0, SkyFog.color(sky.veil.hor))
-    Box(modifier.drawBehind { painter.draw(this, amount, color, time.value) })
+    Box(modifier.drawBehind { painter.draw(this, sky, amount, color, time.value) })
 }
 
 @Composable
@@ -81,21 +92,24 @@ private class FogPainter {
     private val bandShader = BitmapShader(texture, Shader.TileMode.REPEAT, Shader.TileMode.CLAMP)
     private val bandPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { shader = bandShader }
     private val veilPaint = Paint()
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val matrix = Matrix()
-    private var veilColor = 0
-    private var veilHeight = -1f
+    private var veilKey = ""
     private var bandColor = 0
 
-    fun draw(scope: DrawScope, amount: Float, color: Int, seconds: Double) = with(scope) {
+    fun draw(scope: DrawScope, sky: SkyState, amount: Float, color: Int, seconds: Double) = with(scope) {
         val w = size.width
         val h = size.height
-        if (color != veilColor || h != veilHeight) {
-            veilColor = color
-            veilHeight = h
+        val thick = SkyFog.thickness(sky.weather.fog)
+        val ground = sky.weather.fogLow
+        val key = "$color $h $thick $ground"
+        if (key != veilKey) {
+            veilKey = key
+            val veil = SkyFog.veil(thick, ground)
             veilPaint.shader = LinearGradient(
                 0f, 0f, 0f, h,
-                intArrayOf(withAlpha(color, SkyFog.VEIL_TOP), withAlpha(color, SkyFog.VEIL_MID), withAlpha(color, SkyFog.VEIL_BOTTOM)),
-                floatArrayOf(0f, 0.5f, 1f),
+                intArrayOf(withAlpha(color, veil.top), withAlpha(color, veil.mid), withAlpha(color, veil.low), withAlpha(color, veil.bottom)),
+                floatArrayOf(0f, 0.5f, 0.75f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
@@ -103,6 +117,7 @@ private class FogPainter {
             bandColor = color
             bandPaint.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
         }
+        val drift = SkyFog.drift(sky.weather.wind)
         drawIntoCanvas { composeCanvas ->
             val canvas = composeCanvas.nativeCanvas
             veilPaint.alpha = (amount * 255).roundToInt()
@@ -111,12 +126,26 @@ private class FogPainter {
                 val top = ((band.centre - band.height / 2) * h).toFloat()
                 val height = (band.height * h).toFloat()
                 val tile = (band.width * w).toFloat()
-                val shift = ((seconds * band.speed * density) % tile).toFloat()
+                val shift = ((seconds * band.speed * drift * density) % tile).toFloat()
                 matrix.setScale(tile / TEXTURE_WIDTH, height / TEXTURE_HEIGHT)
                 matrix.postTranslate(-shift, top)
                 bandShader.setLocalMatrix(matrix)
-                bandPaint.alpha = (amount * band.alpha * 255).roundToInt()
+                bandPaint.alpha = (amount * SkyFog.bandAlpha(band, thick, ground) * 255).roundToInt()
                 canvas.drawRect(0f, top, w, top + height, bandPaint)
+            }
+            // Солнце и луна сквозь туман: диск бледный, вокруг светлое пятно, тем шире, чем гуще туман.
+            for (disc in Celestial.discs(sky.bodies, w.toDouble(), h.toDouble())) {
+                val strength = amount * disc.body.alpha * SkyFog.glowAlpha(disc.body.moon, thick)
+                val radius = (disc.radius * SkyFog.glowRadius(thick)).toFloat()
+                if (strength < MIN_AMOUNT || radius < 1f) continue
+                val light = argb(1.0, if (disc.body.moon) MOON_GLOW else SUN_GLOW)
+                glowPaint.shader = RadialGradient(
+                    disc.cx.toFloat(), disc.cy.toFloat(), radius,
+                    intArrayOf(withAlpha(light, strength), withAlpha(light, strength * GLOW_MIDDLE), withAlpha(light, 0.0)),
+                    floatArrayOf(0f, GLOW_MIDDLE_AT, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawCircle(disc.cx.toFloat(), disc.cy.toFloat(), radius, glowPaint)
             }
         }
     }

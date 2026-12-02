@@ -617,6 +617,7 @@ private fun buildSky(input: SkyInput, override: SkyOverride, now: Instant): SkyS
         SunPosition.atSolarHour(input.latitude, now, 12.0).elevation,
         layers = if (measured) input.layers else null,
         windKmh = if (measured) input.windKmh else null,
+        visibilityM = if (measured) input.visibilityM else null,
     )
 }
 

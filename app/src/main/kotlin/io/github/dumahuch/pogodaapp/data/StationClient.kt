@@ -10,9 +10,9 @@ import java.time.format.DateTimeParseException
 
 /**
  * Что сейчас видит ближайшая метеостанция DWD: облачность (%), средний ветер за 10 минут (км/ч), время записи и расстояние
- * до станции (м). Любое значение может отсутствовать: не каждая автоматическая станция меряет облачность.
+ * до станции (м), видимость (м). Любое значение может отсутствовать: не каждая автоматическая станция меряет облачность.
  */
-data class StationNow(val coverPercent: Double?, val windKmh: Double?, val at: Instant, val distanceM: Double?)
+data class StationNow(val coverPercent: Double?, val windKmh: Double?, val at: Instant, val distanceM: Double?, val visibilityM: Double? = null)
 
 /**
  * Текущая погода на станциях DWD через Bright Sky (https://api.brightsky.dev/current_weather, описание:
@@ -63,6 +63,7 @@ object StationParser {
                 windKmh = number(weather, "wind_speed_10")?.let { (it * MS_TO_KMH).coerceAtLeast(0.0) },
                 at = at,
                 distanceM = distance,
+                visibilityM = number(weather, "visibility")?.takeIf { it >= 0 },
             )
         }
     } catch (e: JSONException) {

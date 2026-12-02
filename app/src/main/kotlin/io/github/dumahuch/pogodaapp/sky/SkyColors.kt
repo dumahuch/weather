@@ -66,8 +66,10 @@ internal object SkyColors {
         mid = mix(mid, hor, w.gray * 0.25)
         if (w.fog > 0) {
             val fog = mix(mix(Rgb(46.0, 54.0, 68.0), Rgb(208.0, 214.0, 220.0), day), hor, 0.22)
-            top = mix(top, fog, w.fog * 0.55)
-            mid = mix(mid, fog, w.fog * 0.7)
+            // Низкий туман лежит у земли: верх неба почти свой.
+            val low = w.fogLow.coerceIn(0.0, 1.0)
+            top = mix(top, fog, w.fog * 0.55 * (1 - 0.85 * low))
+            mid = mix(mid, fog, w.fog * 0.7 * (1 - 0.5 * low))
             hor = mix(hor, fog, w.fog * 0.8)
         }
         return Veil(top, mid, hor)
