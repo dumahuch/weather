@@ -8,7 +8,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -25,9 +24,9 @@ internal class HourBlockSpec(val columnWidth: Dp, val stripHeight: Dp, val inset
 
 /**
  * Выбранный час и панель под лентой одной светлой фигурой (Дима 26.11, вместо стрелки-«носика»): колонка часа сверху,
- * панель под ней, на стыке плавные внутренние углы. Фигура идёт за лентой при прокрутке; пока колонка не целиком в
- * видимой части ленты, рисуется простым объединением колонки и панели. [index] колонка часа, [scroll] сдвиг ленты
- * в пикселях, [alpha] появление и исчезновение (панель плавно раскрывается и сворачивается).
+ * панель под ней, на стыке плавные внутренние углы. Фигура идёт за лентой при прокрутке и всегда одна цельная
+ * (03.12.2026): у края панели вкладка встаёт вровень с ним, края и радиусы считает [HourBlockGeometry]. [index] колонка
+ * часа, [scroll] сдвиг ленты в пикселях, [alpha] появление и исчезновение (панель плавно раскрывается и сворачивается).
  */
 internal fun Modifier.hourBlock(
     fill: Color,
@@ -41,14 +40,12 @@ internal fun Modifier.hourBlock(
     val color = fill.copy(alpha = fill.alpha * a)
     val column = spec.columnWidth.toPx()
     val inset = spec.inset.toPx()
-    val left = inset + column * index() - scroll()
-    val tabLeft = left + TabInset.toPx()
-    val tabRight = left + column - TabInset.toPx()
-    val tabRadius = TabRadius.toPx()
+    val columnLeft = inset + column * index() - scroll()
     val strip = spec.stripHeight.toPx()
     val bodyHeight = size.height - strip + BodyOverhang.toPx()
     if (bodyHeight <= 1f) {
-        drawRoundRect(color, Offset(tabLeft, 0f), Size(tabRight - tabLeft, strip), CornerRadius(tabRadius))
+        val tabLeft = columnLeft + TabInset.toPx()
+        drawRoundRect(color, Offset(tabLeft, 0f), Size(column - 2 * TabInset.toPx(), strip), CornerRadius(TabRadius.toPx()))
         return@drawBehind
     }
     val bodyLeft = inset
@@ -56,36 +53,34 @@ internal fun Modifier.hourBlock(
     val bottom = strip + bodyHeight
     val radius = minOf(BodyRadius.toPx(), bodyHeight / 2)
     val fillet = minOf(Fillet.toPx(), bodyHeight / 2)
-    val inside = tabLeft - fillet >= bodyLeft + radius && tabRight + fillet <= bodyRight - radius
-    val shape = Path()
-    if (inside) {
-        shape.apply {
-            moveTo(tabLeft, tabRadius)
-            quadraticTo(tabLeft, 0f, tabLeft + tabRadius, 0f)
-            lineTo(tabRight - tabRadius, 0f)
-            quadraticTo(tabRight, 0f, tabRight, tabRadius)
-            lineTo(tabRight, strip - fillet)
-            quadraticTo(tabRight, strip, tabRight + fillet, strip)
-            lineTo(bodyRight - radius, strip)
-            quadraticTo(bodyRight, strip, bodyRight, strip + radius)
-            lineTo(bodyRight, bottom - radius)
-            quadraticTo(bodyRight, bottom, bodyRight - radius, bottom)
-            lineTo(bodyLeft + radius, bottom)
-            quadraticTo(bodyLeft, bottom, bodyLeft, bottom - radius)
-            lineTo(bodyLeft, strip + radius)
-            quadraticTo(bodyLeft, strip, bodyLeft + fillet, strip)
-            lineTo(tabLeft - fillet, strip)
-            quadraticTo(tabLeft, strip, tabLeft, strip - fillet)
-            close()
-        }
-    } else {
-        val body = Path().apply {
-            addRoundRect(RoundRect(bodyLeft, strip, bodyRight, bottom, CornerRadius(radius)))
-        }
-        val tab = Path().apply {
-            addRoundRect(RoundRect(tabLeft, 0f, tabRight, strip + radius, CornerRadius(tabRadius)))
-        }
-        shape.op(tab, body, PathOperation.Union)
+    val edges = HourBlockGeometry.edges(
+        columnLeft, columnLeft + column, bodyLeft, bodyRight, TabInset.toPx(), TabRadius.toPx(), radius, fillet,
+    )
+    if (edges == null) {
+        drawPath(Path().apply { addRoundRect(RoundRect(bodyLeft, strip, bodyRight, bottom, CornerRadius(radius))) }, color)
+        return@drawBehind
     }
-    drawPath(shape, color)
+    drawPath(hourBlockPath(edges, bodyLeft, bodyRight, strip, bottom, radius), color)
 }
+
+/** Контур фигуры по часовой стрелке от левого верхнего угла вкладки; нулевые радиусы дают прямой угол без шва. */
+private fun hourBlockPath(e: HourBlockEdges, bodyLeft: Float, bodyRight: Float, strip: Float, bottom: Float, radius: Float): Path =
+    Path().apply {
+        moveTo(e.tabLeft, e.tabRadius)
+        quadraticTo(e.tabLeft, 0f, e.tabLeft + e.tabRadius, 0f)
+        lineTo(e.tabRight - e.tabRadius, 0f)
+        quadraticTo(e.tabRight, 0f, e.tabRight, e.tabRadius)
+        lineTo(e.tabRight, strip - e.rightFillet)
+        quadraticTo(e.tabRight, strip, e.tabRight + e.rightFillet, strip)
+        lineTo(bodyRight - e.rightCorner, strip)
+        quadraticTo(bodyRight, strip, bodyRight, strip + e.rightCorner)
+        lineTo(bodyRight, bottom - radius)
+        quadraticTo(bodyRight, bottom, bodyRight - radius, bottom)
+        lineTo(bodyLeft + radius, bottom)
+        quadraticTo(bodyLeft, bottom, bodyLeft, bottom - radius)
+        lineTo(bodyLeft, strip + e.leftCorner)
+        quadraticTo(bodyLeft, strip, bodyLeft + e.leftCorner, strip)
+        lineTo(e.tabLeft - e.leftFillet, strip)
+        quadraticTo(e.tabLeft, strip, e.tabLeft, strip - e.leftFillet)
+        close()
+    }
