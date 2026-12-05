@@ -123,7 +123,7 @@ class LiveDwdFilesTest {
     fun publicationTimeAndSizeOfRunFiles() {
         assumeTrue("живая проверка: DWD_LIVE=1", System.getenv("DWD_LIVE") == "1")
         val now = Instant.now()
-        val runs = (0..1).map { MapTimeline.floorTo(now, Duration.ofHours(3)).minus(Duration.ofHours(3L * it)) }
+        val runs = (0..2).map { MapTimeline.floorTo(now, Duration.ofHours(3)).minus(Duration.ofHours(3L * it)) }
         val row = Regex("href=\"([^\"]+)\"[^>]*>[^<]*</a>\\s+(\\d\\d-\\w{3}-\\d{4} \\d\\d:\\d\\d)\\s+(\\d+)")
         val format = java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm", java.util.Locale.ENGLISH)
         println("LIVE сейчас $now (UTC), время в списках папок DWD считаем UTC")
@@ -132,12 +132,18 @@ class LiveDwdFilesTest {
             var total = 0L
             for (field in listOf(IconD2Files.TEMPERATURE, IconD2Files.WIND_U, IconD2Files.WIND_V, IconD2Files.CLOUDS, "tot_prec")) {
                 val folder = if (field == "tot_prec") IconD2Rain.folder(run) else IconD2Files.runFolder(run, field)
-                val files = row.findAll(String(get(folder), Charsets.UTF_8))
+                val text = try {
+                    String(get(folder), Charsets.UTF_8)
+                } catch (e: Exception) {
+                    println("LIVE прогон $run, $field: папка не читается (${e.message})")
+                    continue
+                }
+                val files = row.findAll(text)
                     .filter { "_${stamp}_" in it.groupValues[1] }
                     .map { Triple(it.groupValues[1].substringAfter("${stamp}_").take(3).toInt(), java.time.LocalDateTime.parse(it.groupValues[2], format).toInstant(java.time.ZoneOffset.UTC), it.groupValues[3].toLong()) }
                     .sortedBy { it.first }.toList()
                 if (files.isEmpty()) {
-                    println("LIVE прогон $run, $field: файлов нет")
+                    println("LIVE прогон $run, $field: файлов нет, начало списка: ${text.take(200).replace("\n", " ")}")
                     continue
                 }
                 val first = files.first()
