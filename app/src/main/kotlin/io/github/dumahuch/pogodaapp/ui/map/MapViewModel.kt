@@ -17,6 +17,7 @@ import io.github.dumahuch.pogodaapp.map.RainLoader
 import io.github.dumahuch.pogodaapp.map.RainResult
 import io.github.dumahuch.pogodaapp.map.RainSource
 import io.github.dumahuch.pogodaapp.map.WarmQueue
+import io.github.dumahuch.pogodaapp.map.WindFlow
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
