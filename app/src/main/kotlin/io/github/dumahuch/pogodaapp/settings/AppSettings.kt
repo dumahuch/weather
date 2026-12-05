@@ -67,8 +67,9 @@ enum class WeatherIconStyle(val key: String) {
 }
 
 /**
- * Подгрузка кадров карты заранее (0.8.5, решение Димы 12.11.2026): «Всегда» (по умолчанию) или «Только по Wi-Fi».
- * Во втором случае в сети с оплатой за трафик карта качает только кадр на экране; кнопка «играть» качает свой круг.
+ * Подгрузка кадров карты заранее (0.8.5, решение Димы 12.11.2026): «Всегда» или «Только по Wi-Fi». С 0.8.151
+ * по умолчанию «Только по Wi-Fi» (решение Димы 05.12.2026); кто выбрал сам, остаётся при своём выборе. В сети с оплатой
+ * за трафик карта тогда качает только кадр на экране; кнопка «играть» качает свой круг.
  */
 enum class MapPreload(val key: String) {
     Always("always"),
@@ -76,7 +77,7 @@ enum class MapPreload(val key: String) {
     ;
 
     companion object {
-        fun fromKey(key: String?): MapPreload = entries.firstOrNull { it.key == key } ?: Always
+        fun fromKey(key: String?): MapPreload = entries.firstOrNull { it.key == key } ?: WifiOnly
     }
 }
 
@@ -356,9 +357,14 @@ class AppSettings(private val storage: SettingsStorage) {
         storage.write(MAP_PRELOAD, value.key)
     }
 
+    /** Когда в последний раз открывали карту; null, если ещё ни разу. По этому фон останавливается ([MapPreload.IDLE_STOP]). */
+    fun mapShownAt(): Instant? = storage.read(MAP_SHOWN)?.toLongOrNull()?.let { Instant.ofEpochSecond(it) }
+
+    fun markMapShown(now: Instant) = storage.write(MAP_SHOWN, now.epochSecond.toString())
+
     private val mutableMapMorning = MutableStateFlow(storage.read(MAP_MORNING)?.let { it == ON } ?: true)
 
-    /** Утренняя фоновая подгрузка карты (около 150 МБ по Wi-Fi раз в сутки); по умолчанию включена, выключается в настройках. */
+    /** Фоновая подгрузка карты после каждого прогона (по Wi-Fi, около 15 МБ за раз); по умолчанию включена, выключается в настройках. */
     val mapMorning: StateFlow<Boolean> = mutableMapMorning.asStateFlow()
 
     fun setMapMorning(value: Boolean) {
@@ -385,6 +391,7 @@ class AppSettings(private val storage: SettingsStorage) {
         const val ICON_STYLE = "weather_icon_style"
         const val MAP_PRELOAD = "map_preload"
         const val MAP_MORNING = "map_morning_preload"
+        const val MAP_SHOWN = "map_shown_at"
         const val LOCK_HIDDEN = "notify_lock_hidden"
         const val NOTIFY_ASKED = "notify_permission_asked"
         const val NOTIFY_ERROR = "notify_last_error"

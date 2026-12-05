@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
 
         notificationSwitches = NotificationSwitches(this, settings)
         notificationSwitches.onAppStarted()
-        // Утренняя подгрузка карты ставится при каждом запуске (если уже стоит, ничего не меняется); сбой тут не должен мешать запуску.
+        // Фоновая подгрузка карты ставится при каждом запуске (если уже стоит, ничего не меняется); сбой тут не должен мешать запуску.
         try {
             MapPreloadJobs.sync(applicationContext)
         } catch (e: RuntimeException) {

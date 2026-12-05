@@ -2,8 +2,6 @@ package io.github.dumahuch.pogodaapp.map
 
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalTime
-import java.time.ZonedDateTime
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
@@ -17,53 +15,63 @@ data class PreloadTask(val kind: PreloadKind, val time: Instant)
 data class PreloadResult(val done: Int, val failed: Int)
 
 /**
- * Утренняя подгрузка карты (0.8.40): раз в сутки около [AT] (6:30), только по Wi-Fi, все слои модели на [HORIZON] вперёд
- * ложатся на диск ([ModelFrames]), чтобы карта открывалась без ожидания. Радар заранее не качается (его будущего нет, а
- * последние два часа и так грузятся быстро). Что уже лежит на диске от нынешнего прогона, не скачивается второй раз.
+ * Фоновая подгрузка карты (с 0.8.151 после каждого прогона ICON-D2, а не раз в сутки утром): прогон стартует каждые три
+ * часа ([RUN]), файлы DWD появляются примерно через полтора часа, и задача проверяет список папки с [FIRST_CHECK] после
+ * старта, при необходимости раз в [RETRY] до [RETRY_FOR] ([nextWake]). Как только прогон выложен, все слои модели на
+ * шкалу карты ([MapTimeline.range]) ложатся на диск ([ModelFrames]), чтобы карта открывалась без ожидания. Радар
+ * заранее не качается (его будущего нет, а последние полтора часа и так грузятся быстро). Что уже лежит на диске от
+ * нынешнего прогона, не скачивается второй раз. Решения Димы 05.12.2026: окно три часа, фон только по Wi-Fi.
  */
 object MapPreload {
-    /**
-     * Во сколько запускается подгрузка (местное время); система может сдвинуть запуск на потом. С 0.8.150 в 6:30, а не в
-     * 6:00: зимой 6:00 это 05 UTC, когда DWD как раз выкладывает прогон 03 UTC и его папки бывают недоступны.
-     */
-    val AT: LocalTime = LocalTime.of(6, 30)
+    /** Прогоны ICON-D2 идут каждые три часа (00, 03, ... 21 UTC). */
+    val RUN: Duration = Duration.ofHours(3)
 
-    /** На сколько вперёд подгружается. */
-    val HORIZON: Duration = Duration.ofHours(24)
+    /**
+     * Через сколько после старта прогона задача первый раз заглядывает в список папки. DWD выкладывает файлы примерно
+     * через 1 ч 30 мин после старта (сторонний замер; свой делает живая проверка в CI, см. LiveDwdFilesTest);
+     * заглянуть пораньше ничего не стоит: список папки это один небольшой запрос.
+     */
+    val FIRST_CHECK: Duration = Duration.ofMinutes(70)
+
+    /** Если прогона ещё нет (или не всё легло), следующая попытка через столько. */
+    val RETRY: Duration = Duration.ofMinutes(10)
+
+    /** Сколько после [FIRST_CHECK] ещё повторять; потом ждать следующего прогона. */
+    val RETRY_FOR: Duration = Duration.ofMinutes(60)
+
+    /** Если карту не открывали дольше, фон останавливается: не тратить трафик и батарею на то, что никто не смотрит. */
+    val IDLE_STOP: Duration = Duration.ofHours(24)
 
     /** После стольких неудач подряд работа по этому виду останавливается (пропала сеть, DWD не отвечает). */
     private const val MAX_FAILURES = 3
 
-    private val Hour: Duration = Duration.ofHours(1)
+    /** Прогон, который проверяют в момент [now]: тот, что начался не позже чем [FIRST_CHECK] назад. */
+    fun runAt(now: Instant): Instant = MapTimeline.floorTo(now.minus(FIRST_CHECK), RUN)
 
-    /** Сколько ждать до ближайших [AT]: сегодня, если ещё не наступили, иначе завтра. */
-    fun delayUntilNext(now: ZonedDateTime): Duration {
-        var at = now.toLocalDate().atTime(AT).atZone(now.zone)
-        if (!at.isAfter(now)) at = at.plusDays(1)
-        return Duration.between(now, at)
-    }
+    /** Первая проверка следующего прогона строго после [now]. */
+    fun nextCheck(now: Instant): Instant = runAt(now).plus(RUN).plus(FIRST_CHECK)
 
     /**
-     * Кадры для подгрузки по порядку времени: каждый час от нынешнего на [HORIZON] вперёд (облака, температура, ветер) и
-     * кадры дождя модели по 15 минут после радара ([MapTimeline.fromRadar]).
+     * Когда задаче проснуться в следующий раз: через [RETRY], если нужен повтор (прогона ещё нет или не всё легло) и
+     * повторы этого прогона не вышли за [RETRY_FOR], иначе на первую проверку следующего прогона.
      */
-    fun tasks(now: Instant): List<PreloadTask> {
-        val end = minOf(now.plus(HORIZON), MapTimeline.modelEnd(now))
-        val tasks = mutableListOf<PreloadTask>()
-        var hour = MapTimeline.floorTo(now, Hour)
-        while (!hour.isAfter(end)) {
-            tasks += PreloadTask(PreloadKind.Clouds, hour)
-            tasks += PreloadTask(PreloadKind.Temperature, hour)
-            tasks += PreloadTask(PreloadKind.Wind, hour)
-            hour = hour.plus(Hour)
-        }
-        var time = MapTimeline.floorTo(now, IconD2Rain.Step)
-        while (!time.isAfter(end)) {
-            if (!MapTimeline.fromRadar(time, now)) tasks += PreloadTask(PreloadKind.Rain, time)
-            time = time.plus(IconD2Rain.Step)
-        }
-        return tasks.sortedBy { it.time }
+    fun nextWake(now: Instant, retry: Boolean): Instant {
+        val again = now.plus(RETRY)
+        return if (retry && !again.isAfter(runAt(now).plus(FIRST_CHECK).plus(RETRY_FOR))) again else nextCheck(now)
     }
+
+    /** Карту открывали недавно ([IDLE_STOP]); никогда не открывали: нет. */
+    fun wanted(shown: Instant?, now: Instant): Boolean = shown != null && Duration.between(shown, now) <= IDLE_STOP
+
+    /** Номер файла (час прогноза) в прогоне [run] для самого дальнего часа шкалы: когда он выложен, прогон готов. */
+    fun lastLead(run: Instant, now: Instant): Int =
+        Duration.between(run, MapTimeline.cloudHour(MapTimeline.range(now).second)).toHours().toInt().coerceAtLeast(0)
+
+    /** Кадры для подгрузки (всё, кроме радара): часы облаков, температуры и ветра и дождь модели после радара. */
+    fun tasks(now: Instant): List<PreloadTask> =
+        MapTimeline.pieces(PreloadKind.entries.toSet(), now)
+            .filter { it.kind != PreloadKind.Rain || !MapTimeline.fromRadar(it.time, now) }
+            .sortedBy { it.time }
 
     /**
      * Выполняет [tasks] ([load] на каждый кадр) тремя потоками: дождь по порядку времени одним (кадры часа делят скачанный

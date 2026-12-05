@@ -6,39 +6,64 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Утренняя подгрузка карты: когда запускается, что подгружается и как переживает сбои. */
+/** Фоновая подгрузка карты (0.8.151): когда просыпается, что подгружается и как переживает сбои. */
 class MapPreloadTest {
 
-    private val zone = ZoneId.of("Europe/Berlin")
     private val now = Instant.parse("2026-11-10T19:52:00Z")
 
+    private fun utc(text: String) = Instant.parse("2026-11-10T${text}:00Z")
+
     @Test
-    fun startsAtHalfPastSixTodayIfNotYetPassedOtherwiseTomorrow() {
-        assertEquals(Duration.ofMinutes(90), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 5, 0, 0, 0, zone)))
-        assertEquals(Duration.ofHours(24), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 6, 30, 0, 0, zone)))
-        assertEquals(Duration.ofMinutes(510), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 22, 0, 0, 0, zone)))
+    fun checksTheRunSeventyMinutesAfterItsStart() {
+        // 19:52: идёт прогон 18 UTC (с 17:10 по 20:10 по времени проверки).
+        assertEquals(utc("18:00"), MapPreload.runAt(now))
+        assertEquals(utc("18:00"), MapPreload.runAt(utc("19:10")))
+        assertEquals(utc("15:00"), MapPreload.runAt(utc("19:09")))
+        assertEquals(utc("22:10"), MapPreload.nextCheck(now))
+        // Ровно в момент проверки следующая уже через три часа.
+        assertEquals(utc("22:10").plus(Duration.ofHours(3)), MapPreload.nextCheck(utc("22:10")))
+    }
+
+    @Test
+    fun retriesEveryTenMinutesForAnHourThenWaitsForTheNextRun() {
+        assertEquals(utc("22:10"), MapPreload.nextWake(now, retry = false))
+        assertEquals(utc("20:02"), MapPreload.nextWake(now, retry = true))
+        assertEquals(utc("20:10"), MapPreload.nextWake(utc("20:00"), retry = true))
+        // 20:10 это ещё в пределах часа после первой проверки (19:10 плюс час), 20:20 уже нет.
+        assertEquals(utc("22:10"), MapPreload.nextWake(utc("20:10"), retry = true))
+    }
+
+    @Test
+    fun stopsWhenTheMapWasNotOpenedForADay() {
+        assertFalse(MapPreload.wanted(null, now))
+        assertTrue(MapPreload.wanted(now.minus(Duration.ofHours(23)), now))
+        assertTrue(MapPreload.wanted(now.minus(Duration.ofHours(24)), now))
+        assertFalse(MapPreload.wanted(now.minus(Duration.ofHours(25)), now))
+    }
+
+    @Test
+    fun readyRunIsOneWhoseLastHourOfTheRulerIsListed() {
+        // Конец шкалы 22:45, ближайший час 23:00, от старта прогона 18 UTC это пятый час.
+        assertEquals(5, MapPreload.lastLead(utc("18:00"), now))
     }
 
     @Test
     fun hoursOfThreeLayersAndModelRainAfterRadar() {
         val tasks = MapPreload.tasks(now)
         fun of(kind: PreloadKind) = tasks.filter { it.kind == kind }.map { it.time }
-        // Часы от 19:00 на сутки вперёд (25 штук), все целые.
-        assertEquals(25, of(PreloadKind.Clouds).size)
+        // Часы с 18:00 до 23:00 по шесть, все целые.
+        assertEquals(6, of(PreloadKind.Clouds).size)
         assertEquals(of(PreloadKind.Clouds), of(PreloadKind.Wind))
         assertEquals(of(PreloadKind.Clouds), of(PreloadKind.Temperature))
-        assertEquals(Instant.parse("2026-11-10T19:00:00Z"), of(PreloadKind.Clouds).first())
+        assertEquals(utc("18:00"), of(PreloadKind.Clouds).first())
         assertTrue(of(PreloadKind.Clouds).all { it.epochSecond % 3600 == 0L })
-        // Дождь модели только после радара, шаг 15 минут.
+        // Дождь модели только после радара, шаг 15 минут, до конца шкалы.
         val rain = of(PreloadKind.Rain)
         assertTrue(rain.none { MapTimeline.fromRadar(it, now) })
-        assertEquals(Duration.ofMinutes(15), Duration.between(rain[0], rain[1]))
-        assertEquals(Instant.parse("2026-11-11T19:45:00Z"), rain.last())
+        assertEquals(listOf(utc("22:00"), utc("22:15"), utc("22:30"), utc("22:45")), rain)
         // Порядок по времени.
         assertEquals(tasks.map { it.time }.sorted(), tasks.map { it.time })
     }
@@ -68,8 +93,8 @@ class MapPreloadTest {
             }
         }
         assertEquals(1 + 3, result.failed)
-        assertEquals(25 - 1 + windDone.get(), result.done)
-        assertTrue(windDone.get() >= 50)
+        assertEquals(6 - 1 + windDone.get(), result.done)
+        assertEquals(12, windDone.get())
     }
 
     @Test

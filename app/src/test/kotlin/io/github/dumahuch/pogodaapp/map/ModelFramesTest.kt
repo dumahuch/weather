@@ -63,6 +63,28 @@ class ModelFramesTest {
     }
 
     @Test
+    fun usedRunIsTheNewestRunTheFramesCameFrom() {
+        val net = Net(listed = mutableSetOf(listed(best)))
+        val frames = frames(net)
+        assertNull(frames.usedRun)
+        frames.clouds(hour, now)
+        assertEquals(best.run, frames.usedRun)
+        // С диска тот же прогон; прогон не откатывается назад, если потом попался кадр прежнего.
+        frames.clouds(hour, now.plusSeconds(600))
+        assertEquals(best.run, frames.usedRun)
+    }
+
+    @Test
+    fun publishedLooksAtTheFolderListingWithoutDownloading() {
+        val frame = IconD2Frame(best.run, 5)
+        val net = Net(listed = mutableSetOf(IconD2Files.runFolder(frame.run, IconD2Files.TEMPERATURE) + IconD2Files.fileName(frame, IconD2Files.TEMPERATURE)))
+        val frames = frames(net)
+        assertTrue(frames.published(frame.run, 5, now))
+        assertEquals(false, frames.published(frame.run, 6, now))
+        assertEquals(0, net.downloads)
+    }
+
+    @Test
     fun oldRunFrameIsUsedWhenThereIsNoNetwork() {
         // Кадр прогона 12 UTC лёг на диск в 12:30; в 19:52 он уже старше четырёх часов, но сети нет.
         frames(Net(listed = mutableSetOf(listed(older)))).clouds(hour, seedNow)
