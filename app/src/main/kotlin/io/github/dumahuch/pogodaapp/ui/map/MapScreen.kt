@@ -4,7 +4,6 @@ import android.net.ConnectivityManager
 import android.view.WindowInsetsController
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +54,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dumahuch.pogodaapp.AppVersion
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.sentenceCase
-import io.github.dumahuch.pogodaapp.map.MapDay
 import io.github.dumahuch.pogodaapp.map.MapTimeline
 import io.github.dumahuch.pogodaapp.map.RainPalette
 import io.github.dumahuch.pogodaapp.map.TemperatureField
@@ -82,7 +80,7 @@ import java.time.format.DateTimeFormatter
  * Вкладка «Карта» (0.8.0): тёмная подложка basemap.de, облака ICON-D2 и дождь DWD, температура и ветер ICON-D2, метка
  * места. Слева сверху плашка с названием слоя. Над панелью времени слева легенда слоя, справа (от нижнего края вверх,
  * чтобы дотягиваться на больших экранах) кнопка «моё место», отделённая просветом, и над ней четыре слоя. Внизу стеклянная панель со
- * временем, сутками, кнопкой «играть» и часовой шкалой. Цвета свои, тёмные ([MapPalette]): их задаёт тот, кто
+ * временем, кнопкой «играть» и шкалой. Цвета свои, тёмные ([MapPalette]): их задаёт тот, кто
  * показывает экран.
  *
  * [skyDarkInk] нужен, чтобы при уходе с карты вернуть системным значкам цвет неба: на карте они всегда светлые.
@@ -111,6 +109,7 @@ fun MapScreen(place: Place?, skyDarkInk: Boolean, wifiOnly: Boolean, modifier: M
         model.setWifiOnly(wifiOnly)
         model.onShown()
         MapCacheJobs.scheduleCleanup(context)
+        MapPreloadJobs.markShown(context)
         MapPreloadJobs.sync(context)
         onDispose { model.onHidden() }
     }
@@ -149,8 +148,8 @@ fun MapScreen(place: Place?, skyDarkInk: Boolean, wifiOnly: Boolean, modifier: M
                 state = state,
                 zone = zone,
                 status = statusText(status, state),
+                runLine = runText(state, zone),
                 onRetry = if (status?.retryable == true) model::retry else null,
-                onDay = model::selectDay,
                 onPlay = model::togglePlay,
                 onTime = model::scrubTo,
                 onSettled = model::scrubEnd,
@@ -360,8 +359,8 @@ private fun TimePanel(
     state: MapUiState,
     zone: ZoneId,
     status: String?,
+    runLine: String?,
     onRetry: (() -> Unit)?,
-    onDay: (MapDay) -> Unit,
     onPlay: () -> Unit,
     onTime: (Instant) -> Unit,
     onSettled: () -> Unit,
@@ -386,21 +385,13 @@ private fun TimePanel(
                 Text(stringResource(R.string.map_forecast), style = pogodaText(11f, 600, color = palette.accent))
             }
         }
-        if (status != null) {
+        // Сначала то, что не так с кадрами; когда всё в порядке, из какого прогона модели кадры.
+        (status ?: runLine)?.let { line ->
             Text(
-                status,
+                line,
                 style = pogodaText(11f, 500, color = palette.ink2),
-                modifier = Modifier.padding(top = 2.dp).then(if (onRetry != null) Modifier.clickable(onClick = onRetry) else Modifier),
+                modifier = Modifier.padding(top = 2.dp).then(if (status != null && onRetry != null) Modifier.clickable(onClick = onRetry) else Modifier),
             )
-        }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for ((day, label) in listOf(
-                MapDay.Today to R.string.map_day_now,
-                MapDay.Tomorrow to R.string.map_day_tomorrow,
-                MapDay.DayAfter to R.string.map_day_after,
-            )) {
-                DayChip(day, label, state.day, MapTimeline.hasFrames(day, state.now, zone), onDay)
-            }
         }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val playLabel = stringResource(if (state.playing) R.string.map_pause else R.string.map_play)
@@ -431,26 +422,12 @@ private fun TimePanel(
     }
 }
 
+/** «Прогноз модели от 13:00»: из какого прогона ICON-D2 кадры на экране; у чистого радара пусто. */
 @Composable
-private fun DayChip(day: MapDay, label: Int, selected: MapDay, enabled: Boolean, onDay: (MapDay) -> Unit) {
-    val palette = LocalPogodaPalette.current
-    val shape = RoundedCornerShape(12.dp)
-    val on = day == selected
-    val color = when {
-        !enabled -> dimmed(palette.ink2, false)
-        on -> palette.ink
-        else -> palette.ink2
-    }
-    Text(
-        stringResource(label),
-        style = pogodaText(12f, if (on) 600 else 500, color = color),
-        modifier = Modifier
-            .clip(shape)
-            .then(if (on) Modifier.background(palette.buttonOn, shape) else Modifier)
-            .focusRing(shape)
-            .selectable(selected = on, enabled = enabled, role = Role.Tab, onClick = { onDay(day) })
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-    )
+private fun runText(state: MapUiState, zone: ZoneId): String? {
+    val run = state.modelRun ?: return null
+    if (state.layer == MapLayer.RainOnly && MapTimeline.fromRadar(state.time, state.now)) return null
+    return stringResource(R.string.map_model_run, DateTimeFormatter.ofPattern("H:mm").format(run.atZone(zone)))
 }
 
 /**

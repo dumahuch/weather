@@ -25,12 +25,12 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-/** Ширина одного часа на шкале. */
-private val HourWidth = 44.dp
+/** Ширина одного часа на шкале: вся шкала (около четырёх с половиной часов) занимает почти всю ширину панели. */
+private val HourWidth = 64.dp
 
 /**
- * Часовая шкала-линейка на трое суток сплошь (через полночь): большие деления каждый час с подписью (в полночь 0),
- * малые через 15 минут там, где кадры чаще часа ([MapTimeline.ticks]), метка выбранного времени посередине.
+ * Шкала-линейка от полутора часов назад до трёх часов вперёд ([MapTimeline.range]): большие деления каждый час с
+ * подписью, малые через 15 минут ([MapTimeline.ticks]), метка выбранного времени посередине.
  * Шкалу листают пальцем (время меняется вместе с ней) или нажимают на деление. Прошедшее белым, прогноз голубым. [onTime] вызывается на каждый сдвиг, [onSettled] когда палец отпущен или нажатие закончено
  * (по нему заказывается кадр, не на каждое промежуточное время).
  */
@@ -49,7 +49,7 @@ fun TimeRuler(
     val labelStyle = pogodaText(11f, 500, tabular = true)
     val ticks = remember(now, zone) { MapTimeline.ticks(now, zone) }
     val anchor = remember(now) { MapTimeline.anchor(now) }
-    val range = remember(now, zone) { MapTimeline.range(now, zone) }
+    val range = remember(now) { MapTimeline.range(now) }
     // Пока палец ведёт шкалу, она идёт за пальцем плавно; выбранное время (с шагом) приходит снаружи.
     var dragTime by remember { mutableStateOf<Instant?>(null) }
     val selected by rememberUpdatedState(time)
@@ -99,8 +99,7 @@ fun TimeRuler(
                     strokeWidth = 1.dp.toPx(),
                 )
                 if (tick.major) {
-                    val label = tick.time.atZone(zone).hour.let { if (it == 0 && tick.time == ticks.last().time) 24 else it }
-                    val layout = measurer.measure(label.toString(), labelStyle.copy(color = color.copy(alpha = 0.8f)))
+                    val layout = measurer.measure(tick.time.atZone(zone).hour.toString(), labelStyle.copy(color = color.copy(alpha = 0.8f)))
                     drawText(layout, topLeft = Offset(x - layout.size.width / 2f, baseline + 3.dp.toPx()))
                 }
             }

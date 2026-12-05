@@ -112,4 +112,44 @@ class LiveDwdFilesTest {
         val gy = (52.37 - celsius.south) / celsius.stepLat
         println("LIVE Ганновер: ${"%.1f".format(CloudRaster.sample(celsius, gx, gy))} °C, ветер u=${"%.1f".format(CloudRaster.sample(wind[0], gx, gy))} v=${"%.1f".format(CloudRaster.sample(wind[1], gx, gy))} м/с")
     }
+
+    /**
+     * Когда DWD выкладывает файлы прогона и сколько они весят (0.8.151): по спискам папок видно время файла и размер.
+     * Печатает для каждого поля и последних двух прогонов: сколько файлов лежит, во сколько лёг первый и последний
+     * относительно старта прогона и сколько весят все файлы вместе. По этому подбираются [MapPreload.FIRST_CHECK] и оценка
+     * «около 15 МБ за прогон». Ничего не утверждает, кроме того, что список не пуст.
+     */
+    @Test
+    fun publicationTimeAndSizeOfRunFiles() {
+        assumeTrue("живая проверка: DWD_LIVE=1", System.getenv("DWD_LIVE") == "1")
+        val now = Instant.now()
+        val runs = (0..1).map { MapTimeline.floorTo(now, Duration.ofHours(3)).minus(Duration.ofHours(3L * it)) }
+        val row = Regex("href=\"([^\"]+)\"[^>]*>[^<]*</a>\\s+(\\d\\d-\\w{3}-\\d{4} \\d\\d:\\d\\d)\\s+(\\d+)")
+        val format = java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm", java.util.Locale.ENGLISH)
+        println("LIVE сейчас $now (UTC), время в списках папок DWD считаем UTC")
+        for (run in runs) {
+            val stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHH").withZone(java.time.ZoneOffset.UTC).format(run)
+            var total = 0L
+            for (field in listOf(IconD2Files.TEMPERATURE, IconD2Files.WIND_U, IconD2Files.WIND_V, IconD2Files.CLOUDS, "tot_prec")) {
+                val folder = if (field == "tot_prec") IconD2Rain.folder(run) else IconD2Files.runFolder(run, field)
+                val files = row.findAll(String(get(folder), Charsets.UTF_8))
+                    .filter { "_${stamp}_" in it.groupValues[1] }
+                    .map { Triple(it.groupValues[1].substringAfter("${stamp}_").take(3).toInt(), java.time.LocalDateTime.parse(it.groupValues[2], format).toInstant(java.time.ZoneOffset.UTC), it.groupValues[3].toLong()) }
+                    .sortedBy { it.first }.toList()
+                if (files.isEmpty()) {
+                    println("LIVE прогон $run, $field: файлов нет")
+                    continue
+                }
+                val first = files.first()
+                val last = files.last()
+                val upTo5 = files.filter { it.first <= 5 }.sumOf { it.third }
+                total += upTo5
+                println(
+                    "LIVE прогон $run, $field: файлов ${files.size}, первый (час ${first.first}) лёг через ${Duration.between(run, first.second).toMinutes()} мин, " +
+                        "последний (час ${last.first}) через ${Duration.between(run, last.second).toMinutes()} мин, один файл ${first.third / 1024} КБ, часы 0…5 вместе ${upTo5 / 1024} КБ",
+                )
+            }
+            println("LIVE прогон $run: поля для шкалы, часы 0…5 всего ${total / 1024 / 1024} МБ")
+        }
+    }
 }

@@ -92,6 +92,10 @@ class FieldLoader(
             }
         }.firstOrNull()
 
+    /** Выложен ли в папке поля [field] час прогноза [lead] прогона [run] (по списку папки, без скачивания). */
+    fun published(run: Instant, lead: Int, field: String, now: Instant): Boolean =
+        IconD2Files.listed(listings.get(IconD2Files.runFolder(run, field), now), IconD2Frame(run, lead), field)
+
     /** Скачивает и разбирает файлы [fields] кадра [frame] (из [resolve]); сетки в порядке [fields]. */
     fun fetch(frame: IconD2Frame, fields: List<String>): List<LatLonGrid> = fields.map { field ->
         Grib2.parse(unpack(bytes(IconD2Files.runFolder(frame.run, field) + IconD2Files.fileName(frame, field))))

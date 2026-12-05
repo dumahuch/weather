@@ -1,7 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.map
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,19 +8,15 @@ import io.github.dumahuch.pogodaapp.data.HttpJson
 import io.github.dumahuch.pogodaapp.map.CloudRaster
 import io.github.dumahuch.pogodaapp.map.FrameDiskCache
 import io.github.dumahuch.pogodaapp.map.HourlyField
-import io.github.dumahuch.pogodaapp.map.LevelPacking
-import io.github.dumahuch.pogodaapp.map.ModelFrameDisk
 import io.github.dumahuch.pogodaapp.map.MapArea
 import io.github.dumahuch.pogodaapp.map.MapDataException
-import io.github.dumahuch.pogodaapp.map.MapDay
 import io.github.dumahuch.pogodaapp.map.MapTimeline
+import io.github.dumahuch.pogodaapp.map.PreloadKind
+import io.github.dumahuch.pogodaapp.map.PreloadTask
 import io.github.dumahuch.pogodaapp.map.RainLoader
-import io.github.dumahuch.pogodaapp.map.RainPalette
 import io.github.dumahuch.pogodaapp.map.RainResult
 import io.github.dumahuch.pogodaapp.map.RainSource
-import io.github.dumahuch.pogodaapp.map.TemperatureField
-import io.github.dumahuch.pogodaapp.map.WindField
-import io.github.dumahuch.pogodaapp.map.WindFlow
+import io.github.dumahuch.pogodaapp.map.WarmQueue
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +40,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.concurrent.atomic.AtomicInteger
 
 /** Слой карты: облака и дождь вместе, только дождь, температура или ветер. */
 enum class MapLayer { CloudsAndRain, RainOnly, Temperature, Wind }
@@ -55,7 +49,6 @@ enum class FrameStatus { Loading, Ready, Missing, Failed }
 
 data class MapUiState(
     val now: Instant,
-    val day: MapDay,
     val time: Instant,
     val layer: MapLayer,
     val playing: Boolean,
@@ -63,9 +56,11 @@ data class MapUiState(
     val clouds: FrameStatus,
     /** Кадр температуры или ветра (слои «Температура» и «Ветер»). */
     val field: FrameStatus = FrameStatus.Loading,
-    /** Сколько кадров выбранных суток уже обработано заранее и сколько их всего; поровну, когда всё готово. */
+    /** Сколько кадров выбранного слоя уже обработано заранее и сколько их всего; поровну, когда всё готово. */
     val framesDone: Int = 0,
     val framesTotal: Int = 0,
+    /** Начало прогона модели, из которого взяты кадры (строка «прогноз от ...»); null, пока кадров модели не было. */
+    val modelRun: Instant? = null,
 )
 
 /**
@@ -86,20 +81,20 @@ data class MapImages(
  * ICON-EU по часам), облаков, температуры и ветра (ICON-D2, по часам), «играть».
  *
  * Кадры держатся в оперативной памяти, пока живо приложение: дождь сжатым (PNG радара или уровни модели, сжатые
- * [LevelPacking], до [RAIN_CACHE] штук), облака одной
- * непрозрачностью (байт на пиксель, до [CLOUD_CACHE] часов, около 16 МБ), температура и ветер готовым кадром часа
- * ([HourlyField], до [FIELD_CACHE] штук, около 170 КБ у температуры и 3 КБ у ветра). Уход с вкладки запас не очищает
- * (устаревшие кадры перекачиваются сами по срокам [RainLife] и [CloudLife]). Кадры, которые уже не меняются
- * (прошедший радар и облака прошедших часов сегодняшних суток), ещё и лежат на диске в кэше приложения до 23:55
+ * [io.github.dumahuch.pogodaapp.map.LevelPacking], до [RAIN_CACHE] штук), облака одной непрозрачностью (байт на пиксель, до
+ * [CLOUD_CACHE] часов), температура и ветер готовым кадром часа ([HourlyField], до [FIELD_CACHE] штук). Уход с вкладки
+ * запас не очищает (устаревшие кадры перекачиваются сами по срокам [RainLife] и [CloudLife]). Кадры, которые уже не
+ * меняются (прошедший радар и облака прошедших часов), ещё и лежат на диске в кэше приложения до 23:55
  * ([FrameDiskCache]). Кадры модели (дождь ICON-D2, облака, температура, ветер) лежат на диске по прогонам, пока прогон
- * не сменился ([ModelFrameDisk], [ModelFrames]), и карта открывается с них сразу; утром их кладёт туда фоновая подгрузка.
- * Цвета дождя меняет [RainPalette].
+ * не сменился ([io.github.dumahuch.pogodaapp.map.ModelFrameDisk]), и карта открывается с них сразу; их же заранее кладёт
+ * фоновая подгрузка после каждого прогона ([MapPreloadJobs]). Цвета дождя меняет [io.github.dumahuch.pogodaapp.map.RainPalette].
  *
  * Загрузки идут одновременно, каждый кадр один раз: если он уже качается (для показа или заранее), второй спрос
- * ждёт ту же загрузку. Кадры суток, на которых стоит шкала, подгружаются в фоне ([warmUp], порядок
- * [MapTimeline.nextToWarm]): готовый кадр шкала показывает сразу, а ещё не загруженный заказывается, когда палец остановился. При выборе
- * «Только по Wi-Fi» ([setWifiOnly]) в сети с оплатой за трафик ([metered]) заранее не качается ничего, только кадр,
- * который показан; «играть» качает свой круг всегда (его включают нарочно).
+ * ждёт ту же загрузку. С 0.8.151 заранее качается вся шкала ([MapTimeline.range], около четырёх с половиной часов) по
+ * всем слоям одной очередью [WarmQueue]: сначала выбранный слой (рядом со шкалой, потом будущее, потом прошлое), затем
+ * остальные слои. Готовый кадр шкала показывает сразу, а ещё не загруженный заказывается, когда палец остановился. При
+ * выборе «Только по Wi-Fi» ([setWifiOnly]) в сети с оплатой за трафик ([metered]) заранее не качается ничего, только
+ * кадр, который показан; «играть» качает свой круг всегда (его включают нарочно).
  */
 class MapViewModel(
     userAgent: String,
@@ -138,6 +133,9 @@ class MapViewModel(
     /** Заранее кадры качаются по несколько сразу, чтобы не завалить сервер DWD запросами. */
     private val prefetchSlots = Semaphore(PREFETCH_PARALLEL)
 
+    /** Кадры, которые очередь подгрузки уже обработала; для счётчика выбранного слоя. Меняется под своим замком. */
+    private val settled = HashSet<PreloadTask>()
+
     private val _state = MutableStateFlow(initialState(Instant.now()))
     val state: StateFlow<MapUiState> = _state.asStateFlow()
 
@@ -150,7 +148,6 @@ class MapViewModel(
 
     private fun initialState(now: Instant) = MapUiState(
         now = now,
-        day = MapDay.Today,
         time = MapTimeline.anchor(now),
         layer = MapLayer.CloudsAndRain,
         playing = false,
@@ -167,10 +164,10 @@ class MapViewModel(
         val now = Instant.now()
         val old = _state.value
         val time = if (old.time == MapTimeline.anchor(old.now)) MapTimeline.anchor(now) else old.time
-        val snapped = MapTimeline.snap(time, now, zone)
-        _state.update { it.copy(now = now, time = snapped, day = MapTimeline.dayOf(snapped, now, zone)) }
+        val snapped = MapTimeline.snap(time, now)
+        _state.update { it.copy(now = now, time = snapped) }
         show()
-        warmUp()
+        warmUp(reset = true)
     }
 
     /** Настройка «Подгрузка карты»: заранее только по Wi-Fi или всегда. Действует со следующей подгрузки. */
@@ -187,15 +184,6 @@ class MapViewModel(
         stopWarming()
     }
 
-    fun selectDay(day: MapDay) {
-        stopPlaying()
-        val now = Instant.now()
-        val time = MapTimeline.sameTimeOn(day, _state.value.time, now, zone)
-        _state.update { it.copy(now = now, day = MapTimeline.dayOf(time, now, zone), time = time) }
-        show()
-        warmUp()
-    }
-
     /**
      * Время со шкалы, пока палец ведёт её: ставится ближайшее допустимое. Готовый в памяти кадр показывается сразу
      * (с малой выдержкой [CACHED_SETTLE_MS], чтобы не разбирать картинку на каждый пиксель сдвига), ещё не
@@ -204,13 +192,10 @@ class MapViewModel(
     fun scrubTo(time: Instant) {
         stopPlaying()
         val s = _state.value
-        val snapped = MapTimeline.snap(time, s.now, zone)
+        val snapped = MapTimeline.snap(time, s.now)
         if (snapped == s.time) return
-        val day = MapTimeline.dayOf(snapped, s.now, zone)
-        _state.update { it.copy(time = snapped, day = day) }
+        _state.update { it.copy(time = snapped) }
         show(if (isCached(snapped, s)) CACHED_SETTLE_MS else SCRUB_SETTLE_MS)
-        // Шкала ушла через полночь на другие сутки: подгрузка переходит на них.
-        if (day != s.day) warmUp()
     }
 
     /** Палец оторвали от шкалы (или нажали на неё): кадр на выбранное время заказывается сразу. */
@@ -232,7 +217,7 @@ class MapViewModel(
             return
         }
         val s = _state.value
-        val frames = MapTimeline.playFrames(s.day, s.now, zone, hourly = s.layer.field() != null)
+        val frames = MapTimeline.playFrames(s.now, hourly = s.layer.field() != null)
         if (frames.isEmpty()) return
         _state.update { it.copy(playing = true) }
         showJob?.cancel()
@@ -242,12 +227,12 @@ class MapViewModel(
             // Остальные кадры круга качаются заранее, по несколько сразу и в порядке показа: на экран кадр идёт из памяти.
             for (step in 1 until frames.size) {
                 val frame = frames[(first + step) % frames.size]
-                launch { prefetch(frame) }
+                launch { prefetchFrame(frame, s.now) }
             }
             var index = first
             while (isActive) {
                 val time = frames[index]
-                _state.update { it.copy(time = time, day = MapTimeline.dayOf(time, s.now, zone)) }
+                _state.update { it.copy(time = time) }
                 withTimeoutOrNull(FRAME_WAIT_MS) { render(time) }
                 delay(FRAME_MS)
                 index = (index + 1) % frames.size
@@ -255,63 +240,67 @@ class MapViewModel(
         }
     }
 
+    /** Останавливает «играть»; подгрузка, которую анимация остановила, продолжается. */
     private fun stopPlaying() {
+        val wasPlaying = playJob != null
         playJob?.cancel()
         playJob = null
         if (_state.value.playing) _state.update { it.copy(playing = false) }
+        if (wasPlaying) warmUp()
     }
 
     /**
-     * Подгружает в фоне все кадры суток, на которых стоит шкала, и полтора часа по их краям (только в память;
-     * ушла шкала за полночь, подгрузка начинается заново на новые сутки). Кадры берутся по одному из общего списка
-     * [MapTimeline.nextToWarm]: рядом со шкалой, потом будущее, потом прошлое; порядок пересчитывается при каждом
-     * выборе, так что очередь идёт за пальцем. Параллельно работают [PREFETCH_PARALLEL] загрузчиков.
-     *
-     * Не загрузившиеся кадры (нет связи, DWD не ответил) пробуются ещё раз после паузы [WarmRetries] (с 0.8.150; раньше
-     * неудача молча забывалась). Счётчик на экране считает только загруженные кадры.
+     * Подгружает в память всю шкалу по всем слоям одной очередью ([WarmQueue]); порядок задаёт
+     * [MapTimeline.nextToWarm] и пересчитывается при каждом выборе: выбранный слой раньше остальных, в нём кадры рядом
+     * со шкалой, потом будущее, потом прошлое. Очередь идёт за пальцем и за сменой слоя (при смене слоя запускается
+     * заново: уже загруженное проходит мгновенно). Кадр, который не загрузился (нет связи, DWD не ответил), пробуется
+     * ещё раз после пауз [WarmRetries], остальные не ждут; после всех повторов счётчик на экране прячется, а кадр
+     * закажет показ, когда до него дойдёт шкала. [reset] начинает счёт заново (карту открыли, время сдвинулось).
      */
-    private fun warmUp() {
+    private fun warmUp(reset: Boolean = false) {
         warmJob?.cancel()
         if (!mayPrefetch()) {
             stopWarming()
             return
         }
-        val s = _state.value
-        val frames = MapTimeline.warmFrames(s.day, s.now, zone)
-        val done = AtomicInteger(0)
-        _state.update { it.copy(framesDone = 0, framesTotal = frames.size) }
+        if (reset) synchronized(settled) { settled.clear() }
+        val now = _state.value.now
+        val all = MapTimeline.pieces(PreloadKind.entries.toSet(), now)
+        publishProgress()
         warmJob = viewModelScope.launch {
-            var pending: Set<Instant> = frames.toSet()
-            for (pause in listOf(Duration.ZERO) + WarmRetries) {
-                if (pending.isEmpty() || !mayPrefetch()) break
-                delay(pause.toMillis())
-                pending = warmPass(pending, s.now, done)
+            val failed = warmQueue(now).run(synchronized(settled) { all.filter { it !in settled } })
+            if (failed.isNotEmpty()) {
+                Log.w(TAG, "Подгрузка карты: не загрузились ${failed.size} кадров")
+                _state.update { it.copy(framesTotal = it.framesDone) }
             }
         }
     }
 
-    /** Один проход подгрузки по [frames]; возвращает кадры, которые не загрузились. */
-    private suspend fun warmPass(frames: Set<Instant>, now: Instant, done: AtomicInteger): Set<Instant> {
-        val pending = frames.toMutableSet()
-        val failed = HashSet<Instant>()
-        coroutineScope {
-            repeat(PREFETCH_PARALLEL) {
-                launch {
-                    while (mayPrefetch()) {
-                        val next = synchronized(pending) {
-                            MapTimeline.nextToWarm(pending, _state.value.time, now)?.also { pending.remove(it) }
-                        } ?: break
-                        if (prefetch(next)) {
-                            val count = done.incrementAndGet()
-                            _state.update { it.copy(framesDone = maxOf(it.framesDone, count)) }
-                        } else {
-                            synchronized(failed) { failed += next }
-                        }
-                    }
-                }
-            }
-        }
-        return failed
+    private fun warmQueue(now: Instant) = WarmQueue<PreloadTask>(
+        parallel = PREFETCH_PARALLEL,
+        pauses = WarmRetries,
+        next = { pending -> MapTimeline.nextToWarm(pending, { kindRank(it) }, _state.value.time, now) },
+        allowed = { mayPrefetch() },
+        load = { task -> prefetch(task, now) },
+        settled = { task ->
+            synchronized(settled) { settled += task }
+            publishProgress()
+        },
+        log = { Log.w(TAG, it) },
+    )
+
+    /** Очерёдность вида кадров: 0 у выбранного слоя, у остальных по порядку слоёв. */
+    private fun kindRank(kind: PreloadKind): Int {
+        if (kind in _state.value.layer.kinds()) return 0
+        return 1 + MapLayer.entries.indexOfFirst { kind in it.kinds() }
+    }
+
+    /** Счётчик выбранного слоя и прогон модели на экране. */
+    private fun publishProgress() {
+        val s = _state.value
+        val needed = MapTimeline.pieces(s.layer.kinds(), s.now)
+        val done = synchronized(settled) { needed.count { it in settled } }
+        _state.update { it.copy(framesDone = done, framesTotal = needed.size, modelRun = frames.usedRun) }
     }
 
     /** Подгрузка остановлена (карту закрыли, пошла анимация): счётчик кадров на экране не нужен. */
@@ -350,12 +339,19 @@ class MapViewModel(
             var attempt = 0
             while (true) {
                 render(time)
+                publishRun()
                 if (!shownFailed() || _state.value.time != time) break
                 delay(ShowRetries[minOf(attempt, ShowRetries.lastIndex)].toMillis())
                 attempt++
                 if (_state.value.time != time) break
             }
         }
+    }
+
+    /** Прогон модели на экране: после показа кадра он мог смениться. */
+    private fun publishRun() {
+        val run = frames.usedRun
+        _state.update { if (it.modelRun == run) it else it.copy(modelRun = run) }
     }
 
     /** Хоть один слой показанного кадра не загрузился. */
@@ -416,7 +412,7 @@ class MapViewModel(
             Log.w(TAG, "${field.diskPrefix} на карте: ${e.message}")
             FrameStatus.Failed to null
         }
-        val shown = if (frame == null) MapImages() else withContext(Dispatchers.Default) { fieldImages(field, frame) }
+        val shown = if (frame == null) MapImages() else withContext(Dispatchers.Default) { MapBitmaps.fieldImages(field, frame) }
         if (_state.value.time != time || _state.value.layer.field() != field) return
         _images.update {
             when (field) {
@@ -427,38 +423,25 @@ class MapViewModel(
         _state.update { it.copy(field = status) }
     }
 
-    /** Картинка и точки кадра часа поля [field]. */
-    private fun fieldImages(field: HourlyField, frame: ByteArray): MapImages = when (field) {
-        HourlyField.Temperature -> MapImages(
-            temperature = Bitmap.createBitmap(
-                TemperatureField.pixels(frame),
-                TemperatureField.PICTURE_WIDTH,
-                TemperatureField.PICTURE_HEIGHT,
-                Bitmap.Config.ARGB_8888,
-            ),
-            numbers = TemperatureField.numbersJson(frame),
-        )
-        HourlyField.Wind -> WindField.flow(frame).let { flow ->
-            MapImages(
-                wind = Bitmap.createBitmap(WindField.pixels(flow), WindField.PICTURE_WIDTH, WindField.PICTURE_HEIGHT, Bitmap.Config.ARGB_8888),
-                windFlow = flow,
-            )
+    /**
+     * Заранее кладёт кадр в запас; истина, если он загрузился (данных на это время нет тоже успех). Ошибка загрузки
+     * здесь не роняет ничего: кадр повторит очередь или спросят ещё раз при показе. Что не похоже на сбой загрузки,
+     * уходит исключением в очередь, она ловит его на этом кадре.
+     */
+    private suspend fun prefetch(task: PreloadTask, now: Instant): Boolean = prefetchSlots.withPermit {
+        quietly {
+            when (task.kind) {
+                PreloadKind.Rain -> rainResult(task.time, now)
+                PreloadKind.Clouds -> cloudPixels(task.time, now)
+                PreloadKind.Temperature -> fieldFrame(HourlyField.Temperature, task.time, now)
+                PreloadKind.Wind -> fieldFrame(HourlyField.Wind, task.time, now)
+            }
         }
     }
 
-    /**
-     * Заранее кладёт кадр в запас; истина, если всё нужное слою загрузилось (данных на это время нет тоже успех).
-     * Ошибка загрузки здесь не роняет ничего: кадр повторит подгрузка или спросят ещё раз при показе.
-     */
-    private suspend fun prefetch(time: Instant): Boolean = prefetchSlots.withPermit {
-        val now = _state.value.now
-        val layer = _state.value.layer
-        val field = layer.field()
-        if (field != null) return@withPermit quietly { fieldFrame(field, time, now) }
-        val rain = quietly { rainResult(time, now) }
-        val clouds = layer != MapLayer.CloudsAndRain || quietly { cloudPixels(time, now) }
-        rain && clouds
-    }
+    /** Все кадры, из которых выбранный слой собирает время [time] («играть»). */
+    private suspend fun prefetchFrame(time: Instant, now: Instant): Boolean =
+        MapTimeline.piecesAt(_state.value.layer.kinds(), time, now).map { prefetch(it, now) }.all { it }
 
     private suspend fun quietly(block: suspend () -> Unit): Boolean = try {
         block()
@@ -475,11 +458,11 @@ class MapViewModel(
             RainResult.Missing -> RainFrame(FrameStatus.Missing, null)
             is RainResult.Image -> {
                 val source = if (MapTimeline.fromRadar(time, now)) RainSource.Radar else RainSource.Model
-                withContext(Dispatchers.Default) { decodeRain(result.png, source) }
+                withContext(Dispatchers.Default) { MapBitmaps.decodeRain(result.png, source) }
                     ?.let { RainFrame(FrameStatus.Ready, it) }
                     ?: RainFrame(FrameStatus.Failed, null)
             }
-            is RainResult.Levels -> withContext(Dispatchers.Default) { levelsBitmap(result.packed) }
+            is RainResult.Levels -> withContext(Dispatchers.Default) { MapBitmaps.levels(result.packed) }
                 ?.let { RainFrame(FrameStatus.Ready, it) }
                 ?: RainFrame(FrameStatus.Failed, null)
         }
@@ -559,7 +542,7 @@ class MapViewModel(
     private fun rainDiskName(time: Instant, now: Instant): String? {
         if (!MapTimeline.fromRadar(time, now)) return null
         val frame = MapTimeline.radarFrame(time)
-        val today = MapTimeline.dayStart(MapDay.Today, now, zone)
+        val today = startOfDay(now)
         return if (frame.isBefore(now.minus(SettledAfter)) && !frame.isBefore(today)) FrameDiskCache.rainName(frame) else null
     }
 
@@ -604,7 +587,7 @@ class MapViewModel(
     /** Час облаков уже прошёл (с запасом) и относится к сегодняшним суткам: его данные больше не меняются. */
     private fun cloudSettled(hour: Instant, now: Instant): Boolean =
         hour.isBefore(MapTimeline.anchor(now).minus(CloudSettledAfter)) &&
-            !hour.isBefore(MapTimeline.dayStart(MapDay.Today, now, zone))
+            !hour.isBefore(startOfDay(now))
 
     /**
      * Загрузка кадра [key] идёт на своём потоке и не зависит от того, кто её ждёт: если ждущего отменили (палец ушёл
@@ -629,29 +612,15 @@ class MapViewModel(
     private val cloudHeight = MapArea.heightFor(MapArea.CLOUD_WIDTH)
     private val cloudPixelCount = frames.cloudLength
 
-    private val rainHeight = MapArea.heightFor(MapArea.RAIN_WIDTH)
+    /** Начало местных суток, в которые попадает [now]. */
+    private fun startOfDay(now: Instant): Instant = LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant()
 
-    /** Уровни дождя ICON-D2 картинкой в наших цветах; картинка того же размера, что у радара. */
-    private fun levelsBitmap(packed: ByteArray): Bitmap? {
-        val levels = LevelPacking.unpack(packed, MapArea.RAIN_WIDTH, rainHeight) ?: return null
-        return Bitmap.createBitmap(RainPalette.colorize(levels), MapArea.RAIN_WIDTH, rainHeight, Bitmap.Config.ARGB_8888)
-    }
-
-    /** Картинка DWD как Bitmap в наших цветах ([RainPalette.recolor]); null, если размер не тот. */
-    private fun decodeRain(png: ByteArray, source: RainSource): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(png, 0, png.size, bounds)
-        if (bounds.outWidth !in 1..MAX_SIDE || bounds.outHeight !in 1..MAX_SIDE) return null
-        val options = BitmapFactory.Options().apply {
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-            inMutable = true
-        }
-        val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size, options) ?: return null
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        RainPalette.recolor(source, pixels)
-        bitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        return bitmap
+    /** Какие виды кадров нужны слою. */
+    private fun MapLayer.kinds(): Set<PreloadKind> = when (this) {
+        MapLayer.CloudsAndRain -> setOf(PreloadKind.Rain, PreloadKind.Clouds)
+        MapLayer.RainOnly -> setOf(PreloadKind.Rain)
+        MapLayer.Temperature -> setOf(PreloadKind.Temperature)
+        MapLayer.Wind -> setOf(PreloadKind.Wind)
     }
 
     private fun Exception.isLoadFailure(): Boolean =
@@ -660,17 +629,16 @@ class MapViewModel(
     companion object {
         private const val TAG = "PogodaMap"
         private const val SOURCE = "DWD"
-        private const val RAIN_CACHE = 260
-        private const val CLOUD_CACHE = 26
+        private const val RAIN_CACHE = 120
+        private const val CLOUD_CACHE = 12
 
-        /** Часов температуры и ветра в памяти вместе: до 26 часов каждого поля. */
-        private const val FIELD_CACHE = 52
+        /** Часов температуры и ветра в памяти вместе: до 12 часов каждого поля. */
+        private const val FIELD_CACHE = 24
         private const val PREFETCH_PARALLEL = 6
         private const val SCRUB_SETTLE_MS = 250L
         private const val CACHED_SETTLE_MS = 40L
         private const val FRAME_MS = 650L
         private const val FRAME_WAIT_MS = 6_000L
-        private const val MAX_SIDE = 2048
         private val RainLife: Duration = Duration.ofMinutes(5)
 
         /** Прогон модели меняется раз в три часа, список папки держится 10 минут. */

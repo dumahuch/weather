@@ -70,13 +70,25 @@ class AppSettingsTest {
     }
 
     @Test
-    fun mapPreloadIsAlwaysByDefaultAndWifiOnlyIsRemembered() {
+    fun mapPreloadIsWifiOnlyByDefaultAndAnExplicitChoiceIsKept() {
         val storage = MemoryStorage()
+        assertEquals(MapPreload.WifiOnly, AppSettings(storage).mapPreload.value)
+        AppSettings(storage).setMapPreload(MapPreload.Always)
+        assertEquals("always", storage.values[AppSettings.MAP_PRELOAD])
         assertEquals(MapPreload.Always, AppSettings(storage).mapPreload.value)
         AppSettings(storage).setMapPreload(MapPreload.WifiOnly)
         assertEquals("wifi", storage.values[AppSettings.MAP_PRELOAD])
-        assertEquals(MapPreload.WifiOnly, AppSettings(storage).mapPreload.value)
-        assertEquals(MapPreload.Always, AppSettings(MemoryStorage(mapOf(AppSettings.MAP_PRELOAD to "banana"))).mapPreload.value)
+        assertEquals(MapPreload.WifiOnly, AppSettings(MemoryStorage(mapOf(AppSettings.MAP_PRELOAD to "banana"))).mapPreload.value)
+        // Кто выбрал «Всегда» до 0.8.151, остаётся при своём выборе.
+        assertEquals(MapPreload.Always, AppSettings(MemoryStorage(mapOf(AppSettings.MAP_PRELOAD to "always"))).mapPreload.value)
+    }
+
+    @Test
+    fun mapShownAtIsRememberedAndEmptyAtFirst() {
+        val storage = MemoryStorage()
+        assertNull(AppSettings(storage).mapShownAt())
+        AppSettings(storage).markMapShown(Instant.parse("2026-12-05T20:00:00Z"))
+        assertEquals(Instant.parse("2026-12-05T20:00:00Z"), AppSettings(storage).mapShownAt())
     }
 
     @Test
