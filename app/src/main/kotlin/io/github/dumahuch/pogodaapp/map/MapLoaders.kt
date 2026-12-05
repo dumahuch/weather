@@ -81,13 +81,16 @@ class FieldLoader(
     fun loadAll(hour: Instant, now: Instant, fields: List<String>): List<LatLonGrid>? =
         resolve(hour, now, fields)?.let { fetch(it, fields) }
 
-    /** Прогон и час, из которых сейчас берётся [hour] (по спискам папок, без скачивания файлов); null, если нигде не выложен. */
+    /**
+     * Прогон и час, из которых сейчас берётся [hour] (по спискам папок, без скачивания файлов); null, если нигде не
+     * выложен. Недоступная папка одного прогона не мешает взять час из следующего ([listedOnly]).
+     */
     fun resolve(hour: Instant, now: Instant, fields: List<String>): IconD2Frame? =
-        IconD2Files.candidates(hour, now).firstOrNull { frame ->
+        listedOnly(IconD2Files.candidates(hour, now).asSequence()) { frame ->
             fields.all { field ->
                 IconD2Files.listed(listings.get(IconD2Files.runFolder(frame.run, field), now), frame, field)
             }
-        }
+        }.firstOrNull()
 
     /** Скачивает и разбирает файлы [fields] кадра [frame] (из [resolve]); сетки в порядке [fields]. */
     fun fetch(frame: IconD2Frame, fields: List<String>): List<LatLonGrid> = fields.map { field ->

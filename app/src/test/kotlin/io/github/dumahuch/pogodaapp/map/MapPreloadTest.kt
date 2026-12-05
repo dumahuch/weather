@@ -18,10 +18,10 @@ class MapPreloadTest {
     private val now = Instant.parse("2026-11-10T19:52:00Z")
 
     @Test
-    fun startsAtSixTodayIfNotYetPassedOtherwiseTomorrow() {
-        assertEquals(Duration.ofHours(1), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 5, 0, 0, 0, zone)))
-        assertEquals(Duration.ofHours(24), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 6, 0, 0, 0, zone)))
-        assertEquals(Duration.ofHours(8), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 22, 0, 0, 0, zone)))
+    fun startsAtHalfPastSixTodayIfNotYetPassedOtherwiseTomorrow() {
+        assertEquals(Duration.ofMinutes(90), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 5, 0, 0, 0, zone)))
+        assertEquals(Duration.ofHours(24), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 6, 30, 0, 0, zone)))
+        assertEquals(Duration.ofMinutes(510), MapPreload.delayUntilNext(ZonedDateTime.of(2026, 11, 15, 22, 0, 0, 0, zone)))
     }
 
     @Test

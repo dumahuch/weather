@@ -35,7 +35,8 @@ internal object HttpJson {
     /**
      * Ответ целиком байтами (картинки и файлы карты), не больше [maxBytes]. Код ответа не 2xx даёт [ForecastException]
      * (текст ответа сервера в сообщение не идёт: это могут быть мегабайты HTML). С [allowClientErrors] ответ с кодом 4xx
-     * отдаётся как есть: сервер карт присылает так описание ошибки (WMS), его разбирает вызывающий.
+     * отдаётся как есть: сервер карт присылает так описание ошибки (WMS), его разбирает вызывающий. [totalTimeoutMs]
+     * предел на весь ответ: большим файлам карты (осадки ICON-D2 около 2,4 МБ) на слабой сети 30 секунд мало.
      */
     fun bytes(
         url: String,
@@ -44,19 +45,27 @@ internal object HttpJson {
         accept: String,
         maxBytes: Int = MAX_BODY_BYTES,
         allowClientErrors: Boolean = false,
+        totalTimeoutMs: Long = TOTAL_TIMEOUT_MS,
     ): ByteArray {
-        val (status, body) = fetch(url, userAgent, source, accept, maxBytes)
+        val (status, body) = fetch(url, userAgent, source, accept, maxBytes, totalTimeoutMs)
         val ok = status in 200..299 || (allowClientErrors && status in 400..499)
         if (!ok) throw ForecastException("$source answered with code $status")
         return body
     }
 
-    private fun fetch(url: String, userAgent: String, source: String, accept: String, maxBytes: Int): Pair<Int, ByteArray> {
+    private fun fetch(
+        url: String,
+        userAgent: String,
+        source: String,
+        accept: String,
+        maxBytes: Int,
+        totalTimeoutMs: Long = TOTAL_TIMEOUT_MS,
+    ): Pair<Int, ByteArray> {
         val address = URI(url)
         if (!isSecure(address.scheme, address.host)) {
             throw ForecastException("$source: address without a secure connection rejected")
         }
-        val deadline = System.nanoTime() + TOTAL_TIMEOUT_MS * NANOS_PER_MILLI
+        val deadline = System.nanoTime() + totalTimeoutMs * NANOS_PER_MILLI
         val connection = address.toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MS
