@@ -50,7 +50,7 @@ LIMIT_SOURCES = {
     "bzip2_max_unpacked_bytes": ("data/Bzip2.kt", "MAX_UNPACKED_BYTES"),
     "bzip2_timeout_nanos": ("data/Bzip2.kt", "TIMEOUT_NANOS"),
     "grib2_max_points": ("map/Grib2.kt", "MAX_POINTS"),
-    "png_max_side": ("ui/map/MapViewModel.kt", "MAX_SIDE"),
+    "png_max_side": ("ui/map/MapBitmaps.kt", "MAX_SIDE"),
     "update_max_apk_bytes": ("update/UpdateRelease.kt", "MAX_APK_BYTES"),
     "update_min_apk_bytes": ("update/UpdateRelease.kt", "MIN_APK_BYTES"),
     "update_total_timeout_ms": ("update/ApkDownload.kt", "TOTAL_TIMEOUT_MS"),
