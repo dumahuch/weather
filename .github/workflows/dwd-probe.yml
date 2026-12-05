@@ -1,0 +1,36 @@
+name: DWD probe
+on:
+  push:
+    branches: [probe-dwd]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Запросы к DWD
+        run: |
+          date -u
+          echo "runner ip: $(curl -s -m 10 https://api.ipify.org)"
+          for u in \
+            https://opendata.dwd.de/ \
+            https://opendata.dwd.de/weather/ \
+            https://opendata.dwd.de/weather/nwp/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/21/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/21/t_2m/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/18/t_2m/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/15/t_2m \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/12/t_2m/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/09/t_2m/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/06/t_2m/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/03/t_2m/ \
+            https://opendata.dwd.de/weather/nwp/icon-d2/grib/00/t_2m/ \
+            https://opendata.dwd.de/weather/nwp/icon-eu/grib/18/t_2m/ ; do
+            echo "=== $u"
+            curl -s -m 20 -D - -o /tmp/b.txt "$u" | head -12
+            echo "--- тело (80 строк в 400 знаков):"; head -c 1500 /tmp/b.txt | head -30
+            echo
+          done
