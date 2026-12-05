@@ -14,23 +14,18 @@ jobs:
           date -u
           echo "runner ip: $(curl -s -m 10 https://api.ipify.org)"
           for u in \
-            https://opendata.dwd.de/ \
-            https://opendata.dwd.de/weather/ \
-            https://opendata.dwd.de/weather/nwp/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/21/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/21/t_2m/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/18/t_2m/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/15/t_2m \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/12/t_2m/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/09/t_2m/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/06/t_2m/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/03/t_2m/ \
-            https://opendata.dwd.de/weather/nwp/icon-d2/grib/00/t_2m/ \
-            https://opendata.dwd.de/weather/nwp/icon-eu/grib/18/t_2m/ ; do
+            https://opendata.dwd.de/weather/nwp/v1/ \
+            https://opendata.dwd.de/weather/nwp/v1/m/ \
+            https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/ \
+            https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/ \
+            https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/t_2m/ \
+            https://opendata.dwd.de/weather/nwp/snow4/ ; do
             echo "=== $u"
-            curl -s -m 20 -D - -o /tmp/b.txt "$u" | head -12
-            echo "--- тело (80 строк в 400 знаков):"; head -c 1500 /tmp/b.txt | head -30
+            curl -s -m 20 -D - -o /tmp/b.txt "$u" | head -3
+            head -c 2500 /tmp/b.txt | head -40
             echo
           done
+          echo "=== content.log.bz2: строки про icon-d2 t_2m"
+          curl -s -m 120 https://opendata.dwd.de/weather/nwp/content.log.bz2 | bzcat | grep -i "icon-d2" | grep -i "t_2m" | tail -8
+          echo "=== content.log: всего строк icon-d2 и примеры других полей"
+          curl -s -m 120 https://opendata.dwd.de/weather/nwp/content.log.bz2 | bzcat | grep -i "icon-d2" | awk '{print $1}' | sed -E 's#[0-9]{10}#TS#' | sort | uniq -c | sort -rn | head -8
