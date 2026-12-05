@@ -15,7 +15,9 @@ import java.io.File
  */
 fun modelFrames(userAgent: String, root: File, log: (String) -> Unit = {}): ModelFrames {
     val listings = FolderListings { url -> HttpJson.get(url, userAgent, SOURCE) }
-    val bytes = { url: String -> HttpJson.bytes(url, userAgent, SOURCE, "application/octet-stream") }
+    val bytes = { url: String ->
+        HttpJson.bytes(url, userAgent, SOURCE, "application/octet-stream", totalTimeoutMs = FILE_TIMEOUT_MS)
+    }
     return ModelFrames(
         fields = FieldLoader(listings, bytes, Bzip2::unpack),
         rain = ModelRainLoader(listings, bytes, Bzip2::unpack),
@@ -25,3 +27,6 @@ fun modelFrames(userAgent: String, root: File, log: (String) -> Unit = {}): Mode
 }
 
 private const val SOURCE = "DWD"
+
+/** Предел на один файл DWD (до 2,4 МБ): 2 минуты, это около 20 КБ/с, слабее мобильная сеть почти не бывает. */
+private const val FILE_TIMEOUT_MS = 120_000L

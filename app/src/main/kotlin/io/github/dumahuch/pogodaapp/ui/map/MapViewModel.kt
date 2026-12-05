@@ -266,6 +266,9 @@ class MapViewModel(
      * ушла шкала за полночь, подгрузка начинается заново на новые сутки). Кадры берутся по одному из общего списка
      * [MapTimeline.nextToWarm]: рядом со шкалой, потом будущее, потом прошлое; порядок пересчитывается при каждом
      * выборе, так что очередь идёт за пальцем. Параллельно работают [PREFETCH_PARALLEL] загрузчиков.
+     *
+     * Не загрузившиеся кадры (нет связи, DWD не ответил) пробуются ещё раз после паузы [WarmRetries] (с 0.8.150; раньше
+     * неудача молча забывалась). Счётчик на экране считает только загруженные кадры.
      */
     private fun warmUp() {
         warmJob?.cancel()
@@ -275,23 +278,40 @@ class MapViewModel(
         }
         val s = _state.value
         val frames = MapTimeline.warmFrames(s.day, s.now, zone)
-        val pending = frames.toMutableSet()
         val done = AtomicInteger(0)
         _state.update { it.copy(framesDone = 0, framesTotal = frames.size) }
         warmJob = viewModelScope.launch {
+            var pending: Set<Instant> = frames.toSet()
+            for (pause in listOf(Duration.ZERO) + WarmRetries) {
+                if (pending.isEmpty() || !mayPrefetch()) break
+                delay(pause.toMillis())
+                pending = warmPass(pending, s.now, done)
+            }
+        }
+    }
+
+    /** Один проход подгрузки по [frames]; возвращает кадры, которые не загрузились. */
+    private suspend fun warmPass(frames: Set<Instant>, now: Instant, done: AtomicInteger): Set<Instant> {
+        val pending = frames.toMutableSet()
+        val failed = HashSet<Instant>()
+        coroutineScope {
             repeat(PREFETCH_PARALLEL) {
                 launch {
                     while (mayPrefetch()) {
                         val next = synchronized(pending) {
-                            MapTimeline.nextToWarm(pending, _state.value.time, s.now)?.also { pending.remove(it) }
+                            MapTimeline.nextToWarm(pending, _state.value.time, now)?.also { pending.remove(it) }
                         } ?: break
-                        prefetch(next)
-                        val count = done.incrementAndGet()
-                        _state.update { it.copy(framesDone = maxOf(it.framesDone, count)) }
+                        if (prefetch(next)) {
+                            val count = done.incrementAndGet()
+                            _state.update { it.copy(framesDone = maxOf(it.framesDone, count)) }
+                        } else {
+                            synchronized(failed) { failed += next }
+                        }
                     }
                 }
             }
         }
+        return failed
     }
 
     /** Подгрузка остановлена (карту закрыли, пошла анимация): счётчик кадров на экране не нужен. */
@@ -317,11 +337,34 @@ class MapViewModel(
     /** Касание строки «не ответил»: тот же кадр запрашивается заново (неудачи в запас не кладутся). */
     fun retry() = show()
 
+    /**
+     * Показывает кадр на выбранное время. Не загрузился (нет связи, DWD не ответил): пробует снова через
+     * [ShowRetries], дальше раз в минуту, пока карта открыта и время то же (с 0.8.150; раньше карта оставалась пустой,
+     * пока человек не нажмёт на строку состояния).
+     */
     private fun show(settleMs: Long = 0) {
         showJob?.cancel()
         showJob = viewModelScope.launch {
             if (settleMs > 0) delay(settleMs)
-            render(_state.value.time)
+            val time = _state.value.time
+            var attempt = 0
+            while (true) {
+                render(time)
+                if (!shownFailed() || _state.value.time != time) break
+                delay(ShowRetries[minOf(attempt, ShowRetries.lastIndex)].toMillis())
+                attempt++
+                if (_state.value.time != time) break
+            }
+        }
+    }
+
+    /** Хоть один слой показанного кадра не загрузился. */
+    private fun shownFailed(): Boolean {
+        val s = _state.value
+        return when {
+            s.layer.field() != null -> s.field == FrameStatus.Failed
+            s.layer == MapLayer.CloudsAndRain -> s.rain == FrameStatus.Failed || s.clouds == FrameStatus.Failed
+            else -> s.rain == FrameStatus.Failed
         }
     }
 
@@ -403,25 +446,26 @@ class MapViewModel(
         }
     }
 
-    /** Заранее кладёт кадр в запас (для «играть»); ошибка загрузки здесь не важна, кадр спросят ещё раз при показе. */
-    private suspend fun prefetch(time: Instant) = prefetchSlots.withPermit {
+    /**
+     * Заранее кладёт кадр в запас; истина, если всё нужное слою загрузилось (данных на это время нет тоже успех).
+     * Ошибка загрузки здесь не роняет ничего: кадр повторит подгрузка или спросят ещё раз при показе.
+     */
+    private suspend fun prefetch(time: Instant): Boolean = prefetchSlots.withPermit {
         val now = _state.value.now
         val layer = _state.value.layer
         val field = layer.field()
-        if (field != null) {
-            quietly { fieldFrame(field, time, now) }
-            return@withPermit
-        }
-        quietly { rainResult(time, now) }
-        if (layer == MapLayer.CloudsAndRain) quietly { cloudPixels(time, now) }
+        if (field != null) return@withPermit quietly { fieldFrame(field, time, now) }
+        val rain = quietly { rainResult(time, now) }
+        val clouds = layer != MapLayer.CloudsAndRain || quietly { cloudPixels(time, now) }
+        rain && clouds
     }
 
-    private suspend fun quietly(block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (e: Exception) {
-            if (!e.isLoadFailure()) throw e
-        }
+    private suspend fun quietly(block: suspend () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (e: Exception) {
+        if (!e.isLoadFailure()) throw e
+        false
     }
 
     private class RainFrame(val status: FrameStatus, val bitmap: Bitmap?)
@@ -470,7 +514,7 @@ class MapViewModel(
 
     private fun cachedClouds(time: Instant): Cached<ByteArray?>? {
         val cached = synchronized(cloudCache) { cloudCache[MapTimeline.cloudHour(time)] } ?: return null
-        return cached.takeIf { Duration.between(it.fetched, Instant.now()) < CloudLife }
+        return cached.takeIf { Duration.between(it.fetched, Instant.now()) < lifeOf(it.value) }
     }
 
     /**
@@ -534,8 +578,11 @@ class MapViewModel(
 
     private fun cachedField(field: HourlyField, hour: Instant): Cached<ByteArray?>? {
         val cached = synchronized(fieldCache) { fieldCache[field to hour] } ?: return null
-        return cached.takeIf { Duration.between(it.fetched, Instant.now()) < CloudLife }
+        return cached.takeIf { Duration.between(it.fetched, Instant.now()) < lifeOf(it.value) }
     }
+
+    /** Сколько держать кадр часа: «данных нет» недолго ([MissingLife]), час мог как раз выложиться. */
+    private fun lifeOf(frame: ByteArray?): Duration = if (frame == null) MissingLife else CloudLife
 
     /**
      * Готовый кадр часа [hour] температуры или ветра ([TemperatureField.encode], [WindField.encode]); null, если на этот
@@ -629,6 +676,16 @@ class MapViewModel(
         /** Прогон модели меняется раз в три часа, список папки держится 10 минут. */
         private val ModelLife: Duration = Duration.ofMinutes(10)
         private val CloudLife: Duration = Duration.ofMinutes(30)
+
+        /** «Данных на этот час нет» держится столько же, сколько список папки DWD (до 0.8.150 было 30 минут). */
+        private val MissingLife: Duration = Duration.ofMinutes(10)
+
+        /** Паузы перед повторами подгрузки не загрузившихся кадров. */
+        private val WarmRetries: List<Duration> = listOf(Duration.ofSeconds(10), Duration.ofSeconds(45), Duration.ofMinutes(2))
+
+        /** Паузы перед повторами показанного кадра; после последней повтор раз в минуту. */
+        private val ShowRetries: List<Duration> =
+            listOf(Duration.ofSeconds(5), Duration.ofSeconds(15), Duration.ofSeconds(30), Duration.ofMinutes(1))
         private val SettledAfter: Duration = Duration.ofMinutes(15)
         private val CloudSettledAfter: Duration = Duration.ofHours(1)
 

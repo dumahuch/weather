@@ -305,7 +305,7 @@
     <string name="settings_map_preload_wifi">Wi-Fi only</string>
     <string name="settings_map_preload_wifi_hint">On mobile data the map loads only the frame on screen.</string>
     <string name="settings_map_morning">Load in the morning</string>
-    <string name="settings_map_morning_hint">Once a day around 6 a.m. on Wi-Fi, about 150 MB, so the map opens quickly. Turn off to save data and space.</string>
+    <string name="settings_map_morning_hint">Once a day around 6:30 a.m. on Wi-Fi, about 150 MB, so the map opens quickly. Turn off to save data and space.</string>
     <string name="settings_icons">Weather icons</string>
     <string name="settings_icons_glass">Glass</string>
     <string name="settings_icons_glass_hint">Frosted glass with coloured drops, lightning and snow. Home screen only.</string>

@@ -303,7 +303,7 @@
     <string name="settings_map_preload_wifi">Только по Wi-Fi</string>
     <string name="settings_map_preload_wifi_hint">По мобильной сети карта качает только кадр на экране.</string>
     <string name="settings_map_morning">Утром заранее</string>
-    <string name="settings_map_morning_hint">Раз в сутки около 6 утра по Wi-Fi, около 150 МБ, чтобы карта открывалась быстро. Выключите, чтобы экономить трафик и место.</string>
+    <string name="settings_map_morning_hint">Раз в сутки около 6:30 утра по Wi-Fi, около 150 МБ, чтобы карта открывалась быстро. Выключите, чтобы экономить трафик и место.</string>
     <string name="settings_icons">Значки погоды</string>
     <string name="settings_icons_glass">Стеклянные</string>
     <string name="settings_icons_glass_hint">Матовое стекло с цветными каплями, молнией и снегом. Только на главном экране.</string>

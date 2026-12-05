@@ -14,25 +14,76 @@ import kotlin.math.roundToInt
 
 /**
  * Списки файлов в папках прогонов на opendata.dwd.de. Список держится [LIFE]; несколько загрузок, начатых вместе,
- * спрашивают его один раз. Общий для облаков и осадков.
+ * спрашивают его один раз. Общий для облаков и осадков. У каждой папки свой замок: медленный ответ одной папки не
+ * держит остальные (до 0.8.150 замок был один на всех, и шесть загрузчиков карты ждали друг друга).
+ *
+ * Неудачу (DWD ответил 404, пока перезаписывает папку нового прогона, или оборвалась связь) список помнит
+ * [FAIL_LIFE] по часам [clock] и всё это время сразу отвечает той же ошибкой: десятки кадров не просят одну и ту же
+ * пропавшую папку. Срок неудачи идёт по настоящим часам, а не по `now` вызывающего: у открытой карты `now` может не
+ * меняться часами, и ошибка не должна застрять навсегда.
  */
-class FolderListings(private val text: (url: String) -> String) {
+class FolderListings(
+    private val clock: () -> Instant = Instant::now,
+    private val text: (url: String) -> String,
+) {
     private class Listing(val fetched: Instant, val body: String)
 
-    private val listings = HashMap<String, Listing>()
+    private class Failure(val at: Instant, val error: Exception)
 
-    @Synchronized
+    private val listings = HashMap<String, Listing>()
+    private val failures = HashMap<String, Failure>()
+    private val locks = HashMap<String, Any>()
+
     fun get(folder: String, now: Instant): String {
-        val cached = listings[folder]
-        if (cached != null && Duration.between(cached.fetched, now) < LIFE && !cached.fetched.isAfter(now)) return cached.body
-        val body = text(folder)
-        listings[folder] = Listing(now, body)
-        return body
+        val lock = synchronized(locks) { locks.getOrPut(folder) { Any() } }
+        synchronized(lock) {
+            val cached = synchronized(listings) { listings[folder] }
+            if (cached != null && Duration.between(cached.fetched, now) < LIFE && !cached.fetched.isAfter(now)) return cached.body
+            val failed = synchronized(failures) { failures[folder] }
+            val at = clock()
+            if (failed != null && Duration.between(failed.at, at) < FAIL_LIFE && !failed.at.isAfter(at)) throw failed.error
+            val body = try {
+                text(folder)
+            } catch (e: Exception) {
+                synchronized(failures) { failures[folder] = Failure(at, e) }
+                throw e
+            }
+            synchronized(failures) { failures.remove(folder) }
+            synchronized(listings) { listings[folder] = Listing(now, body) }
+            return body
+        }
     }
 
     private companion object {
         val LIFE: Duration = Duration.ofMinutes(10)
+        val FAIL_LIFE: Duration = Duration.ofSeconds(60)
     }
+}
+
+/**
+ * Прогоны из [candidates] (от лучшего к худшему), у которых по спискам папок есть нужное ([listed]). Ошибка списка
+ * одной папки не обрывает перебор: берётся следующий прогон (03.12.2026 папка свежего прогона ICON-D2 отвечала 404,
+ * пока DWD её перезаписывал, и весь кадр пропадал, хотя прошлый прогон лежал рядом). Не нашлось ни одного: если все
+ * списки прочитаны, пусто (такого часа нигде нет); если хоть один не прочитан, первая ошибка (ответ неизвестен, кадр
+ * повторят позже, а пока покажут с диска).
+ */
+internal fun <T> listedOnly(candidates: Sequence<T>, listed: (T) -> Boolean): Sequence<T> = sequence {
+    var found = false
+    var error: Exception? = null
+    for (candidate in candidates) {
+        val ok = try {
+            listed(candidate)
+        } catch (e: Exception) {
+            if (error == null) error = e
+            false
+        }
+        if (ok) {
+            found = true
+            yield(candidate)
+        }
+    }
+    val failure = error
+    if (!found && failure != null) throw failure
 }
 
 /**
@@ -156,16 +207,18 @@ class ModelRainLoader(
     /** Откуда берётся кадр на [time]: прогон, его папка и номера двух файлов с накоплениями. */
     private class Source(val run: Instant, val folder: String, val leadBefore: Int, val leadAfter: Int)
 
-    /** Подходящие прогоны по порядку, у которых в списке папки есть оба нужных файла. */
+    /** Подходящие прогоны по порядку, у которых в списке папки есть оба нужных файла ([listedOnly]). */
     private fun sources(time: Instant, now: Instant): Sequence<Source> {
         val start = time.minus(IconD2Rain.Step)
-        return IconD2Files.candidates(MapTimeline.floorTo(start, Duration.ofHours(1)), now).asSequence().mapNotNull { frame ->
+        val possible = IconD2Files.candidates(MapTimeline.floorTo(start, Duration.ofHours(1)), now).asSequence().mapNotNull { frame ->
             val run = frame.run
             if (start.isBefore(run)) return@mapNotNull null
             val source = Source(run, IconD2Rain.folder(run), IconD2Rain.leadOf(run, start), IconD2Rain.leadOf(run, time))
-            if (source.leadAfter > IconD2Files.MAX_LEAD) return@mapNotNull null
+            source.takeIf { it.leadAfter <= IconD2Files.MAX_LEAD }
+        }
+        return listedOnly(possible) { source ->
             val listing = listings.get(source.folder, now)
-            source.takeIf { listed(listing, run, it.leadBefore) && listed(listing, run, it.leadAfter) }
+            listed(listing, source.run, source.leadBefore) && listed(listing, source.run, source.leadAfter)
         }
     }
 
