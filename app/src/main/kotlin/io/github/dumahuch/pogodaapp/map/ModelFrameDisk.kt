@@ -130,7 +130,7 @@ class ModelFrameDisk(private val root: File) {
          * Вид кадров. Меняется, когда меняется расчёт кадра или размер картинки: тогда старые кадры не читаются
          * и стираются.
          */
-        const val FORMAT = "v1"
+        const val FORMAT = "v2"
 
         /** Сколько последних прогонов держать на диске. */
         const val RUNS = 2

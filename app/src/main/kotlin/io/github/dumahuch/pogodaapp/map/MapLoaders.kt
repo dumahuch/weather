@@ -62,13 +62,14 @@ class RainLoader(private val fetch: (url: String) -> ByteArray) {
 
 /**
  * Загрузка часового поля ICON-D2 (облачность, температура, ветер): список файлов папки прогона показывает, выложен ли
- * нужный час (список держится 10 минут), файл скачивается, распаковывается ([unpack], bzip2) и разбирается. Нет ни в
- * одном подходящем прогоне: null. Разные часы грузятся одновременно; список папки общий ([FolderListings]).
+ * нужный час (список держится 10 минут), файл скачивается и переводится в сетку карты [decode] (разбор [Grib2] и
+ * [IconGrids]; прогон нужен, чтобы при первой загрузке взять координаты ячеек). Нет ни в одном подходящем прогоне:
+ * null. Разные часы грузятся одновременно; список папки общий ([FolderListings]).
  */
 class FieldLoader(
     private val listings: FolderListings,
     private val bytes: (url: String) -> ByteArray,
-    private val unpack: (ByteArray) -> ByteArray,
+    private val decode: (file: ByteArray, run: Instant) -> LatLonGrid,
 ) {
     /** Облачность на час (доля 0…1). */
     fun load(hour: Instant, now: Instant): LatLonGrid? =
@@ -87,13 +88,15 @@ class FieldLoader(
      */
     fun resolve(hour: Instant, now: Instant, fields: List<String>): IconD2Frame? =
         listedOnly(IconD2Files.candidates(hour, now).asSequence()) { frame ->
-            fields.all { field ->
-                IconD2Files.listed(listings.get(IconD2Files.runFolder(frame.run, field), now), frame, field)
-            }
+            fields.all { field -> published(frame.run, frame.lead, field, now) }
         }.firstOrNull()
+
+    /** Выложен ли в папке поля [field] час прогноза [lead] прогона [run] (по списку папки, без скачивания). */
+    fun published(run: Instant, lead: Int, field: String, now: Instant): Boolean =
+        IconD2Files.listed(listings.get(IconD2Files.runFolder(run, field), now), IconD2Files.fileName(IconD2Frame(run, lead)))
 
     /** Скачивает и разбирает файлы [fields] кадра [frame] (из [resolve]); сетки в порядке [fields]. */
     fun fetch(frame: IconD2Frame, fields: List<String>): List<LatLonGrid> = fields.map { field ->
-        Grib2.parse(unpack(bytes(IconD2Files.runFolder(frame.run, field) + IconD2Files.fileName(frame, field))))
+        decode(bytes(IconD2Files.runFolder(frame.run, field) + IconD2Files.fileName(frame)), frame.run)
     }
 }

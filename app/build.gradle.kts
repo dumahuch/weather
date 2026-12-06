@@ -144,7 +144,6 @@ dependencies {
     implementation(libs.haze.blur)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.maplibre.android)
-    implementation(libs.commons.compress)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

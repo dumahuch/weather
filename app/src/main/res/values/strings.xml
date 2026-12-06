@@ -301,11 +301,11 @@
     <string name="settings_fill_dark_hint">A dark panel without blur and light text: readable on any sky.</string>
     <string name="settings_map_preload">Map preloading</string>
     <string name="settings_map_preload_always">Always</string>
-    <string name="settings_map_preload_always_hint">Frames for the selected day are loaded in advance, also over mobile data.</string>
+    <string name="settings_map_preload_always_hint">All map frames are loaded in advance, also over mobile data.</string>
     <string name="settings_map_preload_wifi">Wi-Fi only</string>
     <string name="settings_map_preload_wifi_hint">On mobile data the map loads only the frame on screen.</string>
-    <string name="settings_map_morning">Load in the morning</string>
-    <string name="settings_map_morning_hint">Once a day around 6:30 a.m. on Wi-Fi, about 150 MB, so the map opens quickly. Turn off to save data and space.</string>
+    <string name="settings_map_morning">Load in the background</string>
+    <string name="settings_map_morning_hint">After each new forecast run (every 3 hours) on Wi-Fi, about 15 MB, so the map opens quickly. Stops if you have not opened the map for more than a day.</string>
     <string name="settings_icons">Weather icons</string>
     <string name="settings_icons_glass">Glass</string>
     <string name="settings_icons_glass_hint">Frosted glass with coloured drops, lightning and snow. Home screen only.</string>
@@ -430,10 +430,8 @@
     <string name="map_layer_rain">Rain only</string>
     <string name="map_layer_temperature">Temperature</string>
     <string name="map_layer_wind">Wind</string>
-    <string name="map_day_now">Now</string>
-    <string name="map_day_tomorrow">Tomorrow</string>
-    <string name="map_day_after">Day after tomorrow</string>
     <string name="map_forecast">Forecast</string>
+    <string name="map_model_run">Model forecast from %1$s</string>
     <string name="map_play">Play</string>
     <string name="map_pause">Pause</string>
     <string name="map_locate">Show my place</string>

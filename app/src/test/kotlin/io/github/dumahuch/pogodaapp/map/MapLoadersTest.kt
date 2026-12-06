@@ -55,21 +55,21 @@ class MapLoadersTest {
         val older = IconD2Frame(Instant.parse("2026-11-09T03:00:00Z"), 42)
         val listings = mutableListOf<String>()
         val downloads = mutableListOf<String>()
-        val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100), scan = 64)
+        val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100))
         val loader = FieldLoader(
             listings = FolderListings { url ->
                 listings += url
                 // Прогоны 18…09 UTC ещё не выложили этот час, прогон 03 UTC выложил.
-                if (url.endsWith("/03/clct_mod/")) "<a href=\"${IconD2Files.fileName(older)}\">" else ""
+                if (Grib2Test.tag(url) == "CLCT_MOD 03") "<a href=\"${IconD2Files.fileName(older)}\">" else ""
             },
             bytes = { url -> downloads += url; grib },
-            unpack = { it },
+            decode = Grib2Test.decoder(columns = 2),
         )
         val grid = loader.load(hour, now)
         assertEquals(0.5f, grid!!.at(1, 0), 1e-6f)
         assertEquals(
-            listOf("/18/clct_mod/", "/15/clct_mod/", "/12/clct_mod/", "/09/clct_mod/", "/03/clct_mod/"),
-            listings.map { it.takeLast(13) },
+            listOf("CLCT_MOD 18", "CLCT_MOD 15", "CLCT_MOD 12", "CLCT_MOD 09", "CLCT_MOD 03"),
+            listings.map { Grib2Test.tag(it) },
         )
         assertEquals(listOf(IconD2Files.runFolder(older.run) + IconD2Files.fileName(older)), downloads)
         // Список папки держится 10 минут: второй раз не просится.
@@ -79,7 +79,7 @@ class MapLoadersTest {
 
     @Test
     fun noRunWithTheHourGivesNothing() {
-        val loader = FieldLoader(listings = FolderListings { "" }, bytes = { error("не должно скачиваться") }, unpack = { it })
+        val loader = FieldLoader(listings = FolderListings { "" }, bytes = { error("не должно скачиваться") }, decode = Grib2Test.decoder(columns = 2))
         assertNull(loader.load(Instant.parse("2026-11-10T21:00:00Z"), now))
     }
 
@@ -89,24 +89,24 @@ class MapLoadersTest {
         val frames = IconD2Files.candidates(hour, now)
         val both = frames.last()
         val downloads = mutableListOf<String>()
-        val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100), scan = 64)
+        val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100))
         val loader = FieldLoader(
             listings = FolderListings { url ->
-                // u_10m есть во всех прогонах, v_10m только в самом раннем: ветер берётся целиком из него.
+                // U_10M есть во всех прогонах, V_10M только в самом раннем: ветер берётся целиком из него.
                 frames.filter { url == IconD2Files.runFolder(it.run, IconD2Files.WIND_U) }
-                    .joinToString("") { "<a href=\"${IconD2Files.fileName(it, IconD2Files.WIND_U)}\">" } +
+                    .joinToString("") { "<a href=\"${IconD2Files.fileName(it)}\">" } +
                     frames.filter { url == IconD2Files.runFolder(it.run, IconD2Files.WIND_V) && it == both }
-                        .joinToString("") { "<a href=\"${IconD2Files.fileName(it, IconD2Files.WIND_V)}\">" }
+                        .joinToString("") { "<a href=\"${IconD2Files.fileName(it)}\">" }
             },
             bytes = { url -> downloads += url; grib },
-            unpack = { it },
+            decode = Grib2Test.decoder(columns = 2),
         )
         val grids = loader.loadAll(hour, now, listOf(IconD2Files.WIND_U, IconD2Files.WIND_V))
         assertEquals(2, grids!!.size)
         assertEquals(
             listOf(
-                IconD2Files.runFolder(both.run, IconD2Files.WIND_U) + IconD2Files.fileName(both, IconD2Files.WIND_U),
-                IconD2Files.runFolder(both.run, IconD2Files.WIND_V) + IconD2Files.fileName(both, IconD2Files.WIND_V),
+                IconD2Files.runFolder(both.run, IconD2Files.WIND_U) + IconD2Files.fileName(both),
+                IconD2Files.runFolder(both.run, IconD2Files.WIND_V) + IconD2Files.fileName(both),
             ),
             downloads,
         )
@@ -118,7 +118,7 @@ class MapLoadersTest {
         val loader = FieldLoader(
             listings = FolderListings { "<a href=\"${IconD2Files.fileName(frame)}\">" },
             bytes = { "<html>".toByteArray() },
-            unpack = { it },
+            decode = Grib2Test.decoder(columns = 2),
         )
         assertThrows(MapDataException::class.java) { loader.load(Instant.parse("2026-11-10T21:00:00Z"), now) }
     }
@@ -142,7 +142,7 @@ class MapLoadersTest {
 
     @Test
     fun cloudHoursAreLoadedAtTheSameTimeAndFolderListingIsAskedOnce() {
-        val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100), scan = 64)
+        val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100))
         val bothStarted = CountDownLatch(2)
         var waitedInTime = true
         var listings = 0
@@ -159,7 +159,7 @@ class MapLoadersTest {
                 if (!bothStarted.await(5, TimeUnit.SECONDS)) waitedInTime = false
                 grib
             },
-            unpack = { it },
+            decode = Grib2Test.decoder(columns = 2),
         )
         val a = thread { loader.load(first, now) }
         val b = thread { loader.load(second, now) }

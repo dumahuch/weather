@@ -50,11 +50,14 @@ class DwdSourcesTest {
     @Test
     fun iconFileNames() {
         val frame = IconD2Frame(Instant.parse("2026-11-09T18:00:00Z"), 5)
-        assertEquals("https://opendata.dwd.de/weather/nwp/icon-d2/grib/18/clct_mod/", IconD2Files.runFolder(frame.run))
+        // Раскладка DWD с 03.12.2026; двоеточие в папке прогона как в списке сервера (%3A).
         assertEquals(
-            "icon-d2_germany_regular-lat-lon_single-level_2026110918_005_2d_clct_mod.grib2.bz2",
-            IconD2Files.fileName(frame),
+            "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/CLCT_MOD/r/2026-11-09T18%3A00/s/",
+            IconD2Files.runFolder(frame.run),
         )
+        assertEquals("PT005H00M.grib2", IconD2Files.fileName(frame))
+        assertEquals("PT027H45M.grib2", IconD2Files.stepName(27 * 60L + 45))
+        assertEquals("PT000H00M.grib2", IconD2Files.stepName(0))
     }
 
     @Test
@@ -107,22 +110,22 @@ class DwdSourcesTest {
 
     @Test
     fun listingLookup() {
-        val frame = IconD2Frame(Instant.parse("2026-11-09T18:00:00Z"), 5)
-        val listing = "<a href=\"${IconD2Files.fileName(frame)}\">x</a>"
-        assertTrue(IconD2Files.listed(listing, frame))
-        assertFalse(IconD2Files.listed(listing, frame.copy(lead = 6)))
+        // Строка из настоящего списка DWD (06.12.2026).
+        val listing = "<a href=\"PT005H00M.grib2\">PT005H00M.grib2</a>                                    06-Dec-2026 18:45:58              795262"
+        assertTrue(IconD2Files.listed(listing, "PT005H00M.grib2"))
+        assertFalse(IconD2Files.listed(listing, "PT006H00M.grib2"))
+        assertFalse(IconD2Files.listed(listing, "PT005H00M"))
     }
 
     @Test
-    fun temperatureAndWindFilesHaveTheirOwnFolderAndName() {
-        val frame = IconD2Frame(Instant.parse("2026-11-09T18:00:00Z"), 27)
-        assertEquals("https://opendata.dwd.de/weather/nwp/icon-d2/grib/18/t_2m/", IconD2Files.runFolder(frame.run, IconD2Files.TEMPERATURE))
+    fun everyFieldHasItsOwnFolder() {
+        val run = Instant.parse("2026-11-09T18:00:00Z")
         assertEquals(
-            "icon-d2_germany_regular-lat-lon_single-level_2026110918_027_2d_u_10m.grib2.bz2",
-            IconD2Files.fileName(frame, IconD2Files.WIND_U),
+            "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/T_2M/r/2026-11-09T18%3A00/s/",
+            IconD2Files.runFolder(run, IconD2Files.TEMPERATURE),
         )
-        val listing = "<a href=\"${IconD2Files.fileName(frame, IconD2Files.WIND_V)}\">"
-        assertTrue(IconD2Files.listed(listing, frame, IconD2Files.WIND_V))
-        assertFalse(IconD2Files.listed(listing, frame, IconD2Files.WIND_U))
+        assertTrue(IconD2Files.runFolder(run, IconD2Files.WIND_U).contains("/p/U_10M/r/"))
+        assertTrue(IconD2Rain.folder(run).contains("/p/TOT_PREC/r/"))
+        assertTrue(IconD2Files.runFolder(run, IconD2Files.LATITUDES).contains("/p/CLAT/r/"))
     }
 }

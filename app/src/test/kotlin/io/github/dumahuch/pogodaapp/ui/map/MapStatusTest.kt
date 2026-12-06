@@ -1,6 +1,5 @@
 package io.github.dumahuch.pogodaapp.ui.map
 
-import io.github.dumahuch.pogodaapp.map.MapDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,7 +17,7 @@ class MapStatusTest {
         field: FrameStatus = FrameStatus.Ready,
         done: Int = 0,
         total: Int = 0,
-    ) = MapUiState(now, MapDay.Today, now, layer, playing = false, rain = rain, clouds = clouds, field = field, framesDone = done, framesTotal = total)
+    ) = MapUiState(now, now, layer, playing = false, rain = rain, clouds = clouds, field = field, framesDone = done, framesTotal = total)
 
     @Test
     fun `всё загружено, сказать нечего`() {

@@ -60,45 +60,55 @@ object DwdWms {
 data class IconD2Frame(val run: Instant, val lead: Int)
 
 /**
- * Часовые файлы ICON-D2 на открытом сервере DWD: облачность, температура и ветер,
- * `https://opendata.dwd.de/weather/nwp/icon-d2/grib/HH/<поле>/`. В папке прогона лежит только последний прогон этого
- * часа (каждые сутки перезаписывается). Какие часы прогноза уже выложены, видно по списку файлов в папке.
+ * Файлы ICON-D2 на открытом сервере DWD с 03.12.2026: `https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/<ПОЛЕ>/r/
+ * <прогон>/s/PT<ччч>H<мм>M.grib2`, одно поле на родной сетке на файл, без bzip2 (разбор: [Grib2], на карту: [IconRegrid]).
+ * В папке `r/` лежат последние 8 прогонов (сутки), в папке прогона файлы на каждый час до 48-го, у осадков ещё и на
+ * :15, :30, :45. Двоеточие в имени папки прогона сервер в списке пишет как `%3A`, так же оно и запрашивается. Какие
+ * часы уже выложены, видно по списку файлов в папке (проверено 06.12.2026, прогон 18 UTC: файлы часов 0–2 через 44 мин
+ * после старта, весь прогон через 65 мин).
  */
 object IconD2Files {
-    private const val BASE = "https://opendata.dwd.de/weather/nwp/icon-d2/grib/"
+    private const val BASE = "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/"
     private val RunStep: Duration = Duration.ofHours(3)
 
     /**
-     * Сколько часов вперёд считает прогон. По описанию DWD обычные прогоны считали на 27 часов, а 03 UTC на 45, но
-     * 12.11.2026 в папках `tot_prec` прогонов 03 и 15 UTC лежали файлы до 048: срок берётся общий, а есть ли нужный
-     * час на самом деле, проверяет список папки ([listed]). Облака и осадки берут один срок.
+     * Сколько часов вперёд считает прогон: 06.12.2026 у всех прогонов файлы до PT048H00M. Есть ли нужный час на самом
+     * деле, проверяет список папки ([listed]).
      */
     const val MAX_LEAD = 48
     private const val LONG_RUN_HOUR = 3
 
-    /** Поля ICON-D2: имя папки и конец имени файла совпадают. */
-    const val CLOUDS = "clct_mod"
-    const val TEMPERATURE = "t_2m"
-    const val WIND_U = "u_10m"
-    const val WIND_V = "v_10m"
+    /** Поля ICON-D2: имя папки поля на сервере. */
+    const val CLOUDS = "CLCT_MOD"
+    const val TEMPERATURE = "T_2M"
+    const val WIND_U = "U_10M"
+    const val WIND_V = "V_10M"
+    const val RAIN = "TOT_PREC"
+
+    /** Широты и долготы центров ячеек сетки (в градусах), один файл на прогон (`PT000H00M`). */
+    const val LATITUDES = "CLAT"
+    const val LONGITUDES = "CLON"
 
     /** Сколько прогонов назад пробовать, если последний ещё не выложен. */
     private const val RUNS_BACK = 3
 
-    private val Stamp: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMddHH").withZone(ZoneOffset.UTC)
+    private val RunStamp: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH'%3A'mm").withZone(ZoneOffset.UTC)
 
-    fun runFolder(run: Instant, field: String = CLOUDS): String =
-        BASE + String.format(Locale.ROOT, "%02d", run.atOffset(ZoneOffset.UTC).hour) + "/" + field + "/"
+    fun runFolder(run: Instant, field: String = CLOUDS): String = BASE + field + "/r/" + RunStamp.format(run) + "/s/"
 
-    fun fileName(frame: IconD2Frame, field: String = CLOUDS): String =
-        "icon-d2_germany_regular-lat-lon_single-level_${Stamp.format(frame.run)}_" +
-            String.format(Locale.ROOT, "%03d", frame.lead) + "_2d_$field.grib2.bz2"
+    /** Имя файла на [minutes] минут после старта прогона: `PT003H15M.grib2`. */
+    fun stepName(minutes: Long): String = String.format(Locale.ROOT, "PT%03dH%02dM.grib2", minutes / 60, minutes % 60)
+
+    fun fileName(frame: IconD2Frame): String = stepName(frame.lead * 60L)
+
+    /** Есть ли в списке папки (HTML сервера) файл [name]. */
+    fun listed(listing: String, name: String): Boolean = listing.contains("href=\"$name\"")
 
     /**
      * Прогоны, из которых можно взять час [hour], от лучшего к худшему: для прошедших часов ближайший прогон до этого
      * часа (короткий срок прогноза точнее), для будущих последний начавшийся прогон и до [RUNS_BACK] более ранних;
-     * в конце последний прогон 03 UTC, он единственный считает дальше 27 часов (до 45). Кадр попадает в список,
-     * только если час в пределах срока своего прогона.
+     * в конце последний прогон 03 UTC (раньше он один считал дальше 27 часов; оставлен как запасной). Кадр попадает
+     * в список, только если час в пределах срока своего прогона.
      */
     fun candidates(hour: Instant, now: Instant): List<IconD2Frame> {
         val base = if (hour.isBefore(now)) hour else now
@@ -113,8 +123,4 @@ object IconD2Files {
             if (lead in 0..MAX_LEAD.toLong()) IconD2Frame(run, lead.toInt()) else null
         }
     }
-
-    /** Есть ли в списке папки (HTML сервера) файл этого кадра. */
-    fun listed(listing: String, frame: IconD2Frame, field: String = CLOUDS): Boolean =
-        listing.contains("\"" + fileName(frame, field) + "\"")
 }

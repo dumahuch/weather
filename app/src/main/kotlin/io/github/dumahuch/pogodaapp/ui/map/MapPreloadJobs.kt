@@ -18,15 +18,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
-import java.time.ZonedDateTime
 
 /**
- * Утренняя подгрузка карты (0.8.40): раз в сутки около 6:30 утра система запускает [MapPreloadJobService], и все слои
- * модели на сутки вперёд ложатся на диск ([MapPreload]). Только по Wi-Fi и не при севшей батарее: около 150 МБ за раз,
- * выбор «Подгрузка карты» на неё не действует (по мобильной сети фоном карта не качает вообще); отдельный выключатель
- * «Утром заранее» в настройках отменяет задачу совсем ([AppSettings.mapMorning]). Крайнего срока у задачи
- * нет нарочно: срок систему обязывает запустить задачу и без Wi-Fi.
+ * Фоновая подгрузка карты (с 0.8.151 после каждого прогона ICON-D2, раньше раз в сутки утром): система будит
+ * [MapPreloadJobService] примерно через [MapPreload.FIRST_CHECK] после старта прогона, и если DWD уже выложил прогон,
+ * все слои модели на шкалу карты ложатся на диск ([MapPreload]). Не выложил: повтор через 10 минут, потом ждём следующего
+ * прогона ([MapPreload.nextWake]). Только по Wi-Fi и не при севшей батарее: около 15 МБ за раз, выбор «Подгрузка
+ * карты» на неё не действует (по мобильной сети фоном карта не качает вообще); выключатель в настройках отменяет задачу
+ * совсем ([AppSettings.mapMorning]); карту не открывали больше суток: задача ничего не качает ([MapPreload.wanted]).
+ * Крайнего срока у задачи нет нарочно: срок систему обязывает запустить задачу и без Wi-Fi.
  */
 object MapPreloadJobs {
     /** Задача, которая идёт сейчас, ставит следующую под другим номером: одинаковый номер остановил бы её саму. */
@@ -34,10 +36,11 @@ object MapPreloadJobs {
     private val ID_B = JobIds.MAP_PRELOAD_B
 
     /**
-     * Ставит задачу на ближайшие [MapPreload.AT], если она ещё не стоит; повторный вызов ничего не дублирует. [runningId]
-     * номер задачи, которая идёт сейчас (вызов из неё): следующая ставится под другим номером.
+     * Ставит задачу на ближайшую проверку, если она ещё не стоит; повторный вызов ничего не дублирует. [runningId] номер
+     * задачи, которая идёт сейчас (вызов из неё): следующая ставится под другим номером, [retry] просит повтор через
+     * [MapPreload.RETRY] (прогон ещё не выложен или лёг не весь).
      */
-    fun sync(context: Context, runningId: Int? = null) {
+    fun sync(context: Context, runningId: Int? = null, retry: Boolean = false) {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
         if (!AppSettings(PreferencesSettingsStorage(context)).mapMorning.value) {
             scheduler.cancel(ID_A)
@@ -46,7 +49,8 @@ object MapPreloadJobs {
         }
         if (runningId == null && (scheduler.getPendingJob(ID_A) != null || scheduler.getPendingJob(ID_B) != null)) return
         val next = if (runningId == ID_A) ID_B else ID_A
-        val delay = MapPreload.delayUntilNext(ZonedDateTime.now())
+        val now = Instant.now()
+        val delay = Duration.between(now, MapPreload.nextWake(now, retry))
         val job = JobInfo.Builder(next, ComponentName(context, MapPreloadJobService::class.java))
             .setMinimumLatency(delay.toMillis())
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
@@ -54,6 +58,11 @@ object MapPreloadJobs {
             .setPersisted(true)
             .build()
         scheduler.schedule(job)
+    }
+
+    /** Карту открыли: от этого момента фон считается нужным ещё сутки ([MapPreload.IDLE_STOP]). */
+    fun markShown(context: Context) {
+        AppSettings(PreferencesSettingsStorage(context)).markMapShown(Instant.now())
     }
 }
 
@@ -67,15 +76,17 @@ class MapPreloadJobService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         stopped = false
         scope.launch {
+            var retry = false
             try {
-                preload()
+                retry = preload()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Подгрузка карты не удалась", e)
+                retry = true
             } finally {
                 try {
-                    MapPreloadJobs.sync(applicationContext, params.jobId)
+                    MapPreloadJobs.sync(applicationContext, params.jobId, retry || stopped)
                 } catch (e: Exception) {
                     Log.w(TAG, "Подгрузка карты не поставлена", e)
                 }
@@ -85,21 +96,29 @@ class MapPreloadJobService : JobService() {
         return true
     }
 
-    private fun preload() {
+    /** Истина, если нужен повтор: прогона ещё нет на сервере или часть кадров не легла. */
+    private fun preload(): Boolean {
         val context = applicationContext
-        if (!AppSettings(PreferencesSettingsStorage(context)).mapMorning.value) return
-        val frames = modelFrames("PogodaApp/${AppVersion.read(context).name}", mapModelRoot(context)) { Log.w(TAG, it) }
+        val settings = AppSettings(PreferencesSettingsStorage(context))
         val now = Instant.now()
+        if (!settings.mapMorning.value || !MapPreload.wanted(settings.mapShownAt(), now)) return false
+        val frames = modelFrames("PogodaApp/${AppVersion.read(context).name}", mapModelRoot(context)) { Log.w(TAG, it) }
+        val run = MapPreload.runAt(now)
+        if (!frames.published(run, MapPreload.lastLead(run, now), now)) {
+            Log.w(TAG, "Прогон $run ещё не выложен")
+            return true
+        }
         val result = MapPreload.run(MapPreload.tasks(now), stop = { stopped }, log = { Log.w(TAG, it) }) { task ->
             frames.preload(task, now)
         }
-        Log.w(TAG, "Подгрузка карты: ${result.done} кадров, не удалось ${result.failed}")
+        Log.w(TAG, "Подгрузка карты (прогон $run): ${result.done} кадров, не удалось ${result.failed}")
+        return result.failed > 0
     }
 
     /** Система прервала задачу (пропал Wi-Fi, экономия батареи): кадры, что уже легли на диск, остаются, остальное позже. */
     override fun onStopJob(params: JobParameters): Boolean {
         stopped = true
-        return true
+        return false
     }
 
     override fun onDestroy() {

@@ -51,12 +51,12 @@ class ModelFrameDiskTest {
         disk.write(run.minus(Duration.ofHours(3)), tomorrow, packed, now)
         disk.write(run.minus(Duration.ofHours(3)), now.minus(Duration.ofHours(2)), packed, now)
         disk.write(run, tomorrow, packed, now)
-        assertEquals(listOf("v1-2026111215", "v1-2026111218"), runs(folder.root))
+        assertEquals(listOf("${ModelFrameDisk.FORMAT}-2026111215", "${ModelFrameDisk.FORMAT}-2026111218"), runs(folder.root))
         // Прошедшее время показывает радар: кадр модели на него стёрт.
         assertNull(disk.read(run.minus(Duration.ofHours(3)), now.minus(Duration.ofHours(2)), 50, 20))
         assertTrue(disk.read(run.minus(Duration.ofHours(3)), tomorrow, 50, 20) != null)
         disk.write(run.plus(Duration.ofHours(3)), tomorrow, packed, now)
-        assertEquals(listOf("v1-2026111218", "v1-2026111221"), runs(folder.root))
+        assertEquals(listOf("${ModelFrameDisk.FORMAT}-2026111218", "${ModelFrameDisk.FORMAT}-2026111221"), runs(folder.root))
     }
 
     @Test
@@ -66,7 +66,7 @@ class ModelFrameDiskTest {
         disk.tidy(Instant.parse("2026-11-13T00:10:00Z"))
         assertTrue(disk.read(run, tomorrow, 50, 20) != null)
         disk.tidy(tomorrow.plus(Duration.ofHours(2)))
-        assertFalse(File(folder.root, "v1-2026111218").listFiles()!!.isNotEmpty())
+        assertFalse(File(folder.root, "${ModelFrameDisk.FORMAT}-2026111218").listFiles()!!.isNotEmpty())
     }
 
     @Test

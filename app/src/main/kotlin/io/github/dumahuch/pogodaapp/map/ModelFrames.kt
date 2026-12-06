@@ -7,7 +7,7 @@ import java.time.Instant
 
 /**
  * Кадры модели ICON-D2 для карты (дождь по 15 минут после радара, облака, температура и ветер по часам): откуда берётся
- * кадр и как он лежит на диске ([ModelFrameDisk], по прогонам). Одно и то же делают карта на экране и утренняя
+ * кадр и как он лежит на диске ([ModelFrameDisk], по прогонам). Одно и то же делают карта на экране и фоновая
  * подгрузка ([MapPreload]), поэтому всё здесь, без Android.
  *
  * Порядок для кадра: 1) на диске есть кадр прогона, который ещё наверняка последний ([SURE_AGE] после его начала): берётся
@@ -28,6 +28,18 @@ class ModelFrames(
 
     /** Байт в кадре облаков (непрозрачность пикселей). */
     val cloudLength: Int = MapArea.CLOUD_WIDTH * cloudHeight
+
+    /** Самый поздний прогон, из которого карта брала кадры (строка «прогноз от ...»); null, пока кадров не было. */
+    @Volatile
+    var usedRun: Instant? = null
+        private set
+
+    private fun used(run: Instant) {
+        synchronized(this) { if (usedRun?.isBefore(run) != false) usedRun = run }
+    }
+
+    /** Выложен ли в папке температуры час [lead] прогона [run]: по этому видно, что прогон готов (без скачивания файлов). */
+    fun published(run: Instant, lead: Int, now: Instant): Boolean = fields.published(run, lead, IconD2Files.TEMPERATURE, now)
 
     /** Убирает с диска старые прогоны и прошедшее время ([ModelFrameDisk.tidy]). */
     fun tidy(now: Instant) = disk.tidy(now)
@@ -57,10 +69,11 @@ class ModelFrames(
         newestSure(ModelFrameDisk.RAIN, time, now) { run -> disk.read(run, time, MapArea.RAIN_WIDTH, rainHeight) }?.let { return it }
         try {
             val run = rain.runFor(time, now) ?: return null
-            disk.read(run, time, MapArea.RAIN_WIDTH, rainHeight)?.let { return it }
+            disk.read(run, time, MapArea.RAIN_WIDTH, rainHeight)?.let { return it.also { used(run) } }
             val frame = rain.load(time, now) ?: return null
             val packed = LevelPacking.pack(frame.levels, MapArea.RAIN_WIDTH)
             if (keep) disk.write(frame.run, time, packed, now)
+            used(frame.run)
             return packed
         } catch (e: MapDataException) {
             // Файл не того вида: дождь берётся из ICON-EU, причина в журнал.
@@ -95,9 +108,10 @@ class ModelFrames(
         newestSure(prefix, hour, now, read)?.let { return it }
         try {
             val frame = fields.resolve(hour, now, names) ?: return newest(prefix, hour, read)
-            read(frame.run)?.let { return it }
+            read(frame.run)?.let { return it.also { used(frame.run) } }
             val built = build(fields.fetch(frame, names))
             if (keep) disk.writeFrame(prefix, frame.run, hour, built, now)
+            used(frame.run)
             return built
         } catch (e: Exception) {
             if (!e.isNetwork()) throw e
@@ -109,12 +123,12 @@ class ModelFrames(
     private fun newestSure(prefix: String, time: Instant, now: Instant, read: (Instant) -> ByteArray?): ByteArray? {
         val run = disk.newestRun(prefix, time) ?: return null
         if (Duration.between(run, now) >= SURE_AGE) return null
-        return read(run)
+        return read(run)?.also { used(run) }
     }
 
     /** Кадр самого позднего прогона на диске, какой бы он ни был. */
     private fun newest(prefix: String, time: Instant, read: (Instant) -> ByteArray?): ByteArray? =
-        disk.newestRun(prefix, time)?.let(read)
+        disk.newestRun(prefix, time)?.let { run -> read(run)?.also { used(run) } }
 
     private fun Exception.isNetwork(): Boolean = this is IOException || this is ForecastException
 

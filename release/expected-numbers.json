@@ -39,7 +39,6 @@
     "androidx.lifecycle:lifecycle-viewmodel-compose",
     "dev.chrisbanes.haze:haze",
     "dev.chrisbanes.haze:haze-blur",
-    "org.apache.commons:commons-compress",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android",
     "org.maplibre.gl:android-sdk"
   ],
@@ -58,7 +57,6 @@
     "androidx.lifecycle:lifecycle-viewmodel-compose": "Apache-2.0",
     "dev.chrisbanes.haze:haze": "Apache-2.0",
     "dev.chrisbanes.haze:haze-blur": "Apache-2.0",
-    "org.apache.commons:commons-compress": "Apache-2.0",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android": "Apache-2.0",
     "org.maplibre.gl:android-sdk": "BSD-2-Clause"
   },
@@ -79,8 +77,6 @@
     "http_connect_timeout_ms": 10000,
     "http_read_timeout_ms": 15000,
     "json_max_depth": 32,
-    "bzip2_max_unpacked_bytes": 8388608,
-    "bzip2_timeout_nanos": 20000000000,
     "grib2_max_points": 4000000,
     "png_max_side": 2048,
     "update_max_apk_bytes": 209715200,

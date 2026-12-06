@@ -2,9 +2,6 @@ package io.github.dumahuch.pogodaapp.map
 
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.Semaphore
@@ -87,49 +84,25 @@ internal fun <T> listedOnly(candidates: Sequence<T>, listed: (T) -> Boolean): Se
 }
 
 /**
- * Осадки ICON-D2 на открытом сервере DWD: `https://opendata.dwd.de/weather/nwp/icon-d2/grib/HH/tot_prec/`.
- * В файле часа прогноза четыре поля: осадки, накопленные с начала прогона, на :00, :15, :30 и :45 этого часа
- * (проверено 12.11.2026 через среду «dwd»: файл 007 прогона 15 UTC несёт 22:00, 22:15, 22:30, 22:45).
+ * Осадки ICON-D2 (`TOT_PREC`): накопление с начала прогона в мм, по файлу на каждые 15 минут прогноза
+ * (`PT003H15M.grib2`, одно поле, конец интервала накопления в разделе 4; проверено 06.12.2026).
  */
 object IconD2Rain {
-    private const val BASE = "https://opendata.dwd.de/weather/nwp/icon-d2/grib/"
-    private val Stamp: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMddHH").withZone(ZoneOffset.UTC)
-
-    /** Шаг полей в файле и шаг кадров дождя модели на шкале. */
+    /** Шаг файлов и шаг кадров дождя модели на шкале. */
     val Step: Duration = Duration.ofMinutes(15)
-
-    private val Hour: Duration = Duration.ofHours(1)
 
     /** Во сколько раз сумма за 15 минут меньше силы дождя в мм/ч. */
     private const val PER_HOUR = 4.0
 
-    fun folder(run: Instant): String = BASE + String.format(Locale.ROOT, "%02d", run.atOffset(ZoneOffset.UTC).hour) + "/tot_prec/"
+    fun folder(run: Instant): String = IconD2Files.runFolder(run, IconD2Files.RAIN)
 
-    fun fileName(run: Instant, lead: Int): String =
-        "icon-d2_germany_regular-lat-lon_single-level_${Stamp.format(run)}_" +
-            String.format(Locale.ROOT, "%03d", lead) + "_2d_tot_prec.grib2.bz2"
-
-    /** Номер файла (час прогноза), в котором лежит накопление на момент [time]. */
-    fun leadOf(run: Instant, time: Instant): Int = (Duration.between(run, time).seconds / Hour.seconds).toInt()
+    /** Файл с накоплением на момент [time]. */
+    fun fileName(run: Instant, time: Instant): String = IconD2Files.stepName(Duration.between(run, time).toMinutes())
 
     /** Сила дождя (мм/ч) за 15 минут между накоплениями [before] и [after] (мм). */
     fun rate(before: Double, after: Double): Double = ((after - before) * PER_HOUR).coerceAtLeast(0.0)
 }
 
-/**
- * Дождь модели ICON-D2 на 15-минутный кадр: сила дождя за 15 минут, которые кончаются в [load]`(time)`, как разность
- * двух накоплений, в уровнях [RainPalette.levelOf] на картинку [width] × [height] по области [MapArea.Overlay].
- * Между узлами сетки (около 2 км) сила дождя сглаживается кубически (Катмулл — Ром): значения в узлах те же, что у
- * модели, а пятна мягкие, без квадратов. Картинка шириной как у радара ([MapArea.RAIN_WIDTH]), полтора пикселя на клетку.
- * Пятна дождя в один-два узла не показываются ([RainSpots]): на картинке они выходят квадратиками в 3–4 пикселя.
- * Нужный прогон выбирается так же, как для облаков ([IconD2Files.candidates]); есть ли файл, показывает список папки.
- * Нет ни в одном прогоне: null (тогда дождь берётся из ICON-EU).
- *
- * Скачанные файлы держатся разобранными в небольшом запасе ([FILE_CACHE]), только вырезка сетки под область карты:
- * у четырёх кадров часа один файл, а кадр на :00 берёт ещё последнее поле предыдущего файла. Одновременно
- * скачивается и разбирается не больше [PARALLEL] файлов, чтобы не занять слишком много памяти (файл около 2,4 МБ,
- * распакованный около 6,5 МБ).
- */
 /**
  * Мелкие пятна дождя модели. Пятно в один или два узла сетки (около 2 км) модель по-настоящему не разрешает, а на
  * картинке оно выходит квадратиком в 3–4 пикселя (одиночный узел 3 × 4, два узла 4 × 4 при ширине 1200; измерено
@@ -179,18 +152,31 @@ internal object RainSpots {
     }
 }
 
+/**
+ * Дождь модели ICON-D2 на 15-минутный кадр: сила дождя за 15 минут, которые кончаются в [load]`(time)`, как разность
+ * двух накоплений, в уровнях [RainPalette.levelOf] на картинку [width] × [height] по области [MapArea.Overlay].
+ * Между узлами сетки (около 2 км) сила дождя сглаживается кубически (Катмулл — Ром): значения в узлах те же, что у
+ * модели, а пятна мягкие, без квадратов. Картинка шириной как у радара ([MapArea.RAIN_WIDTH]), полтора пикселя на клетку.
+ * Пятна дождя в один-два узла не показываются ([RainSpots]): на картинке они выходят квадратиками в 3–4 пикселя.
+ * Нужный прогон выбирается так же, как для облаков ([IconD2Files.candidates]); есть ли файлы, показывает список папки.
+ * Нет ни в одном прогоне: null (тогда дождь берётся из ICON-EU).
+ *
+ * Скачанные файлы держатся разобранными в небольшом запасе ([FILE_CACHE]), только вырезка сетки под область карты:
+ * соседние кадры делят файл. Одновременно скачивается и разбирается не больше [PARALLEL] файлов, чтобы не занять
+ * слишком много памяти (файл около 0,3 МБ, разобранный на родной сетке 2,2 МБ, на сетке карты 1,7 МБ).
+ */
 class ModelRainLoader(
     private val listings: FolderListings,
     private val bytes: (url: String) -> ByteArray,
-    private val unpack: (ByteArray) -> ByteArray,
+    private val decode: (file: ByteArray, run: Instant) -> LatLonGrid,
     private val width: Int = MapArea.RAIN_WIDTH,
     private val height: Int = MapArea.heightFor(MapArea.RAIN_WIDTH),
 ) {
     /** Вырезка сетки: столбцы и строки узлов, которые нужны картинке, и где пиксели картинки лежат между ними. */
     private class Window(val key: String, val columns: Int, val rows: Int, val firstColumn: Int, val firstRow: Int, val gx: DoubleArray, val gy: DoubleArray)
 
-    /** Накопления файла по моментам: на каждый узел вырезки в 1/[UNITS] мм, [GAP] где у модели пропуск. */
-    private class FileData(val window: Window, val fields: Map<Instant, CharArray>)
+    /** Накопление из файла: на каждый узел вырезки в 1/[UNITS] мм, [GAP] где у модели пропуск. */
+    private class FileData(val window: Window, val values: CharArray)
 
     private val files = object : LinkedHashMap<String, FutureTask<FileData>>(FILE_CACHE * 2, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FutureTask<FileData>>?): Boolean = size > FILE_CACHE
@@ -204,21 +190,20 @@ class ModelRainLoader(
     /** Кадр дождя модели: прогон, из которого он посчитан, и уровни [RainPalette.levelOf] на пиксели картинки. */
     class Frame(val run: Instant, val levels: ByteArray)
 
-    /** Откуда берётся кадр на [time]: прогон, его папка и номера двух файлов с накоплениями. */
-    private class Source(val run: Instant, val folder: String, val leadBefore: Int, val leadAfter: Int)
+    /** Откуда берётся кадр на [time]: прогон, его папка и имена двух файлов с накоплениями (на начало и на конец). */
+    private class Source(val run: Instant, val folder: String, val before: String, val after: String)
 
     /** Подходящие прогоны по порядку, у которых в списке папки есть оба нужных файла ([listedOnly]). */
     private fun sources(time: Instant, now: Instant): Sequence<Source> {
         val start = time.minus(IconD2Rain.Step)
         val possible = IconD2Files.candidates(MapTimeline.floorTo(start, Duration.ofHours(1)), now).asSequence().mapNotNull { frame ->
             val run = frame.run
-            if (start.isBefore(run)) return@mapNotNull null
-            val source = Source(run, IconD2Rain.folder(run), IconD2Rain.leadOf(run, start), IconD2Rain.leadOf(run, time))
-            source.takeIf { it.leadAfter <= IconD2Files.MAX_LEAD }
+            if (start.isBefore(run) || Duration.between(run, time) > MaxLead) return@mapNotNull null
+            Source(run, IconD2Rain.folder(run), IconD2Rain.fileName(run, start), IconD2Rain.fileName(run, time))
         }
         return listedOnly(possible) { source ->
             val listing = listings.get(source.folder, now)
-            listed(listing, source.run, source.leadBefore) && listed(listing, source.run, source.leadAfter)
+            IconD2Files.listed(listing, source.before) && IconD2Files.listed(listing, source.after)
         }
     }
 
@@ -231,17 +216,13 @@ class ModelRainLoader(
     fun load(time: Instant, now: Instant): Frame? {
         val start = time.minus(IconD2Rain.Step)
         for (source in sources(time, now)) {
-            val first = file(source.folder, source.run, source.leadBefore)
-            val second = file(source.folder, source.run, source.leadAfter)
+            val first = file(source.run, source.folder, source.before, start)
+            val second = file(source.run, source.folder, source.after, time)
             if (first.window !== second.window) continue
-            val before = first.fields[start] ?: continue
-            val after = second.fields[time] ?: continue
-            return Frame(source.run, levels(first.window, before, after))
+            return Frame(source.run, levels(first.window, first.values, second.values))
         }
         return null
     }
-
-    private fun listed(listing: String, run: Instant, lead: Int) = listing.contains("\"" + IconD2Rain.fileName(run, lead) + "\"")
 
     /** Сила дождя в узлах вырезки, сглаженная на пиксели картинки, в уровнях палитры. */
     private fun levels(window: Window, before: CharArray, after: CharArray): ByteArray {
@@ -287,12 +268,12 @@ class ModelRainLoader(
     }
 
     /** Файл из запаса или скачанный; второй спрос того же файла ждёт ту же загрузку. Неудача из запаса убирается. */
-    private fun file(folder: String, run: Instant, lead: Int): FileData {
-        val name = IconD2Rain.fileName(run, lead)
+    private fun file(run: Instant, folder: String, name: String, time: Instant): FileData {
+        val url = folder + name
         var mine = false
         val task = synchronized(files) {
-            files[name] ?: FutureTask { download(folder + name) }.also {
-                files[name] = it
+            files[url] ?: FutureTask { download(url, run, time) }.also {
+                files[url] = it
                 mine = true
             }
         }
@@ -300,25 +281,20 @@ class ModelRainLoader(
         return try {
             task.get()
         } catch (e: ExecutionException) {
-            synchronized(files) { if (files[name] === task) files.remove(name) }
+            synchronized(files) { if (files[url] === task) files.remove(url) }
             throw (e.cause as? Exception) ?: e
         }
     }
 
-    private fun download(url: String): FileData {
+    /** Накопление на момент [time] из файла прогона [run]; время в файле обязано совпасть. */
+    private fun download(url: String, run: Instant, time: Instant): FileData {
         slots.acquire()
         try {
-            val grib = unpack(bytes(url))
-            val fields = HashMap<Instant, CharArray>()
-            var window: Window? = null
-            Grib2.parseAll(grib) { grid ->
-                val end = grid.validEnd ?: throw MapDataException("GRIB2: у осадков нет времени накопления")
-                val own = windowFor(grid)
-                if (window != null && window !== own) throw MapDataException("GRIB2: у полей осадков разные сетки")
-                window = own
-                fields[end] = cut(grid, own)
-            }
-            return FileData(window ?: throw MapDataException("GRIB2: в файле осадков нет полей"), fields)
+            val grid = decode(bytes(url), run)
+            val end = grid.validEnd ?: throw MapDataException("GRIB2: у осадков нет времени накопления")
+            if (end != time) throw MapDataException("GRIB2: в файле осадков накопление на $end, а нужно на $time")
+            val window = windowFor(grid)
+            return FileData(window, cut(grid, window))
         } finally {
             slots.release()
         }
@@ -366,5 +342,7 @@ class ModelRainLoader(
 
         /** Запас узлов вокруг картинки: кубическому сглаживанию нужны соседи с обеих сторон. */
         const val MARGIN = 2
+
+        val MaxLead: Duration = Duration.ofHours(IconD2Files.MAX_LEAD.toLong())
     }
 }
