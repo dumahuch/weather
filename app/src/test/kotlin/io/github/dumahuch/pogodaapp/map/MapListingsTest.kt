@@ -33,21 +33,21 @@ class MapListingsTest {
             listings = FolderListings { url ->
                 asked += url
                 when {
-                    url.endsWith("/18/clct_mod/") -> missing(url)
-                    url.endsWith("/15/clct_mod/") -> "<a href=\"${IconD2Files.fileName(previous)}\">"
+                    Grib2Test.tag(url) == "CLCT_MOD 18" -> missing(url)
+                    Grib2Test.tag(url) == "CLCT_MOD 15" -> "<a href=\"${IconD2Files.fileName(previous)}\">"
                     else -> ""
                 }
             },
             bytes = { error("не должно скачиваться") },
-            unpack = { it },
+            decode = Grib2Test.decoder(columns = 2),
         )
         assertEquals(previous, loader.resolve(hour, now, listOf(IconD2Files.CLOUDS)))
-        assertEquals(listOf("/18/clct_mod/", "/15/clct_mod/"), asked.map { it.takeLast(13) })
+        assertEquals(listOf("CLCT_MOD 18", "CLCT_MOD 15"), asked.map { Grib2Test.tag(it) })
     }
 
     @Test
     fun noListingReadIsAnErrorNotMissingData() {
-        val loader = FieldLoader(listings = FolderListings { url -> missing(url) }, bytes = { error("нет") }, unpack = { it })
+        val loader = FieldLoader(listings = FolderListings { url -> missing(url) }, bytes = { error("нет") }, decode = Grib2Test.decoder(columns = 2))
         assertThrows(IOException::class.java) { loader.resolve(hour, now, listOf(IconD2Files.CLOUDS)) }
     }
 
@@ -55,16 +55,16 @@ class MapListingsTest {
     fun unreadFolderAndNoFileElsewhereIsAnErrorNotMissingData() {
         // Свежая папка не прочитана, в прочих часа нет: неизвестно, есть ли час, кадр повторят позже.
         val loader = FieldLoader(
-            listings = FolderListings { url -> if (url.endsWith("/18/clct_mod/")) missing(url) else "" },
+            listings = FolderListings { url -> if (Grib2Test.tag(url) == "CLCT_MOD 18") missing(url) else "" },
             bytes = { error("нет") },
-            unpack = { it },
+            decode = Grib2Test.decoder(columns = 2),
         )
         assertThrows(IOException::class.java) { loader.resolve(hour, now, listOf(IconD2Files.CLOUDS)) }
     }
 
     @Test
     fun allFoldersReadAndNoFileMeansNoData() {
-        val loader = FieldLoader(listings = FolderListings { "" }, bytes = { error("нет") }, unpack = { it })
+        val loader = FieldLoader(listings = FolderListings { "" }, bytes = { error("нет") }, decode = Grib2Test.decoder(columns = 2))
         assertNull(loader.resolve(hour, now, listOf(IconD2Files.CLOUDS)))
     }
 
@@ -72,17 +72,19 @@ class MapListingsTest {
     fun modelRainAlsoFallsBackToPreviousRun() {
         val rainNow = Instant.parse("2026-11-12T16:30:00Z")
         val older = Instant.parse("2026-11-12T12:00:00Z")
-        // Кадр 22:30 считается из накоплений 22:15 и 22:30: у прогона 12 UTC оба в файле 010.
+        // Кадр 22:30 считается из накоплений 22:15 и 22:30: у прогона 12 UTC это файлы PT010H15M и PT010H30M.
         val loader = ModelRainLoader(
             listings = FolderListings { url ->
                 when {
-                    url.endsWith("/15/tot_prec/") -> missing(url)
-                    url.endsWith("/12/tot_prec/") -> "<a href=\"${IconD2Rain.fileName(older, 10)}\">"
+                    Grib2Test.tag(url) == "TOT_PREC 15" -> missing(url)
+                    Grib2Test.tag(url) == "TOT_PREC 12" -> listOf("22:15", "22:30").joinToString("") {
+                        "<a href=\"${IconD2Rain.fileName(older, Instant.parse("2026-11-12T$it:00Z"))}\">"
+                    }
                     else -> ""
                 }
             },
             bytes = { error("не должно скачиваться") },
-            unpack = { it },
+            decode = Grib2Test.decoder(columns = 2),
             width = 16,
             height = 12,
         )
@@ -115,7 +117,7 @@ class MapListingsTest {
         val slowStarted = CountDownLatch(1)
         val release = CountDownLatch(1)
         val listings = FolderListings { url ->
-            if (url.endsWith("/18/clct_mod/")) {
+            if (Grib2Test.tag(url) == "CLCT_MOD 18") {
                 slowStarted.countDown()
                 release.await(10, TimeUnit.SECONDS)
             }

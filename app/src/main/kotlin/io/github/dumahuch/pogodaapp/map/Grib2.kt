@@ -4,6 +4,7 @@ import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.util.Locale
 import kotlin.math.pow
 
 /** Ошибка данных карты: файл повреждён, не того вида или сервер ответил не тем. Текст для журнала. */
@@ -28,43 +29,31 @@ class LatLonGrid(
 }
 
 /**
- * Разбор одного сообщения GRIB2, ровно того вида, в каком DWD выкладывает ICON-D2 на правильной сетке:
- * сетка по шаблону 3.0 (широта-долгота), упаковка по шаблону 5.0 (простая), необязательная битовая маска.
- * Всё прочее (другие сетки, сжатие JPEG или CCSDS, несколько полей в одном сообщении) отклоняется [MapDataException]:
- * файл с чужого сервера не должен уронить приложение или занять всю память.
+ * Поле на родной треугольной сетке ICON: по значению на ячейку, в порядке ячеек сетки [grid] (её номер и UUID из
+ * раздела 3); пропуски (битовая маска GRIB) это NaN. На карту поле переводит [IconRegrid].
+ */
+class NativeField(
+    val values: FloatArray,
+    val grid: String,
+    /** Конец интервала накопления (шаблон 4.8, например осадки с начала прогона); у мгновенных полей null. */
+    val validEnd: Instant? = null,
+)
+
+/**
+ * Разбор GRIB2 ровно того вида, в каком DWD выкладывает ICON-D2 с 03.12.2026 (`weather/nwp/v1`): одно поле на файл,
+ * сетка по шаблону 3.101 (родная неструктурированная), упаковка по шаблону 5.42 (CCSDS, [Ccsds]) или 5.0 (простая;
+ * её DWD сейчас не шлёт, но она проще и нужна тестам), необязательная битовая маска. Всё прочее отклоняется
+ * [MapDataException]: файл с чужого сервера не должен уронить приложение или занять всю память.
  */
 object Grib2 {
 
-    /** Больше точек не бывает: у ICON-D2 их 906 390 (1215 × 746). */
+    /** Больше точек не бывает: у ICON-D2 их 542 040. */
     private const val MAX_POINTS = 4_000_000
 
-    private const val MICRO = 1e-6
+    private const val SIMPLE = 0
+    private const val CCSDS = 42
 
-    /** Больше сообщений в одном файле не бывает: у осадков ICON-D2 их четыре (каждые 15 минут часа). */
-    private const val MAX_MESSAGES = 8
-
-    /**
-     * Все сообщения файла по очереди (у осадков ICON-D2 в файле часа четыре поля: :00, :15, :30, :45). Каждое
-     * разбирается [parse] и отдаётся [consume] сразу, чтобы в памяти не лежали все поля вместе.
-     */
-    fun parseAll(bytes: ByteArray, consume: (LatLonGrid) -> Unit): Int {
-        val reader = Reader(bytes)
-        var start = 0
-        var count = 0
-        while (start + 16 <= bytes.size) {
-            reader.require(String(bytes, start, 4, Charsets.US_ASCII) == "GRIB", "нет заголовка GRIB")
-            val total = reader.long(start + 8, 8)
-            reader.require(total in 16..(bytes.size - start).toLong(), "длина сообщения не сходится")
-            count++
-            reader.require(count <= MAX_MESSAGES, "слишком много сообщений")
-            consume(parse(bytes.copyOfRange(start, start + total.toInt())))
-            start += total.toInt()
-        }
-        reader.require(count > 0, "нет сообщений")
-        return count
-    }
-
-    fun parse(bytes: ByteArray): LatLonGrid {
+    fun parse(bytes: ByteArray): NativeField {
         val reader = Reader(bytes)
         reader.require(bytes.size >= 16 && String(bytes, 0, 4, Charsets.US_ASCII) == "GRIB", "нет заголовка GRIB")
         reader.require(bytes[7].toInt() == 2, "не GRIB2")
@@ -100,45 +89,36 @@ object Grib2 {
         val g = grid ?: throw MapDataException("GRIB2: нет описания сетки")
         val p = packing ?: throw MapDataException("GRIB2: нет описания упаковки")
         val d = data ?: throw MapDataException("GRIB2: нет данных")
-        return assemble(reader, g, p, bitmap, d, validEnd)
+        return NativeField(assemble(reader, g.points, p, bitmap, d), g.id, validEnd)
     }
 
-    private class GridDefinition(
-        val columns: Int,
-        val rows: Int,
-        val lat1: Double,
-        val lon1: Double,
-        val lat2: Double,
-        val lon2: Double,
-        val stepLon: Double,
-        val stepLat: Double,
-        val scan: Int,
-    )
+    private class GridDefinition(val points: Int, val id: String)
 
-    private class Packing(val count: Int, val reference: Float, val binaryScale: Int, val decimalScale: Int, val bits: Int)
+    private class Packing(
+        val template: Int,
+        val count: Int,
+        val reference: Float,
+        val binaryScale: Int,
+        val decimalScale: Int,
+        val bits: Int,
+        val flags: Int = 0,
+        val blockSize: Int = 0,
+        val rsi: Int = 0,
+    )
 
     private class Bitmap(val start: Int, val end: Int)
 
+    /** Шаблон 3.101: число точек, номер сетки (октеты 16–18) и её UUID (октеты 20–35). */
     private fun readGrid(r: Reader, at: Int, end: Int): GridDefinition {
-        r.require(end - at >= 72, "раздел сетки короткий")
+        r.require(end - at >= 14, "раздел сетки короткий")
         val template = r.long(at + 12, 2).toInt()
-        r.require(template == 0, "сетка не широта-долгота (шаблон $template)")
-        val columns = r.long(at + 30, 4)
-        val rows = r.long(at + 34, 4)
-        r.require(columns in 2..MAX_POINTS && rows in 2..MAX_POINTS && columns * rows <= MAX_POINTS, "размер сетки")
-        val basicAngle = r.long(at + 38, 4)
-        r.require(basicAngle == 0L || basicAngle == 0xFFFFFFFFL, "непривычная единица углов")
-        return GridDefinition(
-            columns = columns.toInt(),
-            rows = rows.toInt(),
-            lat1 = r.signed(at + 46, 4) * MICRO,
-            lon1 = longitude(r.signed(at + 50, 4) * MICRO),
-            lat2 = r.signed(at + 55, 4) * MICRO,
-            lon2 = longitude(r.signed(at + 59, 4) * MICRO),
-            stepLon = r.long(at + 63, 4) * MICRO,
-            stepLat = r.long(at + 67, 4) * MICRO,
-            scan = r.byte(at + 71),
-        )
+        r.require(template == 101, "сетка не родная ICON (шаблон $template)")
+        r.require(end - at >= 35, "раздел сетки короткий")
+        val points = r.long(at + 6, 4)
+        r.require(points in 1..MAX_POINTS, "размер сетки")
+        val number = r.long(at + 15, 3)
+        val uuid = (19 until 35).joinToString("") { String.format(Locale.ROOT, "%02x", r.byte(at + it)) }
+        return GridDefinition(points.toInt(), "$number-$uuid")
     }
 
     /** Конец интервала накопления из раздела 4 по шаблону 4.8 (октеты 35–41); у других шаблонов null. */
@@ -154,23 +134,25 @@ object Grib2 {
         }
     }
 
-    /** Долгота в −180…180 (в GRIB она бывает в 0…360). */
-    private fun longitude(value: Double): Double = if (value > 180.0) value - 360.0 else value
-
     private fun readPacking(r: Reader, at: Int, end: Int): Packing {
         r.require(end - at >= 21, "раздел упаковки короткий")
         val template = r.long(at + 9, 2).toInt()
-        r.require(template == 0, "упаковка не простая (шаблон $template)")
+        r.require(template == SIMPLE || template == CCSDS, "упаковка по шаблону $template не поддерживается")
         val count = r.long(at + 5, 4)
         r.require(count in 1..MAX_POINTS, "число значений")
         val bits = r.byte(at + 19)
         r.require(bits in 0..32, "ширина значения $bits бит")
+        if (template == CCSDS) r.require(end - at >= 25, "раздел упаковки короткий")
         return Packing(
+            template = template,
             count = count.toInt(),
             reference = Float.fromBits(r.long(at + 11, 4).toInt()),
             binaryScale = r.signed(at + 15, 2).toInt(),
             decimalScale = r.signed(at + 17, 2).toInt(),
             bits = bits,
+            flags = if (template == CCSDS) r.byte(at + 21) else 0,
+            blockSize = if (template == CCSDS) r.byte(at + 22) else 0,
+            rsi = if (template == CCSDS) r.long(at + 23, 2).toInt() else 0,
         )
     }
 
@@ -183,45 +165,33 @@ object Grib2 {
         }
     }
 
-    private fun assemble(r: Reader, g: GridDefinition, p: Packing, bitmap: Bitmap?, data: IntRange, validEnd: Instant?): LatLonGrid {
-        val total = g.columns * g.rows
-        r.require(g.scan and 0x20 == 0, "точки идут столбцами")
+    /** Значения по точкам сетки: (R + X·2^E) / 10^D для точек из маски, NaN для остальных. */
+    private fun assemble(r: Reader, total: Int, p: Packing, bitmap: Bitmap?, data: IntRange): FloatArray {
         val expected = if (bitmap == null) total else countBits(r.bytes, bitmap, total)
         r.require(p.count == expected, "число значений не совпадает с сеткой")
-        val dataBits = (data.last - data.first + 1).toLong() * 8
-        r.require(dataBits >= p.count.toLong() * p.bits, "данные обрываются")
-
+        val raw: IntArray? = when {
+            p.bits == 0 -> null
+            p.template == CCSDS ->
+                Ccsds.decode(r.bytes, data.first, data.last + 1, p.bits, p.blockSize, p.rsi, p.flags, p.count)
+            else -> {
+                r.require((data.last - data.first + 1).toLong() * 8 >= p.count.toLong() * p.bits, "данные обрываются")
+                IntArray(p.count) { n -> readBits(r.bytes, data.first, n.toLong(), p.bits).toInt() }
+            }
+        }
         val scale = 2.0.pow(p.binaryScale) / 10.0.pow(p.decimalScale)
         val base = p.reference / 10.0.pow(p.decimalScale)
-        val westToEast = g.scan and 0x80 == 0
-        val southToNorth = g.scan and 0x40 != 0
         val values = FloatArray(total)
-        var packed = 0L
+        var packed = 0
         for (n in 0 until total) {
-            val present = bitmap == null || bit(r.bytes, bitmap.start, n)
-            val value = if (present) {
-                val raw = if (p.bits == 0) 0L else readBits(r.bytes, data.first, packed, p.bits)
+            values[n] = if (bitmap == null || bit(r.bytes, bitmap.start, n)) {
+                val x = if (raw == null) 0L else raw[packed].toLong() and 0xFFFFFFFFL
                 packed++
-                (base + raw * scale).toFloat()
+                (base + x * scale).toFloat()
             } else {
                 Float.NaN
             }
-            val i = n % g.columns
-            val j = n / g.columns
-            val column = if (westToEast) i else g.columns - 1 - i
-            val row = if (southToNorth) j else g.rows - 1 - j
-            values[row * g.columns + column] = value
         }
-        return LatLonGrid(
-            columns = g.columns,
-            rows = g.rows,
-            west = minOf(g.lon1, g.lon2),
-            south = minOf(g.lat1, g.lat2),
-            stepLon = g.stepLon,
-            stepLat = g.stepLat,
-            values = values,
-            validEnd = validEnd,
-        )
+        return values
     }
 
     private fun countBits(bytes: ByteArray, bitmap: Bitmap, total: Int): Int {

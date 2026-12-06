@@ -21,7 +21,7 @@ class ModelFramesTest {
     private val hour = Instant.parse("2026-11-10T21:00:00Z")
     /** Время, когда последним был прогон 12 UTC (`older`). */
     private val seedNow = Instant.parse("2026-11-10T12:30:00Z")
-    private val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100), scan = 64)
+    private val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100))
 
     /** Лучший прогон для [hour] сейчас (последний начавшийся) и более ранний. */
     private val best = IconD2Files.candidates(hour, now).first()
@@ -40,14 +40,14 @@ class ModelFramesTest {
         }
         val bytes = { _: String -> net.downloads++; grib }
         return ModelFrames(
-            fields = FieldLoader(listings, bytes, { it }),
-            rain = ModelRainLoader(listings, bytes, { it }),
+            fields = FieldLoader(listings, bytes, Grib2Test.decoder(columns = 2)),
+            rain = ModelRainLoader(listings, bytes, Grib2Test.decoder(columns = 2)),
             disk = ModelFrameDisk(root),
         )
     }
 
     private fun listed(frame: IconD2Frame, field: String = IconD2Files.CLOUDS) =
-        IconD2Files.runFolder(frame.run, field) + IconD2Files.fileName(frame, field)
+        IconD2Files.runFolder(frame.run, field) + IconD2Files.fileName(frame)
 
     @Test
     fun frameIsDownloadedOnceAndThenComesFromDiskWithoutAnyRequest() {
@@ -77,7 +77,7 @@ class ModelFramesTest {
     @Test
     fun publishedLooksAtTheFolderListingWithoutDownloading() {
         val frame = IconD2Frame(best.run, 5)
-        val net = Net(listed = mutableSetOf(IconD2Files.runFolder(frame.run, IconD2Files.TEMPERATURE) + IconD2Files.fileName(frame, IconD2Files.TEMPERATURE)))
+        val net = Net(listed = mutableSetOf(IconD2Files.runFolder(frame.run, IconD2Files.TEMPERATURE) + IconD2Files.fileName(frame)))
         val frames = frames(net)
         assertTrue(frames.published(frame.run, 5, now))
         assertEquals(false, frames.published(frame.run, 6, now))

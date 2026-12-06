@@ -17,23 +17,24 @@ class MapPreloadTest {
     private fun utc(text: String) = Instant.parse("2026-11-10T${text}:00Z")
 
     @Test
-    fun checksTheRunSeventyMinutesAfterItsStart() {
-        // 19:52: идёт прогон 18 UTC (с 17:10 по 20:10 по времени проверки).
+    fun checksTheRunFortyFiveMinutesAfterItsStart() {
+        // 19:52: идёт прогон 18 UTC (с 18:45 по 21:45 по времени проверки).
         assertEquals(utc("18:00"), MapPreload.runAt(now))
-        assertEquals(utc("18:00"), MapPreload.runAt(utc("19:10")))
-        assertEquals(utc("15:00"), MapPreload.runAt(utc("19:09")))
-        assertEquals(utc("22:10"), MapPreload.nextCheck(now))
+        assertEquals(utc("18:00"), MapPreload.runAt(utc("18:45")))
+        assertEquals(utc("15:00"), MapPreload.runAt(utc("18:44")))
+        assertEquals(utc("21:45"), MapPreload.nextCheck(now))
         // Ровно в момент проверки следующая уже через три часа.
-        assertEquals(utc("22:10").plus(Duration.ofHours(3)), MapPreload.nextCheck(utc("22:10")))
+        assertEquals(utc("21:45").plus(Duration.ofHours(3)), MapPreload.nextCheck(utc("21:45")))
     }
 
     @Test
     fun retriesEveryTenMinutesForAnHourThenWaitsForTheNextRun() {
-        assertEquals(utc("22:10"), MapPreload.nextWake(now, retry = false))
-        assertEquals(utc("20:02"), MapPreload.nextWake(now, retry = true))
-        assertEquals(utc("20:10"), MapPreload.nextWake(utc("20:00"), retry = true))
-        // 20:10 это ещё в пределах часа после первой проверки (19:10 плюс час), 20:20 уже нет.
-        assertEquals(utc("22:10"), MapPreload.nextWake(utc("20:10"), retry = true))
+        assertEquals(utc("21:45"), MapPreload.nextWake(now, retry = false))
+        assertEquals(utc("19:02"), MapPreload.nextWake(utc("18:52"), retry = true))
+        assertEquals(utc("19:45"), MapPreload.nextWake(utc("19:35"), retry = true))
+        // 19:45 это ещё в пределах часа после первой проверки (18:45 плюс час), 19:55 уже нет.
+        assertEquals(utc("21:45"), MapPreload.nextWake(utc("19:45"), retry = true))
+        assertEquals(utc("21:45"), MapPreload.nextWake(now, retry = true))
     }
 
     @Test

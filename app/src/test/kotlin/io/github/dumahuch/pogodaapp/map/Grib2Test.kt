@@ -5,56 +5,39 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.time.Instant
+import java.time.LocalDateTime
 
-/** Разбор GRIB2 в том виде, в каком DWD выкладывает ICON-D2 (сетка 3.0, простая упаковка 5.0), и отказ от прочего. */
+/** Разбор GRIB2 в том виде, в каком DWD выкладывает ICON-D2 с 03.12.2026 (сетка 3.101, упаковка 5.42 или 5.0), и отказ от прочего. */
 class Grib2Test {
 
     @Test
-    fun readsGridFromSouthToNorth() {
-        // Сетка 3 × 2, точки с юга на север (режим 64), долгота в записи 0…360.
-        val grid = Grib2.parse(message(columns = 3, rows = 2, raw = intArrayOf(0, 10, 20, 30, 40, 100), scan = 64))
-        assertEquals(3, grid.columns)
-        assertEquals(2, grid.rows)
-        assertEquals(-4.0, grid.west, 1e-9)
-        assertEquals(47.0, grid.south, 1e-9)
-        assertEquals(-2.0, grid.west + (grid.columns - 1) * grid.stepLon, 1e-9)
-        assertEquals(48.0, grid.south + (grid.rows - 1) * grid.stepLat, 1e-9)
-        assertEquals(0f, grid.at(0, 0), 1e-6f)
-        assertEquals(0.2f, grid.at(2, 0), 1e-6f)
-        assertEquals(1.0f, grid.at(2, 1), 1e-6f)
-    }
-
-    @Test
-    fun northToSouthScanIsTurnedOver() {
-        val grid = Grib2.parse(message(columns = 3, rows = 2, raw = intArrayOf(0, 10, 20, 30, 40, 100), scan = 0))
-        // Первая строка в файле северная.
-        assertEquals(0f, grid.at(0, 1), 1e-6f)
-        assertEquals(1.0f, grid.at(2, 0), 1e-6f)
+    fun readsValuesInCellOrderWithGridId() {
+        val field = Grib2.parse(message(columns = 3, rows = 2, raw = intArrayOf(0, 10, 20, 30, 40, 100)))
+        assertEquals(6, field.values.size)
+        assertEquals(0f, field.values[0], 1e-6f)
+        assertEquals(0.2f, field.values[2], 1e-6f)
+        assertEquals(1.0f, field.values[5], 1e-6f)
+        assertEquals("47-$UUID", field.grid)
     }
 
     @Test
     fun bitmapGivesGaps() {
-        val grid = Grib2.parse(
-            message(columns = 2, rows = 2, raw = intArrayOf(50, 100), scan = 64, bitmap = booleanArrayOf(true, false, false, true)),
+        val field = Grib2.parse(
+            message(columns = 2, rows = 2, raw = intArrayOf(50, 100), bitmap = booleanArrayOf(true, false, false, true)),
         )
-        assertEquals(0.5f, grid.at(0, 0), 1e-6f)
-        assertTrue(grid.at(1, 0).isNaN())
-        assertTrue(grid.at(0, 1).isNaN())
-        assertEquals(1.0f, grid.at(1, 1), 1e-6f)
+        assertEquals(0.5f, field.values[0], 1e-6f)
+        assertTrue(field.values[1].isNaN())
+        assertTrue(field.values[2].isNaN())
+        assertEquals(1.0f, field.values[3], 1e-6f)
     }
 
     @Test
-    fun readsEveryMessageOfFileWithAccumulationTime() {
-        val times = listOf("2026-11-12T22:00", "2026-11-12T22:15")
-        val file = times.mapIndexed { k, t ->
-            message(columns = 2, rows = 2, raw = IntArray(4) { 100 * (k + 1) }, scan = 64, validEnd = java.time.LocalDateTime.parse(t))
-        }.reduce { a, b -> a + b }
-        val grids = mutableListOf<LatLonGrid>()
-        assertEquals(2, Grib2.parseAll(file) { grids += it })
-        assertEquals(java.time.Instant.parse("2026-11-12T22:15:00Z"), grids[1].validEnd)
-        assertEquals(2f, grids[1].at(0, 0), 1e-6f)
+    fun readsAccumulationTime() {
+        val field = Grib2.parse(message(columns = 2, rows = 2, raw = IntArray(4) { 100 }, validEnd = LocalDateTime.parse("2026-11-12T22:15")))
+        assertEquals(Instant.parse("2026-11-12T22:15:00Z"), field.validEnd)
         // У мгновенного поля (облачность, шаблон 4.0) времени накопления нет.
-        assertEquals(null, Grib2.parse(message(columns = 2, rows = 2, raw = IntArray(4), scan = 64)).validEnd)
+        assertEquals(null, Grib2.parse(message(columns = 2, rows = 2, raw = IntArray(4))).validEnd)
     }
 
     @Test
@@ -66,58 +49,55 @@ class Grib2Test {
 
     @Test
     fun rejectsTruncatedMessage() {
-        val whole = message(columns = 3, rows = 2, raw = intArrayOf(0, 10, 20, 30, 40, 100), scan = 64)
-        for (cut in listOf(10, 40, 120, whole.size - 6)) {
+        val whole = message(columns = 3, rows = 2, raw = intArrayOf(0, 10, 20, 30, 40, 100))
+        for (cut in listOf(10, 40, 80, whole.size - 6)) {
             assertThrows(MapDataException::class.java) { Grib2.parse(whole.copyOf(cut)) }
         }
     }
 
     @Test
     fun rejectsOtherGridsAndPackings() {
+        // Правильная сетка широта-долгота (3.0): с 03.12.2026 DWD её не выкладывает.
         assertThrows(MapDataException::class.java) {
-            Grib2.parse(message(columns = 2, rows = 2, raw = intArrayOf(1, 2, 3, 4), scan = 64, gridTemplate = 1))
+            Grib2.parse(message(columns = 2, rows = 2, raw = intArrayOf(1, 2, 3, 4), gridTemplate = 0))
         }
+        // Сжатие JPEG 2000 (5.40).
         assertThrows(MapDataException::class.java) {
-            Grib2.parse(message(columns = 2, rows = 2, raw = intArrayOf(1, 2, 3, 4), scan = 64, packingTemplate = 42))
+            Grib2.parse(message(columns = 2, rows = 2, raw = intArrayOf(1, 2, 3, 4), packingTemplate = 40))
         }
     }
 
     @Test
-    fun rejectsHugeGrid() {
+    fun rejectsHugeGridAndWrongCount() {
         assertThrows(MapDataException::class.java) {
-            Grib2.parse(message(columns = 3, rows = 2, raw = intArrayOf(0, 1, 2, 3, 4, 5), scan = 64, declaredColumns = 3_000_000))
+            Grib2.parse(message(columns = 3, rows = 2, raw = intArrayOf(0, 1, 2, 3, 4, 5), declaredPoints = 5_000_000))
+        }
+        assertThrows(MapDataException::class.java) {
+            Grib2.parse(message(columns = 3, rows = 2, raw = intArrayOf(0, 1, 2, 3, 4, 5), declaredPoints = 7))
         }
     }
 
     companion object {
-        /** Сообщение GRIB2: сетка с юго-западным углом 47° с.ш., 4° з.д. (356°), шаг 1°, значения raw / 100. */
+        const val UUID = "c6b12daa91ad64045b26c1b6452a2a20"
+
+        /**
+         * Сообщение GRIB2 на родной сетке (3.101, сетка 47) из [columns] × [rows] точек, простая упаковка по 16 бит,
+         * значения raw / 100. Число точек можно объявить другим ([declaredPoints]), шаблоны сетки и упаковки тоже.
+         */
         fun message(
             columns: Int,
             rows: Int,
             raw: IntArray,
-            scan: Int,
             bitmap: BooleanArray? = null,
-            gridTemplate: Int = 0,
+            gridTemplate: Int = 101,
             packingTemplate: Int = 0,
-            declaredColumns: Int = columns,
-            validEnd: java.time.LocalDateTime? = null,
+            declaredPoints: Int = columns * rows,
+            validEnd: LocalDateTime? = null,
         ): ByteArray {
-            val south = 47_000_000
-            val north = 47_000_000 + (rows - 1) * 1_000_000
-            val west = 356_000_000
-            val east = west + (columns - 1) * 1_000_000
-            val (lat1, lat2) = if (scan and 0x40 != 0) south to north else north to south
             val sections = ByteArrayOutputStream()
             sections.write(section(1, ByteArray(16)))
-            sections.write(
-                section(
-                    3,
-                    bytes(0) + int(columns * rows, 4) + bytes(0, 0) + int(gridTemplate, 2) +
-                        bytes(6) + ByteArray(15) + int(declaredColumns, 4) + int(rows, 4) + int(0, 4) + int(-1, 4) +
-                        int(lat1, 4) + int(west, 4) + bytes(48) + int(lat2, 4) + int(east, 4) +
-                        int(1_000_000, 4) + int(1_000_000, 4) + bytes(scan),
-                ),
-            )
+            val uuid = ByteArray(16) { k -> UUID.substring(2 * k, 2 * k + 2).toInt(16).toByte() }
+            sections.write(section(3, bytes(0) + int(declaredPoints, 4) + bytes(0, 0) + int(gridTemplate, 2) + bytes(6) + int(47, 3) + bytes(1) + uuid))
             if (validEnd == null) {
                 sections.write(section(4, ByteArray(30)))
             } else {
@@ -149,6 +129,19 @@ class Grib2Test {
             val total = 16 + body.size + 4
             return "GRIB".toByteArray() + bytes(0, 0, 0, 2) + long8(total) + body + "7777".toByteArray()
         }
+
+        /**
+         * Разбор [Grib2.parse] и раскладка точек строками на сетку шириной [columns] с юго-западным углом 47° с.ш.,
+         * 4° з.д. и шагом 1°: загрузчикам в тестах вместо [IconGrids].
+         */
+        fun decoder(columns: Int): (ByteArray, Instant) -> LatLonGrid = { file, _ ->
+            val field = Grib2.parse(file)
+            LatLonGrid(columns, field.values.size / columns, -4.0, 47.0, 1.0, 1.0, field.values, field.validEnd)
+        }
+
+        /** Поле и час прогона из адреса папки, например `CLCT_MOD 18`: тестам удобнее сравнивать так. */
+        fun tag(url: String): String =
+            url.substringAfter("/p/").substringBefore("/") + " " + url.substringAfter("/r/").substringBefore("/").substring(11, 13)
 
         private fun section(number: Int, content: ByteArray): ByteArray = int(content.size + 5, 4) + bytes(number) + content
 

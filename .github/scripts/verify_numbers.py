@@ -47,8 +47,6 @@ LIMIT_SOURCES = {
     "http_connect_timeout_ms": ("data/HttpJson.kt", "CONNECT_TIMEOUT_MS"),
     "http_read_timeout_ms": ("data/HttpJson.kt", "READ_TIMEOUT_MS"),
     "json_max_depth": ("data/JsonGuard.kt", "MAX_DEPTH"),
-    "bzip2_max_unpacked_bytes": ("data/Bzip2.kt", "MAX_UNPACKED_BYTES"),
-    "bzip2_timeout_nanos": ("data/Bzip2.kt", "TIMEOUT_NANOS"),
     "grib2_max_points": ("map/Grib2.kt", "MAX_POINTS"),
     "png_max_side": ("ui/map/MapBitmaps.kt", "MAX_SIDE"),
     "update_max_apk_bytes": ("update/UpdateRelease.kt", "MAX_APK_BYTES"),
