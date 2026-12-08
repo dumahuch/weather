@@ -44,8 +44,11 @@ class AlertNotifier(private val context: Context) {
 
     private fun settings() = AppSettings(PreferencesSettingsStorage(context))
 
-    /** Фоновое обновление. Без места, без сети или при ошибке сервиса уведомления остаются прежними. */
-    suspend fun refresh() {
+    /**
+     * Фоновое обновление. Без места, без сети или при ошибке сервиса уведомления остаются прежними. Запрос общий с виджетом
+     * на один запуск задачи ([JobAlerts]).
+     */
+    suspend fun refresh(request: JobAlerts = JobAlerts(BrightSkyAlertsClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"))) {
         val settings = settings()
         if (!settings.notifications.value.alerts) {
             cancelAll()
@@ -58,9 +61,8 @@ class AlertNotifier(private val context: Context) {
             cancelAll()
             return
         }
-        val client = BrightSkyAlertsClient(userAgent = "PogodaApp/${AppVersion.read(context).name}")
         val set = try {
-            AlertsParser.parse(client.fetchRaw(place.latitude, place.longitude))
+            AlertsParser.parse(request.raw(place.latitude, place.longitude))
         } catch (e: ForecastException) {
             null
         } ?: return

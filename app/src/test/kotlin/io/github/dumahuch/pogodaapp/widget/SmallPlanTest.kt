@@ -1,0 +1,76 @@
+package io.github.dumahuch.pogodaapp.widget
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SmallPlanTest {
+    /** Условная мера: 7 dp на знак. */
+    private val measure: (String) -> Float = { it.length * 7f }
+
+    @Test
+    fun singleDigitIsNotLargerThanTwoDigits() {
+        // «8°» уже, чем «88°», но размер как у двузначной (решение Димы 08.12).
+        val one = SmallPlan.heroSize(0.75f, 1.3f, 116f, 999f, 0.72f)
+        val two = SmallPlan.heroSize(1.3f, 1.3f, 116f, 999f, 0.72f)
+        assertEquals(two, one, 0.001f)
+        // Отрицательная двузначная шире «88°»: мельче.
+        assertTrue(SmallPlan.heroSize(1.9f, 1.3f, 116f, 999f, 0.72f) < two)
+    }
+
+    @Test
+    fun heroLimitedByHeight() {
+        assertEquals(50f, SmallPlan.heroSize(1.3f, 1.3f, 500f, 36f, 0.72f), 0.001f)
+    }
+
+    @Test
+    fun cityShrinksThenDisappearsOrEllipsizes() {
+        assertEquals(13f, SmallPlan.citySize(optional = true) { it <= 13f })
+        assertNull(SmallPlan.citySize(optional = true) { false })
+        assertEquals(SmallPlan.MIN_TEXT, SmallPlan.citySize(optional = false) { false })
+    }
+
+    @Test
+    fun wrapKeepsNumberWithUnit() {
+        // «Niederschlag ab 15 Uhr» в 105 dp: «15» не отрывается от «Uhr».
+        assertEquals(listOf("Niederschlag ab", "15 Uhr"), SmallPlan.wrap("Niederschlag ab 15 Uhr", 105f, 2, measure))
+    }
+
+    @Test
+    fun wrapEllipsizesTheRest() {
+        val lines = SmallPlan.wrap("Niederschlag den ganzen Tag und die ganze Nacht", 84f, 2, measure)
+        assertEquals(2, lines.size)
+        assertEquals("Niederschlag", lines[0])
+        assertTrue(lines[1].endsWith("…"))
+        assertTrue(measure(lines[1]) <= 84f)
+    }
+
+    @Test
+    fun columnKeepsDaysBySunsetGivingWay() {
+        // Значок 24, цифра 25, «↑ ↓» 28, осадки 16, закат 16 (очередь 2); дни 60 в 176 dp.
+        val rows = listOf(SmallPlan.Row(24f, 0), SmallPlan.Row(25f, 0), SmallPlan.Row(28f, 0), SmallPlan.Row(16f, 1), SmallPlan.Row(16f, 2))
+        val col = SmallPlan.column(rows, 176f, 60f)
+        assertTrue(col.days)
+        assertEquals(listOf(0, 1, 2, 3), col.keep)
+    }
+
+    @Test
+    fun columnWithoutRoomForDaysStaysNormal() {
+        // С предупреждением дням места нет: дней нет, закат остаётся (как «Обычно»).
+        val rows = listOf(SmallPlan.Row(16f, 0), SmallPlan.Row(30f, 0), SmallPlan.Row(25f, 0), SmallPlan.Row(28f, 0), SmallPlan.Row(16f, 1), SmallPlan.Row(16f, 2))
+        val col = SmallPlan.column(rows, 176f, 60f)
+        assertFalse(col.days)
+        assertEquals(rows.indices.toList(), col.keep)
+    }
+
+    @Test
+    fun columnDropsByQueueAndCentres() {
+        val rows = listOf(SmallPlan.Row(60f, 0), SmallPlan.Row(20f, 3), SmallPlan.Row(20f, 1), SmallPlan.Row(20f, 2))
+        val col = SmallPlan.column(rows, 100f, null)
+        assertEquals(listOf(0, 2), col.keep)
+        assertEquals(SmallPlan.MIN_GAP, col.gap, 0.001f)
+        assertEquals((100f - 80f - SmallPlan.MIN_GAP) / 2, col.top, 0.001f)
+    }
+}

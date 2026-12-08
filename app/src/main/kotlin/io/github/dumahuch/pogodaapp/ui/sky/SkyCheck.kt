@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -51,11 +52,13 @@ import io.github.dumahuch.pogodaapp.sky.SkyState
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.PollenLevel
+import io.github.dumahuch.pogodaapp.widget.WidgetSizes
+import io.github.dumahuch.pogodaapp.widget.WidgetStyleStore
+import kotlinx.coroutines.delay
 import java.time.Instant
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /** Ступень пыльцы так, как её пишет DWD: «0», «0-1», «1», «1-2», «2», «2-3», «3». */
 internal fun pollenLevelText(level: PollenLevel): String =
@@ -380,7 +383,17 @@ private fun ExpandedPanel(
         PollenSection(pollen = pollen, sample = pollenSample, onSample = onPollenSample)
         Caption(stringResource(R.string.check_place_title))
         Info(placeInfo ?: stringResource(R.string.check_place_wait))
+        WidgetSizeSection()
     }
+}
+
+/** Раскладка и размеры каждого виджета (08.12.2026): по ним видно, верно ли оценены клетки рабочего стола. */
+@Composable
+private fun WidgetSizeSection() {
+    val context = LocalContext.current
+    val lines = remember { WidgetSizes.all(WidgetStyleStore.preferences(context)) }
+    Caption(stringResource(R.string.check_widgets_title))
+    if (lines.isEmpty()) Info(stringResource(R.string.check_widgets_none)) else lines.forEach { Info(it) }
 }
 
 /**
