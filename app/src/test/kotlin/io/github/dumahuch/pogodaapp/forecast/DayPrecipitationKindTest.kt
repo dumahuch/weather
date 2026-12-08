@@ -8,8 +8,8 @@ import org.junit.Test
 import java.time.Instant
 
 class DayPrecipitationKindTest {
-    private fun hour(mm: Double, condition: Condition) =
-        HourPoint(time = Instant.EPOCH, temperature = 5.0, condition = condition, isDay = true, precipitationMm = mm)
+    private fun hour(mm: Double, condition: Condition, drizzle: Boolean = false) =
+        HourPoint(time = Instant.EPOCH, temperature = 5.0, condition = condition, isDay = true, precipitationMm = mm, drizzle = drizzle)
 
     @Test
     fun `осадков за сутки нет, вида нет`() {
@@ -32,5 +32,23 @@ class DayPrecipitationKindTest {
     fun `морось по многим часам, ни в одном не заметна, вид по состоянию дня`() {
         val hours = List(24) { hour(0.04, Condition.Cloudy) }
         assertEquals(PrecipitationKind.Rain, dayPrecipitationKind(0.96, hours, Condition.Rain))
+    }
+
+    @Test
+    fun `день одной мороси без миллиметров не сухой`() {
+        val hours = listOf(hour(0.0, Condition.Cloudy), hour(0.0, Condition.Rain, drizzle = true))
+        assertEquals(PrecipitationKind.Drizzle, dayPrecipitationKind(0.0, hours, Condition.Rain))
+    }
+
+    @Test
+    fun `заметные осадки важнее мороси перед ними`() {
+        val hours = listOf(hour(0.0, Condition.Rain, drizzle = true), hour(2.0, Condition.Rain))
+        assertEquals(PrecipitationKind.Rain, dayPrecipitationKind(2.0, hours, Condition.Rain))
+    }
+
+    @Test
+    fun `час мороси называется моросью`() {
+        assertEquals(PrecipitationKind.Drizzle, PrecipitationKind.of(hour(0.2, Condition.Rain, drizzle = true)))
+        assertEquals(PrecipitationKind.Rain, PrecipitationKind.of(hour(0.2, Condition.Rain)))
     }
 }

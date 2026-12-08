@@ -55,9 +55,10 @@ import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import io.github.dumahuch.pogodaapp.ui.PogodaApp
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import io.github.dumahuch.pogodaapp.ui.SplashThemes
+import io.github.dumahuch.pogodaapp.ui.home.HeroLive
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroConditionOverride
-import io.github.dumahuch.pogodaapp.ui.home.LocalHeroLiveCondition
+import io.github.dumahuch.pogodaapp.ui.home.LocalHeroLive
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroSolarHourOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWetOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWindOverride
@@ -308,7 +309,7 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(
                             LocalWeatherIconStyle provides iconStyle,
                             LocalHeroConditionOverride provides override.condition,
-                            LocalHeroLiveCondition provides input?.takeIf { it.byRadar }?.condition,
+                            LocalHeroLive provides input?.takeIf { it.observed }?.let { HeroLive(it.condition, it.drizzle) },
                             LocalHeroSolarHourOverride provides override.solarHour,
                             LocalHeroWindOverride provides override.windy,
                             LocalHeroWetOverride provides override.wet,

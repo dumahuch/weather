@@ -87,12 +87,14 @@ object SummaryNotice {
         val light = hours.filter { it.time.atZone(forecast.zone).hour in DAY_FROM until DAY_TO }
         val dominant = light.groupingBy { it.condition }.eachCount().maxByOrNull { it.value }
             ?.takeIf { light.isNotEmpty() && it.value.toDouble() / light.size >= DOMINANT_SHARE }?.key
-        val wet = hours.filter { it.precipitationMm >= RAINY_HOUR_MM }
+        // Морось считается осадками при любом количестве (решение Димы 08.12.2026), остальное от порогов.
+        val wet = hours.filter { it.drizzle || it.precipitationMm >= RAINY_HOUR_MM }
         val total = hours.sumOf { it.precipitationMm }
-        val rain = if (wet.isEmpty() || total < DAY_PART_MIN_MM) {
+        val rain = if (wet.isEmpty() || (total < DAY_PART_MIN_MM && wet.none { it.drizzle })) {
             null
         } else {
-            RainWindow(PrecipitationKind.of(wet.first().condition), wet.first().time, wet.last().time.plus(Duration.ofHours(1)), total)
+            val first = wet.firstOrNull { it.precipitationMm >= RAINY_HOUR_MM } ?: wet.first()
+            RainWindow(PrecipitationKind.of(first), wet.first().time, wet.last().time.plus(Duration.ofHours(1)), total)
         }
         return TomorrowOutlook(day.max, day.min, versus, abs(diff), dominant, rain, day.condition)
     }

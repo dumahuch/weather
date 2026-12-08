@@ -58,10 +58,11 @@ private sealed interface RadarState {
 /**
  * «Ближайшие 2 часа» (решение Димы 22.11.2026): радар DWD над местом, кадры по пять минут столбиками цвета силы и фраза
  * «Дождь начнётся примерно через N мин». Только сегодня и только в Германии (радар DWD); вне Германии карточки нет.
- * Пока радар грузится, место под карточку уже занято, чтобы страница не прыгала.
+ * Пока радар грузится, место под карточку уже занято, чтобы страница не прыгала. Морось радар часто не видит: если прогноз
+ * на сейчас [drizzleNow], сухой радар не пишет «без осадков».
  */
 @Composable
-internal fun RadarCard(place: Place, zone: ZoneId) {
+internal fun RadarCard(place: Place, zone: ZoneId, drizzleNow: Boolean = false) {
     val context = LocalContext.current.applicationContext
     val state by produceState<RadarState>(RadarState.Loading, place.latitude, place.longitude) {
         value = if (AssetPollenRegionLocator(context).keyOf(place.latitude, place.longitude) == null) {
@@ -98,7 +99,7 @@ internal fun RadarCard(place: Place, zone: ZoneId) {
                     } else {
                         stringResource(R.string.notify_rain_in, RainSoon.roundedMinutes(outlook.inMinutes))
                     }
-                    RainOutlook.Dry -> stringResource(R.string.radar_dry)
+                    RainOutlook.Dry -> stringResource(if (drizzleNow) R.string.radar_dry_drizzle else R.string.radar_dry)
                     RainOutlook.Unknown -> stringResource(R.string.radar_failed)
                 }
                 words to spell?.let { stringResource(R.string.radar_until, clockText(it.end, zone), precipitationText(it.totalMm, locale)) }

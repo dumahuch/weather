@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.CompassPoint
-import io.github.dumahuch.pogodaapp.forecast.MIN_NOTICEABLE_MM
 import io.github.dumahuch.pogodaapp.forecast.MetricDays
 import io.github.dumahuch.pogodaapp.forecast.Mugginess
 import io.github.dumahuch.pogodaapp.forecast.PressureDay
@@ -45,6 +44,7 @@ import io.github.dumahuch.pogodaapp.forecast.beaufortOf
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationKind
 import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
+import io.github.dumahuch.pogodaapp.forecast.traceText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
@@ -115,9 +115,8 @@ private val TILE_SPACING = 8.dp
 internal fun dayPhrase(forecast: Forecast, day: DayForecast): String {
     val locale = LocalLocale.current.platformLocale
     val data = remember(forecast, day) { DayData(forecast, day) }
-    val parts = MetricDays.partPeaks(data.points, forecast.zone)
     val whenWords = stringArrayResource(R.array.metric_parts_when)
-    val wet = parts.indices.filter { parts[it] >= MIN_NOTICEABLE_MM }.map { whenWords[it] }
+    val wet = MetricDays.wetParts(data.points, forecast.zone).map { whenWords[it] }
     val kind = dayPrecipitationKind(day.precipitationMm, data.points, day.condition)
     val rain = if (kind == null) {
         stringResource(R.string.next24_none)
@@ -145,7 +144,7 @@ private fun PrecipitationDayTile(data: DayData, modifier: Modifier) {
     val wet = kind != null
     DayTile(
         title = stringResource(R.string.tile_precipitation),
-        value = dayPrecipitationText(total, locale).ifEmpty { "0" },
+        value = dayPrecipitationText(total, locale).ifEmpty { if (wet) traceText(locale) else "0" },
         unit = stringResource(R.string.mm_unit),
         word = if (wet) kindName(kind) else stringResource(R.string.day_no_precip),
         wordDot = if (wet) RainColors[rainLevel(peak)] else null,

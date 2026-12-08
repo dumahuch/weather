@@ -103,7 +103,7 @@ private suspend fun <T> quietly(block: suspend () -> T?): T? = try {
 
 /**
  * Небо по прогнозу [this], поправленное наблюдениями [observation] на момент [now] ([SkyNow.resolve]): облачность и ветер
- * станции, дождь по радару. Без наблюдений возвращается как есть.
+ * станции, дождь по радару и осадкомеру станции. Без наблюдений возвращается как есть.
  */
 internal fun SkyInput.live(observation: SkyObservation?, now: Instant): SkyInput {
     if (observation == null) return this
@@ -119,6 +119,9 @@ internal fun SkyInput.live(observation: SkyObservation?, now: Instant): SkyInput
         stationWindKmh = station?.windKmh,
         radar = SkyNow.radarNow(observation.radar, now),
         radarMmPerHour = SkyNow.radarLatest(observation.radar, now),
+        drizzle = drizzle,
+        gauge = SkyNow.gaugeNow(station?.rain10Mm, station?.rain60Mm),
+        gaugeMmPerHour = station?.rain60Mm,
     )
     return copy(
         condition = live.condition,
@@ -126,7 +129,8 @@ internal fun SkyInput.live(observation: SkyObservation?, now: Instant): SkyInput
         cloudCoverPercent = live.coverPercent,
         layers = live.layers,
         windKmh = live.windKmh,
-        byRadar = live.byRadar,
+        observed = live.observed,
+        drizzle = live.drizzle,
         // Видимость станции точнее прогноза: от неё густота тумана на небе и на стекле.
         visibilityM = station?.visibilityM ?: visibilityM,
     )

@@ -738,11 +738,13 @@
     <string name="pg_wind_note">Сила ветра словами: шкала Бофорта (Met Office). Скорость на высоте 10 м, порывы: самый сильный порыв за час. Стрелка показывает, куда дует ветер. Прогноз: Open-Meteo.</string>
     <string name="pg_mm_h">мм/ч</string>
     <string name="pg_rain_dry">сухо</string>
+    <string name="pg_rain_drizzle">морось</string>
     <string name="pg_week_day_total">За сутки</string>
     <string name="radar_title">Ближайшие 2 часа</string>
     <string name="radar_source">Радар DWD</string>
     <string name="radar_raining">Сейчас идёт дождь</string>
     <string name="radar_dry">Ближайшие 2 часа без осадков</string>
+    <string name="radar_dry_drizzle">Радар дождя не видит, по прогнозу морось</string>
     <string name="radar_until">До %1$s · около %2$s мм</string>
     <string name="radar_loading">Радар загружается…</string>
     <string name="radar_failed">Радар сейчас недоступен</string>

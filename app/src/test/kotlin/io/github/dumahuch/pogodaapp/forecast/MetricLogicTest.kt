@@ -140,4 +140,16 @@ class MetricLogicTest {
         assertEquals(day.plusDays(1), dates.first())
         assertEquals(24, MetricDays.detailsOf(hours, utc, day.plusDays(2)).size)
     }
+
+    @Test
+    fun drizzleHoursAreWetPartsAndSpells() {
+        val points = (0 until 24).map { h ->
+            if (h == 8 || h == 9) point(h, 0.0).copy(condition = Condition.Rain, drizzle = true) else point(h, if (h == 20) 1.0 else 0.0)
+        }
+        assertEquals("утро по мороси, вечер по миллиметрам", listOf(1, 3), MetricDays.wetParts(points, utc))
+        val spells = MetricDays.spells(points)
+        assertEquals(2, spells.size)
+        assertEquals(at(8), spells[0].start)
+        assertEquals(at(10), spells[0].end)
+    }
 }

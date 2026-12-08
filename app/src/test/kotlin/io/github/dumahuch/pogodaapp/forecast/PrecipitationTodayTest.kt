@@ -22,19 +22,22 @@ class PrecipitationTodayTest {
     private val midnight28 = Instant.parse("2026-10-27T23:00:00Z")
 
     /** Прогноз на 48 часов с начала 28 октября по местному времени; [rain] ключи это часы от начала суток 28 октября. */
-    private fun forecast(rain: Map<Int, Double>): Forecast {
+    private fun forecast(rain: Map<Int, Double>, drizzle: Set<Int> = emptySet(), drizzleNow: Boolean = false): Forecast {
         val hours = (0 until 48).map { hour ->
             HourPoint(
                 time = midnight28.plus(Duration.ofHours(hour.toLong())),
                 temperature = 8.0,
-                condition = Condition.Cloudy,
+                condition = if (hour in drizzle) Condition.Rain else Condition.Cloudy,
                 isDay = hour in 8..17,
                 precipitationMm = rain[hour] ?: 0.0,
+                drizzle = hour in drizzle,
             )
         }
         return Forecast(
             zone = zone,
-            current = CurrentWeather(midnight28.plus(Duration.ofHours(12)), 8.0, 6.0, Condition.Cloudy, true),
+            current = CurrentWeather(
+                midnight28.plus(Duration.ofHours(12)), 8.0, 6.0, if (drizzleNow) Condition.Rain else Condition.Cloudy, true, drizzle = drizzleNow,
+            ),
             today = DayRange(10.0, 5.0),
             hours = hours,
         )
@@ -156,5 +159,37 @@ class PrecipitationTodayTest {
     fun noHoursMeansNoRain() {
         val empty = forecast(emptyMap()).copy(hours = emptyList())
         assertEquals(PrecipitationCaption.None, precipitationCaption(empty, local(12, 0)))
+    }
+
+    @Test
+    fun drizzleHourMakesThePartRainyBelowTheThreshold() {
+        // Морось 0,1 мм за весь день: порог 0,3 мм её не видит, но код погоды говорит, что она идёт.
+        val f = forecast(mapOf(13 to 0.1), drizzle = setOf(13))
+        assertEquals(parts(DayPart.Day), precipitationCaption(f, local(9)))
+    }
+
+    @Test
+    fun drizzleWithZeroMillimetresStillCounts() {
+        val f = forecast(emptyMap(), drizzle = setOf(19, 20))
+        assertEquals(parts(DayPart.Evening), precipitationCaption(f, local(9)))
+    }
+
+    @Test
+    fun drizzleTomorrowMorningIsNotDry() {
+        val f = forecast(emptyMap(), drizzle = setOf(24 + 7))
+        assertEquals(PrecipitationCaption.TomorrowMorning, precipitationCaption(f, local(20)))
+    }
+
+    @Test
+    fun drizzleNowMakesTheCurrentPartRainyEvenIfHoursAreDry() {
+        // Код погоды на сейчас морось, а в часовых данных ни осадков, ни мороси: подпись не может сказать «без осадков».
+        val f = forecast(emptyMap(), drizzleNow = true)
+        assertEquals(parts(DayPart.Day), precipitationCaption(f, local(12, 20)))
+    }
+
+    @Test
+    fun pastDrizzleDoesNotCount() {
+        val f = forecast(emptyMap(), drizzle = setOf(7))
+        assertEquals(PrecipitationCaption.None, precipitationCaption(f, local(12)))
     }
 }

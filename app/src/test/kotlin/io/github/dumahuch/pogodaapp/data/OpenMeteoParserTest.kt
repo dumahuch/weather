@@ -93,6 +93,14 @@ class OpenMeteoParserTest {
     }
 
     @Test
+    fun drizzleCodesAreMarkedOnHours() {
+        val json = small().replace("\"weather_code\":[0,3,61,95]", "\"weather_code\":[51,57,61,3]")
+        val hours = OpenMeteoParser.parse(json).hours
+        assertEquals(listOf(true, true, false), hours.map { it.drizzle })
+        assertEquals(Condition.Rain, hours[0].condition)
+    }
+
+    @Test
     fun precipitationProbabilityOfAnHourComesFromTheNextRecordAndStaysEmptyInOldAnswers() {
         // Вероятность, как и осадки, относится к прошедшему часу: точка 0:00 берёт запись 1:00.
         val json = small().replace(

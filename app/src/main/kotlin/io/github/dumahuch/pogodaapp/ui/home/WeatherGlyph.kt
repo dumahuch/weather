@@ -25,11 +25,14 @@ val LocalWeatherIconStyle = staticCompositionLocalOf { WeatherIconStyle.Glass }
 /** Вид погоды, подставленный экраном проверки; `null`: значок у температуры берёт настоящую погоду. Задаётся в `MainActivity`. */
 val LocalHeroConditionOverride = staticCompositionLocalOf<Condition?> { null }
 
+/** Погода сейчас по наблюдениям: вид и морось ли это. */
+data class HeroLive(val condition: Condition, val drizzle: Boolean)
+
 /**
- * Вид погоды, который поправил радар (по радару дождь, а прогноз сухой, или наоборот); `null`: по прогнозу. Шапка показывает
- * то же, что небо. Задаётся в `MainActivity`.
+ * Вид погоды, который поправили наблюдения (по радару или осадкомеру мокро, а прогноз сухой, или наоборот); `null`: по прогнозу.
+ * Шапка показывает то же, что небо. Задаётся в `MainActivity`.
  */
-val LocalHeroLiveCondition = staticCompositionLocalOf<Condition?> { null }
+val LocalHeroLive = staticCompositionLocalOf<HeroLive?> { null }
 
 /** Солнечный час (0…24), подставленный экраном проверки; `null`: день или ночь берутся из настоящих данных. */
 val LocalHeroSolarHourOverride = staticCompositionLocalOf<Double?> { null }
