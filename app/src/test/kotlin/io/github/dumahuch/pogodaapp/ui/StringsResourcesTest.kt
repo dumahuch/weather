@@ -73,7 +73,7 @@ class StringsResourcesTest {
         "pg_legend_past", "pg_legend_forecast", "pg_legend_ahead", "pg_pressure_short", "pg_ugm3", "pg_legend_day_mean", "pg_legend_who",
         "pg_in_alerts",
         // Ветер, осадки, влажность (0.8.83): единица «мм/ч», «сухо» в центре круга осадков.
-        "pg_mm_h", "pg_rain_dry",
+        "pg_mm_h", "pg_rain_dry", "pg_rain_drizzle",
         // Фраза недели на «Прогнозе»: дни и слова «сегодня», «завтра» стоят в середине фразы («Дождь в понедельник»).
         "week_today", "week_tomorrow", "week_days_on",
     )
