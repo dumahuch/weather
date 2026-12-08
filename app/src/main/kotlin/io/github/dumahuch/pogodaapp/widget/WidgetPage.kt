@@ -15,7 +15,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Сведения виджета на готовом фоне, по размеру и делению слайдера [detail] (решения Димы 14.11.2026, макеты от 14.11):
+ * Сведения больших виджетов (4×1, 4×2, 4×4) на готовом фоне, по размеру и делению слайдера [detail] (решения Димы 14.11.2026,
+ * макеты от 14.11; малые с 08.12.2026 рисует [SmallWidgetPage] в настоящих dp):
  * «Минимум» температура (и город, где есть место), «Обычно» ещё фраза про осадки и максимум с минимумом, «Подробно» ещё
  * «Ощущается как», ветер, влажность, осадки и дни. Часов нет. На небе ([sky]) значка нет: погоду показывают облака, солнце и луна.
  * Размеры [w] и [h] в «единицах макета»; что не помещается, убирается, а не уменьшается.
@@ -35,74 +36,11 @@ internal class WidgetPage(
     private val full get() = detail == WidgetDetail.Full
 
     fun draw(layout: WidgetLayout) = when (layout) {
-        WidgetLayout.Tiny -> tiny()
-        WidgetLayout.Narrow -> narrow()
-        WidgetLayout.Tall -> tall()
         WidgetLayout.Strip -> strip()
-        WidgetLayout.Square -> square()
         WidgetLayout.Wide -> wide()
         WidgetLayout.Large -> large()
-    }
-
-    // ---- 1×1: город сверху, цифра по центру (значок над её правым верхним углом, на небе его нет), максимум и минимум внизу;
-    // на всех делениях одно и то же (договор Димы 14.11: цифра по центру, 14.11 19:16: город и максимум с минимумом вернуть).
-    private fun tiny() {
-        val digits = temperatureDigits(m.temperature)
-        val size = fitSize(digits, 150f, w - 2 * TINY_SIDE)
-        val iconSize = 66f
-        val plan = TinyPlan.plan(h, size, if (sky) 0f else iconSize, DIGIT_HEIGHT)
-        val textWidth = heroWidth(digits, plan.digitSize)
-        val left = (w - textWidth) / 2
-        val city = m.placeName.orEmpty()
-        if (city.isNotEmpty()) {
-            val cityPen = d.pen(TinyPlan.LABEL, 600)
-            d.text(d.fit(city, cityPen, w - 2 * TINY_SIDE), w / 2, plan.cityBase, cityPen, Paint.Align.CENTER)
-        }
-        icon(left + textWidth - iconSize, plan.iconTop, iconSize)
-        hero(digits, plan.digitSize, left, plan.digitsBase)
-        d.hiLoCentered(w / 2, plan.hiLoBase, temperatureText(m.high), temperatureText(m.low), TinyPlan.LABEL, w - 2 * TINY_SIDE)
-    }
-
-    // ---- 2×1: «Минимум» цифра по центру (без города); иначе цифра слева, справа город, фраза, максимум и минимум.
-    private fun narrow() {
-        if (minimum) return centered(160f, 70f, w * NARROW_SHARE)
-        val pad = SMALL_PAD
-        val base = h - pad
-        val digits = temperatureDigits(m.temperature)
-        val size = fitSize(digits, 125f, NARROW_DIGITS)
-        val left = pad - optical(size)
-        hero(digits, size, left, base)
-        val iconSize = 60f
-        icon(left + heroWidth(digits, size) - iconSize, base - size * DIGIT_HEIGHT - 8f - iconSize, iconSize)
-        val x0 = pad + NARROW_COLUMN
-        val width = w - x0 - pad
-        val cityPen = d.pen(36f, 600)
-        val textPen = d.pen(36f, 400, 0.8f)
-        d.text(d.fit(m.placeName.orEmpty(), cityPen, width), x0, 76f, cityPen)
-        d.text(d.fit(phrase(), textPen, width), x0, 124f, textPen)
-        d.hiLo(x0, base, temperatureText(m.high), temperatureText(m.low), 36f)
-    }
-
-    // ---- 1×2: город сверху, значок (не на небе), цифра, под ней максимум и минимум столбиком; «Минимум» без них.
-    private fun tall() {
-        val pad = SMALL_PAD
-        val base = h - pad
-        val digits = temperatureDigits(m.temperature)
-        val size = fitSize(digits, 150f, w - 2 * pad)
-        val cityPen = d.pen(36f, 600)
-        if (minimum) {
-            if (sky) d.text(d.fit(m.placeName.orEmpty(), cityPen, w - 2 * pad), pad, pad + 36f, cityPen)
-            hero(digits, size, pad - optical(size), base)
-            icon(w - pad - 124f + 6f, pad - 4f, 124f)
-            return
-        }
-        d.text(d.fit(m.placeName.orEmpty(), cityPen, w - 2 * pad), pad, pad + 36f, cityPen)
-        val lowBase = base
-        val highBase = lowBase - TALL_ROW
-        hero(digits, size, pad - optical(size), highBase - 40f * DIGIT_HEIGHT - 36f)
-        icon(w - pad - 100f + 4f, 90f, 100f)
-        d.arrowText(pad, highBase, true, temperatureText(m.high), d.highPen(40f))
-        d.arrowText(pad, lowBase, false, temperatureText(m.low), d.lowPen(40f))
+        // Малые раскладки рисуются в настоящих dp: SmallWidgetPage.
+        WidgetLayout.Tiny, WidgetLayout.Narrow, WidgetLayout.Tall, WidgetLayout.Square -> Unit
     }
 
     // ---- 4×1: слева город и цифра, справа фраза про осадки, максимум и минимум; «Подробно» ещё «Ощущается как».
@@ -129,39 +67,6 @@ internal class WidgetPage(
             d.text(d.fit(feelsLike(), feelsPen, width), x0, 126f, feelsPen)
         }
         d.hiLo(x0, base, temperatureText(m.high), temperatureText(m.low), 44f)
-    }
-
-    // ---- 2×2: город сверху; цифра внизу слева (значок справа вверху, не на небе); «Обычно» с фразой и максимумом и минимумом.
-    private fun square() {
-        val digits = temperatureDigits(m.temperature)
-        val cityPen = d.pen(40f, 600)
-        d.text(d.fit(m.placeName.orEmpty(), cityPen, w - 2 * PAD), PAD, 82f, cityPen)
-        when (detail) {
-            WidgetDetail.Minimum -> {
-                val size = fitSize(digits, .62f * h, w - 2 * PAD)
-                icon(w - PAD - 196f, 26f, 196f)
-                hero(digits, size, PAD - optical(size), h - PAD)
-            }
-            WidgetDetail.Normal -> {
-                phraseLine(120f, 40f)
-                icon(w - PAD - 150f, 32f, 150f)
-                val size = fitSize(digits, 170f, w - 2 * PAD)
-                d.hiLo(PAD, h - PAD, temperatureText(m.high), temperatureText(m.low), 44f)
-                hero(digits, size, PAD - optical(size), h - PAD - 44f * DIGIT_HEIGHT - 30f)
-            }
-            WidgetDetail.Full -> {
-                phraseLine(120f, 40f)
-                icon(w - PAD - 130f, 34f, 130f)
-                val size = fitSize(digits, 150f, w - 2 * PAD)
-                hero(digits, size, PAD - optical(size), 246f)
-                d.hiLo(PAD, 310f, temperatureText(m.high), temperatureText(m.low), 40f)
-                val half = (w - 2 * PAD) / 2
-                val labelTop = h - PAD - 40f * DIGIT_HEIGHT - FACT_LABEL_RISE - 26f
-                d.verticalRule(w / 2 + 8f, labelTop - 6f, h - PAD + 6f)
-                d.fact(PAD, h - PAD, context.getString(R.string.tile_wind_now), windText(), 40f, half - 28f)
-                d.fact(w / 2 + 36f, h - PAD, context.getString(R.string.tile_humidity), humidityText(), 40f, half - 36f)
-            }
-        }
     }
 
     // ---- 4×2: слева город, фраза и цифра, справа в «Подробно» три дня.
@@ -287,19 +192,6 @@ internal class WidgetPage(
 
     // ---- общие части
 
-    /** Цифра по центру окна и значок над её правым верхним углом (на небе значка нет): «Минимум» 2×1. */
-    private fun centered(maxSize: Float, iconSize: Float, maxWidth: Float) {
-        val digits = temperatureDigits(m.temperature)
-        val size = fitSize(digits, maxSize, maxWidth)
-        val textWidth = heroWidth(digits, size)
-        val cap = size * DIGIT_HEIGHT
-        val iconHeight = if (sky) 0f else iconSize
-        val top = (h - (iconHeight + cap)) / 2
-        val left = (w - textWidth) / 2
-        icon(left + textWidth - iconSize, top, iconSize)
-        hero(digits, size, left, top + iconHeight + cap)
-    }
-
     /** Значок погоды в квадрате [size] с левым верхним углом ([x], [y]); на небе его нет. */
     private fun icon(x: Float, y: Float, size: Float) {
         if (!sky) d.glyph(m.condition, m.isDay, m.windy, x, y, size)
@@ -309,12 +201,6 @@ internal class WidgetPage(
     private fun iconTopRight(size: Float, top: Float, limitBottom: Float) {
         val side = min(size, limitBottom - top)
         if (side > MIN_ICON) icon(w - PAD - side, top, side)
-    }
-
-    /** Фраза про осадки одной строкой ([size] текста, нижняя линия [base]). */
-    private fun phraseLine(base: Float, size: Float) {
-        val pen = d.pen(size, 400, 0.8f)
-        d.text(d.fit(phrase(), pen, w - 2 * PAD), PAD, base, pen)
     }
 
     private fun stateLine(base: Float, size: Float, maxWidth: Float) {
@@ -348,29 +234,16 @@ internal class WidgetPage(
 
     /** Размер крупных цифр: не больше [maxSize] и такой, чтобы [digits] со знаком градуса занимали не больше [maxWidth]. */
     private fun fitSize(digits: String, maxSize: Float, maxWidth: Float): Float {
-        val perSize = d.width(digits, d.pen(MEASURE_SIZE, HERO_WEIGHT)) / MEASURE_SIZE + DEGREE_GAP + DEGREE_DIAMETER
+        val perSize = d.heroWidth(digits, MEASURE_SIZE) / MEASURE_SIZE
         return min(maxSize, (maxWidth / perSize).toInt().toFloat())
     }
-
-    /** Ширина крупной температуры: цифры, зазор и колечко градуса. */
-    private fun heroWidth(digits: String, size: Float): Float =
-        d.width(digits, d.pen(size, HERO_WEIGHT)) + size * (DEGREE_GAP + DEGREE_DIAMETER)
 
     /** На сколько цифры сдвинуты левее поля: у круглых цифр левый край виден левее края знака (оптическое выравнивание). */
     private fun optical(size: Float): Float = size * OPTICAL_SHIFT
 
-    /**
-     * Крупная температура: цифры и своё колечко градуса вместо знака шрифта (решение Димы 14.11.2026: градус легче, чем в
-     * 0.8.10: диаметр 0,15, линия 0,03, прозрачность 80 %). Колечко вровень с верхом цифр, [x] слева, [baseline] нижняя линия цифр.
-     */
-    private fun hero(digits: String, size: Float, x: Float, baseline: Float) {
-        val pen = d.pen(size, HERO_WEIGHT)
-        d.text(digits, x, baseline, pen)
-        val digitsWidth = d.width(digits, pen)
-        val radius = size * DEGREE_DIAMETER / 2
-        val stroke = size * DEGREE_STROKE
-        d.ring(x + digitsWidth + size * DEGREE_GAP + radius, baseline - size * DIGIT_HEIGHT + radius + stroke / 2, radius - stroke / 2, stroke, DEGREE_ALPHA)
-    }
+    private fun hero(digits: String, size: Float, x: Float, baseline: Float) = d.hero(digits, size, x, baseline)
+
+    private fun heroWidth(digits: String, size: Float): Float = d.heroWidth(digits, size)
 
     internal companion object {
         /** Колонка дней 4×2 и высота блока дней 4×4 (от них зависит вуаль под ними). */
@@ -378,24 +251,13 @@ internal class WidgetPage(
         const val LARGE_DAYS_HEIGHT = 290f
 
         private const val PAD = 40f
-        private const val SMALL_PAD = 38f
-        private const val TINY_SIDE = 22f
-        private const val NARROW_SHARE = 0.62f
-        private const val NARROW_DIGITS = 166f
-        private const val NARROW_COLUMN = 178f
-        private const val TALL_ROW = 56f
         private const val WIDE_ROW = 132f
         private const val WIDE_ROWS_HEIGHT = 3 * WIDE_ROW
         private const val LARGE_ROW = 58f
         private const val FACT_LABEL_RISE = 16f
         private const val MIN_ICON = 120f
         private val FACT_COLUMNS = floatArrayOf(0f, 0.367f, 0.734f)
-        private const val HERO_WEIGHT = 300
         private const val MEASURE_SIZE = 100f
-        private const val DEGREE_GAP = 0.045f
-        private const val DEGREE_DIAMETER = 0.15f
-        private const val DEGREE_STROKE = 0.03f
-        private const val DEGREE_ALPHA = 0.8f
         private const val OPTICAL_SHIFT = 0.04f
         private const val DASH = "–"
     }

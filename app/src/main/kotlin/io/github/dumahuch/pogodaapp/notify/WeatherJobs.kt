@@ -10,6 +10,7 @@ import android.content.Context
 import android.util.Log
 import io.github.dumahuch.pogodaapp.AppVersion
 import io.github.dumahuch.pogodaapp.JobIds
+import io.github.dumahuch.pogodaapp.data.BrightSkyAlertsClient
 import io.github.dumahuch.pogodaapp.data.OpenMeteoClient
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.NotificationPrefs
@@ -108,15 +109,18 @@ class WeatherJobService : JobService() {
         scope.launch {
             try {
                 // Один запрос прогноза на весь запуск: виджет, уведомление и сводка берут общий ответ.
-                val forecast = JobForecast(OpenMeteoClient(userAgent = "PogodaApp/${AppVersion.read(applicationContext).name}"))
+                val agent = "PogodaApp/${AppVersion.read(applicationContext).name}"
+                val forecast = JobForecast(OpenMeteoClient(userAgent = agent))
+                // Предупреждения тоже одним запросом: их берут виджет (треугольник в 1×2) и уведомления.
+                val alerts = JobAlerts(BrightSkyAlertsClient(userAgent = agent))
                 val run = Run()
                 // Без разрешения на уведомления обновляются только виджет и снимок неба: остальное показать некому.
                 val allowed = WeatherJobs.notificationsAllowed(applicationContext)
-                guarded(run, "виджет не обновлён") { WidgetUpdater(applicationContext).refresh(forecast) }
+                guarded(run, "виджет не обновлён") { WidgetUpdater(applicationContext).refresh(forecast, alerts) }
                 if (allowed) guarded(run, "уведомление о погоде не обновлено") { WeatherNotifier(applicationContext).refresh(forecast) }
                 guarded(run, "снимок неба не записан") { SkyBackgroundSnapshot(applicationContext).refresh() }
                 if (allowed) {
-                    guarded(run, "предупреждения не обновлены") { AlertNotifier(applicationContext).refresh() }
+                    guarded(run, "предупреждения не обновлены") { AlertNotifier(applicationContext).refresh(alerts) }
                     guarded(run, "«скоро дождь» не проверено") { RainNotifier(applicationContext).refresh() }
                     guarded(run, "пыльца не проверена") { PollenNotifier(applicationContext).refresh() }
                     guarded(run, "вечерняя сводка не отправлена") { SummaryNotifier(applicationContext).refresh(forecast) }

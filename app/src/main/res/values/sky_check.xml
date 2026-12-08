@@ -97,6 +97,8 @@
     <string name="check_pollen_sample_off" translatable="false">Убрать пример пыльцы</string>
     <string name="check_place_title" translatable="false">Название места</string>
     <string name="check_place_wait" translatable="false">Запрашиваю службу адресов…</string>
+    <string name="check_widgets_title" translatable="false">Виджеты: раскладка · размер · размеры от системы</string>
+    <string name="check_widgets_none" translatable="false">Виджетов нет или они ещё не перерисовывались</string>
     <string name="check_place_unknown" translatable="false">Место неизвестно</string>
     <string name="check_place_error" translatable="false">Ошибка: %1$s</string>
     <string name="check_place_none" translatable="false">Язык запроса %1$s, ответа нет (служба адресов есть: %2$s)</string>

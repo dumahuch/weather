@@ -132,4 +132,24 @@ class WidgetModelTest {
         assertEquals(7.0, model.temperature, 0.0)
         assertEquals(java.time.Duration.ofMinutes(5), model.dataAge)
     }
+
+    @Test
+    fun nextSunEventIsTheFirstAfterNow() {
+        val today = day(0, 9.0, 2.0)
+        val tomorrow = day(1, 8.0, 1.0).copy(sunrise = Instant.parse("2026-11-13T06:43:00Z"))
+        // 15:20: сегодняшний восход прошёл, ближайший закат в 15:36.
+        assertEquals(SunEvent(false, Instant.parse("2026-11-12T15:36:00Z")), WidgetModels.nextSunEvent(today, tomorrow, now))
+        // После заката ближайший восход завтра.
+        assertEquals(SunEvent(true, Instant.parse("2026-11-13T06:43:00Z")), WidgetModels.nextSunEvent(today, tomorrow, Instant.parse("2026-11-12T18:00:00Z")))
+        // Утром до восхода ближайший сегодняшний восход.
+        assertEquals(SunEvent(true, Instant.parse("2026-11-12T06:41:00Z")), WidgetModels.nextSunEvent(today, tomorrow, Instant.parse("2026-11-12T05:00:00Z")))
+        // Полярная ночь: времён нет.
+        assertNull(WidgetModels.nextSunEvent(today.copy(sunrise = null, sunset = null), null, now))
+    }
+
+    @Test
+    fun rainChanceTakenFromToday() {
+        val days = listOf(day(0, 9.0, 2.0).copy(precipitationProbability = 60), day(1, 8.0, 1.0))
+        assertEquals(60, WidgetModels.of(place, forecast(days), now).precipitationChance)
+    }
 }

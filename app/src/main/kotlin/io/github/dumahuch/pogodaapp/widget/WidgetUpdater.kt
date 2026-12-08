@@ -5,28 +5,35 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Bundle
 import android.util.Log
+import android.util.SizeF
 import android.widget.RemoteViews
 import io.github.dumahuch.pogodaapp.AppVersion
 import io.github.dumahuch.pogodaapp.R
+import io.github.dumahuch.pogodaapp.data.AlertsParser
+import io.github.dumahuch.pogodaapp.data.BrightSkyAlertsClient
 import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.OpenMeteoClient
 import io.github.dumahuch.pogodaapp.data.OpenMeteoParser
 import io.github.dumahuch.pogodaapp.home.temperatureText
+import io.github.dumahuch.pogodaapp.location.AssetPollenRegionLocator
+import io.github.dumahuch.pogodaapp.notify.JobAlerts
+import io.github.dumahuch.pogodaapp.notify.JobForecast
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import io.github.dumahuch.pogodaapp.ui.home.conditionNameRes
 import io.github.dumahuch.pogodaapp.weather.Forecast
-import io.github.dumahuch.pogodaapp.notify.JobForecast
 import io.github.dumahuch.pogodaapp.weather.ForecastException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import io.github.dumahuch.pogodaapp.weather.Place
 import java.io.File
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Рисует виджеты погоды и обновляет их данные (0.8.8). Данные берутся из прогноза, который сохранило приложение для
@@ -37,15 +44,23 @@ class WidgetUpdater(private val context: Context) {
     private val manager = AppWidgetManager.getInstance(context)
     private val component = ComponentName(context, WeatherWidgetProvider::class.java)
     private val cache = ForecastCache(File(context.filesDir, ForecastCache.CURRENT_PLACE_FILE))
+    private val preferences = WidgetStyleStore.preferences(context)
 
     fun widgetIds(): IntArray = manager.getAppWidgetIds(component)
 
     fun hasWidgets(): Boolean = widgetIds().isNotEmpty()
 
-    /** Фоновая задача: свежий прогноз, если сохранённый устарел (запрос общий на запуск, [JobForecast]), и перерисовка всех виджетов. */
-    suspend fun refresh(forecastRequest: JobForecast = JobForecast(OpenMeteoClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"))) {
+    /**
+     * Фоновая задача: свежий прогноз, если сохранённый устарел (запрос общий на запуск, [JobForecast]), предупреждения DWD для
+     * треугольника в 1×2 ([JobAlerts], только в Германии) и перерисовка всех виджетов.
+     */
+    suspend fun refresh(
+        forecastRequest: JobForecast = JobForecast(OpenMeteoClient(userAgent = agent())),
+        alertsRequest: JobAlerts = JobAlerts(BrightSkyAlertsClient(userAgent = agent())),
+    ) {
         if (!hasWidgets()) return
         val entry = cache.load() ?: return
+        refreshAlerts(entry.place, alertsRequest)
         // Без сети запрос падает, но виджет всё равно перерисовывается: по возрасту данных он сам перейдёт на часовой ряд
         // или на «Нет данных». Сбой уходит дальше, в фоновую задачу: сбой сети там только в журнале, прочее в строке ошибки настроек.
         try {
@@ -63,13 +78,35 @@ class WidgetUpdater(private val context: Context) {
         }
     }
 
+    /**
+     * Предупреждения для места виджета: запоминаются только уровни и сроки выбранных человеком ([WidgetAlerts]). Вне Германии
+     * их нет; при сбое сети остаётся прежняя запись (она сама устаревает через [WidgetAlerts.STALE]).
+     */
+    private suspend fun refreshAlerts(place: Place, request: JobAlerts) {
+        if (AssetPollenRegionLocator(context).keyOf(place.latitude, place.longitude) == null) {
+            preferences.edit().remove(ALERTS_KEY).apply()
+            return
+        }
+        val set = try {
+            AlertsParser.parse(request.raw(place.latitude, place.longitude))
+        } catch (e: ForecastException) {
+            Log.w(TAG, "предупреждения для виджета не получены", e)
+            null
+        } ?: return
+        val now = Instant.now()
+        val filter = AppSettings(PreferencesSettingsStorage(context)).alertFilter.value
+        preferences.edit().putString(ALERTS_KEY, WidgetAlerts.encode(WidgetAlerts.pick(set, filter, now), now)).apply()
+    }
+
     /** Перерисовка по сохранённому прогнозу, без сети. Без сохранённого прогноза виджет пишет «Нет данных». */
     fun renderAll(ids: IntArray = widgetIds()) {
         if (ids.isEmpty()) return
         val entry = cache.load()
         val forecast = entry?.let { parse(it.raw) }
-        val model = if (entry != null && forecast != null) WidgetModels.ofStored(entry.place, forecast, Instant.now()) else null
-        for (id in ids) render(id, model)
+        val now = Instant.now()
+        val model = if (entry != null && forecast != null) WidgetModels.ofStored(entry.place, forecast, now) else null
+        val withAlert = model?.copy(alertLevel = WidgetAlerts.levelAt(preferences.getString(ALERTS_KEY, null), now))
+        for (id in ids) render(id, withAlert)
     }
 
     private fun parse(raw: String): Forecast? = try {
@@ -84,6 +121,7 @@ class WidgetUpdater(private val context: Context) {
         val widthDp = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, DEFAULT_DP)
         val heightDp = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DEFAULT_DP)
         val layout = WidgetLayouts.pick(widthDp, heightDp)
+        WidgetSizes.remember(preferences, id, layout, widthDp, heightDp, systemSizes(options))
         val density = context.resources.displayMetrics.density
         var widthPx = (widthDp * density).roundToInt().coerceAtLeast(1)
         var heightPx = (heightDp * density).roundToInt().coerceAtLeast(1)
@@ -95,13 +133,20 @@ class WidgetUpdater(private val context: Context) {
             heightPx = (heightPx * shrink).roundToInt().coerceAtLeast(1)
         }
         val settings = AppSettings(PreferencesSettingsStorage(context))
-        val bitmap = WidgetRenderer(context).render(model, layout, widthPx, heightPx, WidgetStyleStore(context).read(id), settings.iconStyle.value)
+        val pxPerDp = widthPx.toFloat() / widthDp.coerceAtLeast(1)
+        val bitmap = WidgetRenderer(context).render(model, layout, widthPx, heightPx, pxPerDp, WidgetStyleStore(context).read(id), settings.iconStyle.value)
         val views = RemoteViews(context.packageName, R.layout.widget_weather)
         views.setImageViewBitmap(R.id.widget_image, bitmap)
         views.setContentDescription(R.id.widget_image, description(model))
         openApp()?.let { views.setOnClickPendingIntent(R.id.widget_root, it) }
         manager.updateAppWidget(id, views)
     }
+
+    /** Размеры, которые сообщила система (Android 12+): для строки в меню проверки, по ним видно, верно ли выбрана раскладка. */
+    private fun systemSizes(options: Bundle): List<SizeF> =
+        options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java).orEmpty()
+
+    private fun agent(): String = "PogodaApp/${AppVersion.read(context).name}"
 
     /** Текст для чтения с экрана: «Ганновер, 7°, облачно». */
     private fun description(model: WidgetModel?): String {
@@ -118,6 +163,7 @@ class WidgetUpdater(private val context: Context) {
 
     companion object {
         private const val TAG = "PogodaWidget"
+        private const val ALERTS_KEY = "alerts"
         private val FRESH: Duration = Duration.ofMinutes(10)
         private const val DEFAULT_DP = 110
         private const val BYTES_PER_PIXEL = 4

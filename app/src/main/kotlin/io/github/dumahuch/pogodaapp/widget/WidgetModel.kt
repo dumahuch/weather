@@ -47,7 +47,16 @@ data class WidgetModel(
     val cloudCoverPercent: Double?,
     /** Сколько прошло с момента, к которому относятся данные ответа (для пометки «данные N часов назад»). */
     val dataAge: Duration = Duration.ZERO,
+    /** Вероятность осадков сегодня в процентах (наибольшая за сутки), если источник её дал: строка «☂ 60 %» в 1×2. */
+    val precipitationChance: Int? = null,
+    /** Ближайший после «сейчас» восход или закат: строка в 1×2. */
+    val sunEvent: SunEvent? = null,
+    /** Уровень действующего предупреждения DWD (1…4) для треугольника в 1×2; подставляет [WidgetUpdater], в прогнозе его нет. */
+    val alertLevel: Int? = null,
 )
+
+/** Восход ([rise]) или закат в момент [at]. */
+data class SunEvent(val rise: Boolean, val at: Instant)
 
 object WidgetModels {
     /** Сколько дней берётся: самая большая раскладка показывает пять. */
@@ -91,6 +100,15 @@ object WidgetModels {
             now = now,
             hourPrecipitationMm = hour?.precipitationMm,
             cloudCoverPercent = hour?.cloudCover?.toDouble(),
+            precipitationChance = todayForecast?.precipitationProbability,
+            sunEvent = nextSunEvent(todayForecast, days.firstOrNull(), now),
         )
     }
+
+    /** Первое после [now] из: восход и закат сегодня, восход завтра ([tomorrow]); полярный день или ночь дают null. */
+    fun nextSunEvent(today: DayForecast?, tomorrow: DayForecast?, now: Instant): SunEvent? = listOfNotNull(
+        today?.sunrise?.let { SunEvent(true, it) },
+        today?.sunset?.let { SunEvent(false, it) },
+        tomorrow?.sunrise?.let { SunEvent(true, it) },
+    ).filter { it.at.isAfter(now) }.minByOrNull { it.at }
 }

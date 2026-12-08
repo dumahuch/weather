@@ -1,6 +1,7 @@
 package io.github.dumahuch.pogodaapp.widget
 
 import android.content.Context
+import android.content.SharedPreferences
 import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
 
 /**
@@ -53,7 +54,7 @@ data class WidgetStyle(
 
 /** Вид каждого виджета по номеру, в файле SharedPreferences папки приложения (в облако не уходит, копирование выключено). */
 class WidgetStyleStore(context: Context) {
-    private val preferences = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    private val preferences = preferences(context)
 
     fun read(widgetId: Int): WidgetStyle = WidgetStyle(
         background = WidgetBackground.fromKey(preferences.getString("bg_$widgetId", null)),
@@ -78,11 +79,17 @@ class WidgetStyleStore(context: Context) {
 
     fun remove(widgetIds: IntArray) {
         val editor = preferences.edit()
-        for (id in widgetIds) editor.remove("bg_$id").remove("opacity_$id").remove("shade_$id").remove("detail_$id").remove("icons_$id")
+        for (id in widgetIds) {
+            editor.remove("bg_$id").remove("opacity_$id").remove("shade_$id").remove("detail_$id").remove("icons_$id")
+            editor.remove(WidgetSizes.key(id))
+        }
         editor.apply()
     }
 
-    private companion object {
-        const val FILE_NAME = "widgets"
+    companion object {
+        private const val FILE_NAME = "widgets"
+
+        /** Общий файл настроек виджетов: вид, размеры для меню проверки, запись о предупреждениях. */
+        fun preferences(context: Context): SharedPreferences = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
     }
 }
