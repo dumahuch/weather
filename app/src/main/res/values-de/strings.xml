@@ -732,11 +732,13 @@
     <string name="pg_wind_note">Windstärke in Worten: Beaufort-Skala (Met Office). Geschwindigkeit in 10 m Höhe, Böen: stärkste Böe der Stunde. Der Pfeil zeigt, wohin der Wind weht. Vorhersage: Open-Meteo.</string>
     <string name="pg_mm_h">mm/h</string>
     <string name="pg_rain_dry">trocken</string>
+    <string name="pg_rain_drizzle">Nieselregen</string>
     <string name="pg_week_day_total">Am Tag</string>
     <string name="radar_title">Nächste 2 Stunden</string>
     <string name="radar_source">DWD-Radar</string>
     <string name="radar_raining">Es regnet gerade</string>
     <string name="radar_dry">Die nächsten 2 Stunden trocken</string>
+    <string name="radar_dry_drizzle">Radar sieht keinen Regen, laut Vorhersage Nieselregen</string>
     <string name="radar_until">Bis %1$s · etwa %2$s mm</string>
     <string name="radar_loading">Radar wird geladen…</string>
     <string name="radar_failed">Radar gerade nicht verfügbar</string>

@@ -74,8 +74,18 @@ class ForecastLogicTest {
     fun kindFollowsTheCondition() {
         assertEquals(PrecipitationKind.Snow, PrecipitationKind.of(Condition.Snow))
         assertEquals(PrecipitationKind.Storm, PrecipitationKind.of(Condition.Storm))
-        assertEquals(PrecipitationKind.Drizzle, PrecipitationKind.of(Condition.Fog))
+        // С 0.8.153 «Морось» только по коду мороси, туман с осадками это просто осадки.
+        assertEquals(PrecipitationKind.Generic, PrecipitationKind.of(Condition.Fog))
         assertEquals(PrecipitationKind.Generic, PrecipitationKind.of(Condition.Cloudy))
+    }
+
+    @Test
+    fun dayAmountTextShowsTraceOnlyForDrizzleDays() {
+        assertEquals("", dayAmountText(0.0, false, Locale.GERMANY))
+        assertEquals("<0,1", dayAmountText(0.0, true, Locale.GERMANY))
+        assertEquals("<0.1", dayAmountText(0.02, true, Locale.US))
+        assertEquals("0,3", dayAmountText(0.3, true, Locale.GERMANY))
+        assertEquals("2.5", dayAmountText(2.5, false, Locale.US))
     }
 
     @Test

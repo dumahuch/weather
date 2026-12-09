@@ -362,9 +362,10 @@ internal fun ContentTop(
     val details = remember(forecast, now) { forecast.detailsAt(now) }
     val rain = remember(forecast, now) { precipitationCaption(forecast, now) }
     val hourNow = remember(forecast, now) { forecast.strip(now, 1).firstOrNull() }
-    // Вид погоды сейчас: радар мог поправить прогноз (тогда и небо такое же).
-    val live = LocalHeroLiveCondition.current
-    val condition = live ?: current.condition
+    // Вид погоды сейчас: радар или осадкомер могли поправить прогноз (тогда и небо такое же).
+    val live = LocalHeroLive.current
+    val condition = live?.condition ?: current.condition
+    val drizzleNow = condition == Condition.Rain && (live?.drizzle ?: current.drizzle)
     // Идут осадки сейчас (по коду погоды или радару), а в часовых данных их нет или слишком мало для части суток: «Нет» тут было бы ложью.
     val wetNow = condition == Condition.Rain || condition == Condition.Storm || condition == Condition.Snow
     val noRainAhead = rain == PrecipitationCaption.None
@@ -403,6 +404,8 @@ internal fun ContentTop(
             isDay = heroDay,
             windy = LocalHeroWindOverride.current ?: isStrongWind(details?.windKmh),
             wet = LocalHeroWetOverride.current ?: isStormWet(hourNow?.precipitationMm),
+            // Экран проверки подставляет вид без мороси: тогда значок по подставленному виду.
+            drizzle = LocalHeroConditionOverride.current == null && drizzleNow,
         ),
         iconStyle = LocalWeatherIconStyle.current,
         night = !heroDay,
@@ -416,7 +419,7 @@ internal fun ContentTop(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            if (current.drizzle && live == null) stringResource(R.string.wx_drizzle) else conditionName(condition),
+            if (drizzleNow) stringResource(R.string.wx_drizzle) else conditionName(condition),
             style = pogodaText(21f, 600),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 10.dp),

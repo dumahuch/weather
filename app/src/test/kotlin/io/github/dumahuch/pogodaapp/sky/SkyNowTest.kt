@@ -41,7 +41,7 @@ class SkyNowTest {
         assertEquals(shared.low, shared.mid, 1e-9)
         assertTrue("ярусы подтянуты к станции: ${shared.total}", shared.total > 0.8)
         assertEquals(Condition.Partly, live.condition)
-        assertFalse(live.byRadar)
+        assertFalse(live.observed)
         val clearForecast = SkyNow.resolve(Condition.Clear, null, 0.0, CloudLayers(0.0, 0.0, 0.0), null, 8.0, stationCoverPercent = 90.0)
         assertEquals("прогноз без облаков: станция видит низкие", 0.9, clearForecast.layers!!.low, 1e-9)
         val noStation = SkyNow.resolve(Condition.Partly, null, 40.0, layers, 10.0, 8.0)
@@ -55,23 +55,63 @@ class SkyNowTest {
         val wet = SkyNow.resolve(Condition.Cloudy, null, 70.0, null, 10.0, 6.0, radar = RadarNow.Wet, radarMmPerHour = 1.2)
         assertEquals(Condition.Rain, wet.condition)
         assertEquals(1.2, wet.precipitationMm!!, 1e-9)
-        assertTrue(wet.byRadar)
+        assertTrue(wet.observed)
         assertTrue(wet.coverPercent!! >= 90.0)
         val frost = SkyNow.resolve(Condition.Cloudy, null, 100.0, null, 10.0, -2.0, radar = RadarNow.Wet, radarMmPerHour = 0.6)
         assertEquals(Condition.Snow, frost.condition)
         val dry = SkyNow.resolve(Condition.Rain, 0.4, 100.0, null, 10.0, 6.0, radar = RadarNow.Dry)
         assertEquals(Condition.Cloudy, dry.condition)
         assertEquals(null, dry.precipitationMm)
-        assertTrue(dry.byRadar)
+        assertTrue(dry.observed)
         val storm = SkyNow.resolve(Condition.Storm, 2.0, 100.0, null, 40.0, 15.0, radar = RadarNow.Dry)
         assertEquals("гроза остаётся грозой", Condition.Storm, storm.condition)
         val agree = SkyNow.resolve(Condition.Rain, 0.3, 100.0, null, 10.0, 6.0, radar = RadarNow.Wet, radarMmPerHour = 4.0)
         assertEquals(Condition.Rain, agree.condition)
         assertEquals("сила по радару", 4.0, agree.precipitationMm!!, 1e-9)
-        assertFalse(agree.byRadar)
+        assertFalse(agree.observed)
         val unknown = SkyNow.resolve(Condition.Rain, 0.3, 100.0, null, 10.0, 6.0)
         assertEquals(Condition.Rain, unknown.condition)
         assertEquals(0.3, unknown.precipitationMm!!, 1e-9)
+    }
+
+    @Test
+    fun gaugeDecidesWetDryOrUnknown() {
+        assertEquals(GaugeNow.Wet, SkyNow.gaugeNow(0.02, null))
+        assertEquals("слабая морось за час", GaugeNow.Wet, SkyNow.gaugeNow(0.0, 0.05))
+        assertEquals(GaugeNow.Dry, SkyNow.gaugeNow(0.0, 0.0))
+        assertEquals(GaugeNow.Dry, SkyNow.gaugeNow(null, 0.0))
+        assertEquals("без часовой суммы сухость не доказана", GaugeNow.Unknown, SkyNow.gaugeNow(0.0, null))
+        assertEquals(GaugeNow.Unknown, SkyNow.gaugeNow(null, null))
+        assertEquals("ниже порога, но не ноль: роса или шум", GaugeNow.Unknown, SkyNow.gaugeNow(0.01, 0.03))
+    }
+
+    @Test
+    fun dryRadarDoesNotCancelDrizzleUnlessTheGaugeIsDryToo() {
+        val blind = SkyNow.resolve(Condition.Rain, 0.1, 100.0, null, 10.0, 6.0, radar = RadarNow.Dry, drizzle = true)
+        assertEquals("радар морось не видит", Condition.Rain, blind.condition)
+        assertTrue(blind.drizzle)
+        assertFalse(blind.observed)
+        val bothDry = SkyNow.resolve(Condition.Rain, 0.1, 100.0, null, 10.0, 6.0, radar = RadarNow.Dry, drizzle = true, gauge = GaugeNow.Dry)
+        assertEquals(Condition.Cloudy, bothDry.condition)
+        assertFalse(bothDry.drizzle)
+        assertTrue(bothDry.observed)
+        val gaugeWet = SkyNow.resolve(Condition.Rain, 0.4, 100.0, null, 10.0, 6.0, radar = RadarNow.Dry, gauge = GaugeNow.Wet)
+        assertEquals("осадкомер мокрый: дождь не отменяется", Condition.Rain, gaugeWet.condition)
+    }
+
+    @Test
+    fun wetGaugeUnseenByRadarIsDrizzle() {
+        val live = SkyNow.resolve(Condition.Cloudy, 0.0, 60.0, null, 10.0, 6.0, radar = RadarNow.Dry, gauge = GaugeNow.Wet, gaugeMmPerHour = 0.1)
+        assertEquals(Condition.Rain, live.condition)
+        assertTrue(live.drizzle)
+        assertTrue(live.observed)
+        assertEquals(0.1, live.precipitationMm!!, 1e-9)
+        assertTrue(live.coverPercent!! >= 90.0)
+        val frost = SkyNow.resolve(Condition.Cloudy, 0.0, 60.0, null, 10.0, -1.0, gauge = GaugeNow.Wet)
+        assertEquals(Condition.Snow, frost.condition)
+        assertFalse(frost.drizzle)
+        val radarWet = SkyNow.resolve(Condition.Cloudy, 0.0, 60.0, null, 10.0, 6.0, radar = RadarNow.Wet, radarMmPerHour = 1.0, gauge = GaugeNow.Wet)
+        assertFalse("радар видит дождь: это не морось", radarWet.drizzle)
     }
 
     @Test

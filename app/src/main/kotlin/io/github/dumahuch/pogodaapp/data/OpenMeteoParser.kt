@@ -96,6 +96,7 @@ object OpenMeteoParser {
                 uvMax = uvs.numberAt(i) ?: 0.0,
                 sunrise = sunrises.instantAt(i, zone),
                 sunset = sunsets.instantAt(i, zone),
+                drizzle = WeatherCodes.isDrizzle(codes.getInt(i)),
             )
         }
         return days
@@ -125,6 +126,7 @@ object OpenMeteoParser {
                 time = Instant.ofEpochSecond(times.getLong(i)),
                 temperature = temperatures.getDouble(i),
                 condition = WeatherCodes.toCondition(codes.getInt(i)),
+                drizzle = WeatherCodes.isDrizzle(codes.getInt(i)),
                 isDay = isDay.getInt(i) == 1,
                 precipitationMm = precipitation.optNumber(i + 1),
                 cloudCover = cloudCover.numberAt(i)?.let { Math.round(it).toInt().coerceIn(0, 100) },

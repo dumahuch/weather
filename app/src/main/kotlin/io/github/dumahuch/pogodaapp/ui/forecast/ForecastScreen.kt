@@ -43,7 +43,7 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.RangeSpan
 import io.github.dumahuch.pogodaapp.forecast.TemperatureRange
 import io.github.dumahuch.pogodaapp.forecast.WeekSummaries
-import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
+import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
@@ -296,7 +296,14 @@ private fun DayRow(
             )
         }
         Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) {
-            SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 24.dp, description = conditionName(day.condition))
+            SmallWeatherGlyph(
+                day.condition,
+                isDay = true,
+                wet = isStormWet(day.precipitationMm),
+                size = 24.dp,
+                description = if (day.isDrizzle) stringResource(R.string.wx_drizzle) else conditionName(day.condition),
+                drizzle = day.isDrizzle,
+            )
         }
         PrecipitationCell(day, locale, Modifier.width(PrecipitationColumnWidth))
         Text(
@@ -328,7 +335,7 @@ private val TemperatureColumnWidth = 36.dp
 private fun PrecipitationCell(day: DayForecast, locale: Locale, modifier: Modifier) {
     val palette = LocalPogodaPalette.current
     val probability = day.precipitationProbability?.let { percentText(it) } ?: "–"
-    val amount = dayPrecipitationText(day.precipitationMm, locale)
+    val amount = dayAmountText(day.precipitationMm, day.isDrizzle, locale)
     val unit = stringResource(R.string.mm_unit)
     Column(modifier) {
         Text(probability, style = pogodaText(13f, 700, lineHeight = 1.15f, tabular = true), maxLines = 1, softWrap = false)

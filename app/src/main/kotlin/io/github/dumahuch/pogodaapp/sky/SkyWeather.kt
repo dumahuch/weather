@@ -67,7 +67,7 @@ internal data class SkyWeather(
          * [FOG_MIN_COVER], без процента как при сплошной облачности, облака только светлые (с 0.7.14); пелена под облаками есть (с 0.8.146), над низким
          * туманом небо по средним и высоким облакам и без пелены (см. [fogSky]). Остальные виды погоды определяет код, а облачность (если есть) решает только пелену: ливни с
          * просветами. [layers] ярусы облаков: перистые светлее и тоньше туч. [windKmh] ветер сейчас: от него скорость облаков.
-         * [visibilityM] видимость: от неё густота тумана ([SkyFog.density]).
+         * [visibilityM] видимость: от неё густота тумана ([SkyFog.density]). [drizzle]: дождь это морось, небо [DRIZZLE].
          */
         fun of(
             condition: Condition,
@@ -76,11 +76,13 @@ internal data class SkyWeather(
             layers: CloudLayers? = null,
             windKmh: Double? = null,
             visibilityM: Double? = null,
+            drizzle: Boolean = false,
         ): SkyWeather {
             val cover = cloudCoverPercent?.div(100.0)
             val base = when {
                 condition == Condition.Fog -> fogSky(cover, layers, visibilityM)
                 cover != null && condition in COVER_CONDITIONS -> byCover(cover, layers)
+                drizzle && condition == Condition.Rain -> DRIZZLE.copy(deck = deckOf(cover ?: 1.0, 0.0))
                 else -> table(condition, precipitationMm, cover, layers)
             }
             return if (windKmh != null) base.copy(wind = windKmh.coerceIn(0.0, MAX_WIND_KMH)) else base
@@ -116,6 +118,12 @@ internal data class SkyWeather(
             val deck = (if (layers == null) 1.0 else sky.deck) * (1 - low)
             return sky.copy(fog = fog, wind = FOG_WIND, darkShare = 0.0, deck = deck, fogLow = low)
         }
+
+        /**
+         * Морось идёт из низких слоистых облаков, часто при плохой видимости и тумане (AMS Glossary, «Drizzle»): небо ровно-серое,
+         * облака сплошные, но светло-серые, как при пасмурности, а не грозовые тучи дождя; дымки больше, чем у дождя.
+         */
+        private val DRIZZLE = SkyWeather(cloud = 1.0, gray = 0.72, dark = 0.12, fog = 0.2, wind = 14.0, density = 0.70, darkShare = 0.1)
 
         /** Сильнее этого ветра облака быстрее не плывут, км/ч. */
         private const val MAX_WIND_KMH = 100.0

@@ -24,6 +24,7 @@ data class CurrentWeather(
  * Один час ленты. Температура и вид погоды относятся к началу часа,
  * осадки (мм) к часу, который начинается в это время. [cloudCover] облачность в процентах (пусто, если модель её не дала).
  * [precipitationProbability] вероятность осадков за этот час в процентах (пусто у прогноза, сохранённого до 0.8.70).
+ * [drizzle] код погоды часа это морось (51–57): в [condition] она дождь, а осадков у неё часто десятые доли миллиметра.
  */
 data class HourPoint(
     val time: Instant,
@@ -33,6 +34,7 @@ data class HourPoint(
     val precipitationMm: Double,
     val cloudCover: Int? = null,
     val precipitationProbability: Int? = null,
+    val drizzle: Boolean = false,
 )
 
 /** Наибольшая и наименьшая температура сегодняшних суток по местному времени. */
@@ -55,7 +57,12 @@ data class DayForecast(
     val uvMax: Double,
     val sunrise: Instant?,
     val sunset: Instant?,
-)
+    /** Код дня (самая сильная погода суток) это морось, WMO 51–57: значок с точками (0.8.153). */
+    val drizzle: Boolean = false,
+) {
+    /** Значок дня с точками мороси: морось и вид дня «дождь» (при грозе или снеге значок их). */
+    val isDrizzle: Boolean get() = drizzle && condition == Condition.Rain
+}
 
 /**
  * Значения часа для вкладки «Подробно» (мгновенные, на начало часа). Любое поле пусто, если модель его не дала.

@@ -37,7 +37,9 @@ import io.github.dumahuch.pogodaapp.forecast.RainChance
 import io.github.dumahuch.pogodaapp.forecast.VisibilityLevel
 import io.github.dumahuch.pogodaapp.forecast.beaufortOf
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
+import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
+import io.github.dumahuch.pogodaapp.forecast.traceText
 import io.github.dumahuch.pogodaapp.forecast.visibilityText
 import io.github.dumahuch.pogodaapp.home.precipitationText
 import io.github.dumahuch.pogodaapp.home.temperatureText
@@ -286,11 +288,11 @@ internal fun RainPage(ctx: PageContext) {
     val points = remember(forecast, ctx.date) { forecast.hoursOf(ctx.date) }
     val day = forecast.days.firstOrNull { it.date == ctx.date }
     val total = day?.precipitationMm ?: points.sumOf { it.precipitationMm }
-    val parts = MetricDays.partPeaks(points, zone)
     val whenWords = stringArrayResource(R.array.metric_parts_when)
-    val wetParts = parts.indices.filter { parts[it] >= MIN_NOTICEABLE_MM }.map { whenWords[it] }
-    val willRain = total >= MIN_NOTICEABLE_MM && wetParts.isNotEmpty()
-    val kind = points.firstOrNull { it.precipitationMm >= MIN_NOTICEABLE_MM }?.let { PrecipitationKind.of(it.condition) }
+    val wetParts = MetricDays.wetParts(points, zone).map { whenWords[it] }
+    val drizzle = points.any { it.drizzle }
+    val willRain = (total >= MIN_NOTICEABLE_MM || drizzle) && wetParts.isNotEmpty()
+    val kind = (points.firstOrNull { it.precipitationMm >= MIN_NOTICEABLE_MM } ?: points.firstOrNull { it.drizzle })?.let { PrecipitationKind.of(it) }
     val headline = if (willRain && kind != null) {
         val and = stringResource(R.string.metric_and)
         val joined = if (wetParts.size > 1) wetParts.dropLast(1).joinToString(", ") + " $and " + wetParts.last() else wetParts.first()
@@ -313,19 +315,22 @@ internal fun RainPage(ctx: PageContext) {
     }
     val amounts = remember(points) { byHour(points, zone, { it.time }) { p -> p.precipitationMm.takeIf { it >= MIN_NOTICEABLE_MM } ?: 0.0 } }
     val chances = remember(points) { byHour(points, zone, { it.time }) { p -> p.precipitationProbability?.toDouble() } }
+    // Час мороси без миллиметров: в кольце не «сухо», а «морось».
+    val drizzleHours = remember(points) { byHour(points, zone, { it.time }) { p -> if (p.drizzle) 1.0 else null } }
     val sunrise = day?.sunrise?.let { hourOf(it, zone) }
     val sunset = day?.sunset?.let { hourOf(it, zone) }
     RainRingPicker(amounts, ctx.nowIndex) { selected, ring ->
         NowCard(
             title = stringResource(if (ctx.isToday) R.string.today else R.string.metric_day),
-            value = dayPrecipitationText(total, locale).ifEmpty { "0" },
+            value = dayPrecipitationText(total, locale).ifEmpty { if (willRain) traceText(locale) else "0" },
             unit = mm,
             word = headline,
             note = spellText ?: stringResource(R.string.metric_no_rain_ahead),
             symbol = {
                 if (points.isNotEmpty()) {
                     RainRing(
-                        amounts, selected, ctx.nowIndex, sunrise, sunset, { precipitationText(it, locale) }, stringResource(R.string.pg_rain_dry), mmH,
+                        amounts, selected, ctx.nowIndex, sunrise, sunset, { precipitationText(it, locale) },
+                        stringResource(if (drizzleHours.getOrNull(selected) != null) R.string.pg_rain_drizzle else R.string.pg_rain_dry), mmH,
                         chances.getOrNull(selected)?.let { percentText(it.roundToInt()) },
                         Modifier.size(RAIN_RING_DP.dp).then(ring),
                     )
@@ -348,13 +353,16 @@ internal fun RainPage(ctx: PageContext) {
             )
         }
     }
-    if (ctx.isToday) RadarCard(ctx.place, zone)
+    if (ctx.isToday) RadarCard(ctx.place, zone, drizzleNow = forecast.current.drizzle)
 
     val perDay = remember(forecast, ctx.dates) {
         ctx.dates.map { d -> byHour(forecast.hoursOf(d), zone, { it.time }) { p -> p.precipitationMm.takeIf { it >= MIN_NOTICEABLE_MM } ?: 0.0 } }
     }
     val totals = remember(forecast, ctx.dates) {
         ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.precipitationMm ?: forecast.hoursOf(d).sumOf { it.precipitationMm } }
+    }
+    val drizzleDays = remember(forecast, ctx.dates) {
+        ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.isDrizzle == true }
     }
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
@@ -364,7 +372,7 @@ internal fun RainPage(ctx: PageContext) {
     ) { i ->
         DayBars(perDay[i], Modifier.weight(1f))
         Text(
-            if (totals[i] >= MIN_NOTICEABLE_MM) "${dayPrecipitationText(totals[i], locale)} $mm" else "–",
+            dayAmountText(totals[i], drizzleDays[i], locale).let { if (it.isEmpty()) "–" else "$it $mm" },
             style = pogodaText(15f, 700, tabular = true),
             modifier = Modifier.width(TOTAL_COLUMN),
             textAlign = TextAlign.End,

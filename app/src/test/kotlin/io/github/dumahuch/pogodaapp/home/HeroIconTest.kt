@@ -75,6 +75,15 @@ class HeroIconTest {
     }
 
     @Test
+    fun drizzleChangesOnlyRainToDots() {
+        assertEquals(HeroIcon.Drizzle, heroIconFor(Condition.Rain, isDay = true, drizzle = true))
+        assertEquals(HeroIcon.DrizzleWind, heroIconFor(Condition.Rain, isDay = false, windy = true, drizzle = true))
+        for (c in Condition.entries.filter { it != Condition.Rain }) {
+            assertEquals(heroIconFor(c, isDay = true), heroIconFor(c, isDay = true, drizzle = true))
+        }
+    }
+
+    @Test
     fun wetFlagChangesNothingExceptTheStorm() {
         for (c in Condition.entries.filter { it != Condition.Storm }) {
             assertEquals(heroIconFor(c, isDay = true), heroIconFor(c, isDay = true, wet = true))

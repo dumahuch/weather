@@ -126,7 +126,7 @@ class WeatherNotifier(private val context: Context) {
         } else {
             Icon.createWithResource(context, R.drawable.ic_notification)
         }
-        val largeIcon = noticeGlyph(context, current.condition, current.isDay, isStrongWind(forecast.detailsAt(now)?.windKmh))
+        val largeIcon = noticeGlyph(context, current.condition, current.isDay, isStrongWind(forecast.detailsAt(now)?.windKmh), current.drizzle)
         val expanded = listOfNotNull(text, dayLine(forecast, now)).joinToString("\n")
         @Suppress("DEPRECATION") // Notification.priority ещё участвует в порядке уведомлений одного уровня (шаг 11 NotificationComparator)
         fun builder(contentTitle: String, compact: Boolean = false) = Notification.Builder(context, channel.id)

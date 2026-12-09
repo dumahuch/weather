@@ -3,7 +3,7 @@ package io.github.dumahuch.pogodaapp.widget
 import android.content.Context
 import android.graphics.Paint
 import io.github.dumahuch.pogodaapp.R
-import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
+import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.notify.precipitationPhrase
@@ -110,7 +110,7 @@ internal class WidgetPage(
             val day = m.days[i]
             val y0 = top + i * WIDE_ROW
             d.text(dayName(day.date, dayNames), x0, y0 + 76f, namePen)
-            d.smallGlyph(day.condition, true, x0 + 80f, y0 + 38f, 58f)
+            d.smallGlyph(day.condition, true, x0 + 80f, y0 + 38f, 58f, day.isDrizzle)
             d.text(temperatureText(day.max), w - PAD, y0 + 58f, d.highPen(38f), Paint.Align.RIGHT)
             d.text(temperatureText(day.min), w - PAD, y0 + 104f, d.lowPen(38f), Paint.Align.RIGHT)
             if (i < rows - 1) d.rule(x0, y0 + 122f, w - PAD)
@@ -183,7 +183,7 @@ internal class WidgetPage(
             val cy = y0 + LARGE_ROW / 2
             d.rule(PAD, y0, w - PAD)
             d.text(dayName(day.date, dayNames), PAD, cy + 40f * DIGIT_HEIGHT / 2, namePen)
-            d.smallGlyph(day.condition, true, PAD + 96f, cy - 25f, 50f)
+            d.smallGlyph(day.condition, true, PAD + 96f, cy - 25f, 50f, day.isDrizzle)
             d.text(temperatureText(day.min), barFrom - 14f, cy + 38f * DIGIT_HEIGHT / 2, lowPen, Paint.Align.RIGHT)
             d.rangeBar(barFrom, barTo, cy, m.ranges[i].start, m.ranges[i].width)
             d.text(temperatureText(day.max), w - PAD, cy + 38f * DIGIT_HEIGHT / 2, highPen, Paint.Align.RIGHT)
@@ -194,7 +194,7 @@ internal class WidgetPage(
 
     /** Значок погоды в квадрате [size] с левым верхним углом ([x], [y]); на небе его нет. */
     private fun icon(x: Float, y: Float, size: Float) {
-        if (!sky) d.glyph(m.condition, m.isDay, m.windy, x, y, size)
+        if (!sky) d.glyph(m.condition, m.isDay, m.windy, x, y, size, m.drizzle)
     }
 
     /** Значок в правом верхнем углу: верх [top], сторона не больше [size] и не ниже [limitBottom]. */
@@ -228,7 +228,7 @@ internal class WidgetPage(
 
     private fun precipitationText(): String {
         val mm = m.precipitationMm ?: return DASH
-        val text = dayPrecipitationText(mm, locale).ifEmpty { "0" }
+        val text = dayAmountText(mm, m.dayDrizzle, locale).ifEmpty { "0" }
         return "$text ${context.getString(R.string.mm_unit)}"
     }
 

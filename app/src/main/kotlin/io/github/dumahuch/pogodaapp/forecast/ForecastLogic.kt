@@ -43,7 +43,10 @@ object TemperatureRange {
     }
 }
 
-/** Вид осадков для подписи: по виду погоды часа; ясно и облачность с осадками (слабая морось) называются просто «осадки». */
+/**
+ * Вид осадков для подписи: по виду погоды часа. «Морось» только по коду мороси ([HourPoint.drizzle], с 0.8.153; раньше
+ * так назывались осадки при тумане). Ясно, облачность и туман с осадками называются просто «осадки».
+ */
 enum class PrecipitationKind {
     Generic, Rain, Storm, Snow, Drizzle;
 
@@ -52,21 +55,33 @@ enum class PrecipitationKind {
             Condition.Rain -> Rain
             Condition.Storm -> Storm
             Condition.Snow -> Snow
-            Condition.Fog -> Drizzle
-            Condition.Clear, Condition.Partly, Condition.Cloudy -> Generic
+            Condition.Clear, Condition.Partly, Condition.Cloudy, Condition.Fog -> Generic
         }
+
+        fun of(hour: HourPoint): PrecipitationKind = if (hour.drizzle && hour.condition == Condition.Rain) Drizzle else of(hour.condition)
     }
 }
 
 /**
- * Вид осадков дня: по первому часу с заметными осадками, а если по часам его не найти (часов для дня нет, или осадки
- * размазаны слабой моросью, и ни в одном часу они не заметны), то по состоянию дня. Меньше порога за сутки: нет осадков (null).
- * Так число миллиметров и подпись под ним не расходятся.
+ * Мокрый ли час: заметные осадки или код мороси. Морось даёт десятые доли миллиметра и ниже любого порога по количеству,
+ * но модель прямо говорит, что она идёт (решение Димы 08.12.2026: морось на улице не должна показываться как «сухо»).
+ */
+fun HourPoint.isWet(): Boolean = drizzle || precipitationMm >= MIN_NOTICEABLE_MM
+
+/** Мокро ли сейчас по коду погоды на текущие 15 минут: дождь, морось, гроза или снег. */
+fun Forecast.wetNow(): Boolean =
+    current.drizzle || current.condition == Condition.Rain || current.condition == Condition.Storm || current.condition == Condition.Snow
+
+/**
+ * Вид осадков дня: по первому часу с заметными осадками, иначе по первому часу мороси, иначе по состоянию дня (часов для дня
+ * нет). Меньше порога за сутки и ни одного часа мороси: нет осадков (null). Так число миллиметров и подпись под ним не расходятся,
+ * а день слабой мороси не называется сухим.
  */
 fun dayPrecipitationKind(totalMm: Double, points: List<HourPoint>, dayCondition: Condition): PrecipitationKind? {
-    if (totalMm < MIN_NOTICEABLE_MM) return null
-    val hour = points.firstOrNull { it.precipitationMm >= MIN_NOTICEABLE_MM }
-    return PrecipitationKind.of(hour?.condition ?: dayCondition)
+    val drizzle = points.firstOrNull { it.drizzle }
+    if (totalMm < MIN_NOTICEABLE_MM && drizzle == null) return null
+    val hour = points.firstOrNull { it.precipitationMm >= MIN_NOTICEABLE_MM } ?: drizzle
+    return if (hour != null) PrecipitationKind.of(hour) else PrecipitationKind.of(dayCondition)
 }
 
 /** Осадки меньше этого за остаток дня не в счёт: тот же порог, что у строки дня (ниже округляются до «0,0»). */
@@ -104,28 +119,42 @@ sealed interface PrecipitationCaption {
 /**
  * Подпись осадков: какие части суток от часа «сейчас» до конца календарных суток места дождливы. Час «сейчас» входит
  * целиком: осадки часа лежат в записи его начала, а какая часть уже выпала, неизвестно. Часть суток дождлива, если
- * сумма осадков её оставшихся часов не меньше [DAY_PART_MIN_MM]. Если сегодня сухо, а завтра утром (6–11) дождливо,
- * это [PrecipitationCaption.TomorrowMorning].
+ * сумма осадков её оставшихся часов не меньше [DAY_PART_MIN_MM] или в ней есть час мороси. Текущая часть дождлива и тогда,
+ * когда код погоды на сейчас мокрый ([wetNow]): заголовок «Морось» или «Дождь» не стоит рядом с «Без осадков».
+ * Если сегодня сухо, а завтра утром (6–11) дождливо, это [PrecipitationCaption.TomorrowMorning].
  */
 fun precipitationCaption(forecast: Forecast, now: Instant): PrecipitationCaption {
     val today = now.atZone(forecast.zone).toLocalDate()
-    val rainyToday = rainyParts(forecast, today) { it.time.plus(Duration.ofHours(1)).isAfter(now) }
+    val nowPart = if (forecast.wetNow()) DayPart.of(now.atZone(forecast.zone).hour) else null
+    val rainyToday = rainyParts(forecast, today, nowPart) { it.time.plus(Duration.ofHours(1)).isAfter(now) }
     if (rainyToday.isNotEmpty()) return PrecipitationCaption.Today(rainyToday)
-    val tomorrow = rainyParts(forecast, today.plusDays(1)) { true }
+    val tomorrow = rainyParts(forecast, today.plusDays(1), null) { true }
     return if (DayPart.Morning in tomorrow) PrecipitationCaption.TomorrowMorning else PrecipitationCaption.None
 }
 
-private fun rainyParts(forecast: Forecast, date: java.time.LocalDate, counts: (HourPoint) -> Boolean): List<DayPart> {
+private fun rainyParts(forecast: Forecast, date: java.time.LocalDate, wetPart: DayPart?, counts: (HourPoint) -> Boolean): List<DayPart> {
     val sums = DoubleArray(DayPart.entries.size)
+    val drizzle = BooleanArray(DayPart.entries.size)
+    wetPart?.let { drizzle[it.ordinal] = true }
     for (hour in forecast.hoursOf(date)) {
-        if (counts(hour)) sums[DayPart.of(hour.time.atZone(forecast.zone).hour).ordinal] += hour.precipitationMm
+        if (!counts(hour)) continue
+        val part = DayPart.of(hour.time.atZone(forecast.zone).hour).ordinal
+        sums[part] += hour.precipitationMm
+        if (hour.drizzle) drizzle[part] = true
     }
-    return DayPart.entries.filter { sums[it.ordinal] >= DAY_PART_MIN_MM - 1e-9 }
+    return DayPart.entries.filter { drizzle[it.ordinal] || sums[it.ordinal] >= DAY_PART_MIN_MM - 1e-9 }
 }
 
 /** Сколько миллиметров показывать в строке дня: пусто при нуле и при значениях, которые округлятся до «0,0». */
 fun dayPrecipitationText(mm: Double, locale: Locale): String =
     if (mm < MIN_NOTICEABLE_MM) "" else String.format(locale, "%.1f", mm)
+
+/** Количество мороси меньше 0,05 мм (меньше, чем округляется до «0,1»): «<0,1», а не ноль рядом со словом «Морось». */
+fun traceText(locale: Locale): String = "<" + String.format(locale, "%.1f", 0.1)
+
+/** Сумма суток в строке дня: пусто при сухом дне; день только с моросью без заметных миллиметров даёт «<0,1», а не прочерк. */
+fun dayAmountText(mm: Double, drizzle: Boolean, locale: Locale): String =
+    dayPrecipitationText(mm, locale).ifEmpty { if (drizzle) traceText(locale) else "" }
 
 /** Ступени УФ-индекса по шкале ВОЗ: 0–2, 3–5, 6–7, 8–10, 11 и выше. */
 enum class UvLevel {

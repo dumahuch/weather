@@ -93,6 +93,27 @@ class OpenMeteoParserTest {
     }
 
     @Test
+    fun drizzleCodesAreMarkedOnHours() {
+        val json = small().replace("\"weather_code\":[0,3,61,95]", "\"weather_code\":[51,57,61,3]")
+        val hours = OpenMeteoParser.parse(json).hours
+        assertEquals(listOf(true, true, false), hours.map { it.drizzle })
+        assertEquals(Condition.Rain, hours[0].condition)
+    }
+
+    @Test
+    fun drizzleCodesAreMarkedOnDays() {
+        val json = fixture("hannover-15d.json").replace(
+            "\"weather_code\":[1,61,3,2,0,3,71,45,61,80,3,2,0,3,61]",
+            "\"weather_code\":[53,61,3,2,0,3,71,45,61,80,3,2,0,56,61]",
+        )
+        val days = OpenMeteoParser.parse(json).days
+        assertEquals(listOf(0, 13), days.indices.filter { days[it].drizzle })
+        assertEquals(Condition.Rain, days[0].condition)
+        assertTrue(days[0].isDrizzle)
+        assertFalse(days[1].isDrizzle)
+    }
+
+    @Test
     fun precipitationProbabilityOfAnHourComesFromTheNextRecordAndStaysEmptyInOldAnswers() {
         // Вероятность, как и осадки, относится к прошедшему часу: точка 0:00 берёт запись 1:00.
         val json = small().replace(

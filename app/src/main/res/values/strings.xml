@@ -741,11 +741,13 @@
     <string name="pg_wind_note">Wind strength in words: Beaufort scale (Met Office). Speed at 10 m, gusts: the strongest gust within the hour. The arrow shows where the wind blows. Forecast: Open-Meteo.</string>
     <string name="pg_mm_h">mm/h</string>
     <string name="pg_rain_dry">dry</string>
+    <string name="pg_rain_drizzle">drizzle</string>
     <string name="pg_week_day_total">Day total</string>
     <string name="radar_title">Next 2 hours</string>
     <string name="radar_source">DWD radar</string>
     <string name="radar_raining">Raining now</string>
     <string name="radar_dry">Dry for the next 2 hours</string>
+    <string name="radar_dry_drizzle">No rain on radar, drizzle in the forecast</string>
     <string name="radar_until">Until %1$s · about %2$s mm</string>
     <string name="radar_loading">Loading radar…</string>
     <string name="radar_failed">Radar unavailable right now</string>

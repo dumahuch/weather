@@ -301,12 +301,16 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
         )
     }
 
-    /** Дождь и снег неподвижными штрихами и точками (одно и то же место при каждой отрисовке, без случайных чисел). */
+    /**
+     * Дождь и снег неподвижными штрихами и точками (одно и то же место при каждой отрисовке, без случайных чисел). Морось мелкими
+     * точками, их больше, чем штрихов дождя (как на главной и на значке мороси).
+     */
     private fun drawPrecipitation(canvas: Canvas, w: Float, h: Float, model: WidgetModel) {
         val snow = model.condition == Condition.Snow
         val rain = model.condition == Condition.Rain || model.condition == Condition.Storm
         if (!snow && !rain) return
-        val count = (if (snow) SNOW_FLAKES else if (model.drizzle) RAIN_STREAKS / 2 else RAIN_STREAKS) * (w * h / (REFERENCE * REFERENCE)).coerceIn(0.4f, 4f)
+        val drizzle = model.drizzle && model.condition == Condition.Rain
+        val count = (if (snow) SNOW_FLAKES else if (drizzle) DRIZZLE_DOTS else RAIN_STREAKS) * (w * h / (REFERENCE * REFERENCE)).coerceIn(0.4f, 4f)
         fillPaint.color = Color.argb(if (snow) 150 else 80, 255, 255, 255)
         fillPaint.style = Paint.Style.STROKE
         fillPaint.strokeWidth = if (snow) 0f else 2f
@@ -317,9 +321,9 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
             val x = (seed % 10_000) / 10_000f * w
             seed = (seed * 1103515245L + 12345L) and 0x7fffffffL
             val y = (seed % 10_000) / 10_000f * h
-            if (snow) {
+            if (snow || drizzle) {
                 fillPaint.style = Paint.Style.FILL
-                canvas.drawCircle(x, y, 2.5f + (i % 3), fillPaint)
+                canvas.drawCircle(x, y, if (snow) 2.5f + (i % 3) else DRIZZLE_RADIUS + 0.4f * (i % 2), fillPaint)
             } else {
                 canvas.drawLine(x, y, x - RAIN_SLANT, y + RAIN_LENGTH, fillPaint)
             }
@@ -363,6 +367,8 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
         const val MOON_GLOW_RADIUS = 1.5
         const val MOON_GLOW_ALPHA = 0.28
         const val RAIN_STREAKS = 70
+        const val DRIZZLE_DOTS = 110
+        const val DRIZZLE_RADIUS = 1.3f
         const val SNOW_FLAKES = 60
         const val RAIN_LENGTH = 26f
         const val RAIN_SLANT = 8f
@@ -380,5 +386,6 @@ internal fun widgetSkyState(model: WidgetModel): SkyState {
         model.cloudCoverPercent,
         Celestial.moonSky(latitude, model.longitude, model.now),
         SunPosition.atSolarHour(latitude, model.now, 12.0).elevation,
+        drizzle = model.drizzle,
     )
 }

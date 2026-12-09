@@ -27,19 +27,24 @@ internal object GlassFog {
     private const val DAMP_FROM = 93.0
     private const val DAMP_FULL = 99.0
 
-    fun density(condition: Condition, precipitationMm: Double?, humidity: Int?, visibilityM: Double?): Double {
+    /**
+     * [drizzle]: идёт морось (код WMO 51–57). Плёнка тогда полная при любом количестве: густая морось даёт до 1 мм в час и
+     * больше (Britannica), но это всё равно мелкие капли, которые оседают туманом, а не смывают его.
+     */
+    fun density(condition: Condition, precipitationMm: Double?, humidity: Int?, visibilityM: Double?, drizzle: Boolean = false): Double {
         val fog = if (condition == Condition.Fog) {
             FOG_MIN + (1 - FOG_MIN) * (1 - smooth(THICK_FOG_M, THIN_FOG_M, visibilityM ?: 0.0))
         } else {
             0.0
         }
-        val drizzle = if (condition == Condition.Rain && precipitationMm != null) {
-            DRIZZLE * (1 - smooth(DRIZZLE_MM, RAIN_MM, precipitationMm))
-        } else {
-            0.0
+        val light = when {
+            condition != Condition.Rain -> 0.0
+            drizzle -> DRIZZLE
+            precipitationMm != null -> DRIZZLE * (1 - smooth(DRIZZLE_MM, RAIN_MM, precipitationMm))
+            else -> 0.0
         }
         val damp = humidity?.let { DAMP * smooth(DAMP_FROM, DAMP_FULL, it.toDouble()) } ?: 0.0
-        return maxOf(fog, drizzle, damp)
+        return maxOf(fog, light, damp)
     }
 }
 

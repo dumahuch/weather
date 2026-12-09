@@ -89,6 +89,9 @@ internal object WetGlassMap {
     private const val SCATTER_FROM_KMH = 10.0
     private const val SCATTER_FULL_KMH = 45.0
 
+    /** Самая крупная капля мороси на стекле, dp (у дождя от 2,2). */
+    const val DRIZZLE_MAX_RADIUS_DP = 1.2
+
     /** Самая крупная неподвижная капля, dp: в морось мельче. */
     fun maxRadius(strength: Double): Double = 2.2 + 2.3 * strength.coerceIn(0.0, 1.0)
 
@@ -106,7 +109,10 @@ internal object WetGlassMap {
         return (a + u * (b - a)).pow(1 / e)
     }
 
-    fun generate(widthDp: Double, heightDp: Double, strength: Double, seed: Long = 5, share: Double = 1.0): WetMap {
+    /**
+     * [drizzle]: морось, капли 0,2–0,5 мм (AMS Glossary): на стекле мелкий бисер не крупнее [DRIZZLE_MAX_RADIUS_DP], без слитых капель.
+     */
+    fun generate(widthDp: Double, heightDp: Double, strength: Double, seed: Long = 5, share: Double = 1.0, drizzle: Boolean = false): WetMap {
         val cols = max(1, ceil(widthDp * TEXELS_PER_DP).toInt())
         val rows = max(1, ceil(heightDp * TEXELS_PER_DP).toInt())
         val keyCols = (cols + KEY_STEP - 1) / KEY_STEP
@@ -114,7 +120,7 @@ internal object WetGlassMap {
         val canvas = Canvas(cols, rows, ByteArray(cols * rows), keyCols, keyRows, ByteArray(keyCols * keyRows), ByteArray(keyCols * keyRows))
         val random = Random(seed)
         val chains = List(max(2, (widthDp / CHAIN_SPACING_DP).toInt())) { Chain(random, widthDp) }
-        val top = maxRadius(strength)
+        val top = if (drizzle) DRIZZLE_MAX_RADIUS_DP else maxRadius(strength)
         val goal = coverage(strength) * share.coerceIn(0.0, 1.0) * widthDp * heightDp
         var area = 0.0
         var drops = 0
@@ -128,7 +134,7 @@ internal object WetGlassMap {
             } else {
                 random.nextDouble() * widthDp
             }
-            val merged = r >= MERGE_MIN_RADIUS_DP && random.nextDouble() < mergeShare(strength)
+            val merged = !drizzle && r >= MERGE_MIN_RADIUS_DP && random.nextDouble() < mergeShare(strength)
             val drop = Drop(x, y, r, random, if (merged) lobesFor(r, random) else emptyList())
             if (!canvas.free(drop)) continue
             canvas.paint(drop)

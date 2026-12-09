@@ -23,6 +23,9 @@ internal data class CloudLayers(val low: Double, val mid: Double, val high: Doub
 /** Идёт ли дождь прямо сейчас по радару: да, нет или неизвестно (радара нет, вне Германии, спорный кадр). */
 internal enum class RadarNow { Wet, Dry, Unknown }
 
+/** Что намерил осадкомер ближайшей станции: осадки были, их не было, или неизвестно (нет осадкомера, нет станции). */
+internal enum class GaugeNow { Wet, Dry, Unknown }
+
 /** Небо сейчас для фона и шапки: вид погоды, осадки часа (мм), облачность (%), ярусы, ветер (км/ч). */
 internal data class LiveSky(
     val condition: Condition,
@@ -30,14 +33,18 @@ internal data class LiveSky(
     val coverPercent: Double?,
     val layers: CloudLayers?,
     val windKmh: Double?,
-    /** Вид погоды поменял радар (прогноз говорил другое). */
-    val byRadar: Boolean = false,
+    /** Вид погоды поменяли наблюдения: радар или осадкомер (прогноз говорил другое). */
+    val observed: Boolean = false,
+    /** Сейчас морось: по коду прогноза или по осадкомеру, когда радар осадков не видит. */
+    val drizzle: Boolean = false,
 )
 
 /**
  * Небо «как сейчас за окном» (решение Димы 02.12.2026): облачность наблюдает ближайшая станция DWD, если она свежая и близко;
  * иначе прогноз на текущие 15 минут, иначе час ленты. Идёт ли дождь, решает радар: по радару мокро, а прогноз сухой, значит
  * дождь (или снег в мороз); прогноз обещает осадки, а радар сух, значит пасмурно без осадков. Гроза остаётся грозой.
+ * Морось радар часто не видит (мелкие капли из низких облаков): с 0.8.153 сухой радар не отменяет морось прогноза, если
+ * осадкомер станции не подтвердил, что сухо; а если осадкомер намерил осадки, которых не видит радар, это морось.
  * Ярусы облаков из прогноза делятся в той же пропорции, что у прогноза, только общий итог берётся у станции.
  */
 internal object SkyNow {
@@ -52,6 +59,14 @@ internal object SkyNow {
     const val WET_MM = 0.5
     const val WET_PAIR_MM = 0.15
     const val DRY_MM = 0.05
+
+    /**
+     * Осадкомер «мокро»: за 10 минут не меньше [GAUGE_WET_10_MM] или за час не меньше [GAUGE_WET_60_MM]; «сухо»: за час меньше
+     * [GAUGE_DRY_MM] (и за 10 минут тоже). Слабая морось меньше 0,1 мм в час, поэтому пороги низкие; ниже них роса и шум.
+     */
+    const val GAUGE_WET_10_MM = 0.02
+    const val GAUGE_WET_60_MM = 0.05
+    const val GAUGE_DRY_MM = 0.01
 
     /** Кадр радара «сейчас» не старше этого. */
     private val FRAME_AGE: Duration = Duration.ofMinutes(12)
@@ -73,6 +88,12 @@ internal object SkyNow {
             last < DRY_MM && (before == null || before < DRY_MM) -> RadarNow.Dry
             else -> RadarNow.Unknown
         }
+    }
+
+    fun gaugeNow(rain10Mm: Double?, rain60Mm: Double?): GaugeNow = when {
+        (rain10Mm ?: 0.0) >= GAUGE_WET_10_MM - 1e-9 || (rain60Mm ?: 0.0) >= GAUGE_WET_60_MM - 1e-9 -> GaugeNow.Wet
+        rain60Mm != null && rain60Mm < GAUGE_DRY_MM && (rain10Mm == null || rain10Mm < GAUGE_DRY_MM) -> GaugeNow.Dry
+        else -> GaugeNow.Unknown
     }
 
     /** Наблюдение станции свежее (не старше [MAX_AGE]) и близкое (не дальше [MAX_DISTANCE_M], если расстояние известно). */
@@ -99,6 +120,9 @@ internal object SkyNow {
         stationWindKmh: Double? = null,
         radar: RadarNow = RadarNow.Unknown,
         radarMmPerHour: Double? = null,
+        drizzle: Boolean = false,
+        gauge: GaugeNow = GaugeNow.Unknown,
+        gaugeMmPerHour: Double? = null,
     ): LiveSky {
         val station = stationCoverPercent?.coerceIn(0.0, 100.0)
         var cover = station ?: forecastCoverPercent
@@ -106,25 +130,35 @@ internal object SkyNow {
         if (station != null && layers != null) shared = scaled(layers, station / 100.0)
         var kind = condition
         var mm = precipitationMm
-        var byRadar = false
+        var observed = false
+        var drizzleNow = drizzle && condition == Condition.Rain
         val wetKinds = setOf(Condition.Rain, Condition.Snow)
+        val cold = temperatureC != null && temperatureC <= SNOW_BELOW_C
         if (radar == RadarNow.Wet && condition !in wetKinds && condition != Condition.Storm) {
-            kind = if (temperatureC != null && temperatureC <= SNOW_BELOW_C) Condition.Snow else Condition.Rain
+            kind = if (cold) Condition.Snow else Condition.Rain
             mm = radarMmPerHour ?: precipitationMm
-            byRadar = true
-        } else if (radar == RadarNow.Dry && condition in wetKinds) {
+            observed = true
+        } else if (gauge == GaugeNow.Wet && radar != RadarNow.Wet && condition !in wetKinds && condition != Condition.Storm) {
+            // Осадкомер мокрый, радар не видит: мелкие капли из низких облаков, то есть морось (в мороз снег).
+            kind = if (cold) Condition.Snow else Condition.Rain
+            drizzleNow = kind == Condition.Rain
+            mm = gaugeMmPerHour ?: precipitationMm
+            observed = true
+        } else if (radar == RadarNow.Dry && condition in wetKinds && gauge != GaugeNow.Wet && !(drizzleNow && gauge == GaugeNow.Unknown)) {
             kind = Condition.Cloudy
             mm = null
-            byRadar = true
+            drizzleNow = false
+            observed = true
         } else if (radar == RadarNow.Wet && radarMmPerHour != null) {
             // Прогноз и радар согласны: сила по радару (он видит, что идёт сейчас).
             mm = radarMmPerHour
         }
-        if (radar == RadarNow.Wet) {
+        // Мокро по радару или осадкомеру: небо затянуто (дождь и морось идут из сплошных облаков).
+        if (radar == RadarNow.Wet || (gauge == GaugeNow.Wet && kind in wetKinds)) {
             cover = maxOf(cover ?: WET_MIN_COVER, WET_MIN_COVER)
             if (shared != null && shared.thick < WET_MIN_COVER / 100.0) shared = shared.copy(low = maxOf(shared.low, WET_MIN_COVER / 100.0))
         }
-        return LiveSky(kind, mm, cover, shared, stationWindKmh ?: windKmh, byRadar)
+        return LiveSky(kind, mm, cover, shared, stationWindKmh ?: windKmh, observed, drizzleNow)
     }
 
     /**

@@ -66,14 +66,14 @@ internal class WidgetDrawer(
         TextUtils.ellipsize(value, pen, maxWidth, TextUtils.TruncateAt.END).toString()
 
     /** Крупный значок погоды в выбранном наборе (стеклянный или контурный). */
-    fun glyph(condition: Condition, isDay: Boolean, windy: Boolean, x: Float, y: Float, size: Float) {
-        draw(weatherGlyphBitmap(condition, isDay, windy, iconStyle, false, (size * scale).roundToInt().coerceAtLeast(1)), x, y, size)
+    fun glyph(condition: Condition, isDay: Boolean, windy: Boolean, x: Float, y: Float, size: Float, drizzle: Boolean = false) {
+        draw(weatherGlyphBitmap(condition, isDay, windy, iconStyle, false, (size * scale).roundToInt().coerceAtLeast(1), drizzle), x, y, size)
     }
 
     /** Мелкий значок дней: всегда контурный, как в ленте приложения. */
-    fun smallGlyph(condition: Condition, isDay: Boolean, x: Float, y: Float, size: Float) {
+    fun smallGlyph(condition: Condition, isDay: Boolean, x: Float, y: Float, size: Float, drizzle: Boolean = false) {
         draw(
-            weatherGlyphBitmap(condition, isDay, false, WeatherIconStyle.Outline, false, (size * scale).roundToInt().coerceAtLeast(1)),
+            weatherGlyphBitmap(condition, isDay, false, WeatherIconStyle.Outline, false, (size * scale).roundToInt().coerceAtLeast(1), drizzle),
             x, y, size,
         )
     }
@@ -182,7 +182,7 @@ internal class WidgetDrawer(
         ring(x + width(digits, pen) + size * DEGREE_GAP + radius, baseline - size * DIGIT_HEIGHT + radius + stroke / 2, radius - stroke / 2, stroke, DEGREE_ALPHA)
     }
 
-    /** Мелкий белый значок строки сведений в квадрате [size] с левым верхним углом ([x], [y]): зонтик, восход или закат. */
+    /** Мелкий белый значок строки сведений в квадрате [size] с левым верхним углом ([x], [y]): зонтик, восход, закат, градусник (ощущается как) или ветер. */
     fun infoGlyph(kind: InfoGlyph, x: Float, y: Float, size: Float, alpha: Float) {
         val k = size / GLYPH_GRID
         val white = Color.argb((alpha * 255).roundToInt(), 255, 255, 255)
@@ -209,6 +209,17 @@ internal class WidgetDrawer(
                 val back = if (kind == InfoGlyph.Sunrise) 1.4f else -1.4f
                 canvas.drawLine(6f, tail, 6f, tip, linePaint)
                 canvas.drawPath(Path().apply { moveTo(4.6f, tip + back); lineTo(6f, tip); lineTo(7.4f, tip + back) }, linePaint)
+            }
+            InfoGlyph.Feels -> {
+                // Градусник: тонкая трубка и шарик.
+                canvas.drawRoundRect(RectF(4.9f, 0.6f, 7.1f, 8.2f), 1.1f, 1.1f, fillPaint)
+                canvas.drawCircle(6f, 9.3f, 2.3f, fillPaint)
+            }
+            InfoGlyph.Wind -> {
+                // Три струи: верхняя с завитком, средняя длинная, нижняя короткая.
+                canvas.drawPath(Path().apply { moveTo(0.8f, 4.2f); lineTo(8.3f, 4.2f); arcTo(RectF(6.9f, 1.4f, 9.7f, 4.2f), 90f, -270f) }, linePaint)
+                canvas.drawLine(0.8f, 7f, 10.4f, 7f, linePaint)
+                canvas.drawLine(0.8f, 9.8f, 6.2f, 9.8f, linePaint)
             }
         }
         canvas.restore()
@@ -279,4 +290,4 @@ internal class WidgetDrawer(
 }
 
 /** Мелкие значки строк сведений малых виджетов. */
-internal enum class InfoGlyph { Umbrella, Sunrise, Sunset }
+internal enum class InfoGlyph { Umbrella, Sunrise, Sunset, Feels, Wind }

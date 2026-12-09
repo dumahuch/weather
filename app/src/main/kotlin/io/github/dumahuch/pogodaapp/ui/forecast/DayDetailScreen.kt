@@ -98,7 +98,7 @@ fun DayDetailScreen(
                     .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 64.dp)
+                    SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 64.dp, drizzle = day.isDrizzle)
                     Column {
                         Text(conditionName(day.condition), style = pogodaText(21f, 600, lineHeight = 1.2f))
                         // Максимум и минимум как на «Главной»: стрелки с оттенком, без слов (решение Димы 26.11.2026).

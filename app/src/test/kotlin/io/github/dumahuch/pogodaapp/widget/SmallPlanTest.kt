@@ -7,9 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SmallPlanTest {
-    /** Условная мера: 7 dp на знак. */
-    private val measure: (String) -> Float = { it.length * 7f }
-
     @Test
     fun singleDigitIsNotLargerThanTwoDigits() {
         // «8°» уже, чем «88°», но размер как у двузначной (решение Димы 08.12).
@@ -33,18 +30,21 @@ class SmallPlanTest {
     }
 
     @Test
-    fun wrapKeepsNumberWithUnit() {
-        // «Niederschlag ab 15 Uhr» в 105 dp: «15» не отрывается от «Uhr».
-        assertEquals(listOf("Niederschlag ab", "15 Uhr"), SmallPlan.wrap("Niederschlag ab 15 Uhr", 105f, 2, measure))
+    fun infoColumnsAlignSecondValuesUnderEachOther() {
+        // Значок с числом: зонтик 46, градусник 35; вторые 48 и 61 в 116 dp: широкий промежуток 14 не влезает (46+14+61=121), узкий 8 влезает.
+        val narrow = SmallPlan.infoColumns(listOf(listOf(46f, 48f), listOf(35f, 61f)), 116f)
+        assertEquals(46f + SmallPlan.INFO_GAP_NARROW, narrow.secondX, 0.001f)
+        assertEquals(listOf(true, true), narrow.showSecond)
+        // Короткие вторые значения: промежуток широкий.
+        val wide = SmallPlan.infoColumns(listOf(listOf(46f, 48f), listOf(35f, 40f)), 116f)
+        assertEquals(46f + SmallPlan.INFO_GAP_WIDE, wide.secondX, 0.001f)
     }
 
     @Test
-    fun wrapEllipsizesTheRest() {
-        val lines = SmallPlan.wrap("Niederschlag den ganzen Tag und die ganze Nacht", 84f, 2, measure)
-        assertEquals(2, lines.size)
-        assertEquals("Niederschlag", lines[0])
-        assertTrue(lines[1].endsWith("…"))
-        assertTrue(measure(lines[1]) <= 84f)
+    fun infoColumnsDropASecondValueThatDoesNotFit() {
+        val columns = SmallPlan.infoColumns(listOf(listOf(46f, 48f), listOf(35f, 80f), listOf(40f)), 116f)
+        assertEquals(listOf(true, false, false), columns.showSecond)
+        assertEquals(SmallPlan.INFO_GAP_WIDE, SmallPlan.infoColumns(emptyList(), 116f).secondX, 0.001f)
     }
 
     @Test

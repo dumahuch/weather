@@ -118,6 +118,11 @@ internal object GlyphPainter {
             }
         }
 
+        /** Точки мороси радиусом [r] (единицы значка). */
+        fun dotsPath(drops: GlyphPart.Drops, r: Float): Path = px(
+            Path().apply { for ((x, y) in drops.dots) addCircle(x, y, r, Path.Direction.CW) },
+        )
+
         /** Градиент сверху вниз (чуть наискосок, как свет на образцах) по рамке пути. */
         fun gradient(path: Path, pair: Pair<Int, Int>): Shader {
             val r = RectF().also { path.computeBounds(it, true) }
@@ -211,6 +216,7 @@ internal object GlyphPainter {
                     if (blur == 0f) canvas.drawPath(back, line(RIM, color = colors.rimBack))
                 }
                 is GlyphPart.Rain -> canvas.drawPath(dashesPath(part), line(GlyphPart.DASH_WIDTH, fall(colors.rain)).soft())
+                is GlyphPart.Drops -> canvas.drawPath(dotsPath(part, GlyphPart.DOT_R), fill(fall(colors.rain)).soft())
                 is GlyphPart.Star -> canvas.drawPath(starPath(part), line(part.width, fall(colors.snow)).soft())
                 is GlyphPart.Bolt -> boltPath(part).let {
                     val paint = fill(gradient(it, colors.bolt)).soft()
@@ -259,6 +265,8 @@ internal object GlyphPainter {
                     canvas.drawPath(it, line(width, color = colors.ink))
                 }
                 is GlyphPart.Rain -> canvas.drawPath(dashesPath(part), line(width, fall(colors.rain)))
+                // Точка контурного набора растёт с линией так же, как штрих: на мелком значке линия толще.
+                is GlyphPart.Drops -> canvas.drawPath(dotsPath(part, GlyphPart.DOT_R * width / GlyphPart.DASH_WIDTH), fill(fall(colors.rain)))
                 is GlyphPart.Star -> canvas.drawPath(starPath(part), line(width * part.width / GlyphPart.DASH_WIDTH, fall(colors.snow)))
                 is GlyphPart.Bolt -> boltPath(part).let { canvas.drawPath(it, line(width * 0.9f, gradient(it, colors.bolt))) }
                 is GlyphPart.Wind -> canvas.drawPath(windPath(part), line(width, fall(colors.wind)))

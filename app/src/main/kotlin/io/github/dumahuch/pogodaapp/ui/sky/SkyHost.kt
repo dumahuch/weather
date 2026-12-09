@@ -115,8 +115,10 @@ internal data class SkyInput(
     val temperatureC: Double? = null,
     /** Облачность по ярусам (низкие, средние, высокие): перистые светлее и тоньше туч. */
     val layers: CloudLayers? = null,
-    /** Вид погоды поправил радар ([live]): шапка показывает его же. */
-    val byRadar: Boolean = false,
+    /** Вид погоды поправили наблюдения ([live]: радар или осадкомер): шапка показывает его же. */
+    val observed: Boolean = false,
+    /** Сейчас морось (код прогноза, поправленный наблюдениями в [live]). */
+    val drizzle: Boolean = false,
 )
 
 /**
@@ -130,6 +132,7 @@ internal fun HomeUiState.skyInput(): SkyInput? {
         latitude = content.place.latitude,
         longitude = content.place.longitude,
         condition = content.forecast.current.condition,
+        drizzle = content.forecast.current.drizzle,
         precipitationMm = content.strip.firstOrNull()?.precipitationMm,
         cloudCoverPercent = (content.forecast.current.cloudCover ?: content.strip.firstOrNull()?.cloudCover)?.toDouble(),
         windKmh = details?.windKmh,
@@ -417,8 +420,9 @@ internal fun SkyHost(
     // Стекло мокнет с начала дождя (по часам дождя), россыпь капель зависит от ветра (ступенью 5 км/ч, чтобы стекло не пересобиралось).
     val wetSince = remember(raining) { Snapshot.withoutReadObservation { precipClock.value } }
     val rainWind = precip?.windKmh?.let { (it / WIND_STEP_KMH).roundToInt() * WIND_STEP_KMH } ?: 0.0
-    val rainOnGlass = remember(rainStrength, animationsOn, frosty, rainWind, wetSince) {
-        rainStrength?.takeUnless { frosty }?.let { RainOnGlass(precipClock, it, lensSky, animationsOn, rainWind, wetSince) }
+    val drizzling = precip?.drizzle == true
+    val rainOnGlass = remember(rainStrength, animationsOn, frosty, rainWind, wetSince, drizzling) {
+        rainStrength?.takeUnless { frosty }?.let { RainOnGlass(precipClock, it, lensSky, animationsOn, rainWind, wetSince, drizzling) }
     }
 
     // Гроза: вспышки, молния и отблеск на стекле, только с анимацией и когда небо уже видно.
@@ -632,6 +636,7 @@ private fun buildSky(input: SkyInput, override: SkyOverride, now: Instant): SkyS
         layers = if (measured) input.layers else null,
         windKmh = if (measured) input.windKmh else null,
         visibilityM = if (measured) input.visibilityM else null,
+        drizzle = measured && input.drizzle,
     )
 }
 
@@ -647,6 +652,7 @@ private fun precipSpec(sky: SkyState?, input: SkyInput?, override: SkyOverride):
         precipitationMm = if (measured) input.precipitationMm else null,
         windKmh = (if (measured) input.windKmh else null) ?: sky.weather.wind,
         windFromDegrees = if (measured) input.windFromDegrees else null,
+        drizzle = measured && input.drizzle,
     )
 }
 

@@ -140,4 +140,16 @@ class SummaryNoticeTest {
         assertEquals(Duration.ofHours(1), keep(7, 30))
         assertEquals(Duration.ofHours(23), keep(9))
     }
+
+    @Test
+    fun drizzleTomorrowIsNotDryEvenBelowTheThreshold() {
+        val drizzly = hours(Condition.Cloudy).map {
+            val h = it.time.atZone(zone).hour
+            if (h in 8..10) it.copy(condition = Condition.Rain, drizzle = true, precipitationMm = 0.0) else it
+        }
+        val rain = SummaryNotice.outlook(forecast(10.0, 10.0, drizzly), now)!!.rain!!
+        assertEquals(PrecipitationKind.Drizzle, rain.kind)
+        assertEquals(8, rain.from.atZone(zone).hour)
+        assertEquals(11, rain.to.atZone(zone).hour)
+    }
 }

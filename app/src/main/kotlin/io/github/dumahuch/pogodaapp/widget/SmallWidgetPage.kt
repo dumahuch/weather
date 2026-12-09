@@ -2,11 +2,11 @@ package io.github.dumahuch.pogodaapp.widget
 
 import android.content.Context
 import android.graphics.Paint
+import android.text.TextPaint
 import androidx.compose.ui.graphics.toArgb
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
 import io.github.dumahuch.pogodaapp.home.temperatureText
-import io.github.dumahuch.pogodaapp.notify.precipitationPhrase
 import io.github.dumahuch.pogodaapp.ui.PogodaColors
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
@@ -37,7 +37,6 @@ internal class SmallWidgetPage(
     private val sky: Boolean,
     private val detail: WidgetDetail,
 ) {
-    private val locale = context.resources.configuration.locales[0]
     private val pad = SmallPlan.pad(w)
     private val maxW = w - 2 * pad.x
     private val minimum get() = detail == WidgetDetail.Minimum
@@ -176,12 +175,12 @@ internal class SmallWidgetPage(
             d.text(value, w - pad.x + DAY_SPREAD, base, maxPen, Paint.Align.RIGHT)
             val nameWidth = d.width(name, namePen)
             val free = maxW + 2 * DAY_SPREAD - nameWidth - d.width(value, maxPen)
-            if (free >= DAY_ICON + 2 * DAY_ICON_GAP) d.smallGlyph(day.condition, true, left + nameWidth + (free - DAY_ICON) / 2, base - DAY_ICON + 2f, DAY_ICON)
+            if (free >= DAY_ICON + 2 * DAY_ICON_GAP) d.smallGlyph(day.condition, true, left + nameWidth + (free - DAY_ICON) / 2, base - DAY_ICON + 2f, DAY_ICON, day.isDrizzle)
         }
     }
 
-    // ---- 2×2: город и значок сверху, цифра по центру, внизу состояние, фраза про осадки (до двух строк) и «↑ ↓»;
-    // «Подробно» ещё ощущается и ветер; «Минимум» только город, значок и цифра.
+    // ---- 2×2: город и значок сверху, цифра по центру, внизу состояние, строка «зонтик % · восход или закат» и «↑ ↓»;
+    // «Подробно» ещё строка «ощущается · ветер»; фраз нет (решение Димы 09.12); «Минимум» только город, значок и цифра.
     private fun square() {
         val iconSize = if (sky) 0f else if (minimum) SQUARE_ICON_MIN else CORNER_ICON
         val cityHeight = city(maxW - if (sky) 0f else iconSize + CITY_ICON_GAP, optional = false)
@@ -195,21 +194,14 @@ internal class SmallWidgetPage(
         var base = h - pad.y
         d.hiLo(pad.x, base, high, low, HI_LO)
         base -= line(HI_LO)
-        val quiet = d.pen(LABEL, 400, 0.75f)
-        if (full) {
-            m.windKmh?.let { wind ->
-                val text = "${context.getString(R.string.tile_wind_now)} ${wind.roundToInt()} ${context.getString(R.string.kmh_unit)}"
-                d.text(d.fit(text, quiet, maxW), pad.x, base, quiet)
-                base -= line(LABEL)
+        val rows = squareInfo()
+        val pen = d.pen(MIN_TEXT, 500, 0.9f)
+        val columns = SmallPlan.infoColumns(rows.map { row -> row.map { infoWidth(it, pen) } }, maxW)
+        for (i in rows.indices.reversed()) {
+            rows[i].forEachIndexed { index, item ->
+                if (index == 0 || columns.showSecond[i]) infoItem(item, if (index == 0) pad.x else pad.x + columns.secondX, base, pen)
             }
-            d.text(d.fit("${context.getString(R.string.feels_like)} ${temperatureText(m.feelsLike)}", quiet, maxW), pad.x, base, quiet)
-            base -= line(LABEL)
-        }
-        val phrasePen = d.pen(LABEL, 400, 0.85f)
-        val lines = SmallPlan.wrap(precipitationPhrase(context, m.caption, locale), maxW, PHRASE_LINES) { d.width(it, phrasePen) }
-        for (text in lines.asReversed()) {
-            d.text(text, pad.x, base, phrasePen)
-            base -= line(LABEL)
+            base -= line(MIN_TEXT)
         }
         val condition = condition()
         val conditionSize = if (d.width(condition, d.pen(LABEL, 600)) <= maxW) LABEL else MIN_TEXT
@@ -218,6 +210,25 @@ internal class SmallWidgetPage(
         base -= line(LABEL) + 2f
         val size = heroSize(maxW, base - top)
         d.hero(digits, size, pad.x - size * OPTICAL_SHIFT, top + (base - top + size * DIGIT_HEIGHT) / 2)
+    }
+
+    /** Значок и число строки сведений 2×2. */
+    private class Info(val glyph: InfoGlyph, val text: String)
+
+    /** Строки сведений 2×2 сверху вниз: зонтик и восход или закат; в «Подробно» ещё ощущается и ветер. Чего нет в данных, того нет. */
+    private fun squareInfo(): List<List<Info>> {
+        val sun = m.sunEvent?.let { Info(if (it.rise) InfoGlyph.Sunrise else InfoGlyph.Sunset, clockText(it.at, m.zone)) }
+        val rain = m.precipitationChance?.let { Info(InfoGlyph.Umbrella, percentText(it)) }
+        val wind = m.windKmh?.let { Info(InfoGlyph.Wind, "${it.roundToInt()} ${context.getString(R.string.kmh_unit)}") }
+        val feels = Info(InfoGlyph.Feels, temperatureText(m.feelsLike))
+        return listOf(listOfNotNull(rain, sun), if (full) listOfNotNull(feels, wind) else emptyList()).filter { it.isNotEmpty() }
+    }
+
+    private fun infoWidth(item: Info, pen: TextPaint): Float = MIN_TEXT + INFO_GAP + d.width(item.text, pen)
+
+    private fun infoItem(item: Info, x: Float, baseline: Float, pen: TextPaint) {
+        d.infoGlyph(item.glyph, x, baseline - MIN_TEXT * GLYPH_RISE, MIN_TEXT, 0.9f)
+        d.text(item.text, x + MIN_TEXT + INFO_GAP, baseline, pen)
     }
 
     // ---- общие части
@@ -239,7 +250,7 @@ internal class SmallWidgetPage(
 
     /** Значок погоды в квадрате [size] с левым верхним углом ([x], [y]); на небе его нет. */
     private fun icon(x: Float, y: Float, size: Float) {
-        if (!sky && size > 0f) d.glyph(m.condition, m.isDay, m.windy, x, y, size)
+        if (!sky && size > 0f) d.glyph(m.condition, m.isDay, m.windy, x, y, size, m.drizzle)
     }
 
     private fun condition(): String = context.getString(if (m.drizzle) R.string.wx_drizzle else conditionNameRes(m.condition))
@@ -274,6 +285,5 @@ internal class SmallWidgetPage(
         const val DAY_SPREAD = 2f
         const val DAY_ICON = 13f
         const val DAY_ICON_GAP = 1.5f
-        const val PHRASE_LINES = 2
     }
 }

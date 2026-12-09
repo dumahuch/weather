@@ -13,16 +13,19 @@ internal enum class PrecipKind { Rain, Snow }
 
 /**
  * Что рисует слой осадков: вид, сила (0…1 по мм в час) и ветер. Ветер даёт наклон дождя и снос снега;
- * [lean] знак стороны: +1 ветер несёт вправо (с запада на восток), −1 влево.
+ * [lean] знак стороны: +1 ветер несёт вправо (с запада на восток), −1 влево. [drizzle]: дождь это морось (коды WMO 51–57):
+ * мелкие медленные капли без всплесков ([RainField.create]).
  */
 internal data class PrecipSpec(
     val kind: PrecipKind,
     val strength: Double,
     val windKmh: Double,
     val lean: Double,
+    val drizzle: Boolean = false,
 ) {
-    /** Горизонтальное смещение дождя на единицу падения со знаком ([lean]); у штиля почти нуль. */
-    val rainTilt: Double get() = lean * (windKmh / KMH_PER_MS * RAIN_WIND_SHARE / RAIN_FALL_MS).coerceIn(0.0, MAX_TILT)
+    /** Горизонтальное смещение дождя на единицу падения со знаком ([lean]); у штиля почти нуль. Морось падает медленнее, её сносит сильнее. */
+    val rainTilt: Double get() =
+        lean * (windKmh / KMH_PER_MS * RAIN_WIND_SHARE / (if (drizzle) DRIZZLE_FALL_MS else RAIN_FALL_MS)).coerceIn(0.0, MAX_TILT)
 
     /** Скорость сноса снежинок, dp в секунду, со знаком ([lean]). */
     val snowDrift: Double get() = lean * windKmh / KMH_PER_MS * SNOW_DRIFT_DP_PER_MS
@@ -31,6 +34,9 @@ internal data class PrecipSpec(
         private const val KMH_PER_MS = 3.6
         private const val RAIN_WIND_SHARE = 0.35
         private const val RAIN_FALL_MS = 6.5
+
+        /** Скорость падения мороси, м/с: капли 0,2–0,5 мм падают со скоростью 0,7–2 м/с (Britannica, «Types of precipitation»). */
+        private const val DRIZZLE_FALL_MS = 1.5
         private const val MAX_TILT = 0.5
         private const val SNOW_DRIFT_DP_PER_MS = 7.0
 
@@ -43,8 +49,11 @@ internal data class PrecipSpec(
         /** Направление, если оно неизвестно: чуть вправо, как у большинства дождей в западных ветрах. */
         private const val DEFAULT_LEAN = 1.0
 
-        /** Условия слоя осадков для вида погоды [condition] или `null`, если осадков нет. [windFromDegrees] откуда дует (метеорологическое направление). */
-        fun of(condition: Condition, precipitationMm: Double?, windKmh: Double, windFromDegrees: Int?): PrecipSpec? {
+        /**
+         * Условия слоя осадков для вида погоды [condition] или `null`, если осадков нет. [windFromDegrees] откуда дует
+         * (метеорологическое направление). [drizzle] учитывается только у дождя.
+         */
+        fun of(condition: Condition, precipitationMm: Double?, windKmh: Double, windFromDegrees: Int?, drizzle: Boolean = false): PrecipSpec? {
             val kind = when (condition) {
                 Condition.Rain, Condition.Storm -> PrecipKind.Rain
                 Condition.Snow -> PrecipKind.Snow
@@ -56,7 +65,7 @@ internal data class PrecipSpec(
             val strength = if (condition == Condition.Storm) max(measured, STORM_MIN_STRENGTH) else measured
             // Ветер дует «с» направления d, значит несёт на восток при d = 270° (с запада): восток это вправо.
             val lean = windFromDegrees?.let { -sin(Math.toRadians(it.toDouble())) } ?: DEFAULT_LEAN
-            return PrecipSpec(kind, strength, windKmh, lean)
+            return PrecipSpec(kind, strength, windKmh, lean, drizzle && condition == Condition.Rain)
         }
     }
 }
@@ -129,23 +138,29 @@ internal class RainField private constructor(val drops: List<RainDrop>, val widt
         /** Ближние капли в сильный дождь крупнее (у ливня крупнее капли, распределение Маршалла–Палмера). */
         private const val NEAR_DEPTH = 0.65
 
-        fun create(strength: Double, widthDp: Double, heightDp: Double, seed: Long = 11): RainField {
+        /**
+         * [drizzle]: морось. Капли падают вчетверо медленнее ([DRIZZLE_SPEED]), видны короткими крапинками, а не штрихами,
+         * тоньше и гуще дождя той же силы: по определению AMS морось это мелкие многочисленные капли из низких слоистых облаков.
+         */
+        fun create(strength: Double, widthDp: Double, heightDp: Double, seed: Long = 11, drizzle: Boolean = false): RainField {
             val random = Random(seed)
             val level = strength.coerceIn(0.0, 1.0)
-            val share = (MIN_SHARE + STRENGTH_SHARE * level) * widthDp * heightDp / REF_AREA
+            val dense = if (drizzle) DRIZZLE_COUNT else 1.0
+            val share = dense * (MIN_SHARE + STRENGTH_SHARE * level) * widthDp * heightDp / REF_AREA
             val out = ArrayList<RainDrop>()
             val counts = layerCounts(LAYERS.map { it.second }, share, MAX_DROPS)
             for ((index, layer) in LAYERS.withIndex()) {
                 val depth = layer.first
                 repeat(counts[index]) {
-                    val speed = mix(350.0, 1100.0, depth) * (0.88 + 0.24 * random.nextDouble())
+                    val speed = mix(350.0, 1100.0, depth) * (0.88 + 0.24 * random.nextDouble()) * (if (drizzle) DRIZZLE_SPEED else 1.0)
+                    val width = mix(0.7, 2.3, depth) * (0.85 + 0.3 * random.nextDouble())
                     out += RainDrop(
                         depth = depth,
                         x0 = random.nextDouble() * (widthDp + 2 * EDGE) - EDGE,
                         y0 = random.nextDouble() * Y_PERIOD,
                         speed = speed,
-                        length = speed / EXPOSURE * (0.8 + 0.4 * random.nextDouble()),
-                        width = mix(0.7, 2.3, depth) * (0.85 + 0.3 * random.nextDouble()) * (if (depth >= NEAR_DEPTH) 0.8 + 0.5 * level else 1.0),
+                        length = speed / EXPOSURE * (0.8 + 0.4 * random.nextDouble()) * (if (drizzle) DRIZZLE_LENGTH else 1.0),
+                        width = if (drizzle) width * DRIZZLE_WIDTH else width * (if (depth >= NEAR_DEPTH) 0.8 + 0.5 * level else 1.0),
                         alpha = mix(0.10, 0.26, depth) * (0.7 + 0.5 * random.nextDouble()),
                     )
                 }
@@ -155,6 +170,12 @@ internal class RainField private constructor(val drops: List<RainDrop>, val widt
 
         /** Длина штриха равна пути за выдержку (1/19 с): быстрые ближние капли тянутся длиннее. Скорости уменьшены вдвое по просьбе Димы 13.11, выдержка удлинена вдвое, штрихи прежней длины. */
         private const val EXPOSURE = 19.0
+
+        /** Морось: скорость как у капель 1,5 м/с против 6 м/с у дождя, штрих 2–6 dp (крапинка, у дождя 18–58), капля тоньше, капель больше. */
+        const val DRIZZLE_SPEED = 0.25
+        private const val DRIZZLE_LENGTH = 0.4
+        private const val DRIZZLE_WIDTH = 0.6
+        private const val DRIZZLE_COUNT = 1.8
     }
 }
 

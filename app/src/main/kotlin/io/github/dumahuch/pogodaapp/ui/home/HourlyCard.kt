@@ -67,6 +67,7 @@ import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
+import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourDetails
 import io.github.dumahuch.pogodaapp.weather.HourPoint
 import java.time.ZoneId
@@ -312,6 +313,8 @@ private fun HourColumn(
     val palette = LocalPogodaPalette.current
     val showDetails = stringResource(R.string.hour_show_details)
     val mmUnit = stringResource(R.string.mm_unit)
+    // Час мороси: значок с точками и название «Морось» для чтения с экрана.
+    val drizzleHour = point.drizzle && point.condition == Condition.Rain
     Box(
         Modifier
             .width(HourColumnWidth)
@@ -358,7 +361,8 @@ private fun HourColumn(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 24.dp),
-            description = conditionName(point.condition),
+            description = if (drizzleHour) stringResource(R.string.wx_drizzle) else conditionName(point.condition),
+            drizzle = drizzleHour,
         )
 
         Text(

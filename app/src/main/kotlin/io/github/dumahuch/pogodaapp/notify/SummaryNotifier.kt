@@ -13,7 +13,7 @@ import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.OpenMeteoClient
 import io.github.dumahuch.pogodaapp.data.OpenMeteoParser
 import io.github.dumahuch.pogodaapp.forecast.PrecipitationKind
-import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
+import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
@@ -85,7 +85,7 @@ class SummaryNotifier(private val context: Context) {
         val rain = rainLine(outlook, forecast.zone, locale)
         val plainTitle = context.getString(R.string.notify_summary_title_plain)
         val title = place.name?.let { context.getString(R.string.notify_summary_title, it) } ?: plainTitle
-        val glyph = noticeGlyph(context, outlook.condition, isDay = true, windy = false)
+        val glyph = noticeGlyph(context, outlook.condition, isDay = true, windy = false, drizzle = outlook.drizzle)
         fun builder(contentTitle: String) = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(glyph)
@@ -122,7 +122,7 @@ class SummaryNotifier(private val context: Context) {
     private fun rainLine(outlook: TomorrowOutlook, zone: ZoneId, locale: Locale): String {
         val window = outlook.rain ?: return context.getString(R.string.notify_summary_rain_none)
         val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone)
-        val amount = "${dayPrecipitationText(window.totalMm, locale).ifEmpty { "0" }} ${context.getString(R.string.mm_unit)}"
+        val amount = "${dayAmountText(window.totalMm, window.kind == PrecipitationKind.Drizzle, locale).ifEmpty { "0" }} ${context.getString(R.string.mm_unit)}"
         return context.getString(R.string.notify_summary_rain_yes, kindName(window.kind), clock.format(window.from), clock.format(window.to), amount)
     }
 

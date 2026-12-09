@@ -142,7 +142,7 @@ object MetricDays {
     /** Если вектор короче этой доли суммы скоростей, преобладающего направления нет. */
     private const val CALM_SHARE = 0.2
 
-    /** Отрезки часов с заметными осадками (от [MIN_NOTICEABLE_MM]) по порядку; часы в [points] идут подряд. */
+    /** Отрезки мокрых часов ([isWet]: заметные осадки от [MIN_NOTICEABLE_MM] или морось) по порядку; часы в [points] идут подряд. */
     fun spells(points: List<HourPoint>): List<RainSpell> {
         val spells = ArrayList<RainSpell>()
         var run = ArrayList<HourPoint>()
@@ -152,7 +152,7 @@ object MetricDays {
             run = ArrayList()
         }
         for (point in points) {
-            if (point.precipitationMm >= MIN_NOTICEABLE_MM) run += point else close()
+            if (point.isWet()) run += point else close()
         }
         close()
         return spells
@@ -169,6 +169,13 @@ object MetricDays {
             peaks[part] = maxOf(peaks[part], point.precipitationMm)
         }
         return peaks.toList()
+    }
+
+    /** Номера частей суток ([partPeaks]), где осадки заметны или есть час мороси. */
+    fun wetParts(points: List<HourPoint>, zone: ZoneId): List<Int> {
+        val peaks = partPeaks(points, zone)
+        val drizzle = points.filter { it.drizzle }.map { it.time.atZone(zone).hour / PART_HOURS }.toSet()
+        return peaks.indices.filter { peaks[it] >= MIN_NOTICEABLE_MM || it in drizzle }
     }
 
     private const val PARTS = 4

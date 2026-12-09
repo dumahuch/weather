@@ -15,6 +15,8 @@ enum class HeroIcon {
     CloudWind,
     Rain,
     RainWind,
+    Drizzle,
+    DrizzleWind,
     Snow,
     SnowWind,
     Storm,
@@ -42,9 +44,10 @@ fun isStormWet(precipitationMm: Double?): Boolean = precipitationMm != null && p
 /**
  * Значок для вида погоды; `null` при ясной погоде без сильного ветра (значка нет). [isDay] выбирает солнце или луну у
  * переменной облачности, [windy] добавляет ветер ([isStrongWind]). У грозы и тумана варианта с ветром нет. [wet]: у грозы
- * идут осадки ([isStormWet]), тогда молния со штрихами дождя.
+ * идут осадки ([isStormWet]), тогда молния со штрихами дождя. [drizzle]: дождь это морось (коды WMO 51–57), тогда точки
+ * вместо штрихов (решение Димы 09.12.2026).
  */
-fun heroIconFor(condition: Condition, isDay: Boolean, windy: Boolean = false, wet: Boolean = false): HeroIcon? = when (condition) {
+fun heroIconFor(condition: Condition, isDay: Boolean, windy: Boolean = false, wet: Boolean = false, drizzle: Boolean = false): HeroIcon? = when (condition) {
     Condition.Clear -> if (windy) HeroIcon.Wind else null
     Condition.Partly -> when {
         windy -> HeroIcon.CloudWind
@@ -52,7 +55,11 @@ fun heroIconFor(condition: Condition, isDay: Boolean, windy: Boolean = false, we
         else -> HeroIcon.CloudMoon
     }
     Condition.Cloudy -> if (windy) HeroIcon.CloudWind else HeroIcon.Clouds
-    Condition.Rain -> if (windy) HeroIcon.RainWind else HeroIcon.Rain
+    Condition.Rain -> when {
+        drizzle -> if (windy) HeroIcon.DrizzleWind else HeroIcon.Drizzle
+        windy -> HeroIcon.RainWind
+        else -> HeroIcon.Rain
+    }
     Condition.Storm -> if (wet) HeroIcon.StormRain else HeroIcon.Storm
     Condition.Snow -> if (windy) HeroIcon.SnowWind else HeroIcon.Snow
     Condition.Fog -> HeroIcon.Fog
