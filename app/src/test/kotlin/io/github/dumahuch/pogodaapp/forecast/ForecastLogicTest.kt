@@ -80,6 +80,15 @@ class ForecastLogicTest {
     }
 
     @Test
+    fun dayAmountTextShowsTraceOnlyForDrizzleDays() {
+        assertEquals("", dayAmountText(0.0, false, Locale.GERMANY))
+        assertEquals("<0,1", dayAmountText(0.0, true, Locale.GERMANY))
+        assertEquals("<0.1", dayAmountText(0.02, true, Locale.US))
+        assertEquals("0,3", dayAmountText(0.3, true, Locale.GERMANY))
+        assertEquals("2.5", dayAmountText(2.5, false, Locale.US))
+    }
+
+    @Test
     fun dayPrecipitationTextHidesZerosAndUsesTheLocale() {
         assertEquals("", dayPrecipitationText(0.0, Locale.GERMANY))
         assertEquals("", dayPrecipitationText(0.04, Locale.GERMANY))

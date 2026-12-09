@@ -37,6 +37,7 @@ import io.github.dumahuch.pogodaapp.forecast.RainChance
 import io.github.dumahuch.pogodaapp.forecast.VisibilityLevel
 import io.github.dumahuch.pogodaapp.forecast.beaufortOf
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
+import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
 import io.github.dumahuch.pogodaapp.forecast.traceText
 import io.github.dumahuch.pogodaapp.forecast.visibilityText
@@ -360,6 +361,9 @@ internal fun RainPage(ctx: PageContext) {
     val totals = remember(forecast, ctx.dates) {
         ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.precipitationMm ?: forecast.hoursOf(d).sumOf { it.precipitationMm } }
     }
+    val drizzleDays = remember(forecast, ctx.dates) {
+        ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.isDrizzle == true }
+    }
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
         legend = {
@@ -368,7 +372,7 @@ internal fun RainPage(ctx: PageContext) {
     ) { i ->
         DayBars(perDay[i], Modifier.weight(1f))
         Text(
-            if (totals[i] >= MIN_NOTICEABLE_MM) "${dayPrecipitationText(totals[i], locale)} $mm" else "–",
+            dayAmountText(totals[i], drizzleDays[i], locale).let { if (it.isEmpty()) "–" else "$it $mm" },
             style = pogodaText(15f, 700, tabular = true),
             modifier = Modifier.width(TOTAL_COLUMN),
             textAlign = TextAlign.End,

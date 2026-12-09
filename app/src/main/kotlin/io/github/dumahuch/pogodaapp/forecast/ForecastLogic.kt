@@ -152,6 +152,10 @@ fun dayPrecipitationText(mm: Double, locale: Locale): String =
 /** Количество мороси меньше 0,05 мм (меньше, чем округляется до «0,1»): «<0,1», а не ноль рядом со словом «Морось». */
 fun traceText(locale: Locale): String = "<" + String.format(locale, "%.1f", 0.1)
 
+/** Сумма суток в строке дня: пусто при сухом дне; день только с моросью без заметных миллиметров даёт «<0,1», а не прочерк. */
+fun dayAmountText(mm: Double, drizzle: Boolean, locale: Locale): String =
+    dayPrecipitationText(mm, locale).ifEmpty { if (drizzle) traceText(locale) else "" }
+
 /** Ступени УФ-индекса по шкале ВОЗ: 0–2, 3–5, 6–7, 8–10, 11 и выше. */
 enum class UvLevel {
     Low, Moderate, High, VeryHigh, Extreme;
