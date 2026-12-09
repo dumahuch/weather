@@ -148,6 +148,17 @@ class WidgetModelTest {
     }
 
     @Test
+    fun drizzleDayIsMarkedOnlyForARainDayWithTheDrizzleFlag() {
+        val plain = WidgetModels.of(place, forecast(listOf(day(0, 9.0, 3.0))), now)
+        val drizzly = day(0, 9.0, 3.0).copy(condition = Condition.Rain, drizzle = true)
+        val withDrizzle = WidgetModels.of(place, forecast(listOf(drizzly)), now)
+        val cloudyFlag = WidgetModels.of(place, forecast(listOf(day(0, 9.0, 3.0).copy(drizzle = true))), now)
+        assertEquals(false, plain.dayDrizzle)
+        assertEquals(true, withDrizzle.dayDrizzle)
+        assertEquals(false, cloudyFlag.dayDrizzle)
+    }
+
+    @Test
     fun rainChanceTakenFromToday() {
         val days = listOf(day(0, 9.0, 2.0).copy(precipitationProbability = 60), day(1, 8.0, 1.0))
         assertEquals(60, WidgetModels.of(place, forecast(days), now).precipitationChance)

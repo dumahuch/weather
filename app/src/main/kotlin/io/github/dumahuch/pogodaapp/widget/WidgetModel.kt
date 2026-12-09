@@ -53,6 +53,8 @@ data class WidgetModel(
     val sunEvent: SunEvent? = null,
     /** Уровень действующего предупреждения DWD (1…4) для треугольника в 1×2; подставляет [WidgetUpdater], в прогнозе его нет. */
     val alertLevel: Int? = null,
+    /** Сегодня идёт морось (по суткам, а не по текущему часу): сумма меньше 0,05 мм тогда «<0,1», а не «0». */
+    val dayDrizzle: Boolean = false,
 )
 
 /** Восход ([rise]) или закат в момент [at]. */
@@ -102,6 +104,7 @@ object WidgetModels {
             cloudCoverPercent = hour?.cloudCover?.toDouble(),
             precipitationChance = todayForecast?.precipitationProbability,
             sunEvent = nextSunEvent(todayForecast, days.firstOrNull(), now),
+            dayDrizzle = todayForecast?.isDrizzle == true,
         )
     }
 

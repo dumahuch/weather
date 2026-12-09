@@ -3,7 +3,7 @@ package io.github.dumahuch.pogodaapp.widget
 import android.content.Context
 import android.graphics.Paint
 import io.github.dumahuch.pogodaapp.R
-import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
+import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.notify.precipitationPhrase
@@ -228,7 +228,7 @@ internal class WidgetPage(
 
     private fun precipitationText(): String {
         val mm = m.precipitationMm ?: return DASH
-        val text = dayPrecipitationText(mm, locale).ifEmpty { "0" }
+        val text = dayAmountText(mm, m.dayDrizzle, locale).ifEmpty { "0" }
         return "$text ${context.getString(R.string.mm_unit)}"
     }
 
