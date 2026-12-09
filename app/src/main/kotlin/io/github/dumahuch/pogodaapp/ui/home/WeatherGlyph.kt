@@ -43,6 +43,9 @@ val LocalHeroWindOverride = staticCompositionLocalOf<Boolean?> { null }
 /** Экран проверки: гроза с дождём для значка у температуры (пусто: по настоящим осадкам). */
 val LocalHeroWetOverride = staticCompositionLocalOf<Boolean?> { null }
 
+/** Экран проверки: дождь на значке у температуры это морось (точки вместо штрихов). */
+val LocalHeroDrizzleOverride = staticCompositionLocalOf { false }
+
 /** Толщина контура в единицах значка: тоньше на крупном значке, толще на мелком (подбирается по размеру, не в настройках). */
 internal fun outlineStroke(size: Dp): Float = if (size.value >= COMPACT_BELOW_DP) 1.4f else 1.7f
 

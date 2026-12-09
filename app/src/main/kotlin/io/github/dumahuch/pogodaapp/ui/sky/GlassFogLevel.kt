@@ -79,6 +79,6 @@ private fun fogTarget(input: SkyInput?, override: SkyOverride): Float {
         precipitationMm = if (measured) input.precipitationMm else null,
         humidity = if (measured) input.humidity else null,
         visibilityM = if (measured) input.visibilityM else null,
-        drizzle = measured && input.drizzle,
+        drizzle = override.drizzleOr(input.drizzle),
     ).toFloat()
 }

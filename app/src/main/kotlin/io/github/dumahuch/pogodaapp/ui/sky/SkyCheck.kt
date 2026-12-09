@@ -295,10 +295,24 @@ private fun ExpandedPanel(
         ButtonGrid(columns = 3, items = Weathers) { (condition, label) ->
             CheckButton(
                 text = stringResource(label),
-                selected = override.condition == condition,
-                onClick = { onOverride(override.copy(condition = condition, wet = null)) },
+                selected = override.condition == condition && !override.drizzle,
+                onClick = { onOverride(override.copy(condition = condition, wet = null, drizzle = false)) },
                 modifier = Modifier.weight(1f),
             )
+        }
+        // Морось (0.8.153): на настоящих данных её не вызвать без кода мороси в прогнозе; повторное нажатие оставляет дождь.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            CheckButton(
+                text = stringResource(R.string.check_wx_drizzle),
+                selected = override.drizzle,
+                onClick = {
+                    onOverride(
+                        if (override.drizzle) override.copy(drizzle = false) else override.copy(condition = Condition.Rain, wet = null, drizzle = true),
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CheckButton(
@@ -313,7 +327,7 @@ private fun ExpandedPanel(
                 selected = override.wet == true,
                 onClick = {
                     onOverride(
-                        if (override.wet == true) override.copy(wet = null) else override.copy(condition = Condition.Storm, wet = true),
+                        if (override.wet == true) override.copy(wet = null) else override.copy(condition = Condition.Storm, wet = true, drizzle = false),
                     )
                 },
                 modifier = Modifier.weight(1f),

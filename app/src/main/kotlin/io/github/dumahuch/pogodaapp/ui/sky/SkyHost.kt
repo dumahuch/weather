@@ -636,7 +636,7 @@ private fun buildSky(input: SkyInput, override: SkyOverride, now: Instant): SkyS
         layers = if (measured) input.layers else null,
         windKmh = if (measured) input.windKmh else null,
         visibilityM = if (measured) input.visibilityM else null,
-        drizzle = measured && input.drizzle,
+        drizzle = override.drizzleOr(input.drizzle),
     )
 }
 
@@ -652,7 +652,7 @@ private fun precipSpec(sky: SkyState?, input: SkyInput?, override: SkyOverride):
         precipitationMm = if (measured) input.precipitationMm else null,
         windKmh = (if (measured) input.windKmh else null) ?: sky.weather.wind,
         windFromDegrees = if (measured) input.windFromDegrees else null,
-        drizzle = measured && input.drizzle,
+        drizzle = override.drizzleOr(input.drizzle),
     )
 }
 
