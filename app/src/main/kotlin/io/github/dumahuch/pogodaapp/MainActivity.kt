@@ -60,6 +60,7 @@ import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroConditionOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroLive
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroSolarHourOverride
+import io.github.dumahuch.pogodaapp.ui.home.LocalHeroDrizzleOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWetOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWindOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalWeatherIconStyle
@@ -313,6 +314,7 @@ class MainActivity : ComponentActivity() {
                             LocalHeroSolarHourOverride provides override.solarHour,
                             LocalHeroWindOverride provides override.windy,
                             LocalHeroWetOverride provides override.wet,
+                            LocalHeroDrizzleOverride provides override.drizzle,
                         ) {
                             PogodaApp(
                                 state = state,

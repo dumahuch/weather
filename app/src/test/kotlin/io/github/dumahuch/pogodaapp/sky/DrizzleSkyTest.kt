@@ -56,4 +56,16 @@ class DrizzleSkyTest {
         assertTrue("бисер мельче, капель больше: ${drizzle.drops} против ${rain.drops}", drizzle.drops > rain.drops * 1.3)
         assertTrue(WetGlassMap.DRIZZLE_MAX_RADIUS_DP < WetGlassMap.maxRadius(0.0))
     }
+
+    @Test
+    fun checkScreenDrizzleOverridesRealDataAndIsOffByDefault() {
+        assertFalse(SkyOverride().active)
+        assertFalse(SkyOverride().drizzleOr(false))
+        assertTrue("настоящая морось без подстановки погоды", SkyOverride().drizzleOr(true))
+        val picked = SkyOverride(condition = Condition.Rain, drizzle = true)
+        assertTrue(picked.active)
+        assertTrue("подставленная морось без настоящей", picked.drizzleOr(false))
+        // Другой вид погоды, подставленный на экране проверки, настоящую морось отменяет.
+        assertFalse(SkyOverride(condition = Condition.Cloudy).drizzleOr(true))
+    }
 }

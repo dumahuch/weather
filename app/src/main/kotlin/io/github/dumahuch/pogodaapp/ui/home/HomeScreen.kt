@@ -404,8 +404,8 @@ internal fun ContentTop(
             isDay = heroDay,
             windy = LocalHeroWindOverride.current ?: isStrongWind(details?.windKmh),
             wet = LocalHeroWetOverride.current ?: isStormWet(hourNow?.precipitationMm),
-            // Экран проверки подставляет вид без мороси: тогда значок по подставленному виду.
-            drizzle = LocalHeroConditionOverride.current == null && drizzleNow,
+            // Экран проверки подставляет вид без мороси (если не нажата «Морось»): тогда значок по подставленному виду.
+            drizzle = LocalHeroDrizzleOverride.current || (LocalHeroConditionOverride.current == null && drizzleNow),
         ),
         iconStyle = LocalWeatherIconStyle.current,
         night = !heroDay,
