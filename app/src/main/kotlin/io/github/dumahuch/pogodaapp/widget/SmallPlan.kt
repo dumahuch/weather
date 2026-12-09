@@ -25,6 +25,10 @@ internal object SmallPlan {
     const val MIN_GAP = 7f
     const val MAX_GAP = 14f
 
+    /** Промежуток между двумя значениями строки сведений 2×2: обычный и, если не влезает, узкий. */
+    const val INFO_GAP_WIDE = 14f
+    const val INFO_GAP_NARROW = 8f
+
     /** Цифра не мельче этого, даже если места совсем мало. */
     private const val MIN_HERO = 10f
 
@@ -49,40 +53,19 @@ internal object SmallPlan {
     fun citySize(optional: Boolean, fits: (Float) -> Boolean): Float? =
         listOf(CITY, 13f, MIN_TEXT).firstOrNull(fits) ?: if (optional) null else MIN_TEXT
 
-    /**
-     * Перенос текста на строки не шире [maxWidth], не больше [lines]: число не отрывается от следующего слова («15 Uhr»).
-     * Слово шире строки и остаток после последней строки обрезаются многоточием.
-     */
-    fun wrap(text: String, maxWidth: Float, lines: Int, measure: (String) -> Float): List<String> {
-        val tokens = ArrayList<String>()
-        for (word in text.split(' ').filter { it.isNotEmpty() }) {
-            val last = tokens.lastOrNull()
-            if (last != null && last.last().isDigit() && last.all { it.isDigit() || it in NUMBER_MARKS }) tokens[tokens.size - 1] = "$last $word"
-            else tokens.add(word)
-        }
-        val out = ArrayList<String>()
-        var current = ""
-        for (token in tokens) {
-            val joined = if (current.isEmpty()) token else "$current $token"
-            if (measure(joined) <= maxWidth || current.isEmpty()) current = joined else {
-                out.add(current)
-                current = token
-            }
-        }
-        if (current.isNotEmpty()) out.add(current)
-        if (out.size > lines) {
-            val rest = out.subList(lines - 1, out.size).joinToString(" ")
-            return out.take(lines - 1) + ellipsize(rest, maxWidth, measure)
-        }
-        return out.map { ellipsize(it, maxWidth, measure) }
-    }
+    /** Столбцы строк сведений 2×2: где начинается второй столбец и у каких строк второе значение помещается. */
+    data class InfoColumns(val secondX: Float, val showSecond: List<Boolean>)
 
-    /** Строка, обрезанная до ширины [maxWidth] с многоточием. */
-    fun ellipsize(text: String, maxWidth: Float, measure: (String) -> Float): String {
-        if (measure(text) <= maxWidth) return text
-        var cut = text
-        while (cut.length > 1 && measure(cut.trimEnd() + ELLIPSIS) > maxWidth) cut = cut.dropLast(1)
-        return cut.trimEnd() + ELLIPSIS
+    /**
+     * Строки по два значения ([rows]: ширины значка с числом, второго может не быть) в двух ровных столбцах шириной [maxWidth]:
+     * вторые значения встают друг под другом. Промежуток [INFO_GAP_WIDE], а если вторые значения так не влезают, [INFO_GAP_NARROW];
+     * не влезшее и там не рисуется.
+     */
+    fun infoColumns(rows: List<List<Float>>, maxWidth: Float): InfoColumns {
+        val first = rows.maxOfOrNull { it.firstOrNull() ?: 0f } ?: 0f
+        fun fits(gap: Float) = rows.all { it.size < 2 || first + gap + it[1] <= maxWidth }
+        val gap = if (fits(INFO_GAP_WIDE)) INFO_GAP_WIDE else INFO_GAP_NARROW
+        return InfoColumns(first + gap, rows.map { it.size >= 2 && first + gap + it[1] <= maxWidth })
     }
 
     /** Строка столбика 1×2: высота и очередь на выход, когда места мало (0 не уходит никогда, больше уходит раньше). */
@@ -127,6 +110,4 @@ internal object SmallPlan {
     /** Строки с этой очередью и выше уходят ради дней в «Подробно». */
     const val DROP_FOR_DAYS = 2
 
-    private const val ELLIPSIS = "…"
-    private const val NUMBER_MARKS = "−-+.,:"
 }
