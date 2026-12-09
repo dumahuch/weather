@@ -52,6 +52,8 @@ class RainOnGlass(
     val animate: Boolean,
     val windKmh: Double = 0.0,
     val wetSince: Double = 0.0,
+    /** Морось: мелкий бисер по всему стеклу (капли несёт воздухом, от ветра не зависит), ничего не стекает. */
+    val drizzle: Boolean = false,
 ) {
     /** Где на экране карточки, о которые бьётся дождь с неба ([rainLedge]); через них стекло знает удары и отдаёт воду. */
     val ledges = RainLedges()
@@ -121,10 +123,10 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
     private val lens = LensSampler()
     private val paint = Paint()
 
-    private data class Key(val widthDp: Float, val heightDp: Float, val strength: Double, val share: Double)
+    private data class Key(val widthDp: Float, val heightDp: Float, val strength: Double, val share: Double, val drizzle: Boolean)
 
     fun update(rain: RainOnGlass) {
-        if (rain.strength != this.rain.strength || rain.windKmh != this.rain.windKmh) look = null
+        if (rain.strength != this.rain.strength || rain.windKmh != this.rain.windKmh || rain.drizzle != this.rain.drizzle) look = null
         this.rain = rain
         invalidateDraw()
     }
@@ -145,8 +147,8 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
     override fun ContentDrawScope.draw() {
         val px = density
         val t = rain.clock.value
-        val share = WetGlassMap.scatter(rain.windKmh)
-        val current = lookFor(Key(stepped(size.width / px), stepped(size.height / px), rain.strength, share), px)
+        val share = if (rain.drizzle) 1.0 else WetGlassMap.scatter(rain.windKmh)
+        val current = lookFor(Key(stepped(size.width / px), stepped(size.height / px), rain.strength, share, rain.drizzle), px)
         val sky = rain.lens.value
         if (current != null && sky != null) {
             if (appearFrom.isNaN()) appearFrom = t
@@ -204,6 +206,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
                         key.strength * (if (compact) COMPACT_SHARE else 1.0),
                         seed,
                         key.share,
+                        key.drizzle,
                     )
                 }
                 look = CardWet(key, map, px, compact, seed, animate)
@@ -222,7 +225,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
 
     private inner class CardWet(val key: Key, map: WetMap, private val px: Float, compact: Boolean, seed: Long, animate: Boolean) {
         val shader = RuntimeShader(CARD_WET_AGSL)
-        val runners = WetRunners(map.cols / map.texelsPerDp, map.rows / map.texelsPerDp, key.strength, seed, compact, map)
+        val runners = WetRunners(map.cols / map.texelsPerDp, map.rows / map.texelsPerDp, key.strength, seed, compact || key.drizzle, map)
         private val heads = FloatArray(WetRunners.MAX_RUNNERS * 4)
         private val boxes = FloatArray(WetRunners.MAX_RUNNERS * 4)
         private val points = FloatArray(WetRunners.MAX_RUNNERS * WetRunners.MAX_POINTS * 4)

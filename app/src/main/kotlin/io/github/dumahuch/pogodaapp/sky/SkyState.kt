@@ -40,8 +40,9 @@ internal class SkyState(
             layers: CloudLayers? = null,
             windKmh: Double? = null,
             visibilityM: Double? = null,
+            drizzle: Boolean = false,
         ): SkyState {
-            val weather = SkyWeather.of(condition, precipitationMm, cloudCoverPercent, layers, windKmh, visibilityM)
+            val weather = SkyWeather.of(condition, precipitationMm, cloudCoverPercent, layers, windKmh, visibilityM, drizzle)
             val weights = SkyTimeOfDay.weights(sun.elevation, sun.solarHour).strongest(MAX_SCENES)
             val veil = SkyColors.veil(sun.elevation, SkyTimeOfDay.evening(sun.solarHour), weather)
             return SkyState(sun, weights, weather, veil, Celestial.bodies(sun, moon, sunPeak ?: MoonSky.DEFAULT_PEAK, weather.sunAlpha))

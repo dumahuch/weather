@@ -123,8 +123,8 @@ internal fun PrecipLayer(
     val stepWidth = widthDp.roundToInt() * SIZE_STEP_DP.toDouble()
     val stepHeight = heightDp.roundToInt() * SIZE_STEP_DP.toDouble()
     val step = strengthStep(spec.strength)
-    val rain = remember(spec.kind, step, stepWidth, stepHeight) {
-        if (spec.kind == PrecipKind.Rain && stepWidth > 0) RainField.create(step, stepWidth, stepHeight) else null
+    val rain = remember(spec.kind, spec.drizzle, step, stepWidth, stepHeight) {
+        if (spec.kind == PrecipKind.Rain && stepWidth > 0) RainField.create(step, stepWidth, stepHeight, drizzle = spec.drizzle) else null
     }
     val snow = remember(spec.kind, step, stepWidth, stepHeight) {
         if (spec.kind == PrecipKind.Snow && stepWidth > 0) SnowField.create(step, stepWidth, stepHeight) else null
@@ -132,7 +132,8 @@ internal fun PrecipLayer(
     val sprites = remember(spec.kind, lightSky) { if (spec.kind == PrecipKind.Snow) Sprites(lightSky) else null }
     val pose = remember { Pose() }
     val paint = remember { Paint().apply { isAntiAlias = true; filterQuality = FilterQuality.Low } }
-    val catcher = remember(rain) { rain?.let { LedgeCatcher() } }
+    // Морось о кромки карточек не разбивается и воды под ними не копит: капли слишком мелкие и медленные.
+    val catcher = remember(rain, spec.drizzle) { rain?.takeUnless { spec.drizzle }?.let { LedgeCatcher() } }
     Box(
         modifier
             .onSizeChanged { size = it }
