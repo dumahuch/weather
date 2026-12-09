@@ -77,6 +77,14 @@ internal sealed interface GlyphPart {
         override val bottom get() = dashes.maxOf { maxOf(it.y1, it.y2) } + DASH_WIDTH / 2
     }
 
+    /**
+     * Капли мороси: точки (решение Димы 09.12.2026, вариант «B»: точки, а не штрихи, иначе в мелком значке каша).
+     * Радиус [DOT_R] у стекла; у контура точка растёт с толщиной линии.
+     */
+    data class Drops(val dots: List<Pair<Float, Float>>) : GlyphPart {
+        override val bottom get() = dots.maxOf { it.second } + DOT_R
+    }
+
     /** Снежинка-звёздочка: три отрезка через центр под 60°, концы круглые. */
     data class Star(val x: Float, val y: Float, val r: Float, val thin: Boolean = false) : GlyphPart {
         val width get() = (if (r > 2f) 1.35f else 1.1f) * (if (thin) THIN_STAR else 1f)
@@ -101,6 +109,9 @@ internal sealed interface GlyphPart {
         const val RAY_TO = 3.6f
         const val RAY_WIDTH = 1.45f
         const val DASH_WIDTH = 1.5f
+
+        /** Радиус точки мороси (единицы значка): чуть толще штриха дождя, чтобы точка читалась в значке 24 dp. */
+        const val DOT_R = 0.95f
 
         /** Во сколько раз линии снежинок тоньше в значке 24 dp (решение Димы 26.11.2026: иначе сливаются). */
         const val THIN_STAR = 0.6f
@@ -140,6 +151,13 @@ internal object GlyphScenes {
             ),
             windyWetCloud,
         )
+        // Морось: два ряда точек в шахматном порядке, 4 и 3 (макет 09.12.2026, вариант «B»).
+        HeroIcon.Drizzle -> GlyphScene(listOf(drops(listOf(6f, 9.6f, 13.2f, 16.8f), listOf(7.8f, 11.4f, 15f))), wetCloud)
+        // Морось с ветром: точки слева, справа линии ветра, как у дождя с ветром.
+        HeroIcon.DrizzleWind -> GlyphScene(
+            listOf(drops(listOf(2.9f, 6.4f), listOf(4.65f, 8.15f)), wind(5.8f, 3.6f, 0.78f)),
+            windyWetCloud,
+        )
         HeroIcon.Snow -> GlyphScene(
             listOf(GlyphPart.Star(11.6f, 18.2f, 3.2f), GlyphPart.Star(17.6f, 20.9f, 1.8f), GlyphPart.Star(6.2f, 20.6f, 1.6f)),
             wetCloud,
@@ -174,14 +192,14 @@ internal object GlyphScenes {
      * солнцем с лучами или месяцем (неба за значком нет), а туман это облако с двумя полосами (три полосы без облака в
      * списке похожи на значок меню). Ветра нет. [wet]: у грозы идут осадки ([isStormWet]).
      */
-    fun small(condition: Condition, isDay: Boolean, wet: Boolean, compact: Boolean = false): GlyphScene = when (condition) {
+    fun small(condition: Condition, isDay: Boolean, wet: Boolean, compact: Boolean = false, drizzle: Boolean = false): GlyphScene = when (condition) {
         Condition.Clear -> clear(isDay)
         Condition.Snow -> if (compact) COMPACT_SNOW else of(HeroIcon.Snow)
         Condition.Fog -> GlyphScene(
             listOf(GlyphPart.Fog(listOf(Segment(5.5f, 17.6f, 16.5f, 17.6f), Segment(8.5f, 21f, 19.5f, 21f)))),
             wetCloud,
         )
-        else -> of(heroIconFor(condition, isDay, windy = false, wet = wet) ?: HeroIcon.Clouds)
+        else -> of(heroIconFor(condition, isDay, windy = false, wet = wet, drizzle = drizzle) ?: HeroIcon.Clouds)
     }
 
     /**
@@ -217,6 +235,13 @@ internal object GlyphScenes {
         },
     )
 
+    /**
+     * Точки мороси: верхний ряд [top] на высоте [DROP_ROW_1], нижний [bottom] на [DROP_ROW_2] (x по центрам точек). Верхний
+     * ряд ниже облака с запасом: у контура вокруг облака стирается зазор около 2 единиц, точка не должна в него попасть.
+     */
+    private fun drops(top: List<Float>, bottom: List<Float>) =
+        GlyphPart.Drops(top.map { it to DROP_ROW_1 } + bottom.map { it to DROP_ROW_2 })
+
     /** Три линии ветра: две с завитком (вверх и вниз) и короткая; [k] масштаб, [dx], [dy] сдвиг после масштаба. */
     private fun wind(dx: Float, dy: Float, k: Float): GlyphPart.Wind {
         fun x(v: Float) = v * k + dx
@@ -231,6 +256,8 @@ internal object GlyphScenes {
     }
 
     private const val DASH = 2.2f
+    private const val DROP_ROW_1 = 17.8f
+    private const val DROP_ROW_2 = 21.1f
     private const val STORM_RAIN_SHIFT = 1.4f
     private const val DASH_PERIOD = 3.8f
     private const val RAIN_TOP = 11f

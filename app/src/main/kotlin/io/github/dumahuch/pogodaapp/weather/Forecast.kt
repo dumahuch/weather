@@ -57,7 +57,12 @@ data class DayForecast(
     val uvMax: Double,
     val sunrise: Instant?,
     val sunset: Instant?,
-)
+    /** Код дня (самая сильная погода суток) это морось, WMO 51–57: значок с точками (0.8.153). */
+    val drizzle: Boolean = false,
+) {
+    /** Значок дня с точками мороси: морось и вид дня «дождь» (при грозе или снеге значок их). */
+    val isDrizzle: Boolean get() = drizzle && condition == Condition.Rain
+}
 
 /**
  * Значения часа для вкладки «Подробно» (мгновенные, на начало часа). Любое поле пусто, если модель его не дала.

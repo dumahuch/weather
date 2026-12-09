@@ -66,14 +66,14 @@ internal class WidgetDrawer(
         TextUtils.ellipsize(value, pen, maxWidth, TextUtils.TruncateAt.END).toString()
 
     /** Крупный значок погоды в выбранном наборе (стеклянный или контурный). */
-    fun glyph(condition: Condition, isDay: Boolean, windy: Boolean, x: Float, y: Float, size: Float) {
-        draw(weatherGlyphBitmap(condition, isDay, windy, iconStyle, false, (size * scale).roundToInt().coerceAtLeast(1)), x, y, size)
+    fun glyph(condition: Condition, isDay: Boolean, windy: Boolean, x: Float, y: Float, size: Float, drizzle: Boolean = false) {
+        draw(weatherGlyphBitmap(condition, isDay, windy, iconStyle, false, (size * scale).roundToInt().coerceAtLeast(1), drizzle), x, y, size)
     }
 
     /** Мелкий значок дней: всегда контурный, как в ленте приложения. */
-    fun smallGlyph(condition: Condition, isDay: Boolean, x: Float, y: Float, size: Float) {
+    fun smallGlyph(condition: Condition, isDay: Boolean, x: Float, y: Float, size: Float, drizzle: Boolean = false) {
         draw(
-            weatherGlyphBitmap(condition, isDay, false, WeatherIconStyle.Outline, false, (size * scale).roundToInt().coerceAtLeast(1)),
+            weatherGlyphBitmap(condition, isDay, false, WeatherIconStyle.Outline, false, (size * scale).roundToInt().coerceAtLeast(1), drizzle),
             x, y, size,
         )
     }

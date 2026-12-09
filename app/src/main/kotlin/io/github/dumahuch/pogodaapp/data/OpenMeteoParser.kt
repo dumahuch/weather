@@ -96,6 +96,7 @@ object OpenMeteoParser {
                 uvMax = uvs.numberAt(i) ?: 0.0,
                 sunrise = sunrises.instantAt(i, zone),
                 sunset = sunsets.instantAt(i, zone),
+                drizzle = WeatherCodes.isDrizzle(codes.getInt(i)),
             )
         }
         return days

@@ -296,7 +296,14 @@ private fun DayRow(
             )
         }
         Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) {
-            SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 24.dp, description = conditionName(day.condition))
+            SmallWeatherGlyph(
+                day.condition,
+                isDay = true,
+                wet = isStormWet(day.precipitationMm),
+                size = 24.dp,
+                description = if (day.isDrizzle) stringResource(R.string.wx_drizzle) else conditionName(day.condition),
+                drizzle = day.isDrizzle,
+            )
         }
         PrecipitationCell(day, locale, Modifier.width(PrecipitationColumnWidth))
         Text(

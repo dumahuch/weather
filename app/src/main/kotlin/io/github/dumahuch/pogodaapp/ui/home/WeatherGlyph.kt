@@ -74,18 +74,30 @@ fun WeatherGlyph(icon: HeroIcon, style: WeatherIconStyle, size: Dp, night: Boole
  * Мелкий значок погоды для ленты, «Прогноза» и подробностей дня (решение Димы 08.11.2026: тот же набор, что на
  * «Главной», для единого стиля). Всегда контурный, стекло в мелком размере отпало (решение 07.11.2026). [wet]: у
  * грозы идут осадки ([io.github.dumahuch.pogodaapp.home.isStormWet]). Ясно: солнце с лучами или месяц. [description]: название погоды
- * для чтения с экрана (в ленте и в списке дней рядом нет подписи состояния).
+ * для чтения с экрана (в ленте и в списке дней рядом нет подписи состояния). [drizzle]: дождь это морось, точки вместо штрихов.
  */
 @Composable
-fun SmallWeatherGlyph(condition: Condition, isDay: Boolean, wet: Boolean, size: Dp, modifier: Modifier = Modifier, description: String? = null) {
+fun SmallWeatherGlyph(
+    condition: Condition,
+    isDay: Boolean,
+    wet: Boolean,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    drizzle: Boolean = false,
+) {
     val palette = LocalPogodaPalette.current
     val ink = palette.ink.toArgb()
     val tone = if (palette.darkInk) GlyphTone.Light else GlyphTone.Day
     val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(1)
     val stroke = outlineStroke(size)
-    val bitmap = remember(condition, isDay, wet, tone, ink, px, stroke) {
+    val bitmap = remember(condition, isDay, wet, drizzle, tone, ink, px, stroke) {
         GlyphPainter.render(
-            GlyphScenes.small(condition, isDay, wet, compact = size.value < COMPACT_BELOW_DP), WeatherIconStyle.Outline, GlyphColors.of(tone, ink, small = true), px, stroke,
+            GlyphScenes.small(condition, isDay, wet, compact = size.value < COMPACT_BELOW_DP, drizzle = drizzle),
+            WeatherIconStyle.Outline,
+            GlyphColors.of(tone, ink, small = true),
+            px,
+            stroke,
         ).asImageBitmap()
     }
     Image(bitmap = bitmap, contentDescription = description, modifier = modifier.size(size))
@@ -94,10 +106,18 @@ fun SmallWeatherGlyph(condition: Condition, isDay: Boolean, wet: Boolean, size: 
 /**
  * Значок погоды картинкой [sizePx] × [sizePx] для уведомления (0.7.0): тот же набор, что на «Главной». [onLight]: фон
  * шторки светлый (дневная тема системы), линии и стекло темнее. При ясной погоде неба за значком нет, поэтому вместо
- * пустого места солнце днём и месяц ночью (при сильном ветре ветер).
+ * пустого места солнце днём и месяц ночью (при сильном ветре ветер). [drizzle]: дождь это морось.
  */
-fun weatherGlyphBitmap(condition: Condition, isDay: Boolean, windy: Boolean, style: WeatherIconStyle, onLight: Boolean, sizePx: Int): Bitmap {
-    val icon = heroIconFor(condition, isDay, windy)
+fun weatherGlyphBitmap(
+    condition: Condition,
+    isDay: Boolean,
+    windy: Boolean,
+    style: WeatherIconStyle,
+    onLight: Boolean,
+    sizePx: Int,
+    drizzle: Boolean = false,
+): Bitmap {
+    val icon = heroIconFor(condition, isDay, windy, drizzle = drizzle)
     val scene = if (icon == null) GlyphScenes.clear(isDay) else GlyphScenes.of(icon)
     val colors = if (onLight) GlyphColors.of(GlyphTone.Light, NOTIFY_INK_LIGHT) else GlyphColors.of(GlyphTone.Night, NOTIFY_INK_DARK)
     return GlyphPainter.render(scene, style, colors, sizePx, NOTIFY_STROKE)

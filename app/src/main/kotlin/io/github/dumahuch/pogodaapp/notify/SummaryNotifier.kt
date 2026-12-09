@@ -85,7 +85,7 @@ class SummaryNotifier(private val context: Context) {
         val rain = rainLine(outlook, forecast.zone, locale)
         val plainTitle = context.getString(R.string.notify_summary_title_plain)
         val title = place.name?.let { context.getString(R.string.notify_summary_title, it) } ?: plainTitle
-        val glyph = noticeGlyph(context, outlook.condition, isDay = true, windy = false)
+        val glyph = noticeGlyph(context, outlook.condition, isDay = true, windy = false, drizzle = outlook.drizzle)
         fun builder(contentTitle: String) = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(glyph)

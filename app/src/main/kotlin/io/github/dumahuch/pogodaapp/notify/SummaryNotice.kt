@@ -31,6 +31,8 @@ data class TomorrowOutlook(
     val dominant: Condition?,
     val rain: RainWindow?,
     val condition: Condition,
+    /** Завтрашний день по коду это морось ([DayForecast.isDrizzle]): значок с точками. */
+    val drizzle: Boolean = false,
 )
 
 /** Решения вечерней сводки без Android: что написать про завтра, когда слать и когда ставить задачу. */
@@ -96,7 +98,7 @@ object SummaryNotice {
             val first = wet.firstOrNull { it.precipitationMm >= RAINY_HOUR_MM } ?: wet.first()
             RainWindow(PrecipitationKind.of(first), wet.first().time, wet.last().time.plus(Duration.ofHours(1)), total)
         }
-        return TomorrowOutlook(day.max, day.min, versus, abs(diff), dominant, rain, day.condition)
+        return TomorrowOutlook(day.max, day.min, versus, abs(diff), dominant, rain, day.condition, day.isDrizzle)
     }
 
     /** Пора ли слать сводку: выбранное время наступило, не прошло больше [LATE_LIMIT], и за сегодня её ещё не было. */

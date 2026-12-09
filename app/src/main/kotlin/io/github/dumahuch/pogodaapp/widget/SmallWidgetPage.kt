@@ -176,7 +176,7 @@ internal class SmallWidgetPage(
             d.text(value, w - pad.x + DAY_SPREAD, base, maxPen, Paint.Align.RIGHT)
             val nameWidth = d.width(name, namePen)
             val free = maxW + 2 * DAY_SPREAD - nameWidth - d.width(value, maxPen)
-            if (free >= DAY_ICON + 2 * DAY_ICON_GAP) d.smallGlyph(day.condition, true, left + nameWidth + (free - DAY_ICON) / 2, base - DAY_ICON + 2f, DAY_ICON)
+            if (free >= DAY_ICON + 2 * DAY_ICON_GAP) d.smallGlyph(day.condition, true, left + nameWidth + (free - DAY_ICON) / 2, base - DAY_ICON + 2f, DAY_ICON, day.isDrizzle)
         }
     }
 
@@ -239,7 +239,7 @@ internal class SmallWidgetPage(
 
     /** Значок погоды в квадрате [size] с левым верхним углом ([x], [y]); на небе его нет. */
     private fun icon(x: Float, y: Float, size: Float) {
-        if (!sky && size > 0f) d.glyph(m.condition, m.isDay, m.windy, x, y, size)
+        if (!sky && size > 0f) d.glyph(m.condition, m.isDay, m.windy, x, y, size, m.drizzle)
     }
 
     private fun condition(): String = context.getString(if (m.drizzle) R.string.wx_drizzle else conditionNameRes(m.condition))

@@ -3,12 +3,15 @@ package io.github.dumahuch.pogodaapp.home
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
 import io.github.dumahuch.pogodaapp.weather.Condition
 
 class GlyphSceneTest {
 
     private val small = Condition.entries.flatMap { c ->
-        listOf(true, false).flatMap { day -> listOf(true, false).map { wet -> GlyphScenes.small(c, day, wet) } }
+        listOf(true, false).flatMap { day ->
+            listOf(true, false).flatMap { wet -> listOf(true, false).map { drizzle -> GlyphScenes.small(c, day, wet, drizzle = drizzle) } }
+        }
     }
 
     private val all = HeroIcon.entries.map { it to GlyphScenes.of(it) } +
@@ -53,6 +56,34 @@ class GlyphSceneTest {
             assertTrue("$icon: свисает ниже облака", rain.bottom > scene.cloudBottom + 4f)
             assertTrue("$icon: начинается за облаком", rain.dashes.minOf { it.y1 } < scene.cloudBottom)
         }
+    }
+
+    @Test
+    fun drizzleIsDotsWellBelowTheCloudAndApartFromEachOtherAndTheWind() {
+        // Контур мелкого значка: линия 1,7, вокруг облака стирается 1,2 толщины, точка растёт с линией.
+        val width = 1.7f
+        val erased = 1.2f * width
+        val r = GlyphPart.DOT_R * width / GlyphPart.DASH_WIDTH
+        for (icon in listOf(HeroIcon.Drizzle, HeroIcon.DrizzleWind)) {
+            val scene = GlyphScenes.of(icon)
+            val drops = scene.parts.filterIsInstance<GlyphPart.Drops>().single()
+            assertTrue("$icon: штрихов дождя нет", scene.parts.none { it is GlyphPart.Rain })
+            for ((x, y) in drops.dots) {
+                assertTrue("$icon: точка $x не в зазоре облака", y - r > scene.cloudBottom + erased)
+                assertTrue("$icon: точка $x в квадрате", x - r >= 0f && x + r <= 24f && y + r <= 24f)
+            }
+            for (a in drops.dots) for (b in drops.dots) if (a !== b) {
+                assertTrue("$icon: точки не сливаются", hypot(a.first - b.first, a.second - b.second) > 2 * r + 1f)
+            }
+            scene.parts.filterIsInstance<GlyphPart.Wind>().singleOrNull()?.let { wind ->
+                for ((x, y) in drops.dots) for (st in wind.strokes) {
+                    val nearestX = x.coerceIn(st.fromX, st.toX)
+                    assertTrue("$icon: точка $x не касается ветра", hypot(x - nearestX, y - st.y) > r + GlyphPart.WIND_WIDTH / 2 + 0.3f)
+                }
+            }
+        }
+        assertEquals(GlyphScenes.of(HeroIcon.Drizzle).parts, GlyphScenes.small(Condition.Rain, isDay = true, wet = false, drizzle = true).parts)
+        assertEquals(GlyphScenes.of(HeroIcon.Rain).parts, GlyphScenes.small(Condition.Rain, isDay = true, wet = false).parts)
     }
 
     @Test
