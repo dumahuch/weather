@@ -104,10 +104,10 @@ class OpenMeteoParserTest {
     fun drizzleCodesAreMarkedOnDays() {
         val json = fixture("hannover-15d.json").replace(
             "\"weather_code\":[1,61,3,2,0,3,71,45,61,80,3,2,0,3,61]",
-            "\"weather_code\":[53,61,3,2,0,3,71,45,61,80,3,2,0,3,56]",
+            "\"weather_code\":[53,61,3,2,0,3,71,45,61,80,3,2,0,56,61]",
         )
         val days = OpenMeteoParser.parse(json).days
-        assertEquals(listOf(0, 14), days.indices.filter { days[it].drizzle })
+        assertEquals(listOf(0, 13), days.indices.filter { days[it].drizzle })
         assertEquals(Condition.Rain, days[0].condition)
         assertTrue(days[0].isDrizzle)
         assertFalse(days[1].isDrizzle)
