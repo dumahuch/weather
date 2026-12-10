@@ -1,6 +1,6 @@
 # Версии проверены 28.10.2026 по реестрам Google Maven и Maven Central (шаг 1: lifecycle, coroutines, org.json).
 [versions]
-agp = "9.5.2"
+agp = "9.5.3"
 kotlin = "2.4.21"
 composeBom = "2026.11.01"
 activityCompose = "1.13.0"
@@ -11,7 +11,7 @@ orgJson = "20260814"
 haze = "2.1.0"
 # Карта (0.8.0, 12.11.2026): версии по меткам на GitHub (maplibre-native android-v13.7.1);
 # реестр Maven Central из сессии недоступен, наличие артефактов подтверждает сборка.
-maplibre = "13.7.1"
+maplibre = "13.8.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }

@@ -1,0 +1,43 @@
+name: probe-checksums
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  sums:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+      - name: Одноразовый ключ
+        env:
+          KEYSTORE_PASSWORD: smoke-test-only
+          KEY_ALIAS: smoke
+          KEY_PASSWORD: smoke-test-only
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/smoke.p12" -storetype PKCS12 -alias "$KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 2 \
+            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" -dname "CN=smoke test"
+          KEYSTORE_BASE64=$(base64 -w0 "$RUNNER_TEMP/smoke.p12") .github/scripts/prepare_keystore.sh
+      - name: Выписать суммы
+        env:
+          APP_VERSION: 0.0.2
+          KEYSTORE_PASSWORD: smoke-test-only
+          KEY_ALIAS: smoke
+          KEY_PASSWORD: smoke-test-only
+        run: |
+          ./gradlew --console=plain --write-verification-metadata sha256 lintDebug testDebugUnitTest assembleDebug assembleRelease assembleBench 2>&1 | tail -40
+      - name: Разница
+        if: always()
+        run: |
+          echo "=====DIFF-BEGIN====="
+          git diff --no-color --unified=0 gradle/verification-metadata.xml
+          echo "=====DIFF-END====="
