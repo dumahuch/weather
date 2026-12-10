@@ -2,34 +2,37 @@
 
 # PogodaApp
 
-Eine Wetter-App für Android, entstanden mit Hilfe von KI und ohne Entwicklerhintergrund.
+Ach was, noch eine Wetter-App.
 
-Mir haben die vorhandenen Wetter-Apps für Deutschland nicht gefallen, also habe ich beschlossen, etwas Eigenes zu bauen. Die App ist für den Einsatz in Deutschland gedacht und stützt sich auf offene Datenquellen.
+Ja. Davon gibt es ungefähr neunhundert, und auf dem Handy des Autors waren mehrere installiert. Keine tat ganz das, was er wollte, also machte er, was kein vernünftiger Mensch tun würde: Er baute sich eine eigene. Er ist kein Entwickler. Den Code schreibt eine KI; der Autor entscheidet, wie alles aussehen und sich verhalten soll, und probiert es auf seinem eigenen Handy aus.
 
-Ich und meine Freunde nutzen sie. Es ist ein privates Projekt, kein kommerzielles Produkt.
+Die App ist für Deutschland gedacht, läuft auf offenen Daten und wird vom Autor und seinen Freunden benutzt. Ein privates Projekt, kein Produkt.
 
-## Funktionen
+## Was sie kann
 
-- Wetter als Umgebung: ein Hintergrund aus gemalten Himmelsbildern, darüber eine ruhige, schlichte Oberfläche mit Milchglas-Optik.
-- Vier Tabs: Start, Vorhersage, Details, Karte.
-- Amtliche Wetterwarnungen (DWD) mit denselben Stufen und Farben.
-- DWD-Pollenflugindex (8 Arten) und Luftqualität nach dem europäischen EAQI.
-- DWD-Niederschlagsradar auf der Karte, von −2 bis +2 Stunden.
-- Benachrichtigungen zu Wetter und Warnungen für den aktuellen Ort.
-- Widgets für den Startbildschirm (2×2, 4×2, 4×4).
+- **Wetter als Umgebung.** Ein gemalter Himmel, der Tageszeit und tatsächlichem Wetter folgt, darüber eine ruhige Oberfläche aus Milchglas. Regen läuft am Glas herunter, Nebel und Frost setzen sich darauf, Nieselregen sieht aus wie Nieselregen.
+- **Vier Tabs:** Start, Details, Vorhersage, Karte.
+- **Details:** Wind, UV-Index, Luftdruck, Luftfeuchtigkeit, Bewölkung, Luftqualität (europäischer EAQI), Pollen, Sonne und Mond sowie das Licht zum Fotografieren (blaue Stunde, goldene Stunde, Sonnenauf- und -untergang).
+- **Amtliche DWD-Warnungen** mit den gewohnten Stufen und Farben.
+- **Karte** mit DWD-Daten: Wolken und Regen, nur Regen, Temperatur, Wind; dazu eine Zeitleiste mit Abspielknopf.
+- **Benachrichtigungen:** aktuelles Wetter im Benachrichtigungsbereich, Temperatur in der Statusleiste, Warnungen, „bald Regen“, Pollen und eine Abendübersicht für morgen.
+- **Ein Widget** für den Startbildschirm, das sich ab 1×1 beliebig aufziehen lässt: Je größer, desto mehr zeigt es. Hintergrund: Himmel, Glas oder keiner.
+- **Kartenfüllung:** Glas, durch das der Himmel scheint, oder eine feste helle oder dunkle Fläche für maximale Lesbarkeit.
+- **Updates:** Die App schaut einmal am Tag auf GitHub nach einer neuen Version und installiert sie auf Wunsch selbst.
 - Sprachen: Russisch, Deutsch, Englisch.
-- Jeder Effekt lässt sich abschalten; der Energiesparmodus von Android schaltet sie von selbst aus.
+- Ist in Android der Energiesparmodus an oder sind Animationen abgeschaltet, steht der Himmel still und die Effekte entfallen.
 
 ## Datenquellen
 
 | Daten | Quelle | Lizenz / Bedingungen |
 |---|---|---|
 | Vorhersage, Luftqualität | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), nur für nicht-kommerzielle Nutzung kostenlos |
-| Pollen, Radar | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
-| Warnungen | DWD, geliefert über [Bright Sky](https://brightsky.dev/) | Für die Daten gelten die DWD-Bedingungen; Bright-Sky-Code unter MIT |
+| Pollen, Radar, Kartenebenen | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
+| Warnungen, aktuelle Beobachtungen | DWD, geliefert über [Bright Sky](https://brightsky.dev/) | Für die Daten gelten die DWD-Bedingungen; Bright-Sky-Code unter MIT |
 | Ortssuche | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), Daten von [GeoNames](https://www.geonames.org/) | CC BY 4.0 |
+| Grundkarte | [basemap.de](https://basemap.de/) | © GeoBasis-DE / BKG, CC BY 4.0 |
 
-Die App steht in keiner Verbindung zu DWD, Open-Meteo und GeoNames und wird von ihnen nicht unterstützt.
+Die App steht in keiner Verbindung zu DWD, Open-Meteo, GeoNames und BKG und wird von ihnen nicht unterstützt.
 
 ## Installation
 
@@ -39,14 +42,14 @@ Benötigt Android 16 oder neuer. Die App wurde nur auf dem Pixel 6 Pro und dem P
 2. Erlaube die Installation von Apps aus dieser Quelle, wenn Android danach fragt.
 3. Installiere die Datei.
 
-Bequemer geht es über [Obtainium](https://github.com/ImranR98/Obtainium): Füge die Adresse dieses Repositorys hinzu, dann kommen die Updates von allein.
+Möglicherweise meldet Android zusätzlich, dass Google Play Protect die App nicht kennt, und bietet an, sie zu prüfen. Bei einer App außerhalb von Google Play ist das normal: Google hat die Datei schlicht noch nie gesehen. Jede Version ist mit demselben Schlüssel signiert, deshalb lassen sich Updates über die installierte Version einspielen.
 
-Jede Version ist mit demselben Schlüssel signiert, deshalb lassen sich Updates über die installierte Version einspielen.
+Bequemer geht es über [Obtainium](https://github.com/ImranR98/Obtainium): Füge die Adresse dieses Repositorys hinzu, dann kommen die Updates von allein. Die App kann sich auch selbst aktualisieren (Einstellungen → „Updates“).
 
 ## Gut zu wissen
 
 - Eine Vorhersage bleibt eine Vorhersage. Triff auf dieser Grundlage keine Entscheidungen, von denen Leben oder Sicherheit abhängen; verlasse dich auf die amtlichen DWD-Warnungen.
-- Warnungen und Radar funktionieren nur für Deutschland. Im Ausland zeigt die App Vorhersage und Luftqualität, der Rest steht vorerst auf „keine Daten“.
+- Warnungen, Pollen und Radar funktionieren nur für Deutschland. Im Ausland zeigt die App Vorhersage und Luftqualität, der Rest steht vorerst auf „keine Daten“.
 - Die App wird von einer einzelnen Person mit Hilfe von KI geschrieben, daher enthält sie Fehler. Wenn etwas nicht funktioniert, eröffne ein [Issue](../../issues).
 
 ## Aus dem Quellcode bauen

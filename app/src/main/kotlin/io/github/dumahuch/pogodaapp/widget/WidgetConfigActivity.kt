@@ -4,11 +4,17 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,25 +24,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.dumahuch.pogodaapp.ui.PogodaColors
+import io.github.dumahuch.pogodaapp.ui.PogodaPalette
+import io.github.dumahuch.pogodaapp.ui.sky.SkySnapshot
+import io.github.dumahuch.pogodaapp.ui.sky.SkySnapshotStorage
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
@@ -49,6 +68,9 @@ import kotlin.math.roundToInt
  * фон «Небо», «Стекло» или «Без фона» (затемнение неба или непрозрачность стекла) и набор значков (на небе значка нет).
  * Выбор хранится для каждого виджета отдельно ([WidgetStyleStore]). Если человек вышел без «Готово», система не добавляет
  * виджет. Окно открывает лаунчер, поэтому активность объявлена доступной снаружи (только для действия настройки).
+ *
+ * Фон окна: последнее небо приложения ([SkySnapshotStorage]) на весь экран, форма лежит на стеклянной панели цветов этого неба.
+ * Без снимка (приложение ещё не открывали) вместо ровной голубой заливки окна рисуется градиент неба.
  */
 class WidgetConfigActivity : ComponentActivity() {
 
@@ -62,12 +84,20 @@ class WidgetConfigActivity : ComponentActivity() {
             finish()
             return
         }
-        enableEdgeToEdge()
+        val snapshot = SkySnapshotStorage.load(this)
+        val palette = snapshot?.palette ?: PogodaPalette.Neutral
+        // Значки системных панелей: тёмные при тёмном тексте (светлое небо), светлые при светлом.
+        val bars = if (palette.darkInk) {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         val store = WidgetStyleStore(this)
         val appIcons = AppSettings(PreferencesSettingsStorage(this)).iconStyle.value
         setContent {
             PogodaTheme {
-                ConfigScreen(initial = store.read(widgetId), appIcons = appIcons) { style ->
+                ConfigScreen(initial = store.read(widgetId), appIcons = appIcons, sky = snapshot, palette = palette) { style ->
                     store.write(widgetId, style)
                     setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
                     WidgetUpdater.renderInBackground(this, intArrayOf(widgetId))
@@ -82,8 +112,27 @@ class WidgetConfigActivity : ComponentActivity() {
 private fun Context.isOurWidget(widgetId: Int): Boolean =
     widgetId in AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, WeatherWidgetProvider::class.java))
 
+/** Небо приложения на весь экран (без снимка градиент неба) и форма поверх него цветами палитры этого неба. */
 @Composable
-private fun ConfigScreen(initial: WidgetStyle, appIcons: WeatherIconStyle, onDone: (WidgetStyle) -> Unit) {
+private fun ConfigScreen(
+    initial: WidgetStyle,
+    appIcons: WeatherIconStyle,
+    sky: SkySnapshot?,
+    palette: PogodaPalette,
+    onDone: (WidgetStyle) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize().background(PogodaColors.SkyBrush)) {
+        if (sky != null) {
+            Image(bitmap = sky.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        CompositionLocalProvider(LocalContentColor provides palette.ink) {
+            ConfigForm(initial, appIcons, palette, onDone)
+        }
+    }
+}
+
+@Composable
+private fun ConfigForm(initial: WidgetStyle, appIcons: WeatherIconStyle, palette: PogodaPalette, onDone: (WidgetStyle) -> Unit) {
     var background by remember { mutableStateOf(initial.background) }
     val opacity = remember {
         SliderState(initial.opacity.toFloat(), 0, WidgetStyle.MIN_OPACITY.toFloat()..WidgetStyle.MAX_OPACITY.toFloat())
@@ -93,36 +142,49 @@ private fun ConfigScreen(initial: WidgetStyle, appIcons: WeatherIconStyle, onDon
     }
     var detail by remember { mutableStateOf(initial.detail) }
     var icons by remember { mutableStateOf(initial.icons ?: appIcons) }
+    val panel = RoundedCornerShape(PANEL_RADIUS)
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = palette.accent,
+        activeTrackColor = palette.accent,
+        inactiveTrackColor = palette.accentSoft,
+    )
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(panel)
+                .background(palette.glass)
+                .border(1.dp, palette.glassLine, panel)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.widget_config_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.widget_detail_title), style = MaterialTheme.typography.titleMedium)
-            DetailSlider(detail) { detail = it }
-            BackgroundOption(R.string.widget_bg_sky, background == WidgetBackground.Sky) { background = WidgetBackground.Sky }
-            BackgroundOption(R.string.widget_bg_glass, background == WidgetBackground.Glass) { background = WidgetBackground.Glass }
-            BackgroundOption(R.string.widget_bg_none, background == WidgetBackground.None) { background = WidgetBackground.None }
+            DetailSlider(detail, sliderColors) { detail = it }
+            BackgroundOption(R.string.widget_bg_sky, background == WidgetBackground.Sky, palette) { background = WidgetBackground.Sky }
+            BackgroundOption(R.string.widget_bg_glass, background == WidgetBackground.Glass, palette) { background = WidgetBackground.Glass }
+            BackgroundOption(R.string.widget_bg_none, background == WidgetBackground.None, palette) { background = WidgetBackground.None }
             when (background) {
                 WidgetBackground.Sky -> {
                     Text(stringResource(R.string.widget_shade, shade.value.roundToInt()))
-                    Slider(state = shade, onValueChange = { shade.value = it })
+                    Slider(state = shade, onValueChange = { shade.value = it }, colors = sliderColors)
                     Text(stringResource(R.string.widget_icons_none_on_sky), style = MaterialTheme.typography.bodyMedium)
                 }
                 WidgetBackground.Glass -> {
                     Text(stringResource(R.string.widget_opacity, opacity.value.roundToInt()))
-                    Slider(state = opacity, onValueChange = { opacity.value = it })
+                    Slider(state = opacity, onValueChange = { opacity.value = it }, colors = sliderColors)
                 }
                 WidgetBackground.None -> Unit
             }
             if (background != WidgetBackground.Sky) {
                 Text(stringResource(R.string.settings_icons), style = MaterialTheme.typography.titleMedium)
-                BackgroundOption(R.string.settings_icons_glass, icons == WeatherIconStyle.Glass) { icons = WeatherIconStyle.Glass }
-                BackgroundOption(R.string.settings_icons_outline, icons == WeatherIconStyle.Outline) { icons = WeatherIconStyle.Outline }
+                BackgroundOption(R.string.settings_icons_glass, icons == WeatherIconStyle.Glass, palette) { icons = WeatherIconStyle.Glass }
+                BackgroundOption(R.string.settings_icons_outline, icons == WeatherIconStyle.Outline, palette) { icons = WeatherIconStyle.Outline }
             }
         }
         Button(
@@ -130,6 +192,7 @@ private fun ConfigScreen(initial: WidgetStyle, appIcons: WeatherIconStyle, onDon
                 onDone(WidgetStyle(background, opacity.value.roundToInt(), shade.value.roundToInt(), detail, icons.takeIf { it != appIcons }))
             },
             modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = palette.buttonBackground, contentColor = palette.ink),
         ) {
             Text(stringResource(R.string.widget_done))
         }
@@ -138,7 +201,7 @@ private fun ConfigScreen(initial: WidgetStyle, appIcons: WeatherIconStyle, onDon
 
 /** Слайдер из трёх делений «Минимум, Обычно, Подробно»: подписи под ним, выбранная жирная. */
 @Composable
-private fun DetailSlider(detail: WidgetDetail, onChange: (WidgetDetail) -> Unit) {
+private fun DetailSlider(detail: WidgetDetail, colors: SliderColors, onChange: (WidgetDetail) -> Unit) {
     val labels = listOf(R.string.widget_detail_minimum, R.string.widget_detail_normal, R.string.widget_detail_full)
     val state = remember {
         SliderState(detail.ordinal.toFloat(), WidgetDetail.entries.size - 2, 0f..(WidgetDetail.entries.size - 1).toFloat())
@@ -150,6 +213,7 @@ private fun DetailSlider(detail: WidgetDetail, onChange: (WidgetDetail) -> Unit)
                 state.value = it
                 onChange(WidgetDetail.fromIndex(it.roundToInt()))
             },
+            colors = colors,
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             labels.forEachIndexed { index, label ->
@@ -164,13 +228,20 @@ private fun DetailSlider(detail: WidgetDetail, onChange: (WidgetDetail) -> Unit)
 }
 
 @Composable
-private fun BackgroundOption(label: Int, selected: Boolean, onSelect: () -> Unit) {
+private fun BackgroundOption(label: Int, selected: Boolean, palette: PogodaPalette, onSelect: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = palette.accent, unselectedColor = palette.ink2),
+        )
         Spacer(Modifier.width(12.dp))
         Text(stringResource(label))
     }
 }
+
+/** Скругление панели с настройками: как у карточек приложения. */
+private val PANEL_RADIUS = 24.dp
