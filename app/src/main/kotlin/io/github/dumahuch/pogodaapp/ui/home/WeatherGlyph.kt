@@ -7,12 +7,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import io.github.dumahuch.pogodaapp.home.GlyphScenes
 import io.github.dumahuch.pogodaapp.home.HeroIcon
+import io.github.dumahuch.pogodaapp.home.RecentCache
 import io.github.dumahuch.pogodaapp.home.heroIconFor
 import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
@@ -94,17 +96,43 @@ fun SmallWeatherGlyph(
     val tone = if (palette.darkInk) GlyphTone.Light else GlyphTone.Day
     val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(1)
     val stroke = outlineStroke(size)
-    val bitmap = remember(condition, isDay, wet, drizzle, tone, ink, px, stroke) {
-        GlyphPainter.render(
-            GlyphScenes.small(condition, isDay, wet, compact = size.value < COMPACT_BELOW_DP, drizzle = drizzle),
-            WeatherIconStyle.Outline,
-            GlyphColors.of(tone, ink, small = true),
-            px,
-            stroke,
-        ).asImageBitmap()
+    val compact = size.value < COMPACT_BELOW_DP
+    val key = SmallGlyphKey(condition, isDay, wet, drizzle, compact, tone, ink, px, stroke)
+    val bitmap = remember(key) {
+        smallGlyphs.getOrPut(key) {
+            GlyphPainter.render(
+                GlyphScenes.small(condition, isDay, wet, compact = compact, drizzle = drizzle),
+                WeatherIconStyle.Outline,
+                GlyphColors.of(tone, ink, small = true),
+                px,
+                stroke,
+            ).asImageBitmap()
+        }
     }
     Image(bitmap = bitmap, contentDescription = description, modifier = modifier.size(size))
 }
+
+/** Всё, от чего зависит картинка мелкого значка: одинаковые значки в ленте и в «Прогнозе» рисуются один раз. */
+private data class SmallGlyphKey(
+    val condition: Condition,
+    val isDay: Boolean,
+    val wet: Boolean,
+    val drizzle: Boolean,
+    val compact: Boolean,
+    val tone: GlyphTone,
+    val ink: Int,
+    val px: Int,
+    val stroke: Float,
+)
+
+/**
+ * Общий кэш мелких значков. Без него каждый час ленты (все часы собираются сразу) и каждый день «Прогноза» рисовал свою
+ * картинку на главном потоке, а при плавной смене цвета текста (около 0,3 с) все заново на каждом кадре. Значков разной
+ * погоды на экране несколько; 48 картинок с запасом покрывают и переходы цвета (24 dp при плотности 3,5 это около 28 КБ).
+ */
+private val smallGlyphs = RecentCache<SmallGlyphKey, ImageBitmap>(SMALL_GLYPHS_KEPT)
+
+private const val SMALL_GLYPHS_KEPT = 48
 
 /**
  * Значок погоды картинкой [sizePx] × [sizePx] для уведомления (0.7.0): тот же набор, что на «Главной». [onLight]: фон
