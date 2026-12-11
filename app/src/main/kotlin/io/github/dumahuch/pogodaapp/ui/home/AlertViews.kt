@@ -52,6 +52,7 @@ import io.github.dumahuch.pogodaapp.ui.components.glassWeatherOutside
 import io.github.dumahuch.pogodaapp.ui.components.hazeCardBlur
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.AlertKind
 import io.github.dumahuch.pogodaapp.weather.AlertLevel
@@ -167,6 +168,7 @@ internal fun AlertCard(
     val level = levelLine(alert.level)
     val time = alertWhenText(alert, now, zone)
     val description = listOf(title, level, time).filter { it.isNotEmpty() }.joinToString(", ")
+    val large = largeFont()
     Column(
         modifier
             .fillMaxWidth()
@@ -188,13 +190,21 @@ internal fun AlertCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             LineIconView(if (alert.kind.isSnowflake()) LineIcons.Ice else levelIcon(alert.level), 20.dp, tint)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = pogodaText(13.5f, 500, color = palette.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(level, style = pogodaText(12f, 400, color = palette.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            // Время по центру плашки, на одной линии со значком, а не на строке заголовка (Дима 25.11.2026).
-            if (time.isNotEmpty()) {
-                Text(time, style = pogodaText(12f, 500, color = palette.ink2, tabular = true), maxLines = 1)
+            val timeStyle = pogodaText(12f, 500, color = palette.ink2, tabular = true)
+            if (large) {
+                // Крупный шрифт: заголовок и уровень переносятся, время отдельной строкой под ними (макет 11.12.2026).
+                Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                    Text(title, style = pogodaText(13.5f, 500, color = palette.ink, lineHeight = 1.25f))
+                    Text(level, style = pogodaText(12f, 400, color = palette.ink2, lineHeight = 1.3f))
+                    if (time.isNotEmpty()) Text(time, style = timeStyle)
+                }
+            } else {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = pogodaText(13.5f, 500, color = palette.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(level, style = pogodaText(12f, 400, color = palette.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                // Время по центру плашки, на одной линии со значком, а не на строке заголовка (Дима 25.11.2026).
+                if (time.isNotEmpty()) Text(time, style = timeStyle, maxLines = 1)
             }
         }
         // Подробности раскрываются и сворачиваются одинаково плавно: высота и прозрачность за [EXPAND_MS] (0.8.111;
@@ -233,7 +243,7 @@ internal fun AlertMoreRow(text: String, onClick: () -> Unit, modifier: Modifier 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text, style = pogodaText(13f, 600, color = palette.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = pogodaText(13f, 600, color = palette.ink), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

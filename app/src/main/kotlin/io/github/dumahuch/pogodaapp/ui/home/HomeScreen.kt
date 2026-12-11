@@ -279,7 +279,7 @@ private fun TopRow(
             ) {
                 Row(
                     Modifier
-                        .height(44.dp)
+                        .heightIn(min = 44.dp)
                         .glassButton(CapsuleShape, glass)
                         .padding(start = 15.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -311,7 +311,7 @@ private fun TopRow(
                 ) {
                     Row(
                         Modifier
-                            .height(44.dp)
+                            .heightIn(min = 44.dp)
                             .glassButton(CapsuleShape, glass)
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,

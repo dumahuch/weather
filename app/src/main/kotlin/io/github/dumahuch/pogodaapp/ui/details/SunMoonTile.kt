@@ -42,13 +42,14 @@ import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
-import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.ui.sunmoon.BellCurve
 import io.github.dumahuch.pogodaapp.ui.sunmoon.MoonGlyph
 import io.github.dumahuch.pogodaapp.ui.sunmoon.SunMoonColors
 import io.github.dumahuch.pogodaapp.ui.sunmoon.durationText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.rgb
+import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.Place
 import java.time.Duration
@@ -73,6 +74,7 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
     val run = remember(days, now) { SunLight.run(now, yesterday, today, tomorrow) }
     val next = remember(days, now) { SunLight.nextShootingEvent(now, today) ?: SunLight.nextShootingEvent(now, tomorrow) }
     val dash = "–"
+    val large = largeFont()
     Column(
         modifier
             .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
@@ -81,19 +83,16 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.tile_sun_moon), style = pogodaText(12.5f, 700, color = palette.ink2), modifier = Modifier.weight(1f), maxLines = 1)
-            if (next != null) {
-                val sun = rgb(SunMoonColors.SUN)
-                Text(
-                    shootingText(next.first, clockText(next.second, zone)),
-                    style = pogodaText(11.5f, 700),
-                    maxLines = 1,
-                    modifier = Modifier
-                        .background(sun.copy(alpha = 0.2f), RoundedCornerShape(Radius.Small))
-                        .border(1.dp, sun.copy(alpha = 0.45f), RoundedCornerShape(Radius.Small))
-                        .padding(horizontal = 9.dp, vertical = 2.dp),
-                )
+        // При крупном шрифте метка ближайшего события встаёт под заголовок: в одной строке им тесно.
+        val title = stringResource(R.string.tile_sun_moon)
+        val titleStyle = pogodaText(12.5f, 700, color = palette.ink2)
+        if (large) {
+            Text(title, style = titleStyle)
+            next?.let { ShootingChip(it.first, clockText(it.second, zone)) }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = titleStyle, modifier = Modifier.weight(1f), maxLines = 1)
+                next?.let { ShootingChip(it.first, clockText(it.second, zone)) }
             }
         }
         val big = when {
@@ -101,7 +100,7 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
             run.daytime -> stringResource(R.string.sun_moon_until_sunset, durationText(Duration.between(now, run.to)))
             else -> stringResource(R.string.sun_moon_until_sunrise, durationText(Duration.between(now, run.to)))
         }
-        Text(big, style = pogodaText(22f, 300, lineHeight = 1.15f, tabular = true), maxLines = 1)
+        Text(big, style = pogodaText(22f, 300, lineHeight = 1.15f, tabular = true), maxLines = if (large) 3 else 1)
         if (run != null) {
             val density = LocalDensity.current
             val sizing = if (fit.forcedPx >= 0) {
@@ -120,10 +119,18 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
         } else {
             Spacer(Modifier.height(8.dp))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TimeColumn(stringResource(R.string.sunrise), today.sunrise?.let { clockText(it, zone) } ?: dash, Alignment.Start)
-            TimeColumn(stringResource(R.string.tile_daylight), today.daylight?.let { durationText(it) } ?: dash, Alignment.CenterHorizontally)
-            TimeColumn(stringResource(R.string.sunset), today.sunset?.let { clockText(it, zone) } ?: dash, Alignment.End)
+        val rise = stringResource(R.string.sunrise) to (today.sunrise?.let { clockText(it, zone) } ?: dash)
+        val daylight = stringResource(R.string.tile_daylight) to (today.daylight?.let { durationText(it) } ?: dash)
+        val set = stringResource(R.string.sunset) to (today.sunset?.let { clockText(it, zone) } ?: dash)
+        if (large) {
+            // Крупный шрифт: три строки «название … значение» вместо трёх колонок, которые слипались.
+            listOf(rise, daylight, set).forEach { (label, value) -> TimeLine(label, value) }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TimeColumn(rise.first, rise.second, Alignment.Start)
+                TimeColumn(daylight.first, daylight.second, Alignment.CenterHorizontally)
+                TimeColumn(set.first, set.second, Alignment.End)
+            }
         }
         Spacer(Modifier.height(4.dp))
         MoonRow(place, forecast, now)
@@ -140,6 +147,31 @@ private fun shootingText(event: ShootingEvent, time: String): String = stringRes
     },
     time,
 )
+
+/** Метка ближайшего события для съёмки (синий час, золотой час, восход, закат) цвета солнца. */
+@Composable
+private fun ShootingChip(event: ShootingEvent, time: String) {
+    val sun = rgb(SunMoonColors.SUN)
+    Text(
+        shootingText(event, time),
+        style = pogodaText(11.5f, 700),
+        maxLines = 2,
+        modifier = Modifier
+            .background(sun.copy(alpha = 0.2f), RoundedCornerShape(Radius.Small))
+            .border(1.dp, sun.copy(alpha = 0.45f), RoundedCornerShape(Radius.Small))
+            .padding(horizontal = 9.dp, vertical = 2.dp),
+    )
+}
+
+/** Строка «название … значение» для крупного шрифта: название переносится, значение целиком справа. */
+@Composable
+private fun TimeLine(label: String, value: String) {
+    val palette = LocalPogodaPalette.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), modifier = Modifier.weight(1f).padding(end = 8.dp))
+        Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1, softWrap = false)
+    }
+}
 
 @Composable
 private fun TimeColumn(label: String, value: String, alignment: Alignment.Horizontal) {

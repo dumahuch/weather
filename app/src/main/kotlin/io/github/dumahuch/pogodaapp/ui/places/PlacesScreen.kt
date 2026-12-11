@@ -29,9 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -51,9 +51,9 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.places.PinResult
 import io.github.dumahuch.pogodaapp.places.PinnedPlace
 import io.github.dumahuch.pogodaapp.places.PlaceChoice
+import io.github.dumahuch.pogodaapp.places.PlaceSuggestion
 import io.github.dumahuch.pogodaapp.places.PlacesLogic
 import io.github.dumahuch.pogodaapp.places.PlacesMessage
-import io.github.dumahuch.pogodaapp.places.PlaceSuggestion
 import io.github.dumahuch.pogodaapp.places.SearchResults
 import io.github.dumahuch.pogodaapp.places.placeRegionLine
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
@@ -68,6 +68,7 @@ import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlinx.coroutines.flow.drop
 
@@ -298,12 +299,12 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(item.name, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.name, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
         if (region.isNotEmpty()) {
             Text(
                 region,
                 style = pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f),
-                maxLines = 1,
+                maxLines = if (largeFont()) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -349,12 +350,12 @@ private fun PlaceRow(
         ) {
             LineIconView(icon, 22.dp, if (selected) palette.accent else palette.ink2)
             Column(Modifier.weight(1f)) {
-                Text(title, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) {
                     Text(
                         subtitle,
                         style = pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f),
-                        maxLines = 1,
+                        maxLines = if (largeFont()) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
