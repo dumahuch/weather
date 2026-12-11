@@ -206,7 +206,7 @@ fun HourlyStrip(
  * «0,6 мм». В сухие часы ничего (раньше черта и «–» в каждом часе). Высоты: [HourlyGeometry.waterHeight].
  */
 @Composable
-internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier, scale: Float = 1f) {
+internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier, stretch: Float = 1f) {
     if (values.none { it > 0.0 }) return
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
@@ -218,8 +218,8 @@ internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier
     val peaks = remember(values) { HourlyGeometry.waterPeaks(values) }
     val edge = if (palette.darkInk) WaterEdgeOnLight else WaterEdgeOnDark
     Canvas(modifier) {
-        val unit = density * scale
-        val width = HourColumnWidth.toPx() * scale
+        val unit = density * stretch
+        val width = HourColumnWidth.toPx() * stretch
         val bottom = size.height
         fun x(index: Int) = index * width + width / 2
         fun y(index: Int) = bottom - heights[index] * unit
@@ -281,12 +281,12 @@ private val WaterEdgeOnLight = Color(0xFF0F4C9A)
 private val WaterEdgeOnDark = Color(0xFF8FC3F5)
 
 @Composable
-internal fun CurveLayer(curve: List<Float>, modifier: Modifier, scale: Float = 1f) {
+internal fun CurveLayer(curve: List<Float>, modifier: Modifier, stretch: Float = 1f) {
     val palette = LocalPogodaPalette.current
     Canvas(modifier) {
         if (curve.isEmpty()) return@Canvas
-        val unit = density * scale
-        val width = HourColumnWidth.toPx() * scale
+        val unit = density * stretch
+        val width = HourColumnWidth.toPx() * stretch
         fun x(index: Int) = index * width + width / 2
         val path = Path()
         path.moveTo(x(0), curve[0] * unit)
