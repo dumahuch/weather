@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -24,8 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,26 +43,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import io.github.dumahuch.pogodaapp.ui.PogodaColors
-import io.github.dumahuch.pogodaapp.ui.PogodaPalette
-import io.github.dumahuch.pogodaapp.ui.sky.SkySnapshot
-import io.github.dumahuch.pogodaapp.ui.sky.SkySnapshotStorage
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
+import io.github.dumahuch.pogodaapp.ui.PogodaColors
+import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
+import io.github.dumahuch.pogodaapp.ui.sky.SkyBackgroundSnapshot
+import io.github.dumahuch.pogodaapp.ui.sky.SkySnapshotStorage
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Настройка виджета при добавлении (и позже, виджет объявлен «reconfigurable»): сколько сведений (слайдер из трёх делений),
@@ -69,8 +77,8 @@ import kotlin.math.roundToInt
  * Выбор хранится для каждого виджета отдельно ([WidgetStyleStore]). Если человек вышел без «Готово», система не добавляет
  * виджет. Окно открывает лаунчер, поэтому активность объявлена доступной снаружи (только для действия настройки).
  *
- * Фон окна: последнее небо приложения ([SkySnapshotStorage]) на весь экран, форма лежит на стеклянной панели цветов этого неба.
- * Без снимка (приложение ещё не открывали) вместо ровной голубой заливки окна рисуется градиент неба.
+ * Фон окна: небо по сохранённому прогнозу, нарисованное в крупном размере (снимок приложения для этого мал: 96 px), форма лежит на стеклянной панели цветов снимка.
+ * Без прогноза (приложение ещё не открывали) вместо ровной голубой заливки окна рисуется градиент неба.
  */
 class WidgetConfigActivity : ComponentActivity() {
 
@@ -97,7 +105,7 @@ class WidgetConfigActivity : ComponentActivity() {
         val appIcons = AppSettings(PreferencesSettingsStorage(this)).iconStyle.value
         setContent {
             PogodaTheme {
-                ConfigScreen(initial = store.read(widgetId), appIcons = appIcons, sky = snapshot, palette = palette) { style ->
+                ConfigScreen(initial = store.read(widgetId), appIcons = appIcons, palette = palette) { style ->
                     store.write(widgetId, style)
                     setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
                     WidgetUpdater.renderInBackground(this, intArrayOf(widgetId))
@@ -108,6 +116,19 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 }
 
+/** Небо для фона окна по сохранённому прогнозу или пусто (прогноза нет, небо не нарисовалось): тогда виден градиент. */
+private fun renderSky(context: Context): ImageBitmap? = try {
+    val metrics = context.resources.displayMetrics
+    val height = (SKY_WIDTH * metrics.heightPixels.toFloat() / metrics.widthPixels).roundToInt().coerceAtLeast(1)
+    SkyBackgroundSnapshot(context).renderLarge(SKY_WIDTH, height)?.asImageBitmap()
+} catch (e: RuntimeException) {
+    Log.w("PogodaWidget", "Не удалось нарисовать небо для окна настройки", e)
+    null
+}
+
+/** Ширина неба окна настройки в пикселях: на экран в 1080 px это растяжение 2,5 раза, без видимой зернистости. */
+private const val SKY_WIDTH = 432
+
 /** Номер выдан системой одному из наших виджетов (в том числе только что добавляемому, пока он ждёт настройки). */
 private fun Context.isOurWidget(widgetId: Int): Boolean =
     widgetId in AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, WeatherWidgetProvider::class.java))
@@ -117,13 +138,15 @@ private fun Context.isOurWidget(widgetId: Int): Boolean =
 private fun ConfigScreen(
     initial: WidgetStyle,
     appIcons: WeatherIconStyle,
-    sky: SkySnapshot?,
     palette: PogodaPalette,
     onDone: (WidgetStyle) -> Unit,
 ) {
+    val context = LocalContext.current
+    // Небо рисуется заново в крупном размере: 96-пиксельный снимок на весь экран давал квадраты (Дима, 11.12.2026).
+    val sky by produceState<ImageBitmap?>(null) { value = withContext(Dispatchers.Default) { renderSky(context) } }
     Box(modifier = Modifier.fillMaxSize().background(PogodaColors.SkyBrush)) {
-        if (sky != null) {
-            Image(bitmap = sky.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        sky?.let {
+            Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium, modifier = Modifier.fillMaxSize())
         }
         CompositionLocalProvider(LocalContentColor provides palette.ink) {
             ConfigForm(initial, appIcons, palette, onDone)
