@@ -12,6 +12,7 @@ import io.github.dumahuch.pogodaapp.sky.SkyDrift
 import io.github.dumahuch.pogodaapp.sky.SkySampler
 import io.github.dumahuch.pogodaapp.sky.SkyThemeDriver
 import io.github.dumahuch.pogodaapp.weather.ForecastException
+import io.github.dumahuch.pogodaapp.widget.WidgetModel
 import io.github.dumahuch.pogodaapp.widget.WidgetModels
 import io.github.dumahuch.pogodaapp.widget.WidgetSky
 import io.github.dumahuch.pogodaapp.widget.widgetSkyState
@@ -30,13 +31,7 @@ internal class SkyBackgroundSnapshot(private val context: Context) {
     /** Пишет снимок по сохранённому прогнозу места «там, где вы». Свежий снимок приложения (записан при открытом экране) не трогает. */
     fun refresh(now: Instant = Instant.now()) {
         if (!isDue(SkySnapshotStorage.ageMillis(context, now.toEpochMilli()))) return
-        val entry = ForecastCache(File(context.filesDir, ForecastCache.CURRENT_PLACE_FILE)).load() ?: return
-        val forecast = try {
-            OpenMeteoParser.parse(entry.raw)
-        } catch (e: ForecastException) {
-            return
-        }
-        val model = WidgetModels.of(entry.place, forecast, now)
+        val model = loadModel(now) ?: return
         val raster = loadRaster() ?: return
         val state = widgetSkyState(model)
         val driver = SkyThemeDriver(SkySampler(raster))
@@ -44,16 +39,41 @@ internal class SkyBackgroundSnapshot(private val context: Context) {
         val palette = driver.palette(scores, INSTANT_SECONDS).toUi()
 
         val (width, height) = SkySnapshotStorage.size(context) ?: (WIDTH to DEFAULT_HEIGHT)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = drawSky(model, width, height)
         try {
-            val scale = width / LAYOUT_WIDTH
-            val canvas = Canvas(bitmap)
-            canvas.scale(scale, scale)
-            WidgetSky(context, screen = true).draw(canvas, LAYOUT_WIDTH, height / scale, scale, model)
             SkySnapshotStorage.save(context, bitmap, palette)
         } finally {
             bitmap.recycle()
         }
+    }
+
+    /**
+     * Небо в крупном размере для фона окна настройки виджета: 96-пиксельный снимок на весь экран даёт квадраты.
+     * Рисуется тем же кодом по сохранённому прогнозу. Пусто, если прогноза нет (приложение ещё не открывали).
+     * Блокирующий вызов, не для главного потока; bitmap отдаётся вызвавшему.
+     */
+    fun renderLarge(widthPx: Int, heightPx: Int, now: Instant = Instant.now()): Bitmap? {
+        val model = loadModel(now) ?: return null
+        return drawSky(model, widthPx, heightPx)
+    }
+
+    private fun loadModel(now: Instant): WidgetModel? {
+        val entry = ForecastCache(File(context.filesDir, ForecastCache.CURRENT_PLACE_FILE)).load() ?: return null
+        val forecast = try {
+            OpenMeteoParser.parse(entry.raw)
+        } catch (e: ForecastException) {
+            return null
+        }
+        return WidgetModels.of(entry.place, forecast, now)
+    }
+
+    private fun drawSky(model: WidgetModel, width: Int, height: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val scale = width / LAYOUT_WIDTH
+        val canvas = Canvas(bitmap)
+        canvas.scale(scale, scale)
+        WidgetSky(context, screen = true).draw(canvas, LAYOUT_WIDTH, height / scale, scale, model)
+        return bitmap
     }
 
     private fun loadRaster(): DiRaster? = try {
