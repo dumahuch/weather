@@ -250,7 +250,7 @@ class HomeViewModelPlacesTest {
 
         model.preview(munich)
 
-        assertEquals(PlaceChoice.Preview(PinnedPlace.of(munich)), model.selection.value)
+        assertEquals(PlaceChoice.Preview(PinnedPlace.of(munich, "de")), model.selection.value)
         assertEquals("München", model.content().place.name)
         assertEquals(munichPoint.latitude to munichPoint.longitude, source.requests.last())
         assertTrue(model.pinned.value.isEmpty())
