@@ -6,11 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -249,39 +247,45 @@ private fun DaysCard(
 private fun WeekSwitch(week: Int, onWeek: (Int) -> Unit) {
     val palette = LocalPogodaPalette.current
     val options = listOf(0 to R.string.forecast_this_week, 1 to R.string.forecast_next_week)
-    // При крупном шрифте переключатель во всю ширину, половины поровну, подпись переносится на вторую строку.
-    val large = largeFont()
-    Row(
-        (if (large) Modifier.fillMaxWidth().height(IntrinsicSize.Min) else Modifier)
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.glassLine)
-            .padding(3.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        options.forEach { (index, label) ->
-            val selected = index == week
-            Box(
-                (if (large) Modifier.weight(1f).fillMaxHeight() else Modifier)
-                    .heightIn(min = 48.dp)
-                    .widthIn(min = 48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .then(if (selected) Modifier.background(palette.button2) else Modifier)
-                    .focusRing(RoundedCornerShape(Radius.Medium))
-                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onWeek(index) })
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(label),
-                    style = pogodaText(13f, 600, color = if (selected) palette.ink else palette.ink2, lineHeight = if (large) 1.2f else 1.25f),
-                    textAlign = TextAlign.Center,
-                    maxLines = if (large) 2 else 1,
-                    softWrap = large,
-                    modifier = if (large) Modifier.padding(vertical = 6.dp) else Modifier,
-                )
-            }
+    val group = Modifier
+        .clip(RoundedCornerShape(14.dp))
+        .background(palette.glassLine)
+        .padding(3.dp)
+        .selectableGroup()
+    if (largeFont()) {
+        // Крупный шрифт: варианты друг под другом во всю ширину; в половине ширины «Следующая» рвалась посреди слова (стенд 12.12).
+        Column(Modifier.fillMaxWidth().then(group), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            options.forEach { (index, label) -> WeekOption(stringResource(label), index == week, Modifier.fillMaxWidth()) { onWeek(index) } }
         }
+        return
+    }
+    Row(group, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        options.forEach { (index, label) -> WeekOption(stringResource(label), index == week, Modifier) { onWeek(index) } }
+    }
+}
+
+/** Один вариант переключателя недель. */
+@Composable
+private fun WeekOption(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val palette = LocalPogodaPalette.current
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .then(if (selected) Modifier.background(palette.button2) else Modifier)
+            .focusRing(RoundedCornerShape(Radius.Medium))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = pogodaText(13f, 600, color = if (selected) palette.ink else palette.ink2),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

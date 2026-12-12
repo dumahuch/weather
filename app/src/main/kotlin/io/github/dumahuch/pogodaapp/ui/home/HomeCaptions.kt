@@ -110,47 +110,65 @@ internal class Caption(
 @Composable
 internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onOpen: (Metric) -> Unit = {}) {
     val palette = LocalPogodaPalette.current
-    val openLabel = stringResource(R.string.hour_show_details)
     val text = QuietInk.text(palette.ink, palette.infoBackdrop)
-    val large = largeFont()
+    val divider = text.copy(alpha = 0.3f)
+    if (largeFont()) {
+        // Крупный шрифт: цифры колонками, значок над значением; слова об осадках строкой под ними во всю ширину,
+        // в трети ширины «Tagsüber» рвалось посреди слова, а «Днём и после обеда» обрезалось (стенд 12.12.2026).
+        val (wide, narrow) = items.partition { it.wide }
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                narrow.forEachIndexed { index, item ->
+                    if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
+                    CaptionItem(item, text, stacked = true, Modifier.weight(1f), onOpen)
+                }
+            }
+            wide.forEach { CaptionItem(it, text, stacked = false, Modifier.fillMaxWidth(), onOpen) }
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { index, item ->
-            if (index > 0) {
-                Box(Modifier.fillMaxHeight().width(1.dp).background(text.copy(alpha = 0.3f)))
-            }
-            val metric = item.metric
-            // Крупный шрифт: три равные колонки, значок над значением, слова переносятся (макет 11.12.2026).
-            val itemModifier = (if (large) Modifier.weight(1f) else if (item.wide) Modifier.weight(1f, fill = false) else Modifier)
-                // Нажатие открывает страницу подробностей показателя (решение Димы 20.11.2026); отступ по высоте
-                // чуть больше прежнего (6 dp вместо 2), чтобы попасть пальцем было проще.
-                .then(
-                    if (metric != null) {
-                        Modifier.focusRing(RoundedCornerShape(Radius.Medium)).clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(metric) }
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(horizontal = if (large) 4.dp else 8.dp, vertical = 6.dp)
-                .clearAndSetSemantics { contentDescription = item.description }
-            if (large) {
-                Column(itemModifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    CaptionIcon(item)
-                    CaptionText(item, text, large = true)
-                }
+            if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
+            CaptionItem(item, text, stacked = false, if (item.wide) Modifier.weight(1f, fill = false) else Modifier, onOpen)
+        }
+    }
+}
+
+/** Один показатель: значок и цифра (или слова) рядом, при [stacked] значок над значением. Нажатие открывает его страницу. */
+@Composable
+private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: Modifier, onOpen: (Metric) -> Unit) {
+    val openLabel = stringResource(R.string.hour_show_details)
+    val metric = item.metric
+    val itemModifier = modifier
+        // Нажатие открывает страницу подробностей показателя (решение Димы 20.11.2026); отступ по высоте
+        // чуть больше прежнего (6 dp вместо 2), чтобы попасть пальцем было проще.
+        .then(
+            if (metric != null) {
+                Modifier.focusRing(RoundedCornerShape(Radius.Medium)).clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(metric) }
             } else {
-                Row(
-                    itemModifier,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CaptionIcon(item)
-                    CaptionText(item, text, large = false)
-                }
-            }
+                Modifier
+            },
+        )
+        .padding(horizontal = if (stacked) 4.dp else 8.dp, vertical = 6.dp)
+        .clearAndSetSemantics { contentDescription = item.description }
+    if (stacked) {
+        Column(itemModifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CaptionIcon(item)
+            CaptionText(item, text, large = true)
+        }
+    } else {
+        Row(
+            itemModifier,
+            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CaptionIcon(item)
+            CaptionText(item, text, large = largeFont())
         }
     }
 }
