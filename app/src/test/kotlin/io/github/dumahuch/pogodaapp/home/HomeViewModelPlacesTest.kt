@@ -57,8 +57,10 @@ class HomeViewModelPlacesTest {
         }
     }
 
-    private class FakeNamer(var name: String?, var country: String? = null) : PlaceNamer {
+    private class FakeNamer(var name: String?, var country: String? = null, var postal: String? = null) : PlaceNamer {
         var calls = 0
+
+        override suspend fun postalCodeOf(point: GeoPoint): String? = postal
 
         override suspend fun nameOf(point: GeoPoint): String? {
             calls++
@@ -85,12 +87,14 @@ class HomeViewModelPlacesTest {
         override suspend fun keyOf(latitude: Double, longitude: Double): Int? = key
     }
 
-    private class FakeGeocoding(val raw: String) : GeocodingSource {
+    private class FakeGeocoding(val raw: String, val byQuery: Map<String, String> = emptyMap()) : GeocodingSource {
         var language: String? = null
+        val queries = mutableListOf<String>()
 
         override suspend fun searchRaw(query: String, language: String): String {
             this.language = language
-            return raw
+            queries += query
+            return byQuery[query] ?: raw
         }
     }
 
@@ -596,6 +600,60 @@ class HomeViewModelPlacesTest {
             MemoryPinnedPlacesStorage(listOf(russian)),
             geocoding = object : GeocodingSource {
                 override suspend fun searchRaw(query: String, language: String): String = throw ForecastException("нет сети")
+            },
+        )
+
+        model.onResumed(permissionGranted = true)
+
+        assertEquals(russian, model.pinned.value.single())
+    }
+
+    @Test
+    fun pinnedPlaceIsFoundByThePostalCodeWhenTheOldNameFindsNothing() {
+        namer.postal = "80331"
+        val russian = PinnedPlace.of(suggestion("Мюнхен", munichPoint), "ru")
+        val storage = MemoryPinnedPlacesStorage(listOf(russian))
+        val geocoding = FakeGeocoding(
+            """{"results":[]}""",
+            byQuery = mapOf(
+                "80331" to """{"results":[{"name":"München","admin1":"Bayern","country":"Deutschland","latitude":48.14,"longitude":11.58}]}""",
+            ),
+        )
+        val model = viewModel(storage, geocoding = geocoding)
+
+        model.onResumed(permissionGranted = true)
+
+        assertEquals("München", model.pinned.value.single().name)
+        assertEquals(listOf("80331"), geocoding.queries)
+    }
+
+    @Test
+    fun pinnedPlaceFallsBackToTheOldNameWhenThePostalCodeFindsNothing() {
+        namer.postal = "80331"
+        val russian = PinnedPlace.of(suggestion("Мюнхен", munichPoint), "ru")
+        val geocoding = FakeGeocoding(
+            """{"results":[]}""",
+            byQuery = mapOf(
+                "Мюнхен" to """{"results":[{"name":"München","admin1":"Bayern","country":"Deutschland","latitude":48.14,"longitude":11.58}]}""",
+            ),
+        )
+        val model = viewModel(MemoryPinnedPlacesStorage(listOf(russian)), geocoding = geocoding)
+
+        model.onResumed(permissionGranted = true)
+
+        assertEquals("München", model.pinned.value.single().name)
+        assertEquals(listOf("80331", "Мюнхен"), geocoding.queries)
+    }
+
+    @Test
+    fun nameStaysWhenOnlyTheNameSearchFailsAfterAnEmptyPostalSearch() {
+        namer.postal = "80331"
+        val russian = PinnedPlace.of(suggestion("Мюнхен", munichPoint), "ru")
+        val model = viewModel(
+            MemoryPinnedPlacesStorage(listOf(russian)),
+            geocoding = object : GeocodingSource {
+                override suspend fun searchRaw(query: String, language: String): String =
+                    if (query == "80331") """{"results":[]}""" else throw ForecastException("нет сети")
             },
         )
 

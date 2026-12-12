@@ -22,6 +22,8 @@ class AndroidPlaceNamer(private val context: Context) : PlaceNamer {
 
     override suspend fun countryCodeOf(point: GeoPoint): String? = addressOf(point)?.countryCode
 
+    override suspend fun postalCodeOf(point: GeoPoint): String? = addressOf(point)?.postalCode?.takeIf { it.isNotBlank() }
+
     override suspend fun diagnose(point: GeoPoint): String {
         val language = context.resources.configuration.locales[0].toLanguageTag()
         val address = addressOf(point)

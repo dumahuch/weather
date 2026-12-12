@@ -25,6 +25,9 @@ interface PlaceNamer {
     /** Двухбуквенный код страны точки (например «DE»); по нему подсказки поиска упорядочиваются по стране телефона. */
     suspend fun countryCodeOf(point: GeoPoint): String? = null
 
+    /** Почтовый индекс точки по службе адресов телефона; одинаков на любом языке, поэтому годится для поиска места (null: службы нет или индекса нет). */
+    suspend fun postalCodeOf(point: GeoPoint): String? = null
+
     /** Строка для меню проверки: язык запроса и сырой ответ службы адресов (null: службы нет). */
     suspend fun diagnose(point: GeoPoint): String? = null
 }
