@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
@@ -55,6 +57,7 @@ import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.sky.SkyProbe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -454,6 +457,8 @@ private class RasterShadowNode(
     private var margin = 0
     private var pendingKey: ShadowKey? = null
     private var pending: Job? = null
+    private val sizeSettle = SizeSettle()
+    private var settling: Job? = null
 
     fun update(shape: Shape, layers: List<ShadowLayer>, inset: Boolean, color: Color) {
         this.shape = shape
@@ -470,13 +475,45 @@ private class RasterShadowNode(
         if (inset) drawShadowImage()
     }
 
+    /**
+     * Готовый растр выводится по размеру карточки: пока карточка раскрывается и её размер меняется каждый кадр, растр
+     * прежнего размера растягивается на новый, и тень идёт за краем, а не отстаёт и не догоняет скачком.
+     */
     private fun ContentDrawScope.drawShadowImage() {
         val ready = image ?: return
-        drawImage(ready, topLeft = Offset(-margin.toFloat(), -margin.toFloat()), colorFilter = tint)
+        val from = imageKey?.size
+        val scaleX = if (from != null && from.width > 0f) size.width / from.width else 1f
+        val scaleY = if (from != null && from.height > 0f) size.height / from.height else 1f
+        if (scaleX == 1f && scaleY == 1f) {
+            drawImage(ready, topLeft = Offset(-margin.toFloat(), -margin.toFloat()), colorFilter = tint)
+        } else {
+            drawImage(
+                ready,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(ready.width, ready.height),
+                dstOffset = IntOffset((-margin * scaleX).roundToInt(), (-margin * scaleY).roundToInt()),
+                dstSize = IntSize((ready.width * scaleX).roundToInt().coerceAtLeast(1), (ready.height * scaleY).roundToInt().coerceAtLeast(1)),
+                colorFilter = tint,
+            )
+        }
     }
 
     private fun ContentDrawScope.ensureImage(key: ShadowKey) {
-        if (key == imageKey || key == pendingKey) return
+        if (key == imageKey) return
+        // Размер меняется (карточка раскрывается): новый растр не собирается каждый кадр, а один раз, когда размер встал.
+        sizeSettle.note(key.size.width, key.size.height, System.nanoTime())
+        if (image != null && !sizeSettle.settled(System.nanoTime())) {
+            pending?.cancel()
+            pendingKey = null
+            if (settling?.isActive != true) {
+                settling = coroutineScope.launch {
+                    delay(SETTLE_MILLIS)
+                    invalidateDraw()
+                }
+            }
+            return
+        }
+        if (key == pendingKey) return
         pending?.cancel()
         pendingKey = key
         val outline = key.shape.createOutline(key.size, key.direction, this)

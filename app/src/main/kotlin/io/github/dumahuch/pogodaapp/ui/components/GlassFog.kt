@@ -29,6 +29,7 @@ import io.github.dumahuch.pogodaapp.sky.GlassFrost
 import io.github.dumahuch.pogodaapp.sky.MistWipe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -134,6 +135,7 @@ private class GlassFogNode(
         if (patch.onWiped === listener) patch.onWiped = null
         recovery = null
         making = null
+        settling = null
     }
 
     private fun wiped() {
@@ -161,6 +163,7 @@ private class GlassFogNode(
     override fun ContentDrawScope.draw() {
         val cover = fog.value
         if (draws && cover >= MIN_COVER && size.width >= 1f && size.height >= 1f) {
+            noteSize(size.width / density, size.height / density)
             val glass = glassFor(size.width / density, size.height / density)
             if (dirty) render(glass)
             bitmap?.let { drawFrost(it, cover) }
@@ -189,6 +192,10 @@ private class GlassFogNode(
             sheet = it
             sheetKey = key
             appear = 1f
+        } ?: sheet?.also {
+            // Узора такого размера нет, а прежний есть: пока размер меняется (раскрытие карточки), рисуется прежний,
+            // растянутый на новый размер, а новый собирается, когда размер встал. Раньше инея на это время не было.
+            if (settled) makeSheet(key, w, h, scale, seed) else redrawWhenSettled()
         }
         if (ready == null) {
             makeSheet(key, w, h, scale, seed)
@@ -207,9 +214,12 @@ private class GlassFogNode(
                 // Нет картинки или памяти: стекло просто без инея, приложение работает дальше.
                 runCatching { FrostSheets.make(key, width, height, pxPerDp, assets, seed) }.getOrNull()
             } ?: return@launch
+            val first = sheet == null
             sheet = made
             sheetKey = key
-            appear = 0f
+            // Замена прежнего узора проявляется сразу, плавно проявляется только первый.
+            appear = if (first) 0f else 1f
+            invalidateDraw()
             var start = -1L
             while (appear < 1f) {
                 val now = withFrameNanos { it }
@@ -220,8 +230,34 @@ private class GlassFogNode(
         }
     }
 
-    /** Стекло этого размера; новое (сухое от пальца) при заметной смене размера. */
+    /** Раскрывающаяся карточка меняет размер каждый кадр: пока он не встал, узор и след пальца не пересобираются. */
+    private val sizeSettle = SizeSettle(tolerance = 1f)
+    private var settling: Job? = null
+
+    private fun noteSize(widthDp: Float, heightDp: Float) = sizeSettle.note(widthDp, heightDp, System.nanoTime())
+
+    /** Размер стоит на месте дольше [SETTLE_MILLIS]: узор и след пальца можно строить под него. */
+    private val settled: Boolean get() = sizeSettle.settled(System.nanoTime())
+
+    /** Перерисовать, когда размер встанет: иначе после конца раскрытия кадров могло бы не быть. */
+    private fun redrawWhenSettled() {
+        if (settling?.isActive == true) return
+        settling = coroutineScope.launch {
+            delay(SETTLE_MILLIS)
+            invalidateDraw()
+        }
+    }
+
+    /**
+     * Стекло этого размера; новое (сухое от пальца) при заметной смене размера. Пока размер меняется, остаётся прежнее
+     * (его картинка растягивается на размер стекла), новое ставится, когда размер встал: иначе на каждом кадре раскрытия
+     * заводилась новая сетка с картинкой, а след пальца терялся.
+     */
     private fun glassFor(widthDp: Float, heightDp: Float): FogWipe {
+        patch.wipe?.takeIf { bitmap != null && !settled }?.let {
+            redrawWhenSettled()
+            return it
+        }
         val current = patch.wipe?.takeIf { abs(it.widthDp - widthDp) < 1 && abs(it.heightDp - heightDp) < 1 }
         if (current != null && bitmap != null) return current
         val fresh = current ?: FogWipe(

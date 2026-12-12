@@ -531,6 +531,10 @@
     <string name="channel_update_hint">A new version of PogodaApp. Silent.</string>
     <string name="about_updates_title">Updates</string>
     <string name="about_updates_text">Release check on GitHub (api.github.com, github.com): once a day and on request. The request carries no location.</string>
+    <string name="about_licenses_title">Licences</string>
+    <string name="about_licenses_text">Fonts Manrope and Bai Jamjuree: SIL Open Font License 1.1. Icons Lucide: ISC. Map: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX, Kotlin and Haze: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
+    <string name="about_licenses_show">Show full texts</string>
+    <string name="about_licenses_hide">Hide full texts</string>
 
     <!-- Страницы подробностей влажности, ветра и осадков (0.8.70) и давление в единицах языка -->
     <string name="metric_day">Over the day</string>

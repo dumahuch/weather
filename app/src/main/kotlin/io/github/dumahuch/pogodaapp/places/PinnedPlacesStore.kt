@@ -36,6 +36,7 @@ class FilePinnedPlacesStorage(private val file: File) : PinnedPlacesStorage {
                     country = item.optString("country").ifEmpty { null },
                     latitude = item.getDouble("lat"),
                     longitude = item.getDouble("lon"),
+                    language = item.optString("lang").ifEmpty { null },
                 )
             }
             list
@@ -56,7 +57,8 @@ class FilePinnedPlacesStorage(private val file: File) : PinnedPlacesStorage {
                     .put("admin1", place.admin1 ?: "")
                     .put("country", place.country ?: "")
                     .put("lat", place.latitude)
-                    .put("lon", place.longitude),
+                    .put("lon", place.longitude)
+                    .put("lang", place.language ?: ""),
             )
         }
         val json = JSONObject().put("v", VERSION).put("places", array)
