@@ -17,7 +17,10 @@ data class PlaceSuggestion(
     val longitude: Double,
 )
 
-/** Закреплённое место. [id] выводится из координат ([placeId]), по нему лежит файл с сохранённым прогнозом. */
+/**
+ * Закреплённое место. [id] выводится из координат ([placeId]), по нему лежит файл с сохранённым прогнозом.
+ * [language] язык, на котором записаны [name], [admin1] и [country]; пусто у записей старых файлов (язык неизвестен).
+ */
 data class PinnedPlace(
     val id: String,
     val name: String,
@@ -25,29 +28,64 @@ data class PinnedPlace(
     val country: String?,
     val latitude: Double,
     val longitude: Double,
+    val language: String? = null,
 ) {
     val point: GeoPoint get() = GeoPoint(latitude, longitude)
 
     companion object {
-        fun of(suggestion: PlaceSuggestion): PinnedPlace = PinnedPlace(
+        fun of(suggestion: PlaceSuggestion, language: String? = null): PinnedPlace = PinnedPlace(
             id = placeId(suggestion.latitude, suggestion.longitude),
             name = suggestion.name,
             admin1 = suggestion.admin1,
             country = suggestion.country,
             latitude = suggestion.latitude,
             longitude = suggestion.longitude,
+            language = language,
         )
 
         /** Место, найденное по геолокации: службе адресов известно только название. */
-        fun ofPoint(point: GeoPoint, name: String): PinnedPlace = PinnedPlace(
+        fun ofPoint(point: GeoPoint, name: String, language: String? = null): PinnedPlace = PinnedPlace(
             id = placeId(point.latitude, point.longitude),
             name = name,
             admin1 = null,
             country = null,
             latitude = point.latitude,
             longitude = point.longitude,
+            language = language,
         )
     }
+}
+
+/**
+ * Название закреплённого места на языке приложения. Имя пишется в список на языке момента закрепления, после смены
+ * языка оно остаётся прежним («Франкенберг» в немецком интерфейсе, 11.12.2026). Поэтому имя места, записанное на другом
+ * языке, спрашивается заново у поиска (как у текущего места, [io.github.dumahuch.pogodaapp.location.LocalizedPlaceNamer]).
+ */
+object PlaceRelocalizer {
+    /** Дальше этого результат поиска считается другим городом с тем же названием. */
+    const val RADIUS_KM = 25.0
+
+    /** Нужно ли спрашивать название заново: язык записи не тот, что у приложения (или неизвестен). */
+    fun isStale(place: PinnedPlace, language: String): Boolean = place.language != language
+
+    /** Ближайшая к месту запись поиска не дальше [RADIUS_KM]; пусто, если таких нет. */
+    fun pick(place: PinnedPlace, found: List<PlaceSuggestion>): PlaceSuggestion? =
+        found
+            .map { it to distanceKm(place.point, GeoPoint(it.latitude, it.longitude)) }
+            .filter { it.second <= RADIUS_KM }
+            .minByOrNull { it.second }
+            ?.first
+
+    /**
+     * Место с названием на языке [language]. Координаты и номер не меняются (по номеру лежит сохранённый прогноз).
+     * Нет подходящей записи: название остаётся прежним, но язык помечается, чтобы не спрашивать снова.
+     */
+    fun apply(place: PinnedPlace, picked: PlaceSuggestion?, language: String): PinnedPlace =
+        if (picked == null) {
+            place.copy(language = language)
+        } else {
+            place.copy(name = picked.name, admin1 = picked.admin1, country = picked.country, language = language)
+        }
 }
 
 /**

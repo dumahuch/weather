@@ -250,7 +250,7 @@ class HomeViewModelPlacesTest {
 
         model.preview(munich)
 
-        assertEquals(PlaceChoice.Preview(PinnedPlace.of(munich)), model.selection.value)
+        assertEquals(PlaceChoice.Preview(PinnedPlace.of(munich, "de")), model.selection.value)
         assertEquals("München", model.content().place.name)
         assertEquals(munichPoint.latitude to munichPoint.longitude, source.requests.last())
         assertTrue(model.pinned.value.isEmpty())
@@ -553,5 +553,54 @@ class HomeViewModelPlacesTest {
         model.pin(munich)
         assertEquals("", model.search.query.value)
         assertEquals(SearchResults.Idle, model.search.results.value)
+    }
+
+    // --- Язык названия закреплённого места ---
+
+    @Test
+    fun pinnedPlaceNamedInAnotherLanguageGetsTheInterfaceLanguageName() {
+        val russian = PinnedPlace.of(suggestion("Мюнхен", munichPoint), "ru")
+        val storage = MemoryPinnedPlacesStorage(listOf(russian))
+        val geocoding = FakeGeocoding(
+            """{"results":[
+                {"name":"München","admin1":"Bayern","country":"Deutschland","latitude":48.14,"longitude":11.58}]}""",
+        )
+        val model = viewModel(storage, geocoding = geocoding)
+
+        model.onResumed(permissionGranted = true)
+
+        val place = model.pinned.value.single()
+        assertEquals("München", place.name)
+        assertEquals("de", place.language)
+        assertEquals(munichId, place.id)
+        assertEquals("München", storage.load().single().name)
+        assertEquals("de", storage.load().single().language)
+    }
+
+    @Test
+    fun pinnedPlaceAlreadyInTheInterfaceLanguageIsNotAskedAgain() {
+        val german = PinnedPlace.of(munich, "de")
+        val geocoding = FakeGeocoding("""{"results":[]}""")
+        val model = viewModel(MemoryPinnedPlacesStorage(listOf(german)), geocoding = geocoding)
+
+        model.onResumed(permissionGranted = true)
+
+        assertNull(geocoding.language)
+        assertEquals(german, model.pinned.value.single())
+    }
+
+    @Test
+    fun nameStaysWhenTheSearchFailsAndIsAskedAgainNextTime() {
+        val russian = PinnedPlace.of(suggestion("Мюнхен", munichPoint), "ru")
+        val model = viewModel(
+            MemoryPinnedPlacesStorage(listOf(russian)),
+            geocoding = object : GeocodingSource {
+                override suspend fun searchRaw(query: String, language: String): String = throw ForecastException("нет сети")
+            },
+        )
+
+        model.onResumed(permissionGranted = true)
+
+        assertEquals(russian, model.pinned.value.single())
     }
 }
