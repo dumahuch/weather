@@ -65,6 +65,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
+import io.github.dumahuch.pogodaapp.ui.hourStripScale
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.weather.Condition
@@ -134,7 +135,10 @@ fun HourlyStrip(
     val curve = remember(rounded) { HourlyGeometry.curveY(rounded) }
     val precipitation = remember(points) { points.map { it.precipitationMm } }
     val density = LocalDensity.current
-    val scroll = rememberScrollState(with(density) { (HourColumnWidth * initialColumn).roundToPx() })
+    // Крупный шрифт: колонки и высоты ленты в [LARGE_STRIP_SCALE] раз больше, текст растёт полностью (Дима 11.12.2026).
+    val k = hourStripScale(density.fontScale)
+    val column = HourColumnWidth * k
+    val scroll = rememberScrollState(with(density) { (column * initialColumn).roundToPx() })
     val panels = remember(points, details) {
         val byTime = details.associateBy { it.time }
         points.map { hourPanelOf(byTime[it.time]) }
@@ -150,8 +154,8 @@ fun HourlyStrip(
     val palette = LocalPogodaPalette.current
     // Без дождя в ближайшие сутки зоны воды нет, лента ниже (макет 01.12.2026).
     val wet = remember(precipitation) { HourlyGeometry.needsWater(precipitation) }
-    val stripHeight = (if (wet) HourlyGeometry.HEIGHT else HourlyGeometry.HEIGHT_DRY).dp
-    val spec = remember(stripHeight) { HourBlockSpec(HourColumnWidth, stripHeight, StripInset) }
+    val stripHeight = (if (wet) HourlyGeometry.HEIGHT else HourlyGeometry.HEIGHT_DRY).dp * k
+    val spec = remember(stripHeight, column) { HourBlockSpec(column, stripHeight, StripInset) }
 
     Column(modifier.fillMaxWidth().hourBlock(palette.surfaceSelected(), spec, { lastIndex.value }, { scroll.value }, { blockAlpha })) {
         Box(
@@ -163,11 +167,11 @@ fun HourlyStrip(
         ) {
             Box(
                 Modifier
-                    .width(HourColumnWidth * points.size)
+                    .width(column * points.size)
                     .height(stripHeight),
             ) {
-                if (wet) WaterLayer(precipitation, locale, Modifier.matchParentSize())
-                CurveLayer(curve, Modifier.matchParentSize())
+                if (wet) WaterLayer(precipitation, locale, Modifier.matchParentSize(), k)
+                CurveLayer(curve, Modifier.matchParentSize(), k)
                 Row(Modifier.matchParentSize()) {
                     points.forEachIndexed { index, point ->
                         val local = point.time.atZone(zone)
@@ -179,6 +183,7 @@ fun HourlyStrip(
                             curveY = curve[index],
                             locale = locale,
                             openable = panels[index] != null,
+                            scale = k,
                             selected = index == selectedIndex,
                             onToggle = {
                                 selectedTime = if (index == selectedIndex) null else point.time.epochSecond
@@ -201,7 +206,7 @@ fun HourlyStrip(
  * «0,6 мм». В сухие часы ничего (раньше черта и «–» в каждом часе). Высоты: [HourlyGeometry.waterHeight].
  */
 @Composable
-internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier) {
+internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier, stretch: Float = 1f) {
     if (values.none { it > 0.0 }) return
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
@@ -213,8 +218,8 @@ internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier
     val peaks = remember(values) { HourlyGeometry.waterPeaks(values) }
     val edge = if (palette.darkInk) WaterEdgeOnLight else WaterEdgeOnDark
     Canvas(modifier) {
-        val unit = density
-        val width = HourColumnWidth.toPx()
+        val unit = density * stretch
+        val width = HourColumnWidth.toPx() * stretch
         val bottom = size.height
         fun x(index: Int) = index * width + width / 2
         fun y(index: Int) = bottom - heights[index] * unit
@@ -276,12 +281,12 @@ private val WaterEdgeOnLight = Color(0xFF0F4C9A)
 private val WaterEdgeOnDark = Color(0xFF8FC3F5)
 
 @Composable
-internal fun CurveLayer(curve: List<Float>, modifier: Modifier) {
+internal fun CurveLayer(curve: List<Float>, modifier: Modifier, stretch: Float = 1f) {
     val palette = LocalPogodaPalette.current
     Canvas(modifier) {
         if (curve.isEmpty()) return@Canvas
-        val unit = density
-        val width = HourColumnWidth.toPx()
+        val unit = density * stretch
+        val width = HourColumnWidth.toPx() * stretch
         fun x(index: Int) = index * width + width / 2
         val path = Path()
         path.moveTo(x(0), curve[0] * unit)
@@ -309,6 +314,7 @@ private fun HourColumn(
     openable: Boolean,
     selected: Boolean,
     onToggle: () -> Unit,
+    scale: Float = 1f,
 ) {
     val palette = LocalPogodaPalette.current
     val showDetails = stringResource(R.string.hour_show_details)
@@ -317,7 +323,7 @@ private fun HourColumn(
     val drizzleHour = point.drizzle && point.condition == Condition.Rain
     Box(
         Modifier
-            .width(HourColumnWidth)
+            .width(HourColumnWidth * scale)
             .fillMaxHeight()
             .then(if (isMidnight) Modifier.dayDivider(palette.ink) else Modifier)
             .then(
@@ -347,7 +353,7 @@ private fun HourColumn(
         )
         val labelModifier = Modifier
             .align(Alignment.TopCenter)
-            .padding(top = 2.dp)
+            .padding(top = 2.dp * scale)
             .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
         // «Сейчас» без плашки и без кромки (Дима 01.12.2026): отличается тем, что подпись цвета текста; выбранный час отмечает
         // светлая колонка (HourBlock).
@@ -357,10 +363,11 @@ private fun HourColumn(
             condition = point.condition,
             isDay = point.isDay,
             wet = isStormWet(point.precipitationMm),
-            size = 24.dp,
+            // Значки растут не больше чем в 1,3 раза (design-system-details §4).
+            size = 24.dp * minOf(scale, GLYPH_MAX_SCALE),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 24.dp),
+                .padding(top = 24.dp * scale),
             description = if (drizzleHour) stringResource(R.string.wx_drizzle) else conditionName(point.condition),
             drizzle = drizzleHour,
         )
@@ -373,11 +380,14 @@ private fun HourColumn(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (curveY - TEMPERATURE_LABEL_RISE).dp)
+                .offset(y = (curveY - TEMPERATURE_LABEL_RISE).dp * scale)
                 .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true),
         )
     }
 }
+
+/** Предел роста значков ленты при крупном шрифте. */
+private const val GLYPH_MAX_SCALE = 1.3f
 
 /** Пунктир слева от первого часа нового дня. */
 private fun Modifier.dayDivider(ink: Color): Modifier = drawBehind {

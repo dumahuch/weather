@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -54,19 +54,20 @@ import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.NoPermissionTop
 import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.home.StateTop
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pages.AirTile
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
 import io.github.dumahuch.pogodaapp.ui.pages.PollenTile
 import io.github.dumahuch.pogodaapp.ui.pages.PressureTile
 import io.github.dumahuch.pogodaapp.ui.pages.UvTile
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.Place
 import io.github.dumahuch.pogodaapp.weather.PollenForecast
 import io.github.dumahuch.pogodaapp.weather.PollenLevel
 import java.time.Instant
-import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 
 /**
  * Вкладка «Подробно»: плитки с воздухом, пыльцой, давлением, УФ-индексом, солнцем и луной (ветер и влажность с 0.8.70
@@ -93,8 +94,12 @@ fun DetailsScreen(
         val viewportPx = constraints.maxHeight - WindowInsets.statusBars.getTop(density)
         val gapPx = with(density) { ARC_GAP.roundToPx() }
         val minPx = with(density) { ARC_MIN_HEIGHT.roundToPx() }
-        LaunchedEffect(viewportPx, contentPx, fit.current, fit.natural) {
-            if (contentPx > 0 && fit.current > 0 && fit.natural > 0) {
+        val large = largeFont()
+        LaunchedEffect(viewportPx, contentPx, fit.current, fit.natural, large) {
+            // При крупном шрифте страница всё равно прокручивается: кривую не сжимаем.
+            if (large) {
+                fit.forcedPx = ArcFit.NOT_FORCED
+            } else if (contentPx > 0 && fit.current > 0 && fit.natural > 0) {
                 val target = fitArcHeight(fit.current, viewportPx - contentPx, gapPx, minPx, fit.natural)
                 if (target != fit.current) fit.forcedPx = target
             }
@@ -183,6 +188,17 @@ private fun DetailsContent(
     val details = remember(forecast, now) { forecast.detailsAt(now) }
     val trend = remember(forecast, now) { PressureOutlook.trend(forecast.hourDetails, now) }
     // Каждая плитка открывает свою страницу; на плитке тот же символ, что на странице (0.8.80).
+    if (largeFont()) {
+        // Крупный шрифт: плитки в одну колонку, символ справа от числа (макет 11.12.2026).
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(TileSpacing)) {
+            AirTile(air, { onOpenPage(DetailPage.Air) }, Modifier.fillMaxWidth())
+            PollenTile(pollen, today, { onOpenPage(DetailPage.Pollen) }, Modifier.fillMaxWidth())
+            PressureTile(details, trend, { onOpenPage(DetailPage.Pressure) }, Modifier.fillMaxWidth())
+            UvTile(details, { onOpenPage(DetailPage.Uv) }, Modifier.fillMaxWidth())
+            SunMoonTile(place, forecast, now, fit, { onOpenPage(DetailPage.SunMoon) }, Modifier.fillMaxWidth())
+        }
+        return
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TileSpacing)) {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TileSpacing)) {
             AirTile(air, { onOpenPage(DetailPage.Air) }, Modifier.weight(1f).fillMaxHeight())

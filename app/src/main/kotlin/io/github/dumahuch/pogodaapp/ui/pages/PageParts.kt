@@ -67,6 +67,7 @@ import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.metric.drawWindArrow
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
@@ -496,7 +497,7 @@ internal fun PageTile(title: String, onOpen: () -> Unit, modifier: Modifier = Mo
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(title, style = pogodaText(12.5f, 700, color = palette.ink2), modifier = Modifier.fillMaxWidth(), maxLines = 1)
+        Text(title, style = pogodaText(12.5f, 700, color = palette.ink2), modifier = Modifier.fillMaxWidth(), maxLines = 2)
         content()
     }
 }
@@ -505,12 +506,20 @@ internal fun PageTile(title: String, onOpen: () -> Unit, modifier: Modifier = Mo
 @Composable
 internal fun TileValue(value: String, unit: String?, word: String?) {
     BigValue(value, unit)
-    word?.let { Text(it, style = pogodaText(14f, 600, lineHeight = 1.25f), maxLines = 2) }
+    word?.let { Text(it, style = pogodaText(14f, 600, lineHeight = 1.25f), maxLines = if (largeFont()) 3 else 2) }
 }
 
 /** Плитка «Подробно» с крупным значением, словом и символом-полукругом внизу по центру. */
 @Composable
 internal fun ColumnScope.GaugeTileBody(value: String, unit: String?, word: String?, gauge: @Composable () -> Unit) {
+    if (largeFont()) {
+        // Крупный шрифт: плитка во всю ширину, полукруг справа от числа и слова.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) { TileValue(value, unit, word) }
+            gauge()
+        }
+        return
+    }
     TileValue(value, unit, word)
     // Полукруг прижат к низу: соседняя плитка в ряду может быть выше.
     Spacer(Modifier.weight(1f).height(8.dp))

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +39,7 @@ import io.github.dumahuch.pogodaapp.ui.components.ICON_FILL_ALPHA
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.focusRing
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
 
@@ -107,64 +110,105 @@ internal class Caption(
 @Composable
 internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onOpen: (Metric) -> Unit = {}) {
     val palette = LocalPogodaPalette.current
-    val openLabel = stringResource(R.string.hour_show_details)
     val text = QuietInk.text(palette.ink, palette.infoBackdrop)
+    val divider = text.copy(alpha = 0.3f)
+    if (largeFont()) {
+        // Крупный шрифт: цифры колонками, значок над значением; слова об осадках строкой под ними во всю ширину,
+        // в трети ширины «Tagsüber» рвалось посреди слова, а «Днём и после обеда» обрезалось (стенд 12.12.2026).
+        val (wide, narrow) = items.partition { it.wide }
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                narrow.forEachIndexed { index, item ->
+                    if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
+                    CaptionItem(item, text, stacked = true, Modifier.weight(1f), onOpen)
+                }
+            }
+            wide.forEach { CaptionItem(it, text, stacked = false, Modifier.fillMaxWidth(), onOpen) }
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { index, item ->
-            if (index > 0) {
-                Box(Modifier.fillMaxHeight().width(1.dp).background(text.copy(alpha = 0.3f)))
-            }
-            val metric = item.metric
-            Row(
-                (if (item.wide) Modifier.weight(1f, fill = false) else Modifier)
-                    // Нажатие открывает страницу подробностей показателя (решение Димы 20.11.2026); отступ по высоте
-                    // чуть больше прежнего (6 dp вместо 2), чтобы попасть пальцем было проще.
-                    .then(
-                        if (metric != null) {
-                            Modifier.focusRing(RoundedCornerShape(Radius.Medium)).clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(metric) }
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-                    .clearAndSetSemantics { contentDescription = item.description },
-                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val tint = CaptionTints.icon(palette.ink, palette.smoke, item.hue, palette.infoBackdrop)
-                if (item.glyph != null) {
-                    SmallWeatherGlyph(
-                        condition = item.glyph,
-                        isDay = true,
-                        wet = false,
-                        size = 22.dp,
-                        modifier = Modifier.alpha(if (item.faded) FADED_GLYPH_ALPHA else 1f),
-                    )
-                } else {
-                    LineIconView(
-                        item.icon,
-                        18.dp,
-                        if (item.faded) QuietInk.fadedIcon(tint, palette.infoBackdrop) else tint,
-                        strokeWidth = 1.7f,
-                        fillAlpha = ICON_FILL_ALPHA,
-                        level = item.level,
-                    )
-                }
-                Text(
-                    item.text,
-                    style = if (item.wide) {
-                        pogodaText(14f, 400, color = text, lineHeight = 1.2f)
-                    } else {
-                        pogodaText(17f, 400, color = text, tabular = true)
-                    },
-                    textAlign = TextAlign.Center,
-                    maxLines = if (item.wide) 2 else 1,
-                )
-            }
+            if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
+            CaptionItem(item, text, stacked = false, if (item.wide) Modifier.weight(1f, fill = false) else Modifier, onOpen)
         }
     }
+}
+
+/** Один показатель: значок и цифра (или слова) рядом, при [stacked] значок над значением. Нажатие открывает его страницу. */
+@Composable
+private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: Modifier, onOpen: (Metric) -> Unit) {
+    val openLabel = stringResource(R.string.hour_show_details)
+    val metric = item.metric
+    val itemModifier = modifier
+        // Нажатие открывает страницу подробностей показателя (решение Димы 20.11.2026); отступ по высоте
+        // чуть больше прежнего (6 dp вместо 2), чтобы попасть пальцем было проще.
+        .then(
+            if (metric != null) {
+                Modifier.focusRing(RoundedCornerShape(Radius.Medium)).clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(metric) }
+            } else {
+                Modifier
+            },
+        )
+        .padding(horizontal = if (stacked) 4.dp else 8.dp, vertical = 6.dp)
+        .clearAndSetSemantics { contentDescription = item.description }
+    if (stacked) {
+        Column(itemModifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CaptionIcon(item)
+            CaptionText(item, text, large = true)
+        }
+    } else {
+        Row(
+            itemModifier,
+            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CaptionIcon(item)
+            CaptionText(item, text, large = largeFont())
+        }
+    }
+}
+
+/** Значок показателя: осадки значком погоды, остальное контуром с оттенком. */
+@Composable
+private fun CaptionIcon(item: Caption) {
+    val palette = LocalPogodaPalette.current
+    val tint = CaptionTints.icon(palette.ink, palette.smoke, item.hue, palette.infoBackdrop)
+    if (item.glyph != null) {
+        SmallWeatherGlyph(
+            condition = item.glyph,
+            isDay = true,
+            wet = false,
+            size = 22.dp,
+            modifier = Modifier.alpha(if (item.faded) FADED_GLYPH_ALPHA else 1f),
+        )
+    } else {
+        LineIconView(
+            item.icon,
+            18.dp,
+            if (item.faded) QuietInk.fadedIcon(tint, palette.infoBackdrop) else tint,
+            strokeWidth = 1.7f,
+            fillAlpha = ICON_FILL_ALPHA,
+            level = item.level,
+        )
+    }
+}
+
+/** Цифра или слова показателя; при крупном шрифте переносится по словам на две строки. */
+@Composable
+private fun CaptionText(item: Caption, color: Color, large: Boolean) {
+    Text(
+        item.text,
+        style = if (item.wide) {
+            pogodaText(14f, 400, color = color, lineHeight = 1.2f)
+        } else {
+            pogodaText(17f, 400, color = color, tabular = true, lineHeight = if (large) 1.15f else 1.25f)
+        },
+        textAlign = TextAlign.Center,
+        maxLines = if (item.wide || large) 2 else 1,
+    )
 }

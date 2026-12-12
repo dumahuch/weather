@@ -26,10 +26,11 @@ import io.github.dumahuch.pogodaapp.home.HeroWidth
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.heroDigitsSize
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
-import kotlinx.coroutines.launch
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** Наименьший промежуток над и под текущей погодой, когда свободного места почти нет (крупный шрифт системы). */
 internal val CENTER_EDGE = 12.dp
@@ -172,7 +173,9 @@ internal fun ColumnScope.ContentMiddle(
     }
     // Между блоком и плашками промежуток задан планом (в нём же отступ списка), чтобы три промежутка были равны.
     Spacer(Modifier.height(with(density) { mid.value.toDp() }).onSizeChanged { layout.middle = it.height })
-    val shown = plan?.shown ?: alerts.size
+    // Крупный шрифт: страница прокручивается, плашек столько же, сколько при обычном шрифте (а не одна, как давал расчёт).
+    val large = largeFont()
+    val shown = if (large) minOf(alerts.size, HeroFit.MAX_SHOWN) else plan?.shown ?: alerts.size
     Column(
         Modifier
             .fillMaxWidth()
@@ -184,7 +187,7 @@ internal fun ColumnScope.ContentMiddle(
             AlertsList(
                 alerts = alerts,
                 shown = shown,
-                more = plan?.more ?: false,
+                more = if (large) alerts.size > HeroFit.MAX_SHOWN else plan?.more ?: false,
                 expandedId = expandedAlert,
                 all = alertsAll,
                 area = state.alerts?.area,
