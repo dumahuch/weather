@@ -7,6 +7,7 @@ import io.github.dumahuch.pogodaapp.data.AirQualitySource
 import io.github.dumahuch.pogodaapp.data.AlertsSource
 import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.ForecastSource
+import io.github.dumahuch.pogodaapp.data.GeocodingParser
 import io.github.dumahuch.pogodaapp.data.GeocodingSource
 import io.github.dumahuch.pogodaapp.data.OpenMeteoParser
 import io.github.dumahuch.pogodaapp.data.PollenParser
@@ -22,6 +23,7 @@ import io.github.dumahuch.pogodaapp.places.PinnedForecastCaches
 import io.github.dumahuch.pogodaapp.places.PinnedPlace
 import io.github.dumahuch.pogodaapp.places.PinnedPlacesStorage
 import io.github.dumahuch.pogodaapp.places.PlaceChoice
+import io.github.dumahuch.pogodaapp.places.PlaceRelocalizer
 import io.github.dumahuch.pogodaapp.places.PlaceSearchModel
 import io.github.dumahuch.pogodaapp.places.PlaceSuggestion
 import io.github.dumahuch.pogodaapp.places.PlacesLogic
@@ -89,7 +91,7 @@ class HomeViewModel(
     private val pollenRegions: PollenRegionLocator? = null,
     private val pinnedStorage: PinnedPlacesStorage = MemoryPinnedPlacesStorage(),
     private val pinnedCaches: PinnedForecastCaches? = null,
-    geocoding: GeocodingSource? = null,
+    private val geocoding: GeocodingSource? = null,
     private val language: () -> String = { "en" },
     alerts: AlertsSource? = null,
     /** Где читаются файлы и разбирается JSON: главный поток для этого не годится (в тестах подставляется тестовый). */
@@ -150,6 +152,7 @@ class HomeViewModel(
 
     /** Вызывается при каждом открытии экрана. Обновляет, если данные не свежие или были ошибки. */
     fun onResumed(permissionGranted: Boolean) {
+        relocalizePinned()
         if (blockedByPermission(permissionGranted)) return
         val current = mutableState.value
         val fresh = lastSuccess?.let { Duration.between(it, clock.instant()) < REFRESH_AFTER } == true
@@ -201,7 +204,7 @@ class HomeViewModel(
      * прогноз). Если такое место (в пределах [PlacesLogic.SAME_PLACE_KM]) уже закреплено, открывается закреплённое.
      */
     fun preview(suggestion: PlaceSuggestion) {
-        val place = PinnedPlace.of(suggestion)
+        val place = PinnedPlace.of(suggestion, language())
         mutableMessage.value = null
         search.clear()
         val same = PlacesLogic.findSame(mutablePinned.value, place.latitude, place.longitude)
@@ -255,7 +258,7 @@ class HomeViewModel(
                 return@launch
             }
             val name = nameOrNull(point) ?: coordinatesLabel(point)
-            onDone(pinPlace(PinnedPlace.ofPoint(point, name)))
+            onDone(pinPlace(PinnedPlace.ofPoint(point, name, language())))
         }
     }
 
@@ -276,6 +279,41 @@ class HomeViewModel(
     fun dismissMessage() {
         if (locateJob?.isActive == true) return
         mutableMessage.value = null
+    }
+
+    private var relocalizing: Job? = null
+
+    /**
+     * Закреплённые места, названные на другом языке (или в старых файлах без языка), получают название на языке
+     * приложения: по одному запросу поиска на место, ближайший результат ([PlaceRelocalizer]). Нет сети или ошибка:
+     * названия остаются прежними, спросится при следующем открытии. Вызывается при каждом открытии экрана.
+     */
+    private fun relocalizePinned() {
+        val source = geocoding ?: return
+        if (relocalizing?.isActive == true) return
+        val lang = language()
+        if (mutablePinned.value.none { PlaceRelocalizer.isStale(it, lang) }) return
+        relocalizing = viewModelScope.launch {
+            for (stale in mutablePinned.value.filter { PlaceRelocalizer.isStale(it, lang) }) {
+                val found = try {
+                    GeocodingParser.parse(source.searchRaw(stale.name, lang))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    continue
+                }
+                replacePinned(PlaceRelocalizer.apply(stale, PlaceRelocalizer.pick(stale, found), lang))
+            }
+        }
+    }
+
+    /** Подменяет запись списка с тем же номером; если место за это время открепили, ничего не делает. */
+    private fun replacePinned(updated: PinnedPlace) {
+        val list = mutablePinned.value
+        if (list.none { it.id == updated.id }) return
+        val next = list.map { if (it.id == updated.id) updated else it }
+        mutablePinned.value = next
+        pinnedStorage.save(next)
     }
 
     private fun pinPlace(place: PinnedPlace): PinResult {

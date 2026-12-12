@@ -29,6 +29,16 @@ class PinnedPlacesStoreTest {
     }
 
     @Test
+    fun languageOfTheNameSurvivesSavingAndOldEntriesHaveNone() {
+        val file = File(folder.root, "pinned.json")
+        FilePinnedPlacesStorage(file).save(listOf(hannover.copy(language = "de")))
+        assertEquals("de", FilePinnedPlacesStorage(file).load().single().language)
+
+        file.writeText("""{"v":1,"places":[{"id":"x","name":"A","lat":1.0,"lon":2.0}]}""")
+        assertNull(FilePinnedPlacesStorage(file).load().single().language)
+    }
+
+    @Test
     fun missingFileGivesAnEmptyList() {
         assertTrue(FilePinnedPlacesStorage(File(folder.root, "none.json")).load().isEmpty())
     }

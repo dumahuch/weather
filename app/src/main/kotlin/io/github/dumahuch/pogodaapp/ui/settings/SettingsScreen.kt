@@ -404,6 +404,7 @@ fun SettingsScreen(
                 stringResource(R.string.about_map_title),
                 stringResource(R.string.about_map_text, LocalDate.now().year),
             )
+            LicensesLine()
             VersionLine(version)
         }
     }

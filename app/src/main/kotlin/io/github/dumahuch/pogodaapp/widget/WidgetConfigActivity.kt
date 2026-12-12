@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -176,8 +177,9 @@ private fun ConfigForm(initial: WidgetStyle, appIcons: WeatherIconStyle, palette
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(
+            // Панель по высоте содержимого (fill = false): с весом по умолчанию она тянулась до кнопки и низ оставался пустым.
             modifier = Modifier
-                .weight(1f)
+                .weight(1f, fill = false)
                 .fillMaxWidth()
                 .clip(panel)
                 .background(palette.glass)
@@ -216,6 +218,8 @@ private fun ConfigForm(initial: WidgetStyle, appIcons: WeatherIconStyle, palette
             },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = palette.buttonBackground, contentColor = palette.ink),
+            // Кромка как у кнопок приложения: заливка кнопки неба слабая, без кромки «Готово» читалось как простой текст.
+            border = BorderStroke(1.dp, palette.glassLine),
         ) {
             Text(stringResource(R.string.widget_done))
         }
