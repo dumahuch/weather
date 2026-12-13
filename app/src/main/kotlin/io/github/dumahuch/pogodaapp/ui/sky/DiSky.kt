@@ -140,6 +140,7 @@ internal class DiBitmapStore(private val context: Context) {
 internal class DiPainter(private val store: DiBitmapStore, private val celestial: CelestialBitmaps) {
 
     private val effects = SkyEffects()
+    private val hillSnow = HillSnowLook()
     private var tintKey = -1
     private var tintFilter: ColorFilter? = null
     private var cloudWeather: SkyWeather? = null
@@ -221,7 +222,7 @@ internal class DiPainter(private val store: DiBitmapStore, private val celestial
      * глубина 0 ([DiArt.Layer.Sky]); у гряд к этому ключу добавляется подъём.
      */
     private fun stillKey(look: SkyLook, loaded: List<SkyScene>, w: Double, h: Double): List<Any?> =
-        listOf<Any?>(look.weights, look.weather, look.veil, look.bodies, w, h) +
+        listOf<Any?>(look.weights, look.weather, look.veil, look.bodies, look.snowCover, w, h) +
             loaded.map { store.get(it) } + look.bodies.map { celestial.get(it.file) }
 
     private fun DrawScope.drawRidges(loaded: List<SkyScene>, look: SkyLook, pan: Double, w: Double, h: Double) {
@@ -230,15 +231,22 @@ internal class DiPainter(private val store: DiBitmapStore, private val celestial
         }
     }
 
-    /** Один слой картины, смешанный между временами суток каскадом (вес / сумма весов до него). */
+    /** Один слой картины, смешанный между временами суток каскадом (вес / сумма весов до него); гряды со снегом шейдером. */
     private fun DrawScope.drawArtLayer(layer: DiArt.Layer, loaded: List<SkyScene>, look: SkyLook, pan: Double, w: Double, h: Double) {
         val place = DiArt.place(layer, w, h, pan, look.lift)
+        val snowy = layer != DiArt.Layer.Sky && look.snowCover > 0.0
+        val light = if (snowy) DiArt.tint(look.weights) else null
         var sum = 0.0
         for (scene in loaded) {
             val image = store.get(scene)?.layers?.get(layer.ordinal) ?: continue
             val weight = look.weights[scene]
             sum += weight
-            drawPlaced(image, place, (weight / sum).toFloat())
+            val alpha = (weight / sum).toFloat()
+            if (light != null) {
+                hillSnow.draw(this, image, place.left.toFloat(), place.top.toFloat(), place.scale.toFloat(), alpha, look.snowCover, light)
+            } else {
+                drawPlaced(image, place, alpha)
+            }
         }
     }
 

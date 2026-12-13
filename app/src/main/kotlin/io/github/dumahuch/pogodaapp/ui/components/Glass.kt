@@ -280,6 +280,7 @@ private fun Modifier.glassFill(shape: Shape, glass: Glass, blur: Boolean, fogPat
         .glassFlash(glass.flash)
         .glassFog(glass.fog, palette.glass, fogPatch, glass.rain)
         .glassFrost(glass.frost, palette.glass, frostPatch)
+        .glassFlakes(glass.snow)
         .glassDrops(glass.rain)
 }
 

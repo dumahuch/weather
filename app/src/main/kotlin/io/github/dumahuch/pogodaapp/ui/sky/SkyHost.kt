@@ -59,6 +59,7 @@ import io.github.dumahuch.pogodaapp.sky.CloudLayers
 import io.github.dumahuch.pogodaapp.sky.DiArt
 import io.github.dumahuch.pogodaapp.sky.DiMaps
 import io.github.dumahuch.pogodaapp.sky.DiRaster
+import io.github.dumahuch.pogodaapp.sky.HillSnow
 import io.github.dumahuch.pogodaapp.sky.PrecipKind
 import io.github.dumahuch.pogodaapp.sky.PrecipSpec
 import io.github.dumahuch.pogodaapp.sky.SkyRaster
@@ -378,7 +379,11 @@ internal fun SkyHost(
 
     // Небо для линз капель и свечения тумана: тот же маленький снимок, раз в 10 с, пока идёт дождь или стекло запотело
     // (и на экране проверки тоже).
-    val raining = precip?.kind == PrecipKind.Rain
+    // Мокрое стекло: дождь, а снег теплее +0,5 °C тает на стекле каплями (слабее дождя той же силы).
+    val rainStrength = precip?.takeIf { it.kind == PrecipKind.Rain }?.strength
+        ?: precip?.takeIf { it.kind == PrecipKind.Snow && (snowTemperatureC(input, override) ?: 0.0) > SNOW_MELT_ON_GLASS_C }
+            ?.strength?.times(MELT_ON_GLASS_SHARE)
+    val raining = rainStrength != null
     val fogged = fog != null
     val lensLayer = rememberGraphicsLayer()
     val lensSky = remember { mutableStateOf<LensSky?>(null) }
@@ -404,7 +409,6 @@ internal fun SkyHost(
             delay(LENS_REPEAT_MILLIS)
         }
     }
-    val rainStrength = precip?.takeIf { it.kind == PrecipKind.Rain }?.strength
     // В мороз капли на стекле замерзают: вместо них иней.
     val frosty = frostTarget(input, override) > 0f
     // Стекло мокнет с начала дождя (по часам дождя), россыпь капель зависит от ветра (ступенью 5 км/ч, чтобы стекло не пересобиралось).
@@ -627,7 +631,7 @@ private fun buildSky(input: SkyInput, override: SkyOverride, now: Instant): SkyS
         windKmh = if (measured) input.windKmh else null,
         visibilityM = if (measured) input.visibilityM else null,
         drizzle = override.drizzleOr(input.drizzle),
-    )
+    ).withSnow(HillSnow.cover(lyingSnowCm(input, override)))
 }
 
 /** Ветер кнопки «Ветер» на экране проверки, км/ч. */
@@ -647,9 +651,12 @@ private fun precipSpec(sky: SkyState?, input: SkyInput?, override: SkyOverride):
         windKmh = if (override.windy == true) CHECK_WIND_KMH else (if (measured) input.windKmh else null) ?: sky.weather.wind,
         windFromDegrees = if (measured) input.windFromDegrees else null,
         drizzle = override.drizzleOr(input.drizzle),
-        temperatureC = override.frostC ?: input.temperatureC,
+        temperatureC = snowTemperatureC(input, override),
     )
 }
+
+/** Капли тающего снега на стекле: доля силы дождя при той же силе осадков. */
+private const val MELT_ON_GLASS_SHARE = 0.6
 
 private fun loadRaster(context: Context): SkyRaster? = try {
     context.assets.open(DiMaps.ASSET_PATH).use { DiRaster(DiMaps.read(it)) }

@@ -48,10 +48,17 @@ private var nextSeed = 1
 
 /**
  * Снег на карточках: высота сугроба [level] (dp, 0 без снега), ветер [windMs] и сторона, куда он дует ([lean]: +1 вправо,
- * −1 влево, 0 вдоль экрана), и часы осадков [clock] для снежной пыли с гребня (не число, пока часы стоят).
+ * −1 влево, 0 вдоль экрана), часы осадков [clock] для снежной пыли с гребня (не число, пока часы стоят) и прилипшие снежинки.
  */
 @Stable
-class SnowOnCards(val level: State<Float>, val windMs: Double, val lean: Double, val clock: State<Double>) {
+class SnowOnCards(
+    val level: State<Float>,
+    val windMs: Double,
+    val lean: Double,
+    val clock: State<Double>,
+    /** Сколько снежинок прилипло к стеклу (0…1), см. [glassFlakes]. */
+    val stuck: State<Float>,
+) {
     /** Перекос со знаком: больше нуля сугроб выше справа. */
     val skew: Double get() = lean * SnowDriftShape.windSkew(windMs)
 }
