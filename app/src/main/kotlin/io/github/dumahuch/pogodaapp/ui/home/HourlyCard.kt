@@ -308,10 +308,13 @@ internal fun WaterLayer(values: List<Double>, snowCm: List<Double>, locale: Loca
             drawPath(surface(rainHeights), edge, style = Stroke(width = 2f * unit, cap = StrokeCap.Round))
             if (hasSnow) {
                 // Кромка снега видна только там, где есть снег: между часами цвет плавно появляется и гаснет.
+                val total = size.width
+                val clear = snowEdge.copy(alpha = 0f)
+                // Внутри buildList «size» это размер списка, поэтому ширина холста взята заранее.
                 val stops = buildList {
-                    add(0f to (if (shares[0] > 0.0) snowEdge else snowEdge.copy(alpha = 0f)))
-                    for (i in shares.indices) add((x(i) / size.width).coerceIn(0f, 1f) to (if (shares[i] > 0.0) snowEdge else snowEdge.copy(alpha = 0f)))
-                    add(1f to (if (shares[last] > 0.0) snowEdge else snowEdge.copy(alpha = 0f)))
+                    add(0f to (if (shares[0] > 0.0) snowEdge else clear))
+                    for (i in shares.indices) add((x(i) / total).coerceIn(0f, 1f) to (if (shares[i] > 0.0) snowEdge else clear))
+                    add(1f to (if (shares[last] > 0.0) snowEdge else clear))
                 }
                 drawPath(
                     surface(heights),
