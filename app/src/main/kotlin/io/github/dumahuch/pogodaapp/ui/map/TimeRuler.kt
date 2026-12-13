@@ -14,10 +14,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
@@ -72,7 +70,6 @@ fun TimeRuler(
         modifier
             .semantics {
                 contentDescription = description
-                role = Role.Slider
                 stateDescription = clock
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = Duration.between(range.first, time).toMinutes().toFloat().coerceIn(0f, totalMinutes),
