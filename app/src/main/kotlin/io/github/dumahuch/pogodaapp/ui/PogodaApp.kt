@@ -54,6 +54,7 @@ import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
 import io.github.dumahuch.pogodaapp.ui.components.AppTab
 import io.github.dumahuch.pogodaapp.ui.components.BottomBar
 import io.github.dumahuch.pogodaapp.ui.components.Glass
+import io.github.dumahuch.pogodaapp.ui.components.LocalRainLedgesLive
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.details.DetailsScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.DayDetailScreen
@@ -403,40 +404,44 @@ fun PogodaApp(
                     }
                 },
         ) {
-            TabDeck(
-                active = tab.ordinal,
-                all = SKY_TABS,
-                ready = content != null,
-                modifier = Modifier.fillMaxSize(),
-            ) { index ->
-                when (AppTab.entries[index]) {
-                    AppTab.Home -> HomeScreen(
-                        state = state,
-                        refreshing = refreshing,
-                        permanentlyDenied = permanentlyDenied,
-                        actions = linked,
-                        pinnedName = chosenName,
-                        preview = previewing,
-                        expandedAlert = openAlert,
-                        alertsAll = alertsListOpen,
-                    )
+            // Под страницей колода прозрачна, но нарисована: её карточки не ловят дождь ([LocalRainLedgesLive]).
+            val deckLive = remember(back, underlay) { { deckIsLive(back.shift.value, underlay.alpha.value) } }
+            CompositionLocalProvider(LocalRainLedgesLive provides deckLive) {
+                TabDeck(
+                    active = tab.ordinal,
+                    all = SKY_TABS,
+                    ready = content != null,
+                    modifier = Modifier.fillMaxSize(),
+                ) { index ->
+                    when (AppTab.entries[index]) {
+                        AppTab.Home -> HomeScreen(
+                            state = state,
+                            refreshing = refreshing,
+                            permanentlyDenied = permanentlyDenied,
+                            actions = linked,
+                            pinnedName = chosenName,
+                            preview = previewing,
+                            expandedAlert = openAlert,
+                            alertsAll = alertsListOpen,
+                        )
 
-                    AppTab.Details -> DetailsScreen(
-                        state = state,
-                        permanentlyDenied = permanentlyDenied,
-                        actions = linked,
-                    )
+                        AppTab.Details -> DetailsScreen(
+                            state = state,
+                            permanentlyDenied = permanentlyDenied,
+                            actions = linked,
+                        )
 
-                    AppTab.Forecast -> ForecastScreen(
-                        state = state,
-                        permanentlyDenied = permanentlyDenied,
-                        week = forecastWeek,
-                        actions = linked,
-                        onWeek = { forecastWeek = it },
-                        onOpenDay = { openDay = it.toEpochDay() },
-                    )
+                        AppTab.Forecast -> ForecastScreen(
+                            state = state,
+                            permanentlyDenied = permanentlyDenied,
+                            week = forecastWeek,
+                            actions = linked,
+                            onWeek = { forecastWeek = it },
+                            onOpenDay = { openDay = it.toEpochDay() },
+                        )
 
-                    AppTab.Map -> Unit
+                        AppTab.Map -> Unit
+                    }
                 }
             }
         }

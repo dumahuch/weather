@@ -70,6 +70,12 @@ internal fun deckOffsetPx(back: Float, shift: Float, width: Int): Int = (deckShi
 /** Непрозрачность колоды с учётом жеста «назад» ([deckShiftWith]). */
 internal fun deckAlphaWith(back: Float, alpha: Float): Float = alpha + (1f - alpha) * deckArrival(back)
 
+/** Колода прозрачнее этого считается спрятанной под страницей: её карточки дождь не ловят. */
+private const val DECK_LIVE_ALPHA = 0.02f
+
+/** Видна ли колода (хоть чуть): под страницей она нарисована, но прозрачна, и её карточки дождь с неба не ловят. */
+internal fun deckIsLive(back: Float, alpha: Float): Boolean = deckAlphaWith(back, alpha) > DECK_LIVE_ALPHA
+
 /** Колода приходит быстрее окна: на месте и видна уже к [DECK_DONE] пути окна, чтобы предпросмотр был заметен. */
 internal fun deckArrival(back: Float): Float = (back / DECK_DONE).coerceIn(0f, 1f)
 

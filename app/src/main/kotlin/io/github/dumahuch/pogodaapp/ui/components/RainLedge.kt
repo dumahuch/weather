@@ -1,12 +1,15 @@
 package io.github.dumahuch.pogodaapp.ui.components
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 
@@ -58,6 +61,13 @@ class RainLedges {
     internal fun fresh(since: Long): List<Entry> = entries.filter { it.seen != 0L && it.seen >= since && it.right > it.left }
 }
 
+/**
+ * Видны ли сейчас карточки этой части экрана. Колода вкладок под страницей («Orte», «Einstellungen») остаётся нарисованной,
+ * только прозрачной и сдвинутой; без этого знака её карточки считались бы живыми, и дождь ловили бы невидимые карточки
+ * главного экрана: под ними висели бы капли посреди чужой страницы. Читается при рисовании.
+ */
+val LocalRainLedgesLive = staticCompositionLocalOf<() -> Boolean> { { true } }
+
 private var nextId = 1L
 
 /** Допуск сравнения границ карточки и её стекла, пиксели. */
@@ -80,7 +90,7 @@ private class RainLedgeElement(val rain: RainOnGlass) : ModifierNodeElement<Rain
     }
 }
 
-private class RainLedgeNode(private var rain: RainOnGlass) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
+private class RainLedgeNode(private var rain: RainOnGlass) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
 
     private val entry = RainLedges.Entry(nextId++)
 
@@ -111,7 +121,7 @@ private class RainLedgeNode(private var rain: RainOnGlass) : Modifier.Node(), Dr
 
     override fun ContentDrawScope.draw() {
         // Часы читаются при рисовании: пока карточка на экране и дождь идёт, она перерисовывается и отмечается каждый шаг.
-        if (rain.clock.value.isFinite()) entry.seen = System.nanoTime()
+        if (rain.clock.value.isFinite() && currentValueOf(LocalRainLedgesLive)()) entry.seen = System.nanoTime()
         drawContent()
     }
 }

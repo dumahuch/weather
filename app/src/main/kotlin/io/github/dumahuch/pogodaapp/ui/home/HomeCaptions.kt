@@ -84,8 +84,8 @@ private const val FADED_GLYPH_ALPHA = 0.55f
 /**
  * Один показатель строки под температурой: значок и подпись рядом. [description] читает экран вместо подписи (полная фраза
  * со словом: «Влажность 88 %»). [hue]: оттенок значка ([CaptionTints]). [faded]: значок ослаблен, когда показывать нечего
- * («Нет» у осадков). [wide]: подпись из слов,
- * ей отдаётся всё оставшееся место, и она переносится на вторую строку, если не помещается.
+ * («Нет» у осадков). [wide]: подпись из слов, она стоит под значком
+ * и переносится на две-три строки, если не помещается в треть.
  */
 internal class Caption(
     val icon: LineIcon,
@@ -104,8 +104,8 @@ internal class Caption(
 
 /**
  * Одна строка из трёх показателей (влажность, ветер, осадки до конца дня): у каждого значок слева от цифры или слова,
- * между ними тонкие вертикальные черты. Значок и цифра рядом позволили сделать их крупнее прежних мелких подписей
- * (цифра 17 sp, значок 18 dp). Цвет приглушён ([QuietInk]): это второстепенные данные, контраст не выше нужного.
+ * между ними тонкие вертикальные черты. Обычный шрифт: три равные трети, слова об осадках под значком дождя. Значок и цифра
+ * рядом позволили сделать их крупнее прежних мелких подписей (цифра 17 sp, значок 18 dp). Цвет приглушён ([QuietInk]): это второстепенные данные, контраст не выше нужного.
  */
 @Composable
 internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onOpen: (Metric) -> Unit = {}) {
@@ -127,14 +127,11 @@ internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onO
         }
         return
     }
-    Row(
-        modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // Обычный шрифт: три равные трети (решение Димы 13.12.2026), слова об осадках стоят под значком дождя и переносятся.
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
-            CaptionItem(item, text, stacked = false, if (item.wide) Modifier.weight(1f, fill = false) else Modifier, onOpen)
+            CaptionItem(item, text, stacked = item.wide, Modifier.weight(1f), onOpen)
         }
     }
 }
@@ -154,7 +151,7 @@ private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: 
                 Modifier
             },
         )
-        .padding(horizontal = if (stacked) 4.dp else 8.dp, vertical = 6.dp)
+        .padding(horizontal = if (stacked) 4.dp else 6.dp, vertical = 6.dp)
         .clearAndSetSemantics { contentDescription = item.description }
     if (stacked) {
         Column(itemModifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -209,6 +206,6 @@ private fun CaptionText(item: Caption, color: Color, large: Boolean) {
             pogodaText(17f, 400, color = color, tabular = true, lineHeight = if (large) 1.15f else 1.25f)
         },
         textAlign = TextAlign.Center,
-        maxLines = if (item.wide || large) 2 else 1,
+        maxLines = if (item.wide) 3 else if (large) 2 else 1,
     )
 }
