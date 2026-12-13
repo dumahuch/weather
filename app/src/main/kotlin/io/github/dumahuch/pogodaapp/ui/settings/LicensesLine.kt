@@ -76,14 +76,14 @@ internal fun LicensesLine() {
 /**
  * Окно с полными текстами: сплошная плита без стекла, размытия, капель и тени (светлая при тёмном тексте неба, иначе
  * тёмная, цвета как у настройки «Заливка карточек»), текст прокручивается, кнопка «Закрыть» и жест «назад» закрывают.
- * Тексты читаются из `assets` только при открытии.
+ * Тексты читаются из `assets` только при открытии, жёсткие переносы строк склеены ([reflowLicense]).
  */
 @Composable
 private fun LicensesWindow(onClose: () -> Unit) {
     val sky = LocalPogodaPalette.current
     val plate = sky.forCards(if (sky.darkInk) CardFill.SolidLight else CardFill.SolidDark)
     val assets = LocalContext.current.assets
-    val texts = remember(assets) { LICENSE_FILES.map { readLicense(assets, it) } }
+    val texts = remember(assets) { LICENSE_FILES.map { reflowLicense(readLicense(assets, it)) } }
     val maxHeight = (LocalConfiguration.current.screenHeightDp * WINDOW_HEIGHT_SHARE).dp
     val shape = RoundedCornerShape(24.dp)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -107,9 +107,18 @@ private fun LicensesWindow(onClose: () -> Unit) {
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                texts.forEach { Text(it, style = pogodaText(12f, 400, color = plate.ink2, lineHeight = 1.4f)) }
+                texts.forEach { license ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        license.forEach { part ->
+                            Text(
+                                part.text,
+                                style = if (part.heading) pogodaText(12f, 700, color = plate.ink, lineHeight = 1.4f) else pogodaText(12f, 400, color = plate.ink2, lineHeight = 1.4f),
+                            )
+                        }
+                    }
+                }
             }
             Box(
                 Modifier
