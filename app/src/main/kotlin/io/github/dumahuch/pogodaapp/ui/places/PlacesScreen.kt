@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -313,7 +315,7 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
 
 @Composable
 private fun Header(title: String) {
-    Text(title, style = pogodaText(20f, 600, lineHeight = 1.2f), maxLines = 1)
+    Text(title, style = pogodaText(20f, 600, lineHeight = 1.2f), maxLines = 1, modifier = Modifier.semantics { heading() })
 }
 
 /**
@@ -438,15 +440,8 @@ private fun SearchField(initial: String, onQuery: (String) -> Unit, modifier: Mo
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LineIconView(LineIcons.Search, 18.dp, palette.ink2)
+        // Подсказка внутри поля (decorator): экранный диктор читает её как имя поля, а введённый текст остаётся значением.
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (text.isEmpty()) {
-                Text(
-                    stringResource(R.string.places_search_hint),
-                    style = pogodaText(15f, 500, color = palette.ink2),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             BasicTextField(
                 state = state,
                 lineLimits = TextFieldLineLimits.SingleLine,
@@ -457,6 +452,19 @@ private fun SearchField(initial: String, onQuery: (String) -> Unit, modifier: Mo
                     imeAction = ImeAction.Search,
                 ),
                 onKeyboardAction = KeyboardActionHandler { keyboard?.hide() },
+                decorator = TextFieldDecorator { inner ->
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                        if (text.isEmpty()) {
+                            Text(
+                                stringResource(R.string.places_search_hint),
+                                style = pogodaText(15f, 500, color = palette.ink2),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        inner()
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         }

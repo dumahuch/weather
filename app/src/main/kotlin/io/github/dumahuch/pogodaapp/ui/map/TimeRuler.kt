@@ -13,8 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -24,6 +30,8 @@ import io.github.dumahuch.pogodaapp.ui.pogodaText
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 /** Ширина одного часа на шкале: вся шкала (около четырёх с половиной часов) занимает почти всю ширину панели. */
 private val HourWidth = 64.dp
@@ -56,9 +64,30 @@ fun TimeRuler(
     val report by rememberUpdatedState(onTime)
     val settled by rememberUpdatedState(onSettled)
 
+    // Для экранного диктора шкала это ползунок: время читается («16:40»), листается по четверти часа жестами диктора.
+    val totalMinutes = Duration.between(range.first, range.second).toMinutes().toFloat()
+    val clock = time.atZone(zone).toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))
+
     Canvas(
         modifier
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                role = Role.Slider
+                stateDescription = clock
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = Duration.between(range.first, time).toMinutes().toFloat().coerceIn(0f, totalMinutes),
+                    range = 0f..totalMinutes,
+                    steps = (totalMinutes / SPOKEN_STEP_MIN).toInt() - 1,
+                )
+                setProgress { target ->
+                    val minutes = (target / SPOKEN_STEP_MIN).roundToInt() * SPOKEN_STEP_MIN
+                    val moved = range.first.plus(Duration.ofMinutes(minutes.toLong()))
+                        .let { if (it.isBefore(range.first)) range.first else if (it.isAfter(range.second)) range.second else it }
+                    report(moved)
+                    settled()
+                    true
+                }
+            }
             .pointerInput(range) {
                 val hourPx = HourWidth.toPx()
                 detectHorizontalDragGestures(
@@ -114,3 +143,6 @@ fun TimeRuler(
 }
 
 private const val HOUR_MS = 3_600_000L
+
+/** Шаг, которым диктор двигает ползунок шкалы, минут. */
+private const val SPOKEN_STEP_MIN = 15
