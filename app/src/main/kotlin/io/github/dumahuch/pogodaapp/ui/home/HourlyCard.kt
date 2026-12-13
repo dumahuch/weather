@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -104,7 +106,7 @@ fun HourlyFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
         Text(
             stringResource(R.string.hourly_title),
             style = pogodaText(13f, 700),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp).semantics { heading() },
         )
         content()
     }
@@ -357,7 +359,15 @@ private fun HourColumn(
             .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
         // «Сейчас» без плашки и без кромки (Дима 01.12.2026): отличается тем, что подпись цвета текста; выбранный час отмечает
         // светлая колонка (HourBlock).
-        Text(label, style = labelStyle, maxLines = 1, softWrap = false, modifier = labelModifier)
+        // «17» диктор читает числом; час читается как время («17:00»).
+        val labelSpoken = if (label.isNotEmpty() && label.all { it.isDigit() }) "$label:00" else label
+        Text(
+            label,
+            style = labelStyle,
+            maxLines = 1,
+            softWrap = false,
+            modifier = labelModifier.semantics { contentDescription = labelSpoken },
+        )
 
         SmallWeatherGlyph(
             condition = point.condition,

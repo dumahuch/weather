@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -177,7 +178,7 @@ internal fun PageTitle(title: String, date: String?, modifier: Modifier = Modifi
     val dateStyle = pogodaText(13f, 500, color = palette.ink2)
     if (largeFont()) {
         Column(modifier.fillMaxWidth().heightIn(min = 40.dp)) {
-            Text(title, style = titleStyle)
+            Text(title, style = titleStyle, modifier = Modifier.semantics { heading() })
             if (date != null) Text(date, style = dateStyle)
         }
         return
@@ -189,7 +190,7 @@ internal fun PageTitle(title: String, date: String?, modifier: Modifier = Modifi
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
-        Text(title, style = titleStyle)
+        Text(title, style = titleStyle, modifier = Modifier.semantics { heading() })
         if (date != null) {
             Text(
                 date,

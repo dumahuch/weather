@@ -506,6 +506,12 @@ internal fun PageTile(title: String, onOpen: () -> Unit, modifier: Modifier = Mo
 @Composable
 internal fun TileValue(value: String, unit: String?, word: String?) {
     BigValue(value, unit)
+    TileWord(word)
+}
+
+/** Слово под значением плитки («Удовлетворительно», «Очень высокий»). */
+@Composable
+private fun TileWord(word: String?) {
     word?.let { Text(it, style = pogodaText(14f, 600, lineHeight = 1.25f), maxLines = if (largeFont()) 3 else 2) }
 }
 
@@ -513,11 +519,13 @@ internal fun TileValue(value: String, unit: String?, word: String?) {
 @Composable
 internal fun ColumnScope.GaugeTileBody(value: String, unit: String?, word: String?, gauge: @Composable () -> Unit) {
     if (largeFont()) {
-        // Крупный шрифт: плитка во всю ширину, полукруг справа от числа и слова.
+        // Крупный шрифт: плитка во всю ширину, полукруг справа от числа, слово под ними на всю ширину:
+        // рядом с полукругом длинное слово («Удовлетворительно») рвалось посреди слова (стенд 12.12.2026, шрифт 1,8 и 2,0).
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) { TileValue(value, unit, word) }
+            Box(Modifier.weight(1f)) { BigValue(value, unit) }
             gauge()
         }
+        TileWord(word)
         return
     }
     TileValue(value, unit, word)

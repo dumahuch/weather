@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,7 +92,9 @@ internal fun GroupHeading(text: String, first: Boolean = false) {
         Text(
             text.uppercase(),
             style = pogodaText(11.5f, 700, color = ink2, letterSpacing = 0.8.sp),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 16.dp, bottom = 4.dp),
+            modifier = Modifier
+                .padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 16.dp, bottom = 4.dp)
+                .semantics { heading() },
         )
     }
 }
@@ -116,7 +120,7 @@ internal fun SectionHeading(text: String) {
     Text(
         text,
         style = pogodaText(15f, 600),
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 

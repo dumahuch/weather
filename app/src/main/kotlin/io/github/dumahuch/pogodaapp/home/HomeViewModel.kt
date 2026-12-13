@@ -7,7 +7,6 @@ import io.github.dumahuch.pogodaapp.data.AirQualitySource
 import io.github.dumahuch.pogodaapp.data.AlertsSource
 import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.ForecastSource
-import io.github.dumahuch.pogodaapp.data.GeocodingParser
 import io.github.dumahuch.pogodaapp.data.GeocodingSource
 import io.github.dumahuch.pogodaapp.data.OpenMeteoParser
 import io.github.dumahuch.pogodaapp.data.PollenParser
@@ -27,6 +26,7 @@ import io.github.dumahuch.pogodaapp.places.PlaceRelocalizer
 import io.github.dumahuch.pogodaapp.places.PlaceSearchModel
 import io.github.dumahuch.pogodaapp.places.PlaceSuggestion
 import io.github.dumahuch.pogodaapp.places.PlacesLogic
+import io.github.dumahuch.pogodaapp.places.lookup
 import io.github.dumahuch.pogodaapp.places.PlacesMessage
 import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.Forecast
@@ -285,7 +285,7 @@ class HomeViewModel(
 
     /**
      * Закреплённые места, названные на другом языке (или в старых файлах без языка), получают название на языке
-     * приложения: по одному запросу поиска на место, ближайший результат ([PlaceRelocalizer]). Нет сети или ошибка:
+     * приложения: сначала по почтовому индексу точки, затем по названию, ближайший результат ([PlaceRelocalizer]). Нет сети или ошибка:
      * названия остаются прежними, спросится при следующем открытии. Вызывается при каждом открытии экрана.
      */
     private fun relocalizePinned() {
@@ -295,14 +295,10 @@ class HomeViewModel(
         if (mutablePinned.value.none { PlaceRelocalizer.isStale(it, lang) }) return
         relocalizing = viewModelScope.launch {
             for (stale in mutablePinned.value.filter { PlaceRelocalizer.isStale(it, lang) }) {
-                val found = try {
-                    GeocodingParser.parse(source.searchRaw(stale.name, lang))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    continue
-                }
-                replacePinned(PlaceRelocalizer.apply(stale, PlaceRelocalizer.pick(stale, found), lang))
+                val found = PlaceRelocalizer.lookup(stale, lang, namer, source)
+                // Ошибка сети и ничего не найдено: название прежнее, спросим при следующем открытии.
+                if (found.picked == null && found.failed) continue
+                replacePinned(PlaceRelocalizer.apply(stale, found.picked, lang))
             }
         }
     }

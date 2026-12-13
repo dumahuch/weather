@@ -35,6 +35,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -101,7 +102,7 @@ internal fun Card(modifier: Modifier = Modifier, padded: Boolean = true, content
 
 @Composable
 internal fun CardTitle(title: String, modifier: Modifier = Modifier) {
-    Text(title, style = pogodaText(12.5f, 700, color = LocalPogodaPalette.current.ink2), modifier = modifier, maxLines = 1)
+    Text(title, style = pogodaText(12.5f, 700, color = LocalPogodaPalette.current.ink2), modifier = modifier.semantics { heading() }, maxLines = 1)
 }
 
 /**

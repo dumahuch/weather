@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -287,6 +288,8 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
         }
     }
     val days = dates.map { pollen.on(it) }
+    val inAlertsText = stringResource(R.string.pg_in_alerts)
+    val noDataText = stringResource(R.string.air_no_data)
     Card {
         CardTitle(stringResource(R.string.pg_days_3))
         Row(Modifier.padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -305,8 +308,18 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
         }
         order.forEach { kind ->
             Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
+            // Диктору строка читается целиком вместе с днями: «Берёза, в уведомлениях: сегодня нет, завтра нет, вт нет».
+            val rowSpoken = buildString {
+                append(kinds[kind.ordinal])
+                if (kind in alertKinds) append(", ").append(inAlertsText)
+                heads.forEachIndexed { i, head ->
+                    append(if (i == 0) ": " else ", ")
+                    val level = days[i]?.get(kind)
+                    append(head).append(' ').append(if (level != null) continuationCase(levels[level.halves], locale) else noDataText)
+                }
+            }
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) {},
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) { contentDescription = rowSpoken },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {

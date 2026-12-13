@@ -23,6 +23,8 @@ class LocalizedPlaceNamer(
 
     override suspend fun countryCodeOf(point: GeoPoint): String? = inner.countryCodeOf(point)
 
+    override suspend fun postalCodeOf(point: GeoPoint): String? = inner.postalCodeOf(point)
+
     override suspend fun diagnose(point: GeoPoint): String? = inner.diagnose(point)
 
     private suspend fun localized(raw: String, point: GeoPoint): String? {

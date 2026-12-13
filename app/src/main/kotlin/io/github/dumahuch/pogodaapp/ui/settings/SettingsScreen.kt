@@ -39,6 +39,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.settings.CardFill
@@ -149,7 +151,12 @@ fun SettingsScreen(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.settings_title), style = pogodaText(20f, 600, lineHeight = 1.2f), maxLines = 1)
+        Text(
+            stringResource(R.string.settings_title),
+            style = pogodaText(20f, 600, lineHeight = 1.2f),
+            maxLines = 1,
+            modifier = Modifier.semantics { heading() },
+        )
         val iconName = stringResource(
             if (iconStyle == WeatherIconStyle.Glass) R.string.settings_icons_glass else R.string.settings_icons_outline,
         )
