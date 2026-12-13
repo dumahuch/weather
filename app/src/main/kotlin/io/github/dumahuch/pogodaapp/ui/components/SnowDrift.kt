@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.components
 
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -10,6 +11,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.node.DrawModifierNode
@@ -44,24 +47,34 @@ private val BOTTOM_SNOW = Color(0xFFB8C8E0)
 private var nextSeed = 1
 
 /**
- * Сугроб на верхней кромке карточки, растёт пока идёт снег ([level] высота в dp, 0 без снега). Рисуется позади карточки
- * и вне её границ: только над верхней кромкой. У кнопок и нижней панели [maxShare] ограничивает высоту долей высоты
- * элемента (у карточек без ограничения), чтобы маленькая кнопка не тонула в снегу.
+ * Снег на карточках: высота сугроба [level] (dp, 0 без снега), ветер [windMs] и сторона, куда он дует ([lean]: +1 вправо,
+ * −1 влево, 0 вдоль экрана), и часы осадков [clock] для снежной пыли с гребня (не число, пока часы стоят).
  */
-internal fun Modifier.snowDrift(shape: Shape, level: State<Float>?, tint: Color, maxShare: Float = Float.MAX_VALUE): Modifier =
-    if (level == null) this else this then SnowDriftElement(shape, level, tint, maxShare)
+@Stable
+class SnowOnCards(val level: State<Float>, val windMs: Double, val lean: Double, val clock: State<Double>) {
+    /** Перекос со знаком: больше нуля сугроб выше справа. */
+    val skew: Double get() = lean * SnowDriftShape.windSkew(windMs)
+}
 
-private class SnowDriftElement(val shape: Shape, val level: State<Float>, val tint: Color, val maxShare: Float) :
+/**
+ * Сугроб на верхней кромке карточки ([SnowOnCards]). Рисуется позади карточки и вне её границ: над верхней кромкой и козырьком
+ * за подветренный край. У кнопок и нижней панели [maxShare] ограничивает высоту долей высоты элемента (у карточек без
+ * ограничения), чтобы маленькая кнопка не тонула в снегу; у них сугроб ровный, без козырька и пыли.
+ */
+internal fun Modifier.snowDrift(shape: Shape, snow: SnowOnCards?, tint: Color, maxShare: Float = Float.MAX_VALUE): Modifier =
+    if (snow == null) this else this then SnowDriftElement(shape, snow, tint, maxShare)
+
+private class SnowDriftElement(val shape: Shape, val snow: SnowOnCards, val tint: Color, val maxShare: Float) :
     ModifierNodeElement<SnowDriftNode>() {
-    override fun create() = SnowDriftNode(shape, level, tint, maxShare)
+    override fun create() = SnowDriftNode(shape, snow, tint, maxShare)
 
-    override fun update(node: SnowDriftNode) = node.update(shape, level, tint, maxShare)
+    override fun update(node: SnowDriftNode) = node.update(shape, snow, tint, maxShare)
 
     override fun equals(other: Any?): Boolean =
-        other is SnowDriftElement && other.shape == shape && other.level === level && other.tint == tint && other.maxShare == maxShare
+        other is SnowDriftElement && other.shape == shape && other.snow === snow && other.tint == tint && other.maxShare == maxShare
 
     override fun hashCode(): Int =
-        ((shape.hashCode() * 31 + System.identityHashCode(level)) * 31 + tint.hashCode()) * 31 + maxShare.hashCode()
+        ((shape.hashCode() * 31 + System.identityHashCode(snow)) * 31 + tint.hashCode()) * 31 + maxShare.hashCode()
 
     override fun InspectorInfo.inspectableProperties() {
         name = "snowDrift"
@@ -70,7 +83,7 @@ private class SnowDriftElement(val shape: Shape, val level: State<Float>, val ti
 
 private class SnowDriftNode(
     private var shape: Shape,
-    private var level: State<Float>,
+    private var snow: SnowOnCards,
     private var tint: Color,
     private var maxShare: Float,
 ) : Modifier.Node(), DrawModifierNode {
@@ -78,28 +91,51 @@ private class SnowDriftNode(
     /** Свой у каждой карточки: соседние сугробы не должны быть одинаковыми. */
     private val seed = nextSeed++
 
-    fun update(shape: Shape, level: State<Float>, tint: Color, maxShare: Float) {
+    /** Пылинки с гребня: место на гребне (dp от подветренного края), скорости, радиус, фаза; свои у каждой карточки. */
+    private val dust = Random(seed * DUST_SEED.toLong()).let { random ->
+        List(DUST_GRAINS) {
+            Dust(
+                from = random.nextDouble() * DUST_SPAN_DP,
+                vx = DUST_VX_MIN + random.nextDouble() * (DUST_VX_MAX - DUST_VX_MIN),
+                vy = DUST_VY_MIN + random.nextDouble() * (DUST_VY_MAX - DUST_VY_MIN),
+                radius = DUST_R_MIN + random.nextDouble() * (DUST_R_MAX - DUST_R_MIN),
+                phase = random.nextDouble(),
+            )
+        }
+    }
+
+    fun update(shape: Shape, snow: SnowOnCards, tint: Color, maxShare: Float) {
         this.shape = shape
-        this.level = level
+        this.snow = snow
         this.tint = tint
         this.maxShare = maxShare
         invalidateDraw()
     }
 
     override fun ContentDrawScope.draw() {
-        val height = minOf(level.value, size.height / density * maxShare)
-        if (height >= MIN_VISIBLE_DP && size.width > 0f) drawDrift(height)
+        val card = maxShare == Float.MAX_VALUE
+        val height = minOf(snow.level.value, size.height / density * maxShare)
+        if (height >= MIN_VISIBLE_DP && size.width > 0f) {
+            val skew = if (card) snow.skew else 0.0
+            // Подветренная сторона рисуется справа; ветер влево зеркалит сугроб.
+            if (skew < 0) {
+                scale(-1f, 1f, Offset(size.width / 2f, 0f)) { drawDrift(height, -skew, card) }
+            } else {
+                drawDrift(height, skew, card)
+            }
+        }
         drawContent()
     }
 
-    private fun ContentDrawScope.drawDrift(heightDp: Float) {
+    private fun DrawScope.drawDrift(heightDp: Float, skew: Double, card: Boolean) {
         val px = density
         val width = size.width / px.toDouble()
         val radius = topRadiusDp(shape.createOutline(size, layoutDirection, this), px)
         val h = heightDp.toDouble()
         fun base(x: Double) = SnowDriftShape.edgeDrop(x, width, radius)
-        fun top(x: Double) = base(x) - h * SnowDriftShape.profile(x, seed) * SnowDriftShape.taper(x, width)
+        fun top(x: Double) = base(x) - h * SnowDriftShape.share(x, width, seed, skew)
         val last = width - EDGE_DP
+        val cornice = if (card) SnowDriftShape.corniceDp(h, skew, snow.windMs) else 0.0
 
         val body = Path()
         val rim = Path()
@@ -112,7 +148,17 @@ private class SnowDriftNode(
             if (x == EDGE_DP) rim.moveTo(lifted.x, lifted.y) else rim.lineTo(lifted.x, lifted.y)
             x += STEP_DP
         }
-        x = last
+        x -= STEP_DP
+        if (cornice >= MIN_CORNICE_DP) {
+            // Козырёк: гребень выходит за подветренный край и свисает, снизу возвращается к кромке карточки.
+            val crest = top(x)
+            val tipX = width + cornice
+            val tipY = crest + cornice * CORNICE_DROOP
+            body.quadraticTo(((width + cornice * 0.6) * px).toFloat(), ((crest - h * 0.04) * px).toFloat(), (tipX * px).toFloat(), (tipY * px).toFloat())
+            rim.quadraticTo(((width + cornice * 0.6) * px).toFloat(), ((crest - h * 0.04 - RIM_LIFT_DP) * px).toFloat(), (tipX * px).toFloat(), ((tipY - RIM_LIFT_DP) * px).toFloat())
+            val under = maxOf(CORNICE_MIN_THICK_DP, h * CORNICE_THICK)
+            body.quadraticTo((width * px).toFloat(), ((tipY + under) * px).toFloat(), (x * px).toFloat(), ((base(x) + SINK_DP) * px).toFloat())
+        }
         while (x >= EDGE_DP) {
             body.lineTo((x * px).toFloat(), ((base(x) + SINK_DP) * px).toFloat())
             x -= STEP_DP
@@ -132,10 +178,32 @@ private class SnowDriftNode(
         val rimWidth = minOf(RIM_WIDTH_DP, heightDp) * px
         drawPath(rim, Color.White.copy(alpha = 0.9f * fade), style = Stroke(width = rimWidth, cap = StrokeCap.Round))
         drawGrain(h, width, px, fade, ::top)
+        if (card) drawDust(h, width, px, fade, ::top)
+    }
+
+    /**
+     * Снежная пыль: при ветре от 4–5 м/с с гребня у подветренного края срываются крупинки и улетают за кромку, поднимаясь и
+     * опускаясь. Часы читаются только тогда, поэтому без пыли карточка не перерисовывается каждый кадр.
+     */
+    private fun DrawScope.drawDust(h: Double, width: Double, px: Float, fade: Float, top: (Double) -> Double) {
+        val strength = SnowDriftShape.powder(snow.windMs)
+        if (strength <= 0.0 || h < DUST_MIN_DP) return
+        val t = snow.clock.value
+        if (!t.isFinite()) return
+        val speed = snow.windMs / DUST_REF_MS
+        for (grain in dust) {
+            val age = ((t / DUST_LIFE + grain.phase) % 1.0) * DUST_LIFE
+            val x0 = width - EDGE_DP - grain.from
+            val x = x0 + grain.vx * speed * age
+            val y = top(x0) - grain.vy * age + DUST_FALL * age * age
+            val life = 1 - age / DUST_LIFE
+            val alpha = (DUST_ALPHA * strength * fade * life * minOf(1.0, age * DUST_FADE_IN)).toFloat()
+            drawCircle(Color.White.copy(alpha = alpha), (grain.radius * px).toFloat(), Offset((x * px).toFloat(), (y * px).toFloat()))
+        }
     }
 
     /** Зерно: тёмные и светлые крупинки внутри сугроба и несколько ярких искорок. */
-    private fun ContentDrawScope.drawGrain(h: Double, width: Double, px: Float, fade: Float, top: (Double) -> Double) {
+    private fun DrawScope.drawGrain(h: Double, width: Double, px: Float, fade: Float, top: (Double) -> Double) {
         val random = Random(seed * GRAIN_SEED.toLong() + 1)
         val edge = minOf(GRAIN_EDGE_DP, width / 4)
         repeat(GRAINS) {
@@ -161,6 +229,31 @@ private class SnowDriftNode(
     }
 }
 
+private class Dust(val from: Double, val vx: Double, val vy: Double, val radius: Double, val phase: Double)
+
 private const val GRAIN_SEED = 7919
+
+/** Козырёк: короче этого (dp) не рисуется; насколько свисает кончик (доля выноса) и толщина снизу (доля высоты, не тоньше dp). */
+private const val MIN_CORNICE_DP = 0.8
+private const val CORNICE_DROOP = 0.35
+private const val CORNICE_THICK = 0.3
+private const val CORNICE_MIN_THICK_DP = 1.5
+
+/** Пыль: число крупинок, откуда с гребня (dp от края), скорости (dp/с при ветре [DUST_REF_MS]), размер, жизнь (с). */
+private const val DUST_SEED = 6151
+private const val DUST_GRAINS = 16
+private const val DUST_SPAN_DP = 40.0
+private const val DUST_VX_MIN = 35.0
+private const val DUST_VX_MAX = 80.0
+private const val DUST_VY_MIN = 4.0
+private const val DUST_VY_MAX = 14.0
+private const val DUST_R_MIN = 0.5
+private const val DUST_R_MAX = 1.3
+private const val DUST_LIFE = 1.4
+private const val DUST_FALL = 9.0
+private const val DUST_REF_MS = 7.0
+private const val DUST_ALPHA = 0.8
+private const val DUST_FADE_IN = 8.0
+private const val DUST_MIN_DP = 3.0
 private const val SPECK_MIN_DP = 3.0
 private const val SPECK_DEPTH = 0.8

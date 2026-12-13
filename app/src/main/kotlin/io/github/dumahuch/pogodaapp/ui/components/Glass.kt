@@ -75,8 +75,8 @@ class Glass internal constructor(
     internal val cardBlur: HazeBlurStyle,
     /** Тень карточек «Выраженная» (настройка): вторая тень и светлая кромка у всех стеклянных карточек, см. [CardLift]. */
     internal val lifted: Boolean = false,
-    /** Высота сугроба на верхней кромке карточек в dp (0 без снега), пусто у стекла без неба; см. [snowDrift]. */
-    internal val snow: State<Float>? = null,
+    /** Снег на верхней кромке карточек (высота сугроба, ветер), пусто у стекла без неба; см. [snowDrift]. */
+    internal val snow: SnowOnCards? = null,
     /** Капли дождя на стекле карточек, пусто без дождя; см. [glassDrops]. */
     internal val rain: RainOnGlass? = null,
     /** Запотевание стекла (густота и небо для капель), пусто без тумана и сырости; см. [glassFog]. */
@@ -105,7 +105,7 @@ fun rememberGlass(
     palette: PogodaPalette,
     haze: HazeState?,
     lifted: Boolean = false,
-    snow: State<Float>? = null,
+    snow: SnowOnCards? = null,
     rain: RainOnGlass? = null,
     fog: FogOnGlass? = null,
     frost: State<Float>? = null,

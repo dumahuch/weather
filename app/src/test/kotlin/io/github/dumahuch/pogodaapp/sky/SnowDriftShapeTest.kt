@@ -8,15 +8,46 @@ import org.junit.Test
 class SnowDriftShapeTest {
 
     @Test
-    fun heavierSnowGrowsTheDriftFasterAndItTakesFromTwelveToFortySeconds() {
-        assertEquals(40.0, SnowDriftShape.MAX_HEIGHT_DP / SnowDriftShape.growDpPerSecond(0.0), 1e-9)
-        assertEquals(12.0, SnowDriftShape.MAX_HEIGHT_DP / SnowDriftShape.growDpPerSecond(1.0), 1e-9)
-        assertEquals(SnowDriftShape.growDpPerSecond(1.0), SnowDriftShape.growDpPerSecond(3.0), 1e-9)
-        assertEquals(SnowDriftShape.growDpPerSecond(0.0), SnowDriftShape.growDpPerSecond(-1.0), 1e-9)
-        assertTrue(SnowDriftShape.growDpPerSecond(0.3) < SnowDriftShape.growDpPerSecond(0.6))
-        // Средний снег (как на экране проверки): около минуты.
-        val middle = SnowDriftShape.MAX_HEIGHT_DP / SnowDriftShape.growDpPerSecond(0.5)
-        assertTrue(middle in 22.0..30.0)
+    fun heavierSnowGrowsTheDriftFasterFromFiveToEightSeconds() {
+        assertEquals(8.0, SnowDriftShape.growSeconds(0.0), 1e-9)
+        assertEquals(5.0, SnowDriftShape.growSeconds(1.0), 1e-9)
+        assertEquals(5.0, SnowDriftShape.growSeconds(3.0), 1e-9)
+        assertTrue(SnowDriftShape.growSeconds(0.3) > SnowDriftShape.growSeconds(0.6))
+    }
+
+    @Test
+    fun driftHeightFollowsLyingSnowSnowfallTemperatureAndWind() {
+        // Снег только начался: сразу заметный сугроб; лежит много: выше, но не выше предела.
+        assertEquals(SnowDriftShape.SNOWING_MIN_DP, SnowDriftShape.targetDp(true, 0.0, -2.0, 1.0), 1e-9)
+        assertTrue(SnowDriftShape.targetDp(true, 10.0, -2.0, 1.0) > SnowDriftShape.SNOWING_MIN_DP)
+        assertEquals(SnowDriftShape.MAX_HEIGHT_DP, SnowDriftShape.targetDp(true, 60.0, -2.0, 1.0), 1e-9)
+        // Снегопад кончился: в мороз лежит, в оттепель тает, без снега ничего.
+        assertTrue(SnowDriftShape.targetDp(false, 3.0, -4.0, 1.0) > 0.0)
+        assertEquals(0.0, SnowDriftShape.targetDp(false, 3.0, 4.0, 1.0), 0.0)
+        assertEquals(0.0, SnowDriftShape.targetDp(false, 0.2, -4.0, 1.0), 0.0)
+        // Сильный ветер уносит часть сугроба.
+        assertTrue(SnowDriftShape.targetDp(true, 5.0, -4.0, 14.0) < 0.7 * SnowDriftShape.targetDp(true, 5.0, -4.0, 1.0))
+        assertTrue(SnowDriftShape.meltDpPerSecond(8.0) > SnowDriftShape.meltDpPerSecond(0.0))
+    }
+
+    @Test
+    fun windPilesSnowOnTheLeeSideWithACorniceAndBlowsPowderOffInStrongWind() {
+        val width = 340.0
+        assertEquals(0.0, SnowDriftShape.windSkew(0.5), 0.0)
+        assertEquals(1.0, SnowDriftShape.windSkew(8.0), 0.0)
+        // Тихо: сугроб симметричный по форме краёв; ветер: подветренный край выше наветренного.
+        assertEquals(SnowDriftShape.taper(20.0, width), SnowDriftShape.taper(width - 20.0, width), 1e-9)
+        val windward = SnowDriftShape.share(20.0, width, 3, 1.0) / SnowDriftShape.profile(20.0, 3)
+        val lee = SnowDriftShape.share(width - 20.0, width, 3, 1.0) / SnowDriftShape.profile(width - 20.0, 3)
+        assertTrue("$windward $lee", lee > 2 * windward)
+        assertEquals(SnowDriftShape.share(100.0, width, 3, 0.0), SnowDriftShape.profile(100.0, 3) * SnowDriftShape.taper(100.0, width), 1e-9)
+        // Козырёк растёт с сугробом и ветром, очень сильный ветер его срывает.
+        assertEquals(0.0, SnowDriftShape.corniceDp(10.0, 0.0, 1.0), 0.0)
+        assertTrue(SnowDriftShape.corniceDp(10.0, 1.0, 6.0) > 4.0)
+        assertTrue(SnowDriftShape.corniceDp(10.0, 1.0, 16.0) < 0.01)
+        // Пыль с гребня с 4–5 м/с.
+        assertEquals(0.0, SnowDriftShape.powder(3.0), 0.0)
+        assertEquals(1.0, SnowDriftShape.powder(10.0), 0.0)
     }
 
     @Test
@@ -79,8 +110,9 @@ class SnowDriftShapeTest {
     }
 
     @Test
-    fun meltingIsFasterThanTheSlowestGrowth() {
-        assertTrue(SnowDriftShape.MELT_DP_PER_SECOND > SnowDriftShape.growDpPerSecond(0.0))
+    fun aFullDriftMeltsWithinHalfAMinuteAndFasterInTheWarm() {
+        assertTrue(SnowDriftShape.MAX_HEIGHT_DP / SnowDriftShape.meltDpPerSecond(0.0) <= 30.0)
+        assertTrue(SnowDriftShape.MAX_HEIGHT_DP / SnowDriftShape.meltDpPerSecond(10.0) <= 10.0)
     }
 
     @Test

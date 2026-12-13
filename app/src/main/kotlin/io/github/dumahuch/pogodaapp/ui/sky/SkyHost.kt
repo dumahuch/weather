@@ -3,8 +3,6 @@ package io.github.dumahuch.pogodaapp.ui.sky
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -63,7 +61,6 @@ import io.github.dumahuch.pogodaapp.sky.DiMaps
 import io.github.dumahuch.pogodaapp.sky.DiRaster
 import io.github.dumahuch.pogodaapp.sky.PrecipKind
 import io.github.dumahuch.pogodaapp.sky.PrecipSpec
-import io.github.dumahuch.pogodaapp.sky.SnowDriftShape
 import io.github.dumahuch.pogodaapp.sky.SkyRaster
 import io.github.dumahuch.pogodaapp.sky.SkyDrift
 import io.github.dumahuch.pogodaapp.sky.SkyOverride
@@ -87,13 +84,13 @@ import io.github.dumahuch.pogodaapp.ui.components.forCards
 import io.github.dumahuch.pogodaapp.ui.components.rememberGlass
 import io.github.dumahuch.pogodaapp.ui.mixWith
 import io.github.dumahuch.pogodaapp.weather.Condition
+import io.github.dumahuch.pogodaapp.weather.HourSnow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import java.time.Instant
 import kotlin.math.PI
@@ -119,6 +116,9 @@ internal data class SkyInput(
     val observed: Boolean = false,
     /** Сейчас морось (код прогноза, поправленный наблюдениями в [live]). */
     val drizzle: Boolean = false,
+    /** Снежный покров сейчас (см, пусто без данных) и снег, выпавший за последние часы (см): от них сугробы на карточках. */
+    val snowDepthCm: Double? = null,
+    val recentSnowCm: Double? = null,
 )
 
 /**
@@ -127,7 +127,8 @@ internal data class SkyInput(
  */
 internal fun HomeUiState.skyInput(): SkyInput? {
     val content = this as? HomeUiState.Content ?: return null
-    val details = content.forecast.detailsAt(Instant.now())
+    val now = Instant.now()
+    val details = content.forecast.detailsAt(now)
     return SkyInput(
         latitude = content.place.latitude,
         longitude = content.place.longitude,
@@ -141,8 +142,12 @@ internal fun HomeUiState.skyInput(): SkyInput? {
         visibilityM = details?.visibilityM,
         temperatureC = content.forecast.current.temperature,
         layers = details?.let { CloudLayers.ofPercent(it.cloudLowPercent, it.cloudMidPercent, it.cloudHighPercent) },
+        snowDepthCm = content.strip.firstOrNull()?.snowDepthM?.let { it * CM_PER_M },
+        recentSnowCm = HourSnow.recentCm(content.forecast.hours, now),
     )
 }
+
+private const val CM_PER_M = 100.0
 
 /** Что видно на экране проверки: положение солнца, доли картин, облака и читаемость текста. */
 @Stable
@@ -243,22 +248,6 @@ internal fun SkyHost(
     val now by rememberNow(running)
     val sky = remember(input, override, now) { input?.let { buildSky(it, override, now) } }
     val precip = remember(sky, input, override) { precipSpec(sky, input, override) }
-    val snowLevel = remember { Animatable(0f) }
-    // Пока идёт снег, сугроб растёт до предела со скоростью по силе снега; снег кончился, сходит. С открытием приложения растёт с нуля.
-    val snowGrow = precip?.takeIf { it.kind == PrecipKind.Snow }?.let { SnowDriftShape.growDpPerSecond(it.strength).toFloat() }
-    val snowTarget = if (snowGrow != null) SnowDriftShape.MAX_HEIGHT_DP.toFloat() else 0f
-    LaunchedEffect(snowTarget, snowGrow, animationsOn, running) {
-        if (!running) return@LaunchedEffect
-        if (!animationsOn) {
-            snowLevel.snapTo(snowTarget)
-            return@LaunchedEffect
-        }
-        val distance = snowTarget - snowLevel.value
-        val rate = if (distance > 0f && snowGrow != null) snowGrow.toDouble() else SnowDriftShape.MELT_DP_PER_SECOND
-        snowLevel.animateTo(snowTarget, tween((abs(distance) / rate * MILLIS_PER_SECOND).toInt(), easing = LinearEasing))
-    }
-    // Сугроб перерисовывает карточки, поэтому высота отдаётся ступенями в десятую долю dp, а не каждый кадр.
-    val snowDrift = remember(snowLevel) { derivedStateOf { (snowLevel.value * DRIFT_STEPS_PER_DP).roundToInt() / DRIFT_STEPS_PER_DP } }
 
     // Картины в памяти: ровно те, что нужны сейчас; когда приложение ушло с экрана надолго, память освобождается.
     val scenes = remember(sky) { sky?.weights?.visible()?.toSet().orEmpty() }
@@ -383,6 +372,7 @@ internal fun SkyHost(
 
     // Часы дождя и снега общие для неба и капель на стекле карточек.
     val precipClock = rememberPrecipClock(precip != null && animationsOn && running && !SkyPause.active)
+    val snowOnCards = rememberSnowOnCards(precip, input, override, animationsOn, running, precipClock)
     val fog = rememberGlassFog(input, override, animationsOn, running)
     val frost = rememberGlassFrost(input, override, animationsOn, running)
 
@@ -443,7 +433,7 @@ internal fun SkyHost(
         if (glassBlur && cardFill.isGlass) hazeState else null,
         fill = cardFill,
         lifted = cardShadow == CardShadow.Strong,
-        snow = snowDrift.takeIf { glassWeather },
+        snow = snowOnCards.takeIf { glassWeather },
         rain = rainOnGlass.takeIf { glassWeather },
         fog = fogOnGlass?.takeIf { glassWeather },
         frost = frost?.takeIf { glassWeather },
@@ -640,9 +630,12 @@ private fun buildSky(input: SkyInput, override: SkyOverride, now: Instant): SkyS
     )
 }
 
+/** Ветер кнопки «Ветер» на экране проверки, км/ч. */
+private const val CHECK_WIND_KMH = 40.0
+
 /**
  * Дождь или снег для неба [sky]: вид погоды с экрана проверки или настоящий, осадки и ветер из прогноза (на экране проверки
- * осадков нет, берётся средняя сила, а ветер по таблице вида погоды).
+ * осадков нет, берётся средняя сила, а ветер по таблице вида погоды или сильный по кнопке «Ветер»; температура с кнопок мороза).
  */
 private fun precipSpec(sky: SkyState?, input: SkyInput?, override: SkyOverride): PrecipSpec? {
     if (sky == null || input == null) return null
@@ -650,16 +643,13 @@ private fun precipSpec(sky: SkyState?, input: SkyInput?, override: SkyOverride):
     return PrecipSpec.of(
         condition = override.condition ?: input.condition,
         precipitationMm = if (measured) input.precipitationMm else null,
-        windKmh = (if (measured) input.windKmh else null) ?: sky.weather.wind,
+        // Кнопка «Ветер» на экране проверки даёт сильный ветер и осадкам: наклон снега, козырёк и пыль с сугробов.
+        windKmh = if (override.windy == true) CHECK_WIND_KMH else (if (measured) input.windKmh else null) ?: sky.weather.wind,
         windFromDegrees = if (measured) input.windFromDegrees else null,
         drizzle = override.drizzleOr(input.drizzle),
+        temperatureC = override.frostC ?: input.temperatureC,
     )
 }
-
-private const val MILLIS_PER_SECOND = 1000f
-
-/** Шагов высоты сугроба на dp: ступень 0,1 dp, рост виден плавным, а карточки перерисовываются 2–5 раз в секунду, не каждый кадр. */
-private const val DRIFT_STEPS_PER_DP = 10f
 
 private fun loadRaster(context: Context): SkyRaster? = try {
     context.assets.open(DiMaps.ASSET_PATH).use { DiRaster(DiMaps.read(it)) }

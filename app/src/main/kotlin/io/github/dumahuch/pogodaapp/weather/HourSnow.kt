@@ -1,5 +1,8 @@
 package io.github.dumahuch.pogodaapp.weather
 
+import java.time.Duration
+import java.time.Instant
+
 /**
  * Снег в осадках часа. Open-Meteo даёт общие осадки в миллиметрах воды ([HourPoint.precipitationMm]) и отдельно снег в
  * сантиметрах ([HourPoint.snowfallCm]); сантиметры считаются по постоянному правилу «7 см снега на 10 мм воды»
@@ -26,4 +29,13 @@ object HourSnow {
     /** Час подписывается сантиметрами снега, если снега в нём заметное количество и он составляет больше половины осадков. */
     fun showsSnow(precipitationMm: Double, snowfallCm: Double): Boolean =
         snowfallCm >= MIN_CM && share(precipitationMm, snowfallCm) >= 0.5
+
+    /** Сколько последних часов считается «снег шёл недавно»: сугроб на карточках тогда уже лежит при открытии. */
+    private val RECENT: Duration = Duration.ofHours(3)
+
+    /** Снег (см), выпавший за последние три часа вместе с текущим часом: часы [hours], начало которых не позже [now]. */
+    fun recentCm(hours: List<HourPoint>, now: Instant): Double {
+        val from = now.minus(RECENT)
+        return hours.filter { !it.time.isAfter(now) && it.time.isAfter(from) }.sumOf { it.snowfallCm }
+    }
 }
