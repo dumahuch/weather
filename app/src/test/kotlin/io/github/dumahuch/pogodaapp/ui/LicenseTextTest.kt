@@ -10,7 +10,7 @@ import java.io.File
 /** Склейка строк в текстах лицензий: слова не теряются, абзацы и заголовки остаются. */
 class LicenseTextTest {
 
-    private val names = listOf("OFL-Manrope.txt", "OFL-Bai-Jamjuree.txt", "LICENSE-Lucide.txt")
+    private val names = listOf("OFL-Manrope.txt", "OFL-Bai-Jamjuree.txt", "LICENSE-Lucide.txt", "Apache-2.0.txt", "BSD-2-MapLibre.txt")
 
     private fun asset(name: String): String {
         val file = listOf("src/main/assets/licenses/$name", "app/src/main/assets/licenses/$name").map { File(it) }.first { it.isFile }

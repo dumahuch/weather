@@ -39,8 +39,8 @@ import io.github.dumahuch.pogodaapp.ui.components.forCards
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import java.io.IOException
 
-/** Файлы с полными текстами лицензий шрифтов и значков (`assets/licenses`); копии `third_party/`, их сверяет `LicenseFilesTest`. */
-internal val LICENSE_FILES = listOf("OFL-Manrope.txt", "OFL-Bai-Jamjuree.txt", "LICENSE-Lucide.txt")
+/** Файлы с полными текстами лицензий шрифтов, значков и библиотек (`assets/licenses`); копии `third_party/`, их сверяет `LicenseFilesTest`. */
+internal val LICENSE_FILES = listOf("OFL-Manrope.txt", "OFL-Bai-Jamjuree.txt", "LICENSE-Lucide.txt", "Apache-2.0.txt", "BSD-2-MapLibre.txt")
 
 /** Высота окна с текстами: доля высоты экрана; остальное прокрутка внутри окна. */
 private const val WINDOW_HEIGHT_SHARE = 0.85f

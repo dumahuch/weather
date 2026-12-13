@@ -8,7 +8,7 @@ import java.io.File
 /** Тексты лицензий для экрана «Лицензии» лежат в `assets/licenses` копиями `third_party/`: расхождение значит, что одну забыли обновить. */
 class LicenseFilesTest {
 
-    private val names = listOf("OFL-Manrope.txt", "OFL-Bai-Jamjuree.txt", "LICENSE-Lucide.txt")
+    private val names = listOf("OFL-Manrope.txt", "OFL-Bai-Jamjuree.txt", "LICENSE-Lucide.txt", "Apache-2.0.txt", "BSD-2-MapLibre.txt")
 
     private fun file(vararg candidates: String): File =
         candidates.map { File(it) }.firstOrNull { it.isFile } ?: error("нет файла ${candidates.toList()}")
