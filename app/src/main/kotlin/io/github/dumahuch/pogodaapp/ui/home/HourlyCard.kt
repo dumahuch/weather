@@ -73,6 +73,7 @@ import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourDetails
 import io.github.dumahuch.pogodaapp.weather.HourPoint
+import io.github.dumahuch.pogodaapp.weather.HourSnow
 import java.time.ZoneId
 import java.util.Locale
 
@@ -136,6 +137,7 @@ fun HourlyStrip(
     val rounded = remember(points) { points.map { roundTemperature(it.temperature) } }
     val curve = remember(rounded) { HourlyGeometry.curveY(rounded) }
     val precipitation = remember(points) { points.map { it.precipitationMm } }
+    val snow = remember(points) { points.map { it.snowfallCm } }
     val density = LocalDensity.current
     // Крупный шрифт: колонки и высоты ленты в [LARGE_STRIP_SCALE] раз больше, текст растёт полностью (Дима 11.12.2026).
     val k = hourStripScale(density.fontScale)
@@ -172,7 +174,7 @@ fun HourlyStrip(
                     .width(column * points.size)
                     .height(stripHeight),
             ) {
-                if (wet) WaterLayer(precipitation, locale, Modifier.matchParentSize(), k)
+                if (wet) WaterLayer(precipitation, snow, locale, Modifier.matchParentSize(), k)
                 CurveLayer(curve, Modifier.matchParentSize(), k)
                 Row(Modifier.matchParentSize()) {
                     points.forEachIndexed { index, point ->
@@ -208,38 +210,51 @@ fun HourlyStrip(
  * «0,6 мм». В сухие часы ничего (раньше черта и «–» в каждом часе). Высоты: [HourlyGeometry.waterHeight].
  */
 @Composable
-internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier, stretch: Float = 1f) {
+internal fun WaterLayer(values: List<Double>, snowCm: List<Double>, locale: Locale, modifier: Modifier, stretch: Float = 1f) {
     if (values.none { it > 0.0 }) return
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
     val mm = stringResource(R.string.mm_unit)
+    val cm = stringResource(R.string.cm_unit)
     val scale = stringResource(R.string.hourly_water_scale)
     val labelStyle = remember(palette) { pogodaText(12f, 600, color = palette.ink, lineHeight = 1f, tabular = true) }
     val scaleStyle = remember(palette) { pogodaText(11f, 600, color = palette.ink2, lineHeight = 1f) }
     val heights = remember(values) { values.map { HourlyGeometry.waterHeight(it) } }
+    // Вода дождя и снега: снег лилового цвета лежит над дождём, как слои; час только со снегом целиком лиловый.
+    val shares = remember(values, snowCm) { values.indices.map { HourSnow.share(values[it], snowCm.getOrElse(it) { 0.0 }) } }
+    val rainHeights = remember(values, snowCm) {
+        values.indices.map {
+            val rain = HourSnow.rainMm(values[it], snowCm.getOrElse(it) { 0.0 })
+            if (rain < MIN_RAIN_MM) 0f else minOf(HourlyGeometry.waterHeight(rain), heights[it])
+        }
+    }
+    val hasSnow = shares.any { it > 0.0 }
     val peaks = remember(values) { HourlyGeometry.waterPeaks(values) }
     val edge = if (palette.darkInk) WaterEdgeOnLight else WaterEdgeOnDark
+    val snowFill = if (palette.darkInk) SnowFillOnLight else SnowFillOnDark
+    val snowEdge = if (palette.darkInk) SnowEdgeOnLight else SnowEdgeOnDark
     Canvas(modifier) {
         val unit = density * stretch
         val width = HourColumnWidth.toPx() * stretch
         val bottom = size.height
         fun x(index: Int) = index * width + width / 2
-        fun y(index: Int) = bottom - heights[index] * unit
-        val surface = Path().apply {
-            moveTo(0f, y(0))
-            lineTo(x(0), y(0))
-            for (i in 1 until heights.size) {
+        fun y(h: List<Float>, index: Int) = bottom - h[index] * unit
+        fun surface(h: List<Float>) = Path().apply {
+            moveTo(0f, y(h, 0))
+            lineTo(x(0), y(h, 0))
+            for (i in 1 until h.size) {
                 val middle = (x(i - 1) + x(i)) / 2
-                cubicTo(middle, y(i - 1), middle, y(i), x(i), y(i))
+                cubicTo(middle, y(h, i - 1), middle, y(h, i), x(i), y(h, i))
             }
-            lineTo(size.width, y(heights.lastIndex))
+            lineTo(size.width, y(h, h.lastIndex))
         }
-        val water = Path().apply {
-            addPath(surface)
+        fun filled(h: List<Float>) = Path().apply {
+            addPath(surface(h))
             lineTo(size.width, bottom)
             lineTo(0f, bottom)
             close()
         }
+        val last = heights.lastIndex
         val oneMm = bottom - HourlyGeometry.WATER_ONE_MM * unit
         drawLine(
             palette.ink.copy(alpha = 0.35f),
@@ -249,9 +264,12 @@ internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * unit, 4f * unit)),
         )
         // Подписи пиков считаем заранее: подпись шкалы «1 мм/ч» сдвигается вправо, если налезает на одну из них.
+        // Час, где в основном снег, подписан сантиметрами снега, остальные миллиметрами воды.
         val peakLabels = peaks.map { peak ->
-            val text = measurer.measure("${precipitationText(values[peak], locale)} $mm", labelStyle)
-            text to Offset(x(peak) - text.size.width / 2f, y(peak) - text.size.height - 4f * unit)
+            val snowy = HourSnow.showsSnow(values[peak], snowCm.getOrElse(peak) { 0.0 })
+            val label = if (snowy) "${precipitationText(snowCm[peak], locale)} $cm" else "${precipitationText(values[peak], locale)} $mm"
+            val text = measurer.measure(label, labelStyle)
+            text to Offset(x(peak) - text.size.width / 2f, y(heights, peak) - text.size.height - 4f * unit)
         }
         val scaleText = measurer.measure(scale, scaleStyle)
         val scaleTop = oneMm - scaleText.size.height - 2f * unit
@@ -269,16 +287,52 @@ internal fun WaterLayer(values: List<Double>, locale: Locale, modifier: Modifier
             }
         }
         if (scaleLeft + scaleText.size.width <= size.width) drawText(scaleText, topLeft = Offset(scaleLeft, scaleTop))
-        drawPath(water, WaterFill)
+        if (hasSnow) {
+            // Слой снега: между поверхностью дождя и общей поверхностью (у часа без дождя от самого дна).
+            val band = Path().apply {
+                addPath(surface(heights))
+                lineTo(size.width, y(rainHeights, last))
+                lineTo(x(last), y(rainHeights, last))
+                for (i in last downTo 1) {
+                    val middle = (x(i - 1) + x(i)) / 2
+                    cubicTo(middle, y(rainHeights, i), middle, y(rainHeights, i - 1), x(i - 1), y(rainHeights, i - 1))
+                }
+                lineTo(0f, y(rainHeights, 0))
+                close()
+            }
+            drawPath(band, snowFill)
+        }
+        drawPath(filled(rainHeights), WaterFill)
         // Кромка только над водой: у дна (сухие часы) линия не нужна.
         clipRect(bottom = bottom - 1.5f * unit) {
-            drawPath(surface, edge, style = Stroke(width = 2f * unit, cap = StrokeCap.Round))
+            drawPath(surface(rainHeights), edge, style = Stroke(width = 2f * unit, cap = StrokeCap.Round))
+            if (hasSnow) {
+                // Кромка снега видна только там, где есть снег: между часами цвет плавно появляется и гаснет.
+                val stops = buildList {
+                    add(0f to (if (shares[0] > 0.0) snowEdge else snowEdge.copy(alpha = 0f)))
+                    for (i in shares.indices) add((x(i) / size.width).coerceIn(0f, 1f) to (if (shares[i] > 0.0) snowEdge else snowEdge.copy(alpha = 0f)))
+                    add(1f to (if (shares[last] > 0.0) snowEdge else snowEdge.copy(alpha = 0f)))
+                }
+                drawPath(
+                    surface(heights),
+                    Brush.horizontalGradient(colorStops = stops.toTypedArray(), startX = 0f, endX = size.width),
+                    style = Stroke(width = 2f * unit, cap = StrokeCap.Round),
+                )
+            }
         }
         for ((text, at) in peakLabels) drawText(text, topLeft = at)
     }
 }
 
+/** Дождь в смешанном часе меньше этого (мм) не рисуется отдельно от снега: иначе тонкая синяя полоска мешала бы снегу. */
+private const val MIN_RAIN_MM = 0.05
+
 private val WaterFill = Color(0xFF2A8FE0).copy(alpha = 0.62f)
+/** Снег на ленте: светлый лилово-белый на тёмном небе, насыщенный лиловый на светлом, чтобы не сливался с водой и стеклом. */
+private val SnowFillOnDark = Color(0xFFE6EAFF).copy(alpha = 0.78f)
+private val SnowFillOnLight = Color(0xFF8C97D6).copy(alpha = 0.74f)
+private val SnowEdgeOnDark = Color.White
+private val SnowEdgeOnLight = Color(0xFF3E4A9A)
 private val WaterEdgeOnLight = Color(0xFF0F4C9A)
 private val WaterEdgeOnDark = Color(0xFF8FC3F5)
 
@@ -321,6 +375,7 @@ private fun HourColumn(
     val palette = LocalPogodaPalette.current
     val showDetails = stringResource(R.string.hour_show_details)
     val mmUnit = stringResource(R.string.mm_unit)
+    val cmUnit = stringResource(R.string.cm_unit)
     // Час мороси: значок с точками и название «Морось» для чтения с экрана.
     val drizzleHour = point.drizzle && point.condition == Condition.Rain
     Box(
@@ -343,7 +398,13 @@ private fun HourColumn(
             .semantics(mergeDescendants = true) {
                 this.selected = selected
                 // Количество осадков нарисовано водой на общем слое; для чтения с экрана оно здесь, у своего часа.
-                if (point.precipitationMm > 0) stateDescription = "${precipitationText(point.precipitationMm, locale)} $mmUnit"
+                if (point.precipitationMm > 0) {
+                    stateDescription = if (HourSnow.showsSnow(point.precipitationMm, point.snowfallCm)) {
+                        "${precipitationText(point.snowfallCm, locale)} $cmUnit"
+                    } else {
+                        "${precipitationText(point.precipitationMm, locale)} $mmUnit"
+                    }
+                }
             },
     ) {
         val labelStyle = pogodaText(

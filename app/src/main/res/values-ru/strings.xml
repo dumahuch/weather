@@ -121,6 +121,7 @@
     <string name="kind_drizzle">Морось</string>
 
     <string name="mm_unit">мм</string>
+    <string name="cm_unit">см</string>
     <string name="kmh_unit">км/ч</string>
     <string name="tile_precipitation">Осадки</string>
     <string name="tile_wind">Ветер, макс.</string>

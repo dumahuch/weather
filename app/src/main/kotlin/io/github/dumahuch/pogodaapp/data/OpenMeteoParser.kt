@@ -116,6 +116,8 @@ object OpenMeteoParser {
         val precipitation = hourly.getJSONArray("precipitation")
         val cloudCover = hourly.optJSONArray("cloud_cover")
         val probability = hourly.optJSONArray("precipitation_probability")
+        val snowfall = hourly.optJSONArray("snowfall")
+        val snowDepth = hourly.optJSONArray("snow_depth")
         val count = times.length()
         if (count < 2) throw ForecastException("Too few hours in the response: $count")
         if (listOf(temperatures, codes, isDay, precipitation).any { it.length() < count }) {
@@ -131,6 +133,9 @@ object OpenMeteoParser {
                 precipitationMm = precipitation.optNumber(i + 1),
                 cloudCover = cloudCover.numberAt(i)?.let { Math.round(it).toInt().coerceIn(0, 100) },
                 precipitationProbability = probability.numberAt(i + 1)?.let { Math.round(it).toInt().coerceIn(0, 100) },
+                // Снег, как и осадки, сумма за прошедший час (сдвиг тот же); покров мгновенное значение на начало часа.
+                snowfallCm = snowfall.numberAt(i + 1)?.coerceAtLeast(0.0) ?: 0.0,
+                snowDepthM = snowDepth.numberAt(i)?.coerceAtLeast(0.0),
             )
         }
     }
