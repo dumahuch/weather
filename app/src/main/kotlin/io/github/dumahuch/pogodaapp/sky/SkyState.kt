@@ -15,12 +15,17 @@ internal class SkyState(
     val weather: SkyWeather,
     val veil: Veil,
     val bodies: List<SkyBody> = emptyList(),
+    /** Снег на грядах «Ди» ([HillSnow.cover]): 0 нет, 1 сплошь. */
+    val snowCover: Double = 0.0,
 ) {
     /** Куда смотрит кадр на картине (0 слева, 1 справа). */
     val pan: Double get() = weights.pan
 
     /** Что видно в кадре при облаках в положении [cloudPosition] и подъёме гряд «Ди» [lift] (доля высоты экрана). */
-    fun look(cloudPosition: Double, lift: Double = 0.0) = SkyLook(weights, weather, veil, cloudPosition, lift, bodies)
+    fun look(cloudPosition: Double, lift: Double = 0.0) = SkyLook(weights, weather, veil, cloudPosition, lift, bodies, snowCover)
+
+    /** То же небо со снегом на грядах [cover]. */
+    fun withSnow(cover: Double): SkyState = if (cover == snowCover) this else SkyState(sun, weights, weather, veil, bodies, cover)
 
     companion object {
         /** Сколько времён суток держим в памяти и рисуем одновременно. */

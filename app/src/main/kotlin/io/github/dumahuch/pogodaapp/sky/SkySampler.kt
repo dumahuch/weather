@@ -16,6 +16,8 @@ internal class SkyLook(
     val lift: Double = 0.0,
     /** Солнце и луна на небе ([Celestial.bodies]): между небом и облаками, за грядами. */
     val bodies: List<SkyBody> = emptyList(),
+    /** Снег на грядах «Ди» ([HillSnow.cover]). */
+    val snowCover: Double = 0.0,
 ) {
     /** Насколько погодная вуаль перекрывает небо (0…0,85). */
     val veilStrength: Double get() = clamp01(weather.gray * 0.8 + weather.fog * 0.3).coerceAtMost(0.85)

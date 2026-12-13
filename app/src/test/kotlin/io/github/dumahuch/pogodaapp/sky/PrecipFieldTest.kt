@@ -44,8 +44,39 @@ class PrecipFieldTest {
         assertTrue(spec(Condition.Rain, wind = 20.0, from = 270)!!.rainTilt > 0.1)
         assertTrue(spec(Condition.Rain, wind = 20.0, from = 90)!!.rainTilt < -0.1)
         assertEquals(0.0, spec(Condition.Rain, wind = 20.0, from = 0)!!.rainTilt, 1e-9)
-        assertTrue(spec(Condition.Snow, wind = 14.0, from = 270)!!.snowDrift > 0.0)
-        assertTrue(spec(Condition.Snow, wind = 14.0, from = 90)!!.snowDrift < 0.0)
+        assertTrue(spec(Condition.Snow, wind = 14.0, from = 270)!!.snowTilt > 0.0)
+        assertTrue(spec(Condition.Snow, wind = 14.0, from = 90)!!.snowTilt < 0.0)
+    }
+
+    @Test
+    fun snowLeansStronglyInTheWindAndAlmostFlatInAGale() {
+        fun degrees(kmh: Double) = Math.toDegrees(kotlin.math.atan(spec(Condition.Snow, wind = kmh)!!.snowTilt))
+        assertEquals(0.0, degrees(0.0), 1e-9)
+        assertTrue("20 км/ч: ${degrees(20.0)}", degrees(20.0) in 55.0..62.0)
+        assertTrue("40 км/ч: ${degrees(40.0)}", degrees(40.0) in 70.0..76.0)
+        assertEquals(Math.toDegrees(kotlin.math.atan(4.0)), degrees(150.0), 1e-9)
+    }
+
+    @Test
+    fun snowIsWetNearZeroAndDryInFrost() {
+        fun wet(c: Double?) = PrecipSpec.of(Condition.Snow, null, 10.0, 270, temperatureC = c)!!.snowWetness
+        assertEquals(1.0, wet(1.0), 1e-9)
+        assertEquals(1.0, wet(0.0), 1e-9)
+        assertEquals(0.0, wet(-5.0), 1e-9)
+        assertEquals(0.0, wet(-20.0), 1e-9)
+        assertEquals(0.5, wet(null), 1e-9)
+        assertTrue(wet(-2.0) in 0.3..0.8)
+        assertEquals(0.25, wetnessStep(0.3), 1e-9)
+        assertEquals(1.0, wetnessStep(3.0), 1e-9)
+    }
+
+    @Test
+    fun wetSnowHasFewerBiggerFasterFlakesThanDrySnow() {
+        val wet = SnowField.create(0.6, width, height, wetness = 1.0).flakes
+        val dry = SnowField.create(0.6, width, height, wetness = 0.0).flakes
+        assertTrue(wet.size < dry.size)
+        assertTrue(wet.map { it.radius }.average() > 1.5 * dry.map { it.radius }.average())
+        assertTrue(wet.map { it.fall }.average() > dry.map { it.fall }.average())
     }
 
     @Test
@@ -191,8 +222,8 @@ class PrecipFieldTest {
     fun snowSwaysSideToSideAndStaysInsideTheField() {
         val field = SnowField.create(1.0, width, height)
         val pose = Pose()
-        for (drift in listOf(-40.0, 0.0, 40.0)) for (t in listOf(0.0, 2.0, 90.0, 5000.0)) for (flake in field.flakes) {
-            field.centre(flake, t, drift, pose)
+        for (tilt in listOf(-4.0, 0.0, 4.0)) for (t in listOf(0.0, 2.0, 90.0, 5000.0)) for (flake in field.flakes) {
+            field.centre(flake, t, tilt, pose)
             assertTrue("x=${pose.x}", pose.x >= -100 && pose.x <= width + 100)
             assertTrue("y=${pose.y}", pose.y >= -3 * flake.radius - 30 && pose.y <= height + 3 * flake.radius + 30)
         }
@@ -211,7 +242,7 @@ class PrecipFieldTest {
         val period = width + 200
         fun shift(flake: Flake): Double {
             field.centre(flake, 4.0, 0.0, a)
-            field.centre(flake, 4.0, 2.0, b)
+            field.centre(flake, 4.0, 0.5, b)
             val d = b.x - a.x
             return if (d < -period / 2) d + period else d
         }

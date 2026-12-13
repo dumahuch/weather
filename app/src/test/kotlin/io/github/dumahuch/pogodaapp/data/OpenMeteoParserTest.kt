@@ -114,6 +114,19 @@ class OpenMeteoParserTest {
     }
 
     @Test
+    fun snowfallOfAnHourComesFromTheNextRecordAndStaysZeroInOldAnswers() {
+        // Снег, как и осадки, относится к прошедшему часу; покров берётся на начало часа без сдвига.
+        val json = small().replace(
+            "\"precipitation\":[9.0,0.4,0.0,2.5]",
+            "\"precipitation\":[9.0,0.4,0.0,2.5],\"snowfall\":[5.0,0.7,null,1.75],\"snow_depth\":[0.1,0.02,null,0.0]",
+        )
+        val hours = OpenMeteoParser.parse(json).hours
+        assertEquals(listOf(0.7, 0.0, 1.75), hours.map { it.snowfallCm })
+        assertEquals(listOf<Double?>(0.1, 0.02, null), hours.map { it.snowDepthM })
+        assertTrue(OpenMeteoParser.parse(small()).hours.all { it.snowfallCm == 0.0 && it.snowDepthM == null })
+    }
+
+    @Test
     fun precipitationProbabilityOfAnHourComesFromTheNextRecordAndStaysEmptyInOldAnswers() {
         // Вероятность, как и осадки, относится к прошедшему часу: точка 0:00 берёт запись 1:00.
         val json = small().replace(

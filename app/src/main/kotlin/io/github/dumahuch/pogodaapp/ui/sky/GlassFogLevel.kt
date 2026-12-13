@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import io.github.dumahuch.pogodaapp.sky.GlassFog
 import io.github.dumahuch.pogodaapp.sky.GlassFrost
 import io.github.dumahuch.pogodaapp.sky.SkyOverride
+import io.github.dumahuch.pogodaapp.weather.Condition
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -31,8 +32,12 @@ internal fun rememberGlassFog(input: SkyInput?, override: SkyOverride, animation
     return rememberGlassLevel(target, FADE_MILLIS, FADE_MILLIS, STEPS, animationsOn, started)
 }
 
-/** Иней нарастает от краёв за [FROST_GROW_MILLIS] (как сугроб), в оттепель сходит за [FROST_MELT_MILLIS]. */
+/**
+ * Иней нарастает от краёв за [FROST_GROW_MILLIS], в снег вдвое быстрее ([SNOW_FROST_GROW_MILLIS]: прилипшие снежинки служат
+ * зёрнами), в оттепель сходит за [FROST_MELT_MILLIS].
+ */
 private const val FROST_GROW_MILLIS = 25_000
+private const val SNOW_FROST_GROW_MILLIS = 12_000
 private const val FROST_MELT_MILLIS = 10_000
 
 /** Ступень доли инея: фронт двигается мелкими шагами, без рывков. */
@@ -42,14 +47,24 @@ private const val FROST_STEPS = 120f
 @Composable
 internal fun rememberGlassFrost(input: SkyInput?, override: SkyOverride, animationsOn: Boolean, started: Boolean): State<Float>? {
     val target = remember(input, override) { frostTarget(input, override) }
-    return rememberGlassLevel(target, FROST_GROW_MILLIS, FROST_MELT_MILLIS, FROST_STEPS, animationsOn, started)
+    val grow = if (snowing(input, override)) SNOW_FROST_GROW_MILLIS else FROST_GROW_MILLIS
+    return rememberGlassLevel(target, grow, FROST_MELT_MILLIS, FROST_STEPS, animationsOn, started)
 }
 
-/** Иней на стекле: по подставленной температуре экрана проверки или по настоящей. */
+/**
+ * Иней на стекле: по подставленной температуре экрана проверки или по настоящей. В снег гуще на [SNOW_FROST_BOOST] (снежинки на
+ * стекле зёрна инея), но не больше, чем при сильном морозе: предел густоты тот же, текст читается.
+ */
 internal fun frostTarget(input: SkyInput?, override: SkyOverride): Float {
     if (input == null) return 0f
-    return GlassFrost.coverage(override.frostC ?: input.temperatureC).toFloat()
+    val base = GlassFrost.coverage(override.frostC ?: input.temperatureC)
+    val boost = if (base > 0.0 && snowing(input, override)) SNOW_FROST_BOOST else 0.0
+    return (base + boost).coerceAtMost(1.0).toFloat()
 }
+
+private fun snowing(input: SkyInput?, override: SkyOverride): Boolean = (override.condition ?: input?.condition) == Condition.Snow
+
+private const val SNOW_FROST_BOOST = 0.2
 
 /** Уровень, плавно идущий к [target]: вверх за [upMillis], вниз за [downMillis] (полный ход), ступенями 1 / [steps]. */
 @Composable

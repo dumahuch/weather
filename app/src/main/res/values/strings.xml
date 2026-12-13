@@ -122,6 +122,7 @@
     <string name="kind_drizzle">Drizzle</string>
 
     <string name="mm_unit">mm</string>
+    <string name="cm_unit">cm</string>
     <string name="kmh_unit">km/h</string>
     <string name="tile_precipitation">Precipitation</string>
     <string name="tile_wind">Wind, max.</string>

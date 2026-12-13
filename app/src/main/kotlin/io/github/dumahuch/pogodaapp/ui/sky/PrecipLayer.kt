@@ -37,6 +37,7 @@ import io.github.dumahuch.pogodaapp.sky.PrecipSpec
 import io.github.dumahuch.pogodaapp.sky.RainField
 import io.github.dumahuch.pogodaapp.sky.SnowField
 import io.github.dumahuch.pogodaapp.sky.strengthStep
+import io.github.dumahuch.pogodaapp.sky.wetnessStep
 import io.github.dumahuch.pogodaapp.ui.components.RainLedges
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -126,8 +127,9 @@ internal fun PrecipLayer(
     val rain = remember(spec.kind, spec.drizzle, step, stepWidth, stepHeight) {
         if (spec.kind == PrecipKind.Rain && stepWidth > 0) RainField.create(step, stepWidth, stepHeight, drizzle = spec.drizzle) else null
     }
-    val snow = remember(spec.kind, step, stepWidth, stepHeight) {
-        if (spec.kind == PrecipKind.Snow && stepWidth > 0) SnowField.create(step, stepWidth, stepHeight) else null
+    val wet = wetnessStep(spec.snowWetness)
+    val snow = remember(spec.kind, step, wet, stepWidth, stepHeight) {
+        if (spec.kind == PrecipKind.Snow && stepWidth > 0) SnowField.create(step, stepWidth, stepHeight, wetness = wet) else null
     }
     val sprites = remember(spec.kind, lightSky) { if (spec.kind == PrecipKind.Snow) Sprites(lightSky) else null }
     val pose = remember { Pose() }
@@ -205,10 +207,10 @@ private fun DrawScope.drawRain(
 
 private fun DrawScope.drawSnow(field: SnowField, sprites: Sprites, spec: PrecipSpec, t: Double, pose: Pose, paint: Paint) {
     val px = density
-    val drift = spec.snowDrift
+    val tilt = spec.snowTilt
     drawIntoCanvas { canvas ->
         for (flake in field.flakes) {
-            field.centre(flake, t, drift, pose)
+            field.centre(flake, t, tilt, pose)
             val outer = flake.radius.toFloat() * px * sprites.outerScale
             val near = flake.depth >= NEAR_DEPTH
             paint.alpha = when {
@@ -225,11 +227,11 @@ private fun DrawScope.drawSnow(field: SnowField, sprites: Sprites, spec: PrecipS
         }
     }
     // Лучи у самых крупных.
-    for (flake in field.flakes) if (flake.crystal) drawCrystal(field, flake, t, drift, pose)
+    for (flake in field.flakes) if (flake.crystal) drawCrystal(field, flake, t, tilt, pose)
 }
 
-private fun DrawScope.drawCrystal(field: SnowField, flake: Flake, t: Double, drift: Double, pose: Pose) {
-    field.centre(flake, t, drift, pose)
+private fun DrawScope.drawCrystal(field: SnowField, flake: Flake, t: Double, tilt: Double, pose: Pose) {
+    field.centre(flake, t, tilt, pose)
     val px = density
     val cx = pose.x.toFloat() * px
     val cy = pose.y.toFloat() * px

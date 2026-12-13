@@ -25,6 +25,9 @@ data class CurrentWeather(
  * осадки (мм) к часу, который начинается в это время. [cloudCover] облачность в процентах (пусто, если модель её не дала).
  * [precipitationProbability] вероятность осадков за этот час в процентах (пусто у прогноза, сохранённого до 0.8.70).
  * [drizzle] код погоды часа это морось (51–57): в [condition] она дождь, а осадков у неё часто десятые доли миллиметра.
+ * [snowfallCm] выпавший за час снег в сантиметрах (0 без снега и у прогноза, сохранённого до 0.8.159); [precipitationMm]
+ * при этом общий и включает воду снега ([HourSnow]). [snowDepthM] снежный покров на начало часа в метрах, пусто, если модель
+ * его не дала.
  */
 data class HourPoint(
     val time: Instant,
@@ -35,6 +38,8 @@ data class HourPoint(
     val cloudCover: Int? = null,
     val precipitationProbability: Int? = null,
     val drizzle: Boolean = false,
+    val snowfallCm: Double = 0.0,
+    val snowDepthM: Double? = null,
 )
 
 /** Наибольшая и наименьшая температура сегодняшних суток по местному времени. */

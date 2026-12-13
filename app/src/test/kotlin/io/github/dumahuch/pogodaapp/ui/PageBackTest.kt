@@ -62,4 +62,13 @@ class PageBackTest {
         assertEquals(false, dropPagesOnContentLoss(hadContent = false, hasContent = false))
         assertEquals(false, dropPagesOnContentLoss(hadContent = true, hasContent = true))
     }
+
+    @Test
+    fun `колода под страницей не ловит дождь, на экране и при жесте ловит`() {
+        assertEquals(true, deckIsLive(0f, 1f))
+        assertEquals(false, deckIsLive(0f, 0f))
+        assertEquals(false, deckIsLive(0.005f, 0f))
+        assertEquals(true, deckIsLive(0.15f, 0f))
+        assertEquals(true, deckIsLive(1f, 0f))
+    }
 }
