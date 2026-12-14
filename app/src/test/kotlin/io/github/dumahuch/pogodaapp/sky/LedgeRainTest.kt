@@ -136,5 +136,63 @@ class LedgeRainTest {
         }
         assertTrue(any)
     }
-}
 
+    private fun manyCards(count: Int): List<List<LedgeRain.Pendant>> {
+        val rain = LedgeRain()
+        return (1..count).map { rain.pendants(Ledge(it.toLong(), 20.0, 400.0, 380.0, 560.0, 24.0)) }
+    }
+
+    @Test
+    fun hangingDropsAreSpacedUnevenlyAndNeverOverlap() {
+        val gaps = ArrayList<Double>()
+        for (sites in manyCards(40)) {
+            sites.zipWithNext().forEach { (a, b) ->
+                val gap = b.x - a.x
+                gaps += gap
+                assertTrue("слиплись: $gap", gap >= a.critical + b.critical)
+            }
+        }
+        val mean = gaps.average()
+        val spread = kotlin.math.sqrt(gaps.sumOf { (it - mean) * (it - mean) } / gaps.size)
+        // Ровная расстановка даёт разброс близко к нулю; здесь промежутки заметно гуляют, есть и грозди, и пустоты.
+        assertTrue("разброс ${spread / mean}", spread / mean > 0.45)
+        assertTrue(gaps.min() < 0.3 * mean && gaps.max() > 1.8 * mean)
+    }
+
+    @Test
+    fun hangingDropsDifferInSizePaceAndNeck() {
+        val sites = manyCards(40).flatten()
+        assertTrue(sites.all { it.critical in LedgeRain.MIN_CRITICAL..LedgeRain.MAX_CRITICAL })
+        assertTrue(sites.maxOf { it.critical } / sites.minOf { it.critical } > 1.8)
+        assertTrue(sites.all { it.neckTime in LedgeRain.MIN_NECK_TIME..LedgeRain.MAX_NECK_TIME })
+        assertTrue(sites.maxOf { it.neckTime } - sites.minOf { it.neckTime } > 0.1)
+        assertTrue(sites.maxOf { it.pace } / sites.minOf { it.pace } > 2.0)
+        // Мелких больше, чем крупных.
+        val middle = (LedgeRain.MIN_CRITICAL + LedgeRain.MAX_CRITICAL) / 2
+        assertTrue(sites.count { it.critical < middle } > sites.count { it.critical >= middle })
+    }
+
+    @Test
+    fun afterDetachingOnlyASmallBeadRemainsAndDrawsBackToTheEdge() {
+        val rain = LedgeRain()
+        val site = rain.pendants(upper).first()
+        site.volume = site.critical * site.critical * site.critical * 1.01
+        val field = RainField.create(1.0, width, height)
+        var t = 3.0
+        while (rain.drips.isEmpty() && t < 5.0) {
+            rain.step(field, 0.1, t, t + 0.03, listOf(upper), 1.0)
+            t += 0.03
+            if (site.neck >= 0) assertTrue(site.stretch in 0.0..1.0)
+        }
+        assertTrue(rain.drips.isNotEmpty())
+        assertTrue("остаток ${site.radius}", site.radius <= site.critical * 0.37)
+        assertEquals(-1.0, site.neck, 0.0)
+        assertEquals(0.0, site.stretch, 0.0)
+        assertTrue(site.settled < 0.5)
+        repeat(8) {
+            rain.step(field, 0.1, t, t + 0.03, listOf(upper), 1.0)
+            t += 0.03
+        }
+        assertEquals(1.0, site.settled, 1e-9)
+    }
+}

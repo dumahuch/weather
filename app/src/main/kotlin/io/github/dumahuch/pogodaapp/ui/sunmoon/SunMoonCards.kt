@@ -141,7 +141,7 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
             MapLegend(
                 listOf(
                     Triple(Mark.Line, lineColor, stringResource(R.string.pg_legend_past)),
-                    Triple(Mark.Dots, LocalPogodaPalette.current.ink.copy(alpha = 0.7f), stringResource(R.string.pg_legend_ahead)),
+                    Triple(Mark.Line, lineColor.copy(alpha = 0.4f), stringResource(R.string.pg_legend_ahead)),
                 ),
                 Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
             )
