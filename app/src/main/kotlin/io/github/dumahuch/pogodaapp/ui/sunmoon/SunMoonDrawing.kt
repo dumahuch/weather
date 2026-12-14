@@ -133,13 +133,21 @@ internal fun DrawScope.drawHalo(at: Offset, color: Color, radius: Float) {
 
 /**
  * Кривая пути солнца (днём) или ночи (метка луны). [fraction] сколько пройдено от 0 до 1; пусто, если метки нет
- * (другой день). Горизонт и пунктир пути тают у краёв, пройденная часть светится, под ней лёгкая заливка. Цвет линии
- * меняется вдоль пути ([ArcColors]), метка и заливка берут цвет своей точки.
+ * (другой день). Весь путь сплошная линия цвета пути ([ArcColors], Дима 14.12.2026: вместо пунктира): пройденная часть
+ * яркая, светится, под ней лёгкая заливка; оставшаяся и хвосты тусклее и тают у краёв. Метка и заливка берут цвет своей
+ * точки.
  */
 @Composable
 internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
     val stops = remember(daytime) { ArcColors.stops(daytime).map { (at, value) -> at to rgb(value) }.toTypedArray() }
+    // Цвет всего пути по ширине карточки: концы тают в прозрачность, внутри тот же градиент, что у пройденной части.
+    val aheadStops = remember(daytime) {
+        val inner = ArcColors.stops(daytime).map { (at, value) -> BellShape.xAt(at) to rgb(value) }
+        val first = inner.first().second
+        val last = inner.last().second
+        (listOf(0f to first.copy(alpha = 0f), EDGE_FADE to first) + inner + listOf(1f - EDGE_FADE to last, 1f to last.copy(alpha = 0f))).toTypedArray()
+    }
     val icon = remember(daytime) {
         (if (daytime) LineIcons.Sun else LineIcons.Moon).paths.map { PathParser().parsePathString(it).toPath() }
     }
@@ -167,13 +175,9 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
         drawLine(fade, Offset(0f, horizon), Offset(w, horizon), strokeWidth = 1.dp.toPx(), alpha = HORIZON_ALPHA)
         drawPath(
             full,
-            fade,
-            alpha = DOTS_ALPHA,
-            style = Stroke(
-                width = 1.5.dp.toPx(),
-                cap = StrokeCap.Round,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 5.dp.toPx())),
-            ),
+            Brush.horizontalGradient(*aheadStops, startX = 0f, endX = w),
+            alpha = if (fraction == null) OTHER_DAY_ALPHA else AHEAD_ALPHA,
+            style = Stroke(width = AHEAD_WIDTH_DP.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
         val x1 = w * BellShape.LEFT
         val x2 = w * BellShape.RIGHT
@@ -446,4 +450,8 @@ private const val END_DOT_DP = 2.6f
 private const val ICON_VIEWPORT = 24f
 private const val EDGE_FADE = 0.08f
 private const val HORIZON_ALPHA = 0.3f
-private const val DOTS_ALPHA = 0.5f
+
+/** Сплошной путь: оставшаяся часть при метке, весь путь в день без метки и толщина. */
+private const val AHEAD_ALPHA = 0.4f
+private const val OTHER_DAY_ALPHA = 0.75f
+private const val AHEAD_WIDTH_DP = 1.8f

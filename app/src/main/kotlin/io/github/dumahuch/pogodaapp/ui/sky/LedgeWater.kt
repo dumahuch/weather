@@ -1,8 +1,11 @@
 package io.github.dumahuch.pogodaapp.ui.sky
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import io.github.dumahuch.pogodaapp.sky.Ledge
@@ -25,7 +28,13 @@ private const val CARD_CORNER_DP = 24.0
 private val WATER_ON_DARK = Color(0xFFDCE6F0)
 private val WATER_ON_LIGHT = Color(0xFF3E4C5A)
 private const val WATER_ALPHA = 0.42f
-private const val RIM_ALPHA = 0.5f
+private const val DROP_ALPHA = 0.32f
+private const val RING_ALPHA = 0.5f
+private val RING_ON_DARK = Color(0xFF0A1018)
+private const val DETAIL_MIN_DP = 1.6f
+
+/** Скорость падения (dp/с), с которой хвост капли самый длинный. */
+private const val FALL_STRETCH_SPEED = 400f
 private const val SPLASH_ALPHA = 0.8f
 private const val CROWN_SECONDS = 0.07
 private const val HIGHLIGHT_ALPHA = 0.75f
@@ -101,15 +110,7 @@ internal fun DrawScope.drawLedgeWater(rain: LedgeRain, cards: List<Ledge>, t: Do
         for (p in rain.pendants(card)) {
             val r = p.radius
             if (r < MIN_PENDANT_DP) continue
-            val neck = if (p.neck < 0) 0.0 else (p.neck / LedgeRain.NECK_TIME).coerceIn(0.0, 1.0)
-            val cx = (card.left + p.x).toFloat() * px
-            val cy = (card.bottom + r * (0.55 + 0.7 * neck)).toFloat() * px
-            val rr = r.toFloat() * px
-            // Перемычка к кромке: широкая у висящей капли, тонкая на перешейке перед отрывом.
-            val w = rr * 1.4f * (1f - 0.75f * neck.toFloat())
-            val top = card.bottom.toFloat() * px - 0.5f * px
-            drawOval(water.copy(alpha = WATER_ALPHA), Offset(cx - w / 2, top), Size(w, cy - top))
-            waterDrop(water, cx, cy, rr)
+            hangingDrop(water, lightSky, (card.left + p.x).toFloat() * px, card.bottom.toFloat() * px, r.toFloat() * px, p.stretch.toFloat(), p.settled.toFloat(), px)
         }
     }
     for (d in rain.drips) {
@@ -118,15 +119,58 @@ internal fun DrawScope.drawLedgeWater(rain: LedgeRain, cards: List<Ledge>, t: Do
         val rr = d.r.toFloat() * px
         val smear = min(d.v * DRIP_SMEAR_SECONDS, d.r * DRIP_SMEAR_RADII).toFloat() * px
         if (smear > rr) drawLine(water.copy(alpha = WATER_ALPHA * 0.6f), Offset(cx, cy - smear), Offset(cx, cy), rr * 1.2f)
-        waterDrop(water, cx, cy, rr)
+        fallingDrop(water, lightSky, cx, cy, rr, d.v.toFloat(), px)
     }
 }
 
-/** Капля воды: полупрозрачное тело, тёмная или светлая кромка снизу и блик сверху слева. */
-private fun DrawScope.waterDrop(water: Color, cx: Float, cy: Float, r: Float) {
-    drawCircle(water.copy(alpha = WATER_ALPHA), r, Offset(cx, cy))
-    drawArc(water.copy(alpha = RIM_ALPHA), 20f, 140f, false, Offset(cx - r, cy - r), Size(2 * r, 2 * r), style = Stroke(r * 0.35f))
-    drawCircle(Color.White.copy(alpha = HIGHLIGHT_ALPHA), r * 0.28f, Offset(cx - r * 0.35f, cy - r * 0.38f))
+/**
+ * Висящая под кромкой капля [edge] радиуса [r]: широкое основание, смоченное вдоль кромки; по мере набухания ([stretch] от
+ * 0 до 1) тело вытягивается грушей вниз, основание тончает до нити. После отрыва остаток втягивается к кромке ([settled]
+ * от 0 до 1).
+ */
+private fun DrawScope.hangingDrop(water: Color, lightSky: Boolean, cx: Float, edge: Float, r: Float, stretch: Float, settled: Float, px: Float) {
+    val rb = r * (1f - 0.12f * stretch)
+    val back = 1f - settled
+    val cy = edge + rb * (1.05f + 1.1f * stretch) + rb * back * back
+    val a = rb * (1.55f - 1.3f * stretch)
+    val top = edge - 0.5f * px
+    val h = cy - top
+    val path = Path().apply {
+        moveTo(cx - a, top)
+        cubicTo(cx - a * 0.72f, top + h * 0.12f, cx - rb, cy - h * 0.55f, cx - rb, cy)
+        arcTo(Rect(cx - rb, cy - rb, cx + rb, cy + rb), 180f, -180f, false)
+        cubicTo(cx + rb, cy - h * 0.55f, cx + a * 0.72f, top + h * 0.12f, cx + a, top)
+        close()
+    }
+    shade(path, water, lightSky, cx, cy, rb, px)
+}
+
+/** Падающая капля: круглое тело и заострённый хвост сверху, тем длиннее, чем быстрее она летит. */
+private fun DrawScope.fallingDrop(water: Color, lightSky: Boolean, cx: Float, cy: Float, r: Float, speed: Float, px: Float) {
+    val tail = r * (1f + 1.8f * (speed / FALL_STRETCH_SPEED).coerceIn(0f, 1f))
+    val path = Path().apply {
+        moveTo(cx, cy - tail)
+        cubicTo(cx + 0.1f * r, cy - tail * 0.45f, cx + r, cy - r * 0.9f, cx + r, cy)
+        arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 0f, 180f, false)
+        cubicTo(cx - r, cy - r * 0.9f, cx - 0.1f * r, cy - tail * 0.45f, cx, cy - tail)
+        close()
+    }
+    shade(path, water, lightSky, cx, cy, r, px)
+}
+
+/**
+ * Вид воды: полупрозрачное тело, тонкая тёмная кромка, блик дугой и точкой у верхнего левого края и тихое светлое
+ * преломление у низа. Мелким каплям (меньше [DETAIL_MIN_DP]) хватает тела, кромки и точки.
+ */
+private fun DrawScope.shade(path: Path, water: Color, lightSky: Boolean, cx: Float, cy: Float, r: Float, px: Float) {
+    drawPath(path, water.copy(alpha = DROP_ALPHA))
+    drawPath(path, (if (lightSky) WATER_ON_LIGHT else RING_ON_DARK).copy(alpha = RING_ALPHA), style = Stroke(0.6f * px))
+    val white = Color.White
+    drawCircle(white.copy(alpha = HIGHLIGHT_ALPHA), r * 0.09f + 0.15f * px, Offset(cx - r * 0.28f, cy - r * 0.55f))
+    if (r < DETAIL_MIN_DP * px) return
+    val round = StrokeCap.Round
+    drawArc(white.copy(alpha = HIGHLIGHT_ALPHA), 205f, 45f, false, Offset(cx - r * 0.62f, cy - r * 0.62f), Size(r * 1.24f, r * 1.24f), style = Stroke(r * 0.17f, cap = round))
+    drawArc(white.copy(alpha = if (lightSky) 0.4f else 0.28f), 35f, 60f, false, Offset(cx - r * 0.74f, cy - r * 0.74f), Size(r * 1.48f, r * 1.48f), style = Stroke(r * 0.14f, cap = round))
 }
 
 /** Мельче этого (dp) висящая капля не рисуется: на кромке только мокро. */

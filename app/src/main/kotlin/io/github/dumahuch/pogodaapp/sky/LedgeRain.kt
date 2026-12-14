@@ -6,6 +6,7 @@ import kotlin.math.cbrt
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -61,11 +62,23 @@ internal class LedgeRain(seed: Long = 21) {
         val life: Double = vy.maxOf { -2 * it / GRAVITY }.coerceAtMost(MAX_SPLASH_LIFE)
     }
 
-    /** Висящая под нижней кромкой капля: место от левого края карточки, объём (радиус в кубе), предел, перешеек. */
-    class Pendant(val x: Double, var volume: Double, val critical: Double) {
+    /**
+     * Висящая под нижней кромкой капля: место от левого края карточки, объём (радиус в кубе), предел, темп набухания
+     * [pace] (у каждой точки свой) и время перешейка [neckTime] до отрыва.
+     */
+    class Pendant(val x: Double, var volume: Double, val critical: Double, val pace: Double = 1.0, val neckTime: Double = NECK_TIME) {
         /** Время с начала перешейка или −1, пока капля просто висит. */
         var neck = -1.0
+
+        /** Секунд с отрыва прошлой капли (после него остаток втягивается к кромке); пока не отрывалась, очень много. */
+        var sinceDetach = Double.MAX_VALUE
         val radius: Double get() = cbrt(volume)
+
+        /** Перешеек от 0 (капля висит) до 1 (вот-вот оторвётся): капля вытягивается, основание тончает. */
+        val stretch: Double get() = if (neck < 0) 0.0 else (neck / neckTime).coerceIn(0.0, 1.0)
+
+        /** Втягивание остатка после отрыва от 0 (только что оторвалась) до 1 (осела на кромке). */
+        val settled: Double get() = (sinceDetach / RECOIL_TIME).coerceIn(0.0, 1.0)
     }
 
     /** Оторвавшаяся капля: место, скорость вниз, радиус. */
@@ -82,21 +95,51 @@ internal class LedgeRain(seed: Long = 21) {
     private val from = Pose()
     private val to = Pose()
 
-    /** Висящие капли карточки [ledge] (создаются при первом взгляде на неё, сразу немного мокрые). */
+    /**
+     * Висящие капли карточки [ledge] (создаются при первом взгляде на неё, сразу немного мокрые). Расставлены неровно:
+     * то пусто, то две-три рядом, размеры от мелких до заметно крупных (у каждой свой темп и время перешейка).
+     */
     fun pendants(ledge: Ledge): List<Pendant> {
         val known = sites[ledge.id]
         if (known != null && abs((sitesWidth[ledge.id] ?: 0.0) - ledge.width) < 1) return known
         val corner = min(ledge.corner, ledge.width / 2)
         val flat = (ledge.width - 2 * corner).coerceAtLeast(0.0)
-        val count = max(1, (flat / SITE_SPACING).toInt())
-        val made = List(count) {
-            val c = MIN_CRITICAL + (MAX_CRITICAL - MIN_CRITICAL) * random.nextDouble()
-            val x = corner + (it + 0.2 + 0.6 * random.nextDouble()) * flat / count
-            Pendant(if (flat > 0) x else ledge.width / 2, c * c * c * (0.1 + 0.6 * random.nextDouble()), c)
+        val made = ArrayList<Pendant>()
+        if (flat <= 0) {
+            made += newPendant(ledge.width / 2)
+        } else {
+            var x = corner + gap()
+            while (x < corner + flat) {
+                val site = newPendant(x)
+                val last = made.lastOrNull()
+                // Соседние капли не слипаются: между центрами не меньше суммы пределов и зазора.
+                if (last == null || x - last.x >= last.critical + site.critical + MIN_BETWEEN) {
+                    made += site
+                    x += gap()
+                } else {
+                    x = last.x + last.critical + site.critical + MIN_BETWEEN
+                }
+            }
+            if (made.isEmpty()) made += newPendant(corner + flat / 2)
         }
         sites[ledge.id] = made
         sitesWidth[ledge.id] = ledge.width
         return made
+    }
+
+    /** Расстояние до следующей капли: чаще средне, иногда впритык (гроздь). */
+    private fun gap(): Double =
+        if (random.nextDouble() < CLUSTER_CHANCE) CLUSTER_GAP * (0.5 + random.nextDouble()) else MIN_SPACING + (MAX_SPACING - MIN_SPACING) * random.nextDouble().pow(1.5)
+
+    private fun newPendant(x: Double): Pendant {
+        val c = MIN_CRITICAL + (MAX_CRITICAL - MIN_CRITICAL) * random.nextDouble().pow(1.6)
+        return Pendant(
+            x,
+            c * c * c * (0.05 + 0.85 * random.nextDouble()),
+            c,
+            MIN_PACE + (MAX_PACE - MIN_PACE) * random.nextDouble(),
+            MIN_NECK_TIME + (MAX_NECK_TIME - MIN_NECK_TIME) * random.nextDouble(),
+        )
     }
 
     /** Верх первой карточки над точкой [x] (ближняя капля дальше вниз не летит) или бесконечность. */
@@ -175,18 +218,23 @@ internal class LedgeRain(seed: Long = 21) {
 
     private fun hang(ledge: Ledge, dt: Double, strength: Double) {
         for (p in pendants(ledge)) {
+            if (p.sinceDetach < RECOIL_TIME) p.sinceDetach += dt
             if (p.neck < 0) {
-                p.volume += SEEP * strength * p.critical * p.critical * p.critical * dt
+                // Чем крупнее капля, тем охотнее копится вода: набухание ускоряется к концу.
+                val fill = p.radius / p.critical
+                p.volume += SEEP * strength * p.pace * (0.6 + 0.8 * fill * fill) * p.critical * p.critical * p.critical * dt
                 if (p.radius >= p.critical) p.neck = 0.0
                 continue
             }
             p.neck += dt
-            if (p.neck < NECK_TIME) continue
+            if (p.neck < p.neckTime) continue
             val r = p.radius
             drips += Drip(ledge.left + p.x, ledge.bottom + r * DROP_BELOW, DETACH_SPEED, r * DRIP_SHARE)
-            val rest = p.critical * REST_SHARE
+            // На кромке остаётся лишь малая капелька: она втягивается обратно к кромке, а не вырастает на ровном месте.
+            val rest = p.critical * (MIN_REST + (MAX_REST - MIN_REST) * random.nextDouble())
             p.volume = rest * rest * rest
             p.neck = -1.0
+            p.sinceDetach = 0.0
         }
     }
 
@@ -220,12 +268,17 @@ internal class LedgeRain(seed: Long = 21) {
         const val GRAVITY = 2400.0
         const val MAX_DRIP_SPEED = 1000.0
 
-        /** Предел радиуса висящей капли, dp: больше она не удерживается и отрывается. */
-        const val MIN_CRITICAL = 1.9
-        const val MAX_CRITICAL = 2.7
+        /** Предел радиуса висящей капли, dp: больше она не удерживается и отрывается (мелких много, крупных мало). */
+        const val MIN_CRITICAL = 1.4
+        const val MAX_CRITICAL = 3.8
 
-        /** Перешеек держится столько секунд, потом капля отрывается. */
+        /** Перешеек держится столько секунд, потом капля отрывается (у каждой точки своё время в этих пределах). */
         const val NECK_TIME = 0.12
+        const val MIN_NECK_TIME = 0.08
+        const val MAX_NECK_TIME = 0.25
+
+        /** Остаток после отрыва втягивается к кромке столько секунд. */
+        const val RECOIL_TIME = 0.15
 
         /** Сколько воды (в долях предельной капли) приносит удар капли дождя и падение капли с карточки выше. */
         const val IMPACT_WATER = 0.1
@@ -241,7 +294,13 @@ internal class LedgeRain(seed: Long = 21) {
         const val MAX_DRIPS = 40
 
         private const val MAX_STEP = 0.5
-        private const val SITE_SPACING = 38.0
+        private const val MIN_SPACING = 14.0
+        private const val MAX_SPACING = 110.0
+        private const val CLUSTER_CHANCE = 0.25
+        private const val CLUSTER_GAP = 12.0
+        private const val MIN_BETWEEN = 2.0
+        private const val MIN_PACE = 0.5
+        private const val MAX_PACE = 1.8
         private const val MIN_ANGLE = 15.0
         private const val MAX_ANGLE = 70.0
         private const val MIN_SPEED = 60.0
@@ -254,6 +313,7 @@ internal class LedgeRain(seed: Long = 21) {
         private const val DROP_BELOW = 1.3
         private const val DETACH_SPEED = 30.0
         private const val DRIP_SHARE = 0.85
-        private const val REST_SHARE = 0.45
+        private const val MIN_REST = 0.18
+        private const val MAX_REST = 0.35
     }
 }
