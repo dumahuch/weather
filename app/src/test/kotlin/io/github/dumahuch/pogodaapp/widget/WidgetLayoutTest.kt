@@ -47,6 +47,22 @@ class WidgetLayoutTest {
     }
 
     @Test
+    fun coverScreenSquareWindowUsesLarge() {
+        // Окно внешнего экрана Flip5 по документации Samsung: 352×339 dp. По клеткам это «Wide», но он вдвое шире, чем окно.
+        assertEquals(WidgetLayout.Wide, WidgetLayouts.pick(352, 339))
+        assertEquals(WidgetLayout.Large, WidgetLayouts.pickForCover(352, 339))
+    }
+
+    @Test
+    fun coverScreenKeepsOrdinaryRuleOutsideTheSquare() {
+        assertEquals(WidgetLayouts.pick(310, 196), WidgetLayouts.pickForCover(310, 196))
+        assertEquals(WidgetLayout.Wide, WidgetLayouts.pickForCover(310, 196))
+        assertEquals(WidgetLayout.Large, WidgetLayouts.pickForCover(310, 400))
+        assertEquals(WidgetLayout.Square, WidgetLayouts.pickForCover(148, 196))
+        assertEquals(WidgetLayout.Tiny, WidgetLayouts.pickForCover(62, 94))
+    }
+
+    @Test
     fun designSizeFollowsTheMockupGrid() {
         assertEquals(214f, WidgetLayout.Tiny.designWidth, 0f)
         assertEquals(444f, WidgetLayout.Square.designWidth, 0f)

@@ -447,6 +447,7 @@
     <string name="about_map_text">Подложка: basemap.de, «© GeoBasis-DE / BKG %1$d CC BY 4.0». Дождь и облака: «Datenbasis: Deutscher Wetterdienst»; растровые данные показаны в виде картинки (облака пересчитаны из сетки модели и перекрашены).</string>
     <!-- Виджет погоды (0.8.8) -->
     <string name="widget_description">Погода: один виджет, который растягивается. Чем больше размер, тем больше сведений.</string>
+    <string name="widget_cover_description">Погода для внешнего экрана Galaxy Z Flip: тот же виджет, по размеру экрана.</string>
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>
     <string name="widget_no_data">Нет данных</string>
     <string name="widget_config_title">Виджет погоды</string>
