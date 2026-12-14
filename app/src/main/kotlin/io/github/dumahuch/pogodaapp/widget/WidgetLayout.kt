@@ -94,4 +94,18 @@ object WidgetLayouts {
             else -> WidgetLayout.Large
         }
     }
+
+    /** Виджет на внешнем экране раскладушки почти квадратный: ниже этого отношения ширины к высоте «Wide» (4×2) заменяется на «Large». */
+    private const val COVER_SQUARE_BELOW = 1.5f
+
+    /**
+     * Раскладка виджета на внешнем экране раскладушки (шаг 250). Окно там около 352×339 dp: по клеткам рабочего стола это «Wide»,
+     * но он рассчитан на вдвое более широкую картинку, поэтому для почти квадратного окна берётся «Large», чьё полотно тоже квадратное.
+     * Остальные размеры решает обычное правило [pick].
+     */
+    fun pickForCover(widthDp: Int, heightDp: Int): WidgetLayout {
+        val layout = pick(widthDp, heightDp)
+        val squarish = widthDp.toFloat() / heightDp.coerceAtLeast(1) < COVER_SQUARE_BELOW
+        return if (layout == WidgetLayout.Wide && squarish) WidgetLayout.Large else layout
+    }
 }

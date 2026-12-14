@@ -13,7 +13,7 @@ import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
  * свежие данные приносит фоновая задача ([WeatherJobs]), которая работает, пока на рабочем столе есть хотя бы один виджет.
  * Приёмник не экспортируется: события приходят от системы.
  */
-class WeatherWidgetProvider : AppWidgetProvider() {
+open class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         redraw(context, appWidgetIds)

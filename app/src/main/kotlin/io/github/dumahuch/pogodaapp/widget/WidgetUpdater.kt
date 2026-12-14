@@ -43,10 +43,12 @@ import kotlinx.coroutines.launch
 class WidgetUpdater(private val context: Context) {
     private val manager = AppWidgetManager.getInstance(context)
     private val component = ComponentName(context, WeatherWidgetProvider::class.java)
+    private val coverComponent = ComponentName(context, CoverWidgetProvider::class.java)
     private val cache = ForecastCache(File(context.filesDir, ForecastCache.CURRENT_PLACE_FILE))
     private val preferences = WidgetStyleStore.preferences(context)
 
-    fun widgetIds(): IntArray = manager.getAppWidgetIds(component)
+    /** Виджеты рабочего стола и виджеты внешнего экрана раскладушки (шаг 250). */
+    fun widgetIds(): IntArray = manager.getAppWidgetIds(component) + manager.getAppWidgetIds(coverComponent)
 
     fun hasWidgets(): Boolean = widgetIds().isNotEmpty()
 
@@ -120,7 +122,8 @@ class WidgetUpdater(private val context: Context) {
         val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val widthDp = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, DEFAULT_DP)
         val heightDp = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DEFAULT_DP)
-        val layout = WidgetLayouts.pick(widthDp, heightDp)
+        val cover = manager.getAppWidgetInfo(id)?.provider?.className == CoverWidgetProvider::class.java.name
+        val layout = if (cover) WidgetLayouts.pickForCover(widthDp, heightDp) else WidgetLayouts.pick(widthDp, heightDp)
         WidgetSizes.remember(preferences, id, layout, widthDp, heightDp, systemSizes(options))
         val density = context.resources.displayMetrics.density
         var widthPx = (widthDp * density).roundToInt().coerceAtLeast(1)

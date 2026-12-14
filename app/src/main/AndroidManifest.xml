@@ -55,6 +55,23 @@
                 android:resource="@xml/weather_widget_info" />
         </receiver>
 
+        <!-- Виджет для внешнего экрана раскладушки Samsung Galaxy Z Flip (шаг 250): тот же рисунок, отдельный приёмник; в списке
+             виджетов рабочего стола его нет (категория keyguard), система Samsung берёт его по метке com.samsung.android.appwidget.provider.
+             Не экспортируется: события приходят от системы. На других телефонах метка Samsung игнорируется. -->
+        <receiver
+            android:name=".widget.CoverWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_cover_widget_info" />
+            <meta-data
+                android:name="com.samsung.android.appwidget.provider"
+                android:resource="@xml/samsung_cover_widget_info" />
+        </receiver>
+
         <!-- Окно настройки виджета открывает лаунчер, поэтому доступно снаружи, но только по действию настройки виджета. -->
         <activity
             android:name=".widget.WidgetConfigActivity"
