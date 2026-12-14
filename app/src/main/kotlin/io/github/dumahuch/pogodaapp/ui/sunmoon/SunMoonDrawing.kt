@@ -111,6 +111,14 @@ internal fun DrawScope.drawGlowPath(path: Path, color: Color, width: Float) {
     drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
+/** То же, но кисть (например, градиент вдоль пути): мазки свечения и линия берут цвет из неё. */
+internal fun DrawScope.drawGlowPath(path: Path, brush: Brush, width: Float) {
+    GLOW.forEach { (scale, alpha) ->
+        drawPath(path, brush, alpha = alpha, style = Stroke(width * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    drawPath(path, brush, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
 /** Ореол метки: круг, мягко гаснущий от середины к краю (три ступени, Дима 21.11: вдвое меньше и мягче). */
 internal fun DrawScope.drawHalo(at: Offset, color: Color, radius: Float) {
     val brush = Brush.radialGradient(
@@ -125,12 +133,13 @@ internal fun DrawScope.drawHalo(at: Offset, color: Color, radius: Float) {
 
 /**
  * Кривая пути солнца (днём) или ночи (метка луны). [fraction] сколько пройдено от 0 до 1; пусто, если метки нет
- * (другой день). Горизонт и пунктир пути тают у краёв, пройденная часть светится, под ней лёгкая заливка.
+ * (другой день). Горизонт и пунктир пути тают у краёв, пройденная часть светится, под ней лёгкая заливка. Цвет линии
+ * меняется вдоль пути ([ArcColors]), метка и заливка берут цвет своей точки.
  */
 @Composable
 internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
-    val color = rgb(if (daytime) SunMoonColors.SUN else SunMoonColors.MOON_LINE)
+    val stops = remember(daytime) { ArcColors.stops(daytime).map { (at, value) -> at to rgb(value) }.toTypedArray() }
     val icon = remember(daytime) {
         (if (daytime) LineIcons.Sun else LineIcons.Moon).paths.map { PathParser().parsePathString(it).toPath() }
     }
@@ -168,7 +177,10 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
         )
         val x1 = w * BellShape.LEFT
         val x2 = w * BellShape.RIGHT
+        // Цвет точки пути, где стоит метка (без метки не нужен).
+        val color = rgb(ArcColors.at(daytime, fraction ?: 0.5f))
         if (fraction != null) {
+            val lineBrush = Brush.horizontalGradient(*stops, startX = x1, endX = x2)
             val xp = w * BellShape.xAt(fraction)
             val passed = Path().apply {
                 moveTo(x1, y(x1))
@@ -186,7 +198,7 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
                 close()
             }
             drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)), top, horizon))
-            drawGlowPath(passed, color, 2.4.dp.toPx())
+            drawGlowPath(passed, lineBrush, 2.4.dp.toPx())
         }
         drawCircle(ink.copy(alpha = 0.9f), END_DOT_DP.dp.toPx(), Offset(x1, horizon))
         drawCircle(ink.copy(alpha = 0.9f), END_DOT_DP.dp.toPx(), Offset(x2, horizon))
@@ -197,16 +209,19 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
                 Offset(at.x - 0.6.dp.toPx(), at.y),
                 Size(1.2.dp.toPx(), (horizon - at.y).coerceAtLeast(0f)),
             )
-            drawMarker(at, daytime, icon, markerRadius)
+            drawMarker(at, color, daytime, icon, markerRadius)
         }
     }
 }
 
-/** Метка: ореол, светлый ободок, залитый круг (жёлтый с солнцем, синий с месяцем) и пиктограмма. */
-private fun DrawScope.drawMarker(at: Offset, daytime: Boolean, icon: List<Path>, radius: Float) {
-    val fill = rgb(if (daytime) SunMoonColors.SUN else SunMoonColors.MOON_FILL)
+/**
+ * Метка: ореол и светлый ободок, залитый круг и пиктограмма. Солнце заливается цветом своей точки пути [pathColor],
+ * месяц синим; ореол у обоих цвета пути.
+ */
+private fun DrawScope.drawMarker(at: Offset, pathColor: Color, daytime: Boolean, icon: List<Path>, radius: Float) {
+    val fill = if (daytime) pathColor else rgb(SunMoonColors.MOON_FILL)
     val ink = rgb(if (daytime) SunMoonColors.SUN_ICON else SunMoonColors.MOON_ICON)
-    drawHalo(at, if (daytime) fill else rgb(SunMoonColors.MOON_LINE), radius * HALO_SCALE)
+    drawHalo(at, pathColor, radius * HALO_SCALE)
     drawCircle(Color.White.copy(alpha = 0.92f), radius + 1.5.dp.toPx(), at)
     drawCircle(fill, radius, at)
     val side = radius * 1.4f

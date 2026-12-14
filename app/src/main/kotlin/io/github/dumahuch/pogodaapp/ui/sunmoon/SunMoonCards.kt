@@ -137,7 +137,7 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
             Text(big, style = pogodaText(28f, 300, lineHeight = 1.15f, tabular = true), modifier = Modifier.padding(top = 2.dp))
         }
         if (!polar && run != null) {
-            val lineColor = rgb(if (night == null) SunMoonColors.SUN else SunMoonColors.MOON_LINE)
+            val lineColor = rgb(ArcColors.at(night == null, 0.5f))
             MapLegend(
                 listOf(
                     Triple(Mark.Line, lineColor, stringResource(R.string.pg_legend_past)),
