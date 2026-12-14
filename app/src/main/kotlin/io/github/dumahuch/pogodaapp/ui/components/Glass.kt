@@ -243,9 +243,10 @@ internal val ButtonShadow = listOf(ShadowLayer(0f, 8f, 20f, -10f, 1f))
  * Стекло карточек: размытый фон, заливка цвета неба, блик по верхней левой кромке, тонкая линия, семислойная
  * тень снаружи и блик по кромке внутри. Всё по макету (`.glass`). Без размытия ([Glass.flat]) рисуется
  * то же самое, кроме самого размытия. Если у стекла включена ступень «Выраженная» ([Glass.lifted]), добавляются вторая
- * тень и светлая кромка ([CardLift]).
+ * тень и светлая кромка ([CardLift]). При густом инее под содержимым мягкая тень ([frostInk]).
  */
-fun Modifier.glassCard(shape: Shape, glass: Glass): Modifier = glassFrame(shape, glass).glassFill(shape, glass, blur = true)
+fun Modifier.glassCard(shape: Shape, glass: Glass): Modifier =
+    glassFrame(shape, glass).glassFill(shape, glass, blur = true).frostInk(glass.frost, glass.palette.smoke)
 
 /** Снаружи карточки: тени, кромка, линия. Заливка и размытие отдельно ([glassFill]). */
 private fun Modifier.glassFrame(shape: Shape, glass: Glass): Modifier {
@@ -296,7 +297,7 @@ fun GlassCardBox(shape: Shape, glass: Glass, modifier: Modifier = Modifier, cont
     Box(modifier.glassFrame(shape, glass).fogWiping(glass.fog, fogPatch).frostWiping(glass.frost, frostPatch)) {
         ChunkedBlur(glass, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().glassFill(shape, glass, blur = false, fogPatch = fogPatch, frostPatch = frostPatch))
-        content()
+        Box(Modifier.frostInk(glass.frost, glass.palette.smoke)) { content() }
     }
 }
 
@@ -353,6 +354,7 @@ fun Modifier.glassButton(shape: Shape, glass: Glass, catchRain: Boolean = true):
         .glassFog(glass.fog, palette.glass, rain = glass.rain)
         .glassFrost(glass.frost, palette.glass)
         .glassDrops(glass.rain)
+        .frostInk(glass.frost, palette.smoke)
 }
 
 /**
@@ -381,6 +383,7 @@ fun Modifier.glassWeatherOutside(shape: Shape, glass: Glass): Modifier =
 /** Погода внутри стекла: отблеск грозы, туман, иней и капли; ставится после заливки. Палец туман и иней не стирает. */
 fun Modifier.glassWeatherInside(glass: Glass): Modifier =
     this.glassFlash(glass.flash).glassFog(glass.fog, glass.palette.glass, rain = glass.rain).glassFrost(glass.frost, glass.palette.glass).glassDrops(glass.rain)
+        .frostInk(glass.frost, glass.palette.smoke)
 
 /** Только размытый фон карточек, без заливки, тени и кромки: у плоского стекла плашек предупреждений. */
 fun Modifier.hazeCardBlur(glass: Glass): Modifier = hazeGlass(glass, glass.cardBlur)

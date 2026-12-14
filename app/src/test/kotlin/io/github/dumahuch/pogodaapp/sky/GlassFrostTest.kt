@@ -21,6 +21,15 @@ class GlassFrostTest {
         assertTrue(GlassFrost.coverage(-5.0) < GlassFrost.coverage(-7.0))
     }
 
+    @Test
+    fun inkShadowGrowsWithDenseFrostOnly() {
+        assertEquals(0f, GlassFrost.inkShadow(0f), 1e-6f)
+        assertEquals(0f, GlassFrost.inkShadow(0.25f), 1e-6f)
+        assertEquals(GlassFrost.INK_ALPHA, GlassFrost.inkShadow(1f), 1e-6f)
+        assertTrue(GlassFrost.inkShadow(0.5f) > 0f)
+        assertTrue(GlassFrost.inkShadow(0.5f) < GlassFrost.inkShadow(0.8f))
+    }
+
     private fun noisy(size: Int, seed: Long): FrostTexture {
         val random = Random(seed)
         return FrostTexture(size, ByteArray(size * size) { random.nextInt(256).toByte() })

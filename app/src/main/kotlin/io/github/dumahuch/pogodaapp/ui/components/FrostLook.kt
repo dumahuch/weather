@@ -92,6 +92,7 @@ uniform float level;
 uniform float edge;
 uniform float strength;
 uniform float veil;
+uniform float thin;
 uniform float4 ice;
 
 half4 main(float2 p) {
@@ -100,7 +101,8 @@ half4 main(float2 p) {
     float grown = clamp((level - g) / edge, 0.0, 1.0);
     float near = clamp((level - g) / (edge * 4.0), 0.0, 1.0);
     float left = wipe.eval(p).a;
-    float a = clamp(t.r * grown * strength + t.b * near * veil, 0.0, 1.0) * left;
+    float a = clamp(t.r * grown * strength + t.b * near * veil, 0.0, 1.0);
+    a = a * (1.0 - thin * a) * left;
     return half4(ice.rgb * a, a);
 }
 """
@@ -109,6 +111,12 @@ half4 main(float2 p) {
 private const val EDGE = 0.03f
 private const val STRENGTH = 0.8f
 private const val VEIL = 0.12f
+
+/**
+ * Насколько тоньше сплошной иней (Дима 14.12.2026: текст под ним не читался): непрозрачность a становится a·(1 − THIN·a),
+ * густые места теряют около трети, редкий узор почти не меняется.
+ */
+private const val THIN = 0.35f
 
 internal class FrostLook {
     private val shader = RuntimeShader(FROST_AGSL)
@@ -140,6 +148,7 @@ internal class FrostLook {
         shader.setFloatUniform("edge", EDGE)
         shader.setFloatUniform("strength", STRENGTH * appear)
         shader.setFloatUniform("veil", VEIL * appear)
+        shader.setFloatUniform("thin", THIN)
         shader.setFloatUniform("ice", color.red, color.green, color.blue, 1f)
         paint.shader = shader
         canvas.drawRect(0f, 0f, width, height, paint)

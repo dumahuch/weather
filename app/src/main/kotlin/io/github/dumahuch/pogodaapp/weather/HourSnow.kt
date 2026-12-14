@@ -38,4 +38,32 @@ object HourSnow {
         val from = now.minus(RECENT)
         return hours.filter { !it.time.isAfter(now) && it.time.isAfter(from) }.sumOf { it.snowfallCm }
     }
+
+    /**
+     * Снегопад для ленты «По часам» на экране проверки (Дима 14.12.2026: «снег на экране проверки, чтобы понять, как
+     * выглядит»): первые часы [CHECK_CM] идёт снег, затем час дождя со снегом ([CHECK_MIXED_MM] воды, из них [CHECK_MIXED_CM]
+     * снега), дальше настоящий прогноз без изменений. Температуры не трогаются.
+     */
+    fun checkStrip(hours: List<HourPoint>): List<HourPoint> = hours.mapIndexed { index, hour ->
+        when {
+            index < CHECK_CM.size -> hour.copy(
+                condition = Condition.Snow,
+                precipitationMm = waterMm(CHECK_CM[index]),
+                snowfallCm = CHECK_CM[index],
+                drizzle = false,
+            )
+            index == CHECK_CM.size -> hour.copy(
+                condition = Condition.Rain,
+                precipitationMm = CHECK_MIXED_MM,
+                snowfallCm = CHECK_MIXED_CM,
+                drizzle = false,
+            )
+            else -> hour
+        }
+    }
+
+    /** Сантиметры снега по часам на экране проверки: снегопад усиливается и стихает. */
+    val CHECK_CM = listOf(0.3, 0.8, 1.5, 2.1, 1.7, 1.0, 0.5, 0.2)
+    const val CHECK_MIXED_MM = 1.2
+    const val CHECK_MIXED_CM = 0.3
 }

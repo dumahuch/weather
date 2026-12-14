@@ -69,6 +69,7 @@ import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
+import io.github.dumahuch.pogodaapp.weather.HourSnow
 import java.time.Instant
 import kotlin.math.roundToInt
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
@@ -207,8 +208,13 @@ fun HomeScreen(
                             HourPanelReport(now = { layout.panelNow = it }, target = { layout.panelTarget = it })
                         }
                         CompositionLocalProvider(LocalHourPanelReport provides report) {
+                            // Экран проверки со снегом: лента показывает подставленный снегопад, а не настоящий прогноз.
+                            val checkSnow = LocalHeroConditionOverride.current == Condition.Snow
+                            val strip = remember(state.strip, checkSnow) {
+                                if (checkSnow) HourSnow.checkStrip(state.strip) else state.strip
+                            }
                             HourlyStrip(
-                                points = state.strip,
+                                points = strip,
                                 zone = state.forecast.zone,
                                 details = state.forecast.hourDetails,
                             )

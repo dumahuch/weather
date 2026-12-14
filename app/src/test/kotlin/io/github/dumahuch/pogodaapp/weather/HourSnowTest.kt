@@ -48,4 +48,24 @@ class HourSnowTest {
         assertEquals(2.75, HourSnow.recentCm(hours, now), 1e-9)
         assertEquals(0.0, HourSnow.recentCm(emptyList(), now), 0.0)
     }
+
+    @Test
+    fun checkStripSnowsFirstThenMixedThenLeavesTheForecast() {
+        val start = Instant.parse("2026-12-14T12:00:00Z")
+        val hours = (0 until 24).map {
+            HourPoint(start.plusSeconds(3600L * it), 7.0, Condition.Rain, true, 0.4)
+        }
+        val strip = HourSnow.checkStrip(hours)
+        assertEquals(hours.size, strip.size)
+        val snowy = HourSnow.CHECK_CM.size
+        for (i in 0 until snowy) {
+            assertEquals(Condition.Snow, strip[i].condition)
+            assertTrue(HourSnow.showsSnow(strip[i].precipitationMm, strip[i].snowfallCm))
+            assertEquals(7.0, strip[i].temperature, 0.0)
+        }
+        assertFalse(HourSnow.showsSnow(strip[snowy].precipitationMm, strip[snowy].snowfallCm))
+        assertTrue(strip[snowy].snowfallCm > 0.0)
+        assertEquals(hours.drop(snowy + 1), strip.drop(snowy + 1))
+    }
 }
+
