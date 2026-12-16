@@ -7,6 +7,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -601,9 +603,16 @@ fun PogodaApp(
                 enter = fadeIn(tween(BAR_FADE_IN_MS)),
                 exit = fadeOut(tween(BAR_FADE_OUT_MS)),
             ) {
+                // Капли под панелью гаснут вместе с ней: в местах и настройках панели нет, и капель быть не должно.
+                val barFade = transition.animateFloat(
+                    transitionSpec = { tween(if (targetState == EnterExitState.Visible) BAR_FADE_IN_MS else BAR_FADE_OUT_MS) },
+                    label = "barDrops",
+                ) { if (it == EnterExitState.Visible) 1f else 0f }
+                val fadeOf = remember(barFade) { { barFade.value } }
                 BottomBar(
                     selected = tabHeading ?: tab,
                     onSelect = { selectTab(it) },
+                    rainFade = fadeOf,
                 )
             }
         }

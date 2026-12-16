@@ -104,8 +104,10 @@
         <item>ночью</item>
         <item>утром</item>
         <item>днём</item>
-        <item>после обеда</item>
         <item>вечером</item>
+        <item>в первой половине дня</item>
+        <item>во второй половине дня</item>
+        <item>утром и днём</item>
     </string-array>
     <string name="precip_today_all_day">Осадки весь день</string>
     <string name="precip_tomorrow_morning">Завтра утром</string>
@@ -660,8 +662,6 @@
     <string name="tl_nautical_evening">Горизонт ещё различим</string>
     <string name="tl_blue_note">Ровный холодный свет</string>
     <string name="tl_night_after">Потом ночь</string>
-    <string name="dir_title">Куда смотреть</string>
-    <string name="moon_set_on">Заход Луны %1$s</string>
     <string name="moon_lit_line">освещено · %1$d-й день цикла</string>
     <string name="moon_high">Высоко над горизонтом</string>
     <string name="moon_mid">Невысоко над горизонтом</string>
@@ -676,8 +676,6 @@
     </plurals>
 
     <!-- «Солнце и Луна» (0.8.79) -->
-    <string name="dir_legend_sun">путь Солнца</string>
-    <string name="dir_legend_moon">путь Луны</string>
     <string name="sun_moon_change">%1$s мин за сутки</string>
 
     <!-- Страницы давления, УФ, воздуха и пыльцы (0.8.80). -->

@@ -118,7 +118,6 @@ fun SunMoonScreen(state: HomeUiState.Content, onRetry: () -> Unit, modifier: Mod
                 Column(side, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SunCard(ctx, day)
                     LightCard(ctx, day)
-                    DirectionCard(ctx, day, moon)
                     MoonCard(ctx, moon)
                     WeekCard(ctx, dates) { picked ->
                         chosen = picked.toEpochDay()

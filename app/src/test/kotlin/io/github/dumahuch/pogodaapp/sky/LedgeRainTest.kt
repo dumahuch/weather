@@ -106,6 +106,34 @@ class LedgeRainTest {
     }
 
     @Test
+    fun aSlightlyWiderCardKeepsItsDropsWhereTheyHang() {
+        // Нижняя панель меняет ширину при смене вкладки: висящие капли не должны вырастать заново в других местах.
+        val rain = LedgeRain()
+        val narrow = Ledge(5, 100.0, 700.0, 300.0, 760.0, 30.0)
+        val before = rain.pendants(narrow)
+        val wider = Ledge(5, 90.0, 700.0, 310.0, 760.0, 30.0)
+        val after = rain.pendants(wider)
+        val kept = before.filter { it.x in 30.0..(narrow.width - 30.0) }
+        assertTrue(kept.all { k -> after.any { it === k } })
+        assertTrue(after.all { it.x in 30.0..(wider.width - 30.0) })
+        val narrowAgain = rain.pendants(narrow)
+        assertTrue(narrowAgain.isNotEmpty())
+        assertTrue(narrowAgain.all { it.x in 30.0..(narrow.width - 30.0) })
+    }
+
+    @Test
+    fun freshnessIsMeasuredFromTheLastRunSoAPauseDoesNotExpireCards() {
+        val window = 500_000_000L
+        // обычный ход: прошлый шаг 16 мс назад, окно почти то же, что от «сейчас»
+        assertEquals(1_000_000_000L - 16_000_000L - window, freshSince(984_000_000L, 1_000_000_000L, window))
+        // переход длился 2 с: карточка, отмеченная перед ним, остаётся свежей
+        val seenBeforePause = 990_000_000L
+        assertTrue(seenBeforePause >= freshSince(1_000_000_000L, 3_000_000_000L, window))
+        // первый шаг: мерим от «сейчас»
+        assertEquals(1_000_000_000L - window, freshSince(0L, 1_000_000_000L, window))
+    }
+
+    @Test
     fun stoppedClockChangesNothing() {
         val rain = LedgeRain()
         val field = RainField.create(1.0, width, height)

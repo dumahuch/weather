@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -11,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import io.github.dumahuch.pogodaapp.sky.Ledge
 import io.github.dumahuch.pogodaapp.sky.LedgeRain
 import io.github.dumahuch.pogodaapp.sky.PrecipSpec
+import io.github.dumahuch.pogodaapp.sky.freshSince
 import io.github.dumahuch.pogodaapp.sky.RainField
 import io.github.dumahuch.pogodaapp.ui.components.RainLedges
 import kotlin.math.min
@@ -48,11 +50,14 @@ internal class LedgeCatcher {
     val rain = LedgeRain()
     var origin = Offset.Zero
     private var last = Double.NaN
+    private var lastRun = 0L
 
     /** Карточки, видимые сейчас, в dp слоя дождя. */
     fun ledges(registry: RainLedges?, density: Float): List<Ledge> {
         if (registry == null) return emptyList()
-        val fresh = registry.fresh(System.nanoTime() - FRESH_NANOS)
+        val now = System.nanoTime()
+        val fresh = registry.fresh(freshSince(lastRun, now, FRESH_NANOS))
+        lastRun = now
         entries.clear()
         for (e in fresh) entries[e.id] = e
         return fresh.map {
@@ -60,7 +65,7 @@ internal class LedgeCatcher {
             val top = (it.top - origin.y) / density.toDouble()
             val right = (it.right - origin.x) / density.toDouble()
             val bottom = (it.bottom - origin.y) / density.toDouble()
-            Ledge(it.id, left, top, right, bottom, min(CARD_CORNER_DP, (bottom - top) / 2))
+            Ledge(it.id, left, top, right, bottom, min(CARD_CORNER_DP, (bottom - top) / 2), it.fade?.invoke()?.coerceIn(0f, 1f) ?: 1f)
         }
     }
 
@@ -107,11 +112,15 @@ internal fun DrawScope.drawLedgeWater(rain: LedgeRain, cards: List<Ledge>, t: Do
         }
     }
     for (card in cards) {
+        // Карточка гаснет (нижняя панель при входе в места и настройки): её висящие капли гаснут вместе с ней.
+        val fading = card.fade < 1f
+        if (fading) drawContext.canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint().apply { alpha = card.fade })
         for (p in rain.pendants(card)) {
             val r = p.radius
             if (r < MIN_PENDANT_DP) continue
             hangingDrop(water, lightSky, (card.left + p.x).toFloat() * px, card.bottom.toFloat() * px, r.toFloat() * px, p.stretch.toFloat(), p.settled.toFloat(), px)
         }
+        if (fading) drawContext.canvas.restore()
     }
     for (d in rain.drips) {
         val cx = d.x.toFloat() * px

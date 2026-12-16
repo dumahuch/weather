@@ -35,11 +35,12 @@ fun BottomBar(
     selected: AppTab,
     onSelect: (AppTab) -> Unit,
     modifier: Modifier = Modifier,
+    rainFade: (() -> Float)? = null,
 ) {
     Column(
         modifier.navigationBarsPadding().padding(bottom = DockBottomGap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Dock(selected = selected, onSelect = onSelect)
+        Dock(selected = selected, onSelect = onSelect, rainFade = rainFade)
     }
 }
