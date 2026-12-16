@@ -11,7 +11,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -19,23 +18,18 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.LightPhase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Manrope
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /*
@@ -319,102 +313,7 @@ internal fun PhaseSwatch(phase: LightPhase, modifier: Modifier = Modifier) {
 @Composable
 internal fun goldInk(): Color = rgb(if (LocalPogodaPalette.current.darkInk) GOLD_ON_LIGHT else SunMoonColors.GOLD_TEXT)
 
-@Composable
-internal fun blueInk(): Color = rgb(if (LocalPogodaPalette.current.darkInk) SunMoonColors.MOON_FILL else SunMoonColors.MOON_LINE)
-
 private const val GOLD_ON_LIGHT = 0x8A5A00
-
-/**
- * Стороны горизонта для съёмки: север сверху, буквы и деления как у компаса ветра. Жёлтая светящаяся дуга по краю:
- * где солнце идёт по небу (от восхода к закату через сторону полудня), пунктир внутри: путь луны. Залитая точка восход,
- * пустая заход. Азимуты в градусах от севера; пустые не рисуются.
- */
-@Composable
-internal fun SkyCompass(sun: SkyPath?, moon: SkyPath?, modifier: Modifier = Modifier) {
-    val palette = LocalPogodaPalette.current
-    val letters = stringArrayResource(R.array.compass_letters).toList()
-    val measurer = rememberTextMeasurer()
-    val letterStyle = remember(palette) { pogodaText(11f, 800, color = palette.ink.copy(alpha = 0.75f), lineHeight = 1f) }
-    val northStyle = remember(palette) { letterStyle.copy(color = palette.warning) }
-    val moonColor = blueInk()
-    Canvas(modifier) {
-        val c = center
-        val outer = size.minDimension / 2 - 8.dp.toPx()
-        drawCircle(palette.ink.copy(alpha = 0.06f), outer, c)
-        drawCircle(palette.ink.copy(alpha = 0.28f), outer, c, style = Stroke(1.2.dp.toPx()))
-        for (degrees in 0 until 360 step 15) {
-            val cardinal = degrees % 90 == 0
-            val length = if (cardinal) 7.dp.toPx() else 3.5.dp.toPx()
-            val color = when {
-                degrees == 0 -> palette.warning
-                cardinal -> palette.ink.copy(alpha = 0.7f)
-                else -> palette.ink.copy(alpha = 0.38f)
-            }
-            drawLine(color, c + point(degrees.toDouble(), outer), c + point(degrees.toDouble(), outer - length), 1.2.dp.toPx(), StrokeCap.Round)
-        }
-        val letterRadius = outer - 17.dp.toPx()
-        listOf(0, 90, 180, 270).forEachIndexed { index, degrees ->
-            val letter = letters.getOrNull(index) ?: return@forEachIndexed
-            val layout = measurer.measure(letter, if (index == 0) northStyle else letterStyle)
-            val at = c + point(degrees.toDouble(), letterRadius)
-            drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))
-        }
-        val sunColor = rgb(SunMoonColors.SUN)
-        if (sun != null) {
-            val arc = arcOf(sun, c, outer)
-            drawGlowPath(arc, sunColor, 2.2.dp.toPx())
-        }
-        val moonRadius = outer - 10.dp.toPx()
-        if (moon != null) {
-            drawPath(
-                arcOf(moon, c, moonRadius, trimPx = (4.5.dp.toPx() + 4.dp.toPx())),
-                moonColor,
-                style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 4.5.dp.toPx()))),
-            )
-        }
-        fun dot(azimuth: Double?, ring: Float, color: Color, filled: Boolean, dotRadius: Float) {
-            if (azimuth == null) return
-            val at = c + point(azimuth, ring)
-            if (filled) drawCircle(color, dotRadius, at) else drawCircle(color, dotRadius - 1.dp.toPx(), at, style = Stroke(2.dp.toPx()))
-        }
-        dot(sun?.rise, outer, sunColor, true, 5.dp.toPx())
-        dot(sun?.set, outer, sunColor, false, 5.dp.toPx())
-        dot(moon?.rise, moonRadius, moonColor, true, 4.5.dp.toPx())
-        dot(moon?.set, moonRadius, moonColor, false, 4.5.dp.toPx())
-        drawCircle(palette.ink.copy(alpha = 0.6f), 2.5.dp.toPx(), c)
-    }
-}
-
-/** Путь по горизонту: азимут восхода и захода и сторона, через которую тело идёт (азимут самой высокой точки). */
-internal data class SkyPath(val rise: Double?, val set: Double?, val via: Double)
-
-/** Смещение от центра для азимута (север вверх, восток вправо). */
-private fun point(azimuth: Double, radius: Float): Offset {
-    val a = Math.toRadians(azimuth)
-    return Offset((sin(a) * radius).toFloat(), (-cos(a) * radius).toFloat())
-}
-
-/** Дуга по кругу от восхода к заходу через сторону [SkyPath.via], с отступом [trimPx] с обоих концов; без восхода или захода пустая. */
-private fun arcOf(path: SkyPath, c: Offset, radius: Float, trimPx: Float = 0f): Path {
-    val rise = path.rise ?: return Path()
-    val set = path.set ?: return Path()
-    val sweep = arcSweep(rise, set, path.via)
-    // Дуга не доходит до кружков восхода и захода на их радиус и зазор: точки пунктира не входят внутрь кружка.
-    val trim = Math.toDegrees(trimPx / radius.toDouble())
-    val direction = if (sweep >= 0) 1.0 else -1.0
-    val shortened = sweep - direction * 2 * trim
-    if (trim > 0 && shortened * direction <= 0) return Path()
-    return Path().apply {
-        arcTo(Rect(c, radius), (rise - 90 + direction * trim).toFloat(), (if (trim > 0) shortened else sweep).toFloat(), true)
-    }
-}
-
-/** Угол дуги от [from] до [to] (градусы, по часовой плюс) так, чтобы она прошла через [via]. */
-internal fun arcSweep(from: Double, to: Double, via: Double): Double {
-    val clockwise = (((to - from) % 360) + 360) % 360
-    val viaOffset = (((via - from) % 360) + 360) % 360
-    return if (viaOffset <= clockwise) clockwise else clockwise - 360
-}
 
 /**
  * Фаза луны: тусклый диск и освещённая часть (терминатор эллипсом). [litOnRight]: у растущей луны в северном полушарии

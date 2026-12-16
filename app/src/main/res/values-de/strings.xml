@@ -101,9 +101,11 @@
     <string-array name="precip_day_parts">
         <item>nachts</item>
         <item>morgens</item>
-        <item>tagsüber</item>
         <item>nachmittags</item>
         <item>abends</item>
+        <item>in der ersten Tageshälfte</item>
+        <item>in der zweiten Tageshälfte</item>
+        <item>morgens und nachmittags</item>
     </string-array>
     <string name="precip_today_all_day">Niederschlag den ganzen Tag</string>
     <string name="precip_tomorrow_morning">Morgen früh</string>
@@ -656,8 +658,6 @@
     <string name="tl_nautical_evening">Horizont noch erkennbar</string>
     <string name="tl_blue_note">Gleichmäßiges, kühles Licht</string>
     <string name="tl_night_after">Danach Nacht</string>
-    <string name="dir_title">Wohin schauen</string>
-    <string name="moon_set_on">Monduntergang %1$s</string>
     <string name="moon_lit_line">beleuchtet · Tag %1$d des Zyklus</string>
     <string name="moon_high">Hoch über dem Horizont</string>
     <string name="moon_mid">Mäßig hoch über dem Horizont</string>
@@ -670,8 +670,6 @@
     </plurals>
 
     <!-- «Солнце и Луна» (0.8.79) -->
-    <string name="dir_legend_sun">Weg der Sonne</string>
-    <string name="dir_legend_moon">Weg des Mondes</string>
     <string name="sun_moon_change">%1$s Min. seit gestern</string>
 
     <!-- Страницы давления, УФ, воздуха и пыльцы (0.8.80). -->

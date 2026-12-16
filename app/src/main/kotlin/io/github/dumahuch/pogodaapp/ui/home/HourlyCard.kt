@@ -29,11 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -287,6 +289,10 @@ internal fun WaterLayer(values: List<Double>, snowCm: List<Double>, locale: Loca
             }
         }
         if (scaleLeft + scaleText.size.width <= size.width) drawText(scaleText, topLeft = Offset(scaleLeft, scaleTop))
+        // Заливка и кромка гаснут к дну и к краям ленты (Дима 16.12.2026): без этого у открытой плашки часа и у первого часа
+        // синее резалось прямыми краями. Слой нужен, чтобы маска краёв легла на всё нарисованное вместе.
+        val fadeEdge = (width * EDGE_FADE_COLUMNS).coerceAtMost(size.width / 2) / size.width
+        drawContext.canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint())
         if (hasSnow) {
             // Слой снега: между поверхностью дождя и общей поверхностью (у часа без дождя от самого дна).
             val band = Path().apply {
@@ -302,7 +308,17 @@ internal fun WaterLayer(values: List<Double>, snowCm: List<Double>, locale: Loca
             }
             drawPath(band, snowFill)
         }
-        drawPath(filled(rainHeights), WaterFill)
+        val fillTop = (bottom - (rainHeights.maxOrNull() ?: 0f) * unit).coerceAtMost(bottom - 1f)
+        drawPath(
+            filled(rainHeights),
+            Brush.verticalGradient(
+                0f to WaterFill,
+                WATER_FILL_MIDDLE_AT to WaterFill.copy(alpha = WaterFill.alpha * WATER_FILL_MIDDLE),
+                1f to WaterFill.copy(alpha = 0f),
+                startY = fillTop,
+                endY = bottom,
+            ),
+        )
         // Кромка только над водой: у дна (сухие часы) линия не нужна.
         clipRect(bottom = bottom - 1.5f * unit) {
             drawPath(surface(rainHeights), edge, style = Stroke(width = 2f * unit, cap = StrokeCap.Round))
@@ -323,9 +339,26 @@ internal fun WaterLayer(values: List<Double>, snowCm: List<Double>, locale: Loca
                 )
             }
         }
+        drawRect(
+            Brush.horizontalGradient(
+                0f to Color.Transparent,
+                fadeEdge to Color.Black,
+                1f - fadeEdge to Color.Black,
+                1f to Color.Transparent,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+        drawContext.canvas.restore()
         for ((text, at) in peakLabels) drawText(text, topLeft = at)
     }
 }
+
+/** На какой доле высоты заливки (от верхней кромки к дну) вода вдвое прозрачнее, и во сколько раз: дальше она гаснет до нуля у дна. */
+private const val WATER_FILL_MIDDLE_AT = 0.6f
+private const val WATER_FILL_MIDDLE = 0.36f
+
+/** Ширина затухания заливки у краёв ленты, в колонках: до центра первого часа. */
+private const val EDGE_FADE_COLUMNS = 0.5f
 
 /** Дождь в смешанном часе меньше этого (мм) не рисуется отдельно от снега: иначе тонкая синяя полоска мешала бы снегу. */
 private const val MIN_RAIN_MM = 0.05

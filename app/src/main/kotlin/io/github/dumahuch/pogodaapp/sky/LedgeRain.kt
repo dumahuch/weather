@@ -14,7 +14,16 @@ import kotlin.math.sqrt
  * Карточка, о которую бьётся дождь: прямоугольник в dp слоя дождя со скруглёнными углами [corner]. [id] постоянен,
  * пока карточка на экране: по нему у неё свои висящие капли.
  */
-internal class Ledge(val id: Long, val left: Double, val top: Double, val right: Double, val bottom: Double, val corner: Double) {
+internal class Ledge(
+    val id: Long,
+    val left: Double,
+    val top: Double,
+    val right: Double,
+    val bottom: Double,
+    val corner: Double,
+    /** Насколько карточка видна, 0…1: нижняя панель гаснет при входе в места и настройки, её капли гаснут вместе с ней. */
+    val fade: Float = 1f,
+) {
     val width: Double get() = right - left
 
     /** Верхняя граница карточки над точкой [x] (у скруглённых углов ниже) или `null`, если точка вне карточки. */
@@ -107,24 +116,35 @@ internal class LedgeRain(seed: Long = 21) {
         val made = ArrayList<Pendant>()
         if (flat <= 0) {
             made += newPendant(ledge.width / 2)
+        } else if (known != null && known.isNotEmpty()) {
+            // Карточка стала шире или уже (нижняя панель при смене вкладки): прежние капли остаются на своих местах,
+            // уходят только вылезшие за новую кромку, а в новой полосе добавляются недостающие (Дима 16.12.2026).
+            made += known.filter { it.x >= corner && it.x <= corner + flat }
+            fill(made, (made.lastOrNull()?.x ?: corner) + gap(), corner + flat)
+            if (made.isEmpty()) made += newPendant(corner + flat / 2)
         } else {
-            var x = corner + gap()
-            while (x < corner + flat) {
-                val site = newPendant(x)
-                val last = made.lastOrNull()
-                // Соседние капли не слипаются: между центрами не меньше суммы пределов и зазора.
-                if (last == null || x - last.x >= last.critical + site.critical + MIN_BETWEEN) {
-                    made += site
-                    x += gap()
-                } else {
-                    x = last.x + last.critical + site.critical + MIN_BETWEEN
-                }
-            }
+            fill(made, corner + gap(), corner + flat)
             if (made.isEmpty()) made += newPendant(corner + flat / 2)
         }
         sites[ledge.id] = made
         sitesWidth[ledge.id] = ledge.width
         return made
+    }
+
+    /** Расставляет капли от [start] до [end] (от левого края карточки) после уже стоящих в [made]. */
+    private fun fill(made: ArrayList<Pendant>, start: Double, end: Double) {
+        var x = start
+        while (x < end) {
+            val site = newPendant(x)
+            val last = made.lastOrNull()
+            // Соседние капли не слипаются: между центрами не меньше суммы пределов и зазора.
+            if (last == null || x - last.x >= last.critical + site.critical + MIN_BETWEEN) {
+                made += site
+                x += gap()
+            } else {
+                x = last.x + last.critical + site.critical + MIN_BETWEEN
+            }
+        }
     }
 
     /** Расстояние до следующей капли: чаще средне, иногда впритык (гроздь). */
@@ -317,3 +337,11 @@ internal class LedgeRain(seed: Long = 21) {
         private const val MAX_REST = 0.35
     }
 }
+
+/**
+ * Время (нс), раньше которого запись карточки считается устаревшей. Отсчёт от прошлого шага слоя дождя, а не от «сейчас»:
+ * во время перехода между окнами часы дождя стоят, карточки не перерисовываются и не отмечаются. Если мерить от «сейчас»,
+ * после перехода нижняя панель выпадала из списка на шаг, и её капли выбрасывались и вырастали заново в других местах
+ * (Дима 14.12.2026). Первый шаг ([lastRun] == 0) меряется от [now].
+ */
+internal fun freshSince(lastRun: Long, now: Long, window: Long): Long = (if (lastRun == 0L) now else lastRun) - window

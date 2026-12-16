@@ -339,12 +339,12 @@ private const val BUTTON_SNOW_SHARE = 0.25f
  * карточек. [catchRain] выключают у кнопки, которая бывает невидимой (прозрачной), но рисуется: иначе дождь с неба
  * разбивался бы о пустое место.
  */
-fun Modifier.glassButton(shape: Shape, glass: Glass, catchRain: Boolean = true): Modifier {
+fun Modifier.glassButton(shape: Shape, glass: Glass, catchRain: Boolean = true, rainFade: (() -> Float)? = null): Modifier {
     val palette = glass.palette
     return this
         .rasterShadow(shape, ButtonShadow, inset = false, color = palette.shadow)
         .snowDrift(shape, glass.snow, palette.glass, BUTTON_SNOW_SHARE)
-        .rainLedge(glass.rain.takeIf { catchRain })
+        .rainLedge(glass.rain.takeIf { catchRain }, rainFade)
         .clip(shape)
         .topHighlight(shape, palette.buttonHighlight)
         .border(1.dp, glass.edgeColor(), shape)

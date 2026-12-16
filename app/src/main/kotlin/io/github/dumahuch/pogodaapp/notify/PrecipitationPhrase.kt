@@ -15,7 +15,7 @@ internal fun precipitationPhrase(context: Context, caption: PrecipitationCaption
             context.getString(R.string.precip_today_all_day)
         } else {
             val names = context.resources.getStringArray(R.array.precip_day_parts)
-            val list = ListFormatter.getInstance(locale).format(caption.parts.map { names[it.ordinal] })
+            val list = ListFormatter.getInstance(locale).format(caption.labels.map { names[it.ordinal] })
             context.getString(R.string.precip_today_parts, list)
         }
     }

@@ -52,11 +52,11 @@ val DockHeight = 60.dp
  * Нижняя панель с четырьмя вкладками.
  */
 @Composable
-fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
+fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier, rainFade: (() -> Float)? = null) = OnGlass(LocalGlass.current) {
     val glass = LocalGlass.current
     Row(
         modifier = modifier
-            .glassButton(RoundedCornerShape(34.dp), glass)
+            .glassButton(RoundedCornerShape(34.dp), glass, rainFade = rainFade)
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -90,8 +90,10 @@ private fun DockButton(tab: AppTab, selected: Boolean, onClick: () -> Unit) {
         LineIconView(tab.icon, 24.dp, lerp(palette.ink2, palette.ink, on))
         AnimatedVisibility(
             visible = selected,
-            enter = expandHorizontally(labelSize) + fadeIn(change),
-            exit = shrinkHorizontally(labelSize) + fadeOut(change),
+            // Подпись раскрывается от значка вправо и сжимается к нему: с правого края при раскрытии были видны только
+            // хвосты слов («павная»), а значок налезал на текст (видео Димы 14.12.2026).
+            enter = expandHorizontally(labelSize, expandFrom = Alignment.Start) + fadeIn(change),
+            exit = shrinkHorizontally(labelSize, shrinkTowards = Alignment.Start) + fadeOut(change),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(8.dp))

@@ -67,8 +67,6 @@ class StringsResourcesTest {
         "light_day", "light_golden", "light_blue", "light_twilight", "light_night",
         // Продолжение после крупного процента освещённости: «89 % освещено · 12-й день цикла».
         "moon_lit_line",
-        // Подписи легенды круга «Куда смотреть» (0.8.79).
-        "dir_legend_sun", "dir_legend_moon",
         // Страницы давления, УФ, воздуха и пыльцы (0.8.80): легенды, единицы, подписи в середине строки.
         "pg_legend_past", "pg_legend_forecast", "pg_legend_ahead", "pg_pressure_short", "pg_ugm3", "pg_legend_day_mean", "pg_legend_who",
         "pg_in_alerts",

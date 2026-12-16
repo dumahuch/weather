@@ -1,6 +1,5 @@
 package io.github.dumahuch.pogodaapp.ui.sunmoon
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,11 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
@@ -55,8 +50,6 @@ import io.github.dumahuch.pogodaapp.forecast.SunEdge
 import io.github.dumahuch.pogodaapp.forecast.SunLight
 import io.github.dumahuch.pogodaapp.forecast.compassPoint
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
-import io.github.dumahuch.pogodaapp.sky.Moon
-import io.github.dumahuch.pogodaapp.sky.SunPosition
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
@@ -151,9 +144,13 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
             // Концы кривой: днём восход слева и закат справа, ночью наоборот (ночь идёт от заката к восходу).
             val left = night?.from ?: day.sunrise
             val right = night?.to ?: day.sunset
+            // Под временем сторона света, где солнце встаёт и садится: отдельной карточки «Куда смотреть» больше нет (Дима 16.12.2026).
+            val sides = stringArrayResource(R.array.compass_in)
+            val riseSide = sideOf(day.riseAzimuth, sides)
+            val setSide = sideOf(day.setAzimuth, sides)
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                EndTime(stringResource(if (night == null) R.string.sunrise else R.string.sunset), left?.let { clockText(it, zone) } ?: "–", Alignment.Start, Modifier.weight(1f))
-                EndTime(stringResource(if (night == null) R.string.sunset else R.string.sunrise), right?.let { clockText(it, zone) } ?: "–", Alignment.End, Modifier.weight(1f))
+                EndTime(stringResource(if (night == null) R.string.sunrise else R.string.sunset), left?.let { clockText(it, zone) } ?: "–", if (night == null) riseSide else setSide, Alignment.Start, Modifier.weight(1f))
+                EndTime(stringResource(if (night == null) R.string.sunset else R.string.sunrise), right?.let { clockText(it, zone) } ?: "–", if (night == null) setSide else riseSide, Alignment.End, Modifier.weight(1f))
             }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
@@ -182,11 +179,12 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
 }
 
 @Composable
-private fun EndTime(label: String, time: String, alignment: Alignment.Horizontal, modifier: Modifier) {
+private fun EndTime(label: String, time: String, side: String?, alignment: Alignment.Horizontal, modifier: Modifier) {
     val palette = LocalPogodaPalette.current
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = alignment) {
         Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
         Text(time, style = pogodaText(20f, 600, tabular = true), maxLines = 1)
+        side?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2), maxLines = 1) }
     }
 }
 
@@ -379,96 +377,5 @@ private fun LightLegend(modifier: Modifier = Modifier) {
 
 /** Сторона горизонта словами: «На юго-востоке». */
 internal fun sideOf(azimuth: Double?, sides: Array<String>): String? = azimuth?.let { sides[compassPoint(it)] }
-
-/**
- * Куда смотреть: круг сторон горизонта (путь солнца и луны, точки восхода и захода) и рядом список: восход, закат,
- * восход и заход луны со временем и стороной словами. Вместо градусов (Дима 21.11: «не соображу, как пользоваться»).
- */
-@Composable
-internal fun DirectionCard(ctx: SunMoonContext, day: SunDay, moon: MoonDay) {
-    val zone = ctx.zone
-    val lat = ctx.place.latitude
-    val lon = ctx.place.longitude
-    val sides = stringArrayResource(R.array.compass_in)
-    val sunPath = remember(day, ctx.place) {
-        day.riseAzimuth?.let { SkyPath(it, day.setAzimuth, SunPosition.horizontal(lat, lon, day.noon).azimuth) }
-    }
-    val moonPath = remember(moon, ctx.place) {
-        if (moon.rise != null && moon.set != null) {
-            SkyPath(
-                Moon.positionAt(moon.rise, lat, lon).azimuth,
-                Moon.positionAt(moon.set, lat, lon).azimuth,
-                Moon.positionAt(moon.top.time, lat, lon).azimuth,
-            )
-        } else {
-            null
-        }
-    }
-    val sunColor = rgb(SunMoonColors.SUN)
-    val moonColor = blueInk()
-    val moonRiseSide = moon.rise?.let { sideOf(Moon.positionAt(it, lat, lon).azimuth, sides) }
-    val moonSetSide = moon.set?.let { sideOf(Moon.positionAt(it, lat, lon).azimuth, sides) }
-    Card {
-        CardTitle(stringResource(R.string.dir_title))
-        PathLegend(sunColor, moonColor, Modifier.padding(top = 8.dp))
-        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SkyCompass(sunPath, moonPath, Modifier.size(136.dp))
-            Spacer(Modifier.width(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                DirectionRow(sunColor, true, day.sunrise?.let { stringResource(R.string.shoot_sunrise, clockText(it, zone)) }, sideOf(day.riseAzimuth, sides))
-                DirectionRow(sunColor, false, day.sunset?.let { stringResource(R.string.shoot_sunset, clockText(it, zone)) }, sideOf(day.setAzimuth, sides))
-                DirectionRow(moonColor, true, moon.rise?.let { stringResource(R.string.moon_rise_on, clockText(it, zone)) }, moonRiseSide)
-                DirectionRow(moonColor, false, moon.set?.let { stringResource(R.string.moon_set_on, clockText(it, zone)) }, moonSetSide)
-            }
-        }
-    }
-}
-
-/** Легенда круга, как у карт: образец линии и подпись (жёлтая линия путь Солнца, голубой пунктир путь Луны). */
-@Composable
-private fun PathLegend(sun: Color, moon: Color, modifier: Modifier = Modifier) {
-    val palette = LocalPogodaPalette.current
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(true to R.string.dir_legend_sun, false to R.string.dir_legend_moon).forEach { (isSun, text) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Canvas(Modifier.size(width = 16.dp, height = 10.dp)) {
-                    val y = size.height / 2
-                    if (isSun) {
-                        drawLine(sun, Offset(0f, y), Offset(size.width, y), 2.5.dp.toPx(), StrokeCap.Round)
-                    } else {
-                        drawLine(
-                            moon,
-                            Offset(1.dp.toPx(), y),
-                            Offset(size.width, y),
-                            2.2.dp.toPx(),
-                            StrokeCap.Round,
-                            PathEffect.dashPathEffect(floatArrayOf(0.1f, 4.5.dp.toPx())),
-                        )
-                    }
-                }
-                Text(stringResource(text), style = pogodaText(11f, 600, color = palette.ink2), maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DirectionRow(color: Color, filled: Boolean, title: String?, side: String?) {
-    if (title == null) return
-    val palette = LocalPogodaPalette.current
-    Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Canvas(Modifier.padding(top = 4.dp).size(10.dp)) {
-            if (filled) {
-                drawCircle(color)
-            } else {
-                drawCircle(color, radius = size.minDimension / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
-            }
-        }
-        Column {
-            Text(title, style = pogodaText(14f, 700, tabular = true), maxLines = 1)
-            side?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2), maxLines = 1) }
-        }
-    }
-}
 
 private val CURVE_HEIGHT = 138.dp

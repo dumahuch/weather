@@ -54,19 +54,17 @@ class PrecipitationTodayTest {
         assertEquals(DayPart.Night, DayPart.of(0))
         assertEquals(DayPart.Night, DayPart.of(5))
         assertEquals(DayPart.Morning, DayPart.of(6))
-        assertEquals(DayPart.Morning, DayPart.of(10))
-        assertEquals(DayPart.Day, DayPart.of(11))
-        assertEquals(DayPart.Day, DayPart.of(14))
-        assertEquals(DayPart.Afternoon, DayPart.of(15))
-        assertEquals(DayPart.Afternoon, DayPart.of(17))
+        assertEquals(DayPart.Morning, DayPart.of(11))
+        assertEquals(DayPart.Day, DayPart.of(12))
+        assertEquals(DayPart.Day, DayPart.of(17))
         assertEquals(DayPart.Evening, DayPart.of(18))
         assertEquals(DayPart.Evening, DayPart.of(23))
     }
 
     @Test
     fun rainInOnePartNamesThatPart() {
+        assertEquals(parts(DayPart.Morning), caption(mapOf(8 to 0.5), hour = 0))
         assertEquals(parts(DayPart.Day), caption(mapOf(13 to 0.5), hour = 9))
-        assertEquals(parts(DayPart.Afternoon), caption(mapOf(16 to 0.5), hour = 9))
         assertEquals(parts(DayPart.Evening), caption(mapOf(20 to 0.5), hour = 9))
     }
 
@@ -78,7 +76,7 @@ class PrecipitationTodayTest {
     @Test
     fun smallHoursOfOnePartAddUp() {
         // три часа по 0,1 мм в одной части дают 0,3 мм: этого хватает
-        assertEquals(parts(DayPart.Day), caption(mapOf(11 to 0.1, 12 to 0.1, 13 to 0.1), hour = 8))
+        assertEquals(parts(DayPart.Day), caption(mapOf(12 to 0.1, 13 to 0.1, 14 to 0.1), hour = 8))
     }
 
     @Test
@@ -90,8 +88,8 @@ class PrecipitationTodayTest {
 
     @Test
     fun rainOfTwoPartsIsNotMergedAcrossTheirBorder() {
-        // 0,2 мм в последний час дня и 0,2 мм в первый час после обеда: ни одна часть не набрала 0,3 мм
-        assertEquals(PrecipitationCaption.None, caption(mapOf(14 to 0.2, 15 to 0.2), hour = 8))
+        // 0,2 мм в последний час утра и 0,2 мм в первый час дня: ни одна часть не набрала 0,3 мм
+        assertEquals(PrecipitationCaption.None, caption(mapOf(11 to 0.2, 12 to 0.2), hour = 8))
     }
 
     @Test
@@ -101,9 +99,9 @@ class PrecipitationTodayTest {
 
     @Test
     fun onlyTheRestOfThePartCountsAfterItHasStarted() {
-        // в 13:20 в части «днём» остались часы 13 и 14: утренние 11 и 12 не в счёт
+        // в 13:20 в части «днём» остались часы с 13 по 17: час 12 и всё утро позади
         assertEquals(PrecipitationCaption.None, caption(mapOf(11 to 0.5, 12 to 0.5), hour = 13, minute = 20))
-        assertEquals(parts(DayPart.Day), caption(mapOf(11 to 0.5, 13 to 0.3), hour = 13, minute = 20))
+        assertEquals(parts(DayPart.Day), caption(mapOf(12 to 0.5, 14 to 0.3), hour = 13, minute = 20))
     }
 
     @Test
@@ -117,15 +115,30 @@ class PrecipitationTodayTest {
     }
 
     @Test
-    fun fourOrMoreRainyPartsMeanAllDay() {
-        val rain = mapOf(2 to 0.5, 8 to 0.5, 12 to 0.5, 16 to 0.5, 20 to 0.5)
+    fun threeOrMoreRainyPartsMeanAllDay() {
+        val rain = mapOf(2 to 0.5, 8 to 0.5, 13 to 0.5, 20 to 0.5)
         val all = caption(rain, hour = 0) as PrecipitationCaption.Today
-        assertEquals(5, all.parts.size)
+        assertEquals(4, all.parts.size)
         assertTrue(all.allDay)
-        val four = caption(rain - 2, hour = 0) as PrecipitationCaption.Today
-        assertTrue(four.allDay)
-        val three = caption(rain - 2 - 8, hour = 0) as PrecipitationCaption.Today
-        assertFalse(three.allDay)
+        val three = caption(rain - 2, hour = 0) as PrecipitationCaption.Today
+        assertTrue(three.allDay)
+        val two = caption(rain - 2 - 8, hour = 0) as PrecipitationCaption.Today
+        assertFalse(two.allDay)
+    }
+
+    @Test
+    fun neighbouringPartsMergeIntoOneWord() {
+        assertEquals(listOf(DayPartLabel.FirstHalf), parts(DayPart.Night, DayPart.Morning).labels)
+        assertEquals(listOf(DayPartLabel.SecondHalf), parts(DayPart.Day, DayPart.Evening).labels)
+        assertEquals(listOf(DayPartLabel.MorningDay), parts(DayPart.Morning, DayPart.Day).labels)
+    }
+
+    @Test
+    fun partsThatAreNotNeighboursStaySeparate() {
+        assertEquals(listOf(DayPartLabel.Night, DayPartLabel.Evening), parts(DayPart.Night, DayPart.Evening).labels)
+        assertEquals(listOf(DayPartLabel.Morning, DayPartLabel.Evening), parts(DayPart.Morning, DayPart.Evening).labels)
+        assertEquals(listOf(DayPartLabel.Night, DayPartLabel.Day), parts(DayPart.Night, DayPart.Day).labels)
+        assertEquals(listOf(DayPartLabel.Day), parts(DayPart.Day).labels)
     }
 
     @Test

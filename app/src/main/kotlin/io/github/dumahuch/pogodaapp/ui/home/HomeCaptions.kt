@@ -55,7 +55,7 @@ internal fun precipitationText(caption: PrecipitationCaption): String = when (ca
     } else {
         val names = stringArrayResource(R.array.precip_day_parts)
         val locale = LocalLocale.current.platformLocale
-        val list = android.icu.text.ListFormatter.getInstance(locale).format(caption.parts.map { names[it.ordinal] })
+        val list = android.icu.text.ListFormatter.getInstance(locale).format(caption.labels.map { names[it.ordinal] })
         stringResource(R.string.precip_today_parts, list)
     }
 }
@@ -73,10 +73,13 @@ internal fun precipitationShortText(caption: PrecipitationCaption): String = whe
     } else {
         val names = stringArrayResource(R.array.precip_day_parts)
         val locale = LocalLocale.current.platformLocale
-        android.icu.text.ListFormatter.getInstance(locale).format(caption.parts.map { names[it.ordinal] })
+        android.icu.text.ListFormatter.getInstance(locale).format(caption.labels.map { names[it.ordinal] })
             .replaceFirstChar { it.titlecase(locale) }
     }
 }
+
+/** Размер значков строки: у влажности, ветра и осадков одинаковый, чтобы стояли на одной оси (Дима 16.12.2026). */
+private val CAPTION_ICON_SIZE = 20.dp
 
 /** Прозрачность значка осадков, когда показывать нечего («Нет»). */
 private const val FADED_GLYPH_ALPHA = 0.55f
@@ -104,8 +107,8 @@ internal class Caption(
 
 /**
  * Одна строка из трёх показателей (влажность, ветер, осадки до конца дня): у каждого значок слева от цифры или слова,
- * между ними тонкие вертикальные черты. Обычный шрифт: три равные трети, слова об осадках под значком дождя. Значок и цифра
- * рядом позволили сделать их крупнее прежних мелких подписей (цифра 17 sp, значок 18 dp). Цвет приглушён ([QuietInk]): это второстепенные данные, контраст не выше нужного.
+ * между ними тонкие вертикальные черты. Обычный шрифт: три равные трети, у всех значок слева на одной оси. Значок и цифра
+ * рядом позволили сделать их крупнее прежних мелких подписей (цифра 17 sp, значок 20 dp). Цвет приглушён ([QuietInk]): это второстепенные данные, контраст не выше нужного.
  */
 @Composable
 internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onOpen: (Metric) -> Unit = {}) {
@@ -127,11 +130,12 @@ internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onO
         }
         return
     }
-    // Обычный шрифт: три равные трети (решение Димы 13.12.2026), слова об осадках стоят под значком дождя и переносятся.
+    // Обычный шрифт: три равные трети (решение Димы 13.12.2026). Значки всех трёх стоят слева от текста на одной оси
+    // по центру высоты (Дима 16.12.2026); слова об осадках переносятся на 2–3 строки, значок остаётся посередине.
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
-            CaptionItem(item, text, stacked = item.wide, Modifier.weight(1f), onOpen)
+            CaptionItem(item, text, stacked = false, Modifier.weight(1f), onOpen)
         }
     }
 }
@@ -180,13 +184,13 @@ private fun CaptionIcon(item: Caption) {
             condition = item.glyph,
             isDay = true,
             wet = false,
-            size = 22.dp,
+            size = CAPTION_ICON_SIZE,
             modifier = Modifier.alpha(if (item.faded) FADED_GLYPH_ALPHA else 1f),
         )
     } else {
         LineIconView(
             item.icon,
-            18.dp,
+            CAPTION_ICON_SIZE,
             if (item.faded) QuietInk.fadedIcon(tint, palette.infoBackdrop) else tint,
             strokeWidth = 1.7f,
             fillAlpha = ICON_FILL_ALPHA,

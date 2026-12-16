@@ -89,7 +89,7 @@ const val MIN_NOTICEABLE_MM = 0.05
 
 /** Часть суток для подписи осадков: границы по местному времени места, час начала входит, час конца нет. */
 enum class DayPart(val from: Int, val until: Int) {
-    Night(0, 6), Morning(6, 11), Day(11, 15), Afternoon(15, 18), Evening(18, 24);
+    Night(0, 6), Morning(6, 12), Day(12, 18), Evening(18, 24);
 
     companion object {
         fun of(hour: Int): DayPart = entries.first { hour >= it.from && hour < it.until }
@@ -100,7 +100,13 @@ enum class DayPart(val from: Int, val until: Int) {
 const val DAY_PART_MIN_MM = 0.3
 
 /** Если дождливых частей суток столько или больше, подпись говорит «весь день», а не перечисляет их. */
-const val ALL_DAY_PARTS = 4
+const val ALL_DAY_PARTS = 3
+
+/**
+ * Слово подписи осадков. Первые четыре совпадают с [DayPart] по порядку; соседние части сливаются в одно слово
+ * («в первой половине дня» вместо «ночью и утром», Дима 15.12.2026). Порядок важен: по нему берутся строки `precip_day_parts`.
+ */
+enum class DayPartLabel { Night, Morning, Day, Evening, FirstHalf, SecondHalf, MorningDay }
 
 /** Что написать про осадки на главном экране. */
 sealed interface PrecipitationCaption {
@@ -110,6 +116,15 @@ sealed interface PrecipitationCaption {
     /** Дождливые части оставшегося дня по порядку; не пусто. */
     data class Today(val parts: List<DayPart>) : PrecipitationCaption {
         val allDay: Boolean get() = parts.size >= ALL_DAY_PARTS
+
+        /** Слова подписи по порядку: две соседние части сливаются в одно, остальные идут по одной. */
+        val labels: List<DayPartLabel>
+            get() = when (parts.toSet()) {
+                setOf(DayPart.Night, DayPart.Morning) -> listOf(DayPartLabel.FirstHalf)
+                setOf(DayPart.Day, DayPart.Evening) -> listOf(DayPartLabel.SecondHalf)
+                setOf(DayPart.Morning, DayPart.Day) -> listOf(DayPartLabel.MorningDay)
+                else -> parts.map { DayPartLabel.entries[it.ordinal] }
+            }
     }
 
     /** Сегодня сухо до конца суток, но завтра утром ожидаются осадки. */
@@ -121,7 +136,7 @@ sealed interface PrecipitationCaption {
  * целиком: осадки часа лежат в записи его начала, а какая часть уже выпала, неизвестно. Часть суток дождлива, если
  * сумма осадков её оставшихся часов не меньше [DAY_PART_MIN_MM] или в ней есть час мороси. Текущая часть дождлива и тогда,
  * когда код погоды на сейчас мокрый ([wetNow]): заголовок «Морось» или «Дождь» не стоит рядом с «Без осадков».
- * Если сегодня сухо, а завтра утром (6–11) дождливо, это [PrecipitationCaption.TomorrowMorning].
+ * Если сегодня сухо, а завтра утром (6–12) дождливо, это [PrecipitationCaption.TomorrowMorning].
  */
 fun precipitationCaption(forecast: Forecast, now: Instant): PrecipitationCaption {
     val today = now.atZone(forecast.zone).toLocalDate()

@@ -25,6 +25,9 @@ class RainLedges {
         var bottom = 0f
         var seen = 0L
 
+        /** Насколько карточка видна (0…1), если она гаснет и проявляется; пусто: всегда видна. Читается при рисовании слоя дождя. */
+        var fade: (() -> Float)? = null
+
         /** Удары дождя о верхнюю кромку (x в dp от левого края), ещё не забранные стеклом карточки. */
         val hits = ArrayList<Double>()
 
@@ -74,27 +77,29 @@ private var nextId = 1L
 private const val MATCH_PX = 2f
 
 /** Карточка ловит дождь с неба: брызги о верхнюю кромку, капли под нижней. Без дождя ничего не делает. */
-internal fun Modifier.rainLedge(rain: RainOnGlass?): Modifier = if (rain == null) this else this then RainLedgeElement(rain)
+internal fun Modifier.rainLedge(rain: RainOnGlass?, fade: (() -> Float)? = null): Modifier =
+    if (rain == null) this else this then RainLedgeElement(rain, fade)
 
-private class RainLedgeElement(val rain: RainOnGlass) : ModifierNodeElement<RainLedgeNode>() {
-    override fun create() = RainLedgeNode(rain)
+private class RainLedgeElement(val rain: RainOnGlass, val fade: (() -> Float)?) : ModifierNodeElement<RainLedgeNode>() {
+    override fun create() = RainLedgeNode(rain, fade)
 
-    override fun update(node: RainLedgeNode) = node.update(rain)
+    override fun update(node: RainLedgeNode) = node.update(rain, fade)
 
-    override fun equals(other: Any?): Boolean = other is RainLedgeElement && other.rain === rain
+    override fun equals(other: Any?): Boolean = other is RainLedgeElement && other.rain === rain && other.fade === fade
 
-    override fun hashCode(): Int = System.identityHashCode(rain)
+    override fun hashCode(): Int = System.identityHashCode(rain) * 31 + System.identityHashCode(fade)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "rainLedge"
     }
 }
 
-private class RainLedgeNode(private var rain: RainOnGlass) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
+private class RainLedgeNode(private var rain: RainOnGlass, fade: (() -> Float)?) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
 
-    private val entry = RainLedges.Entry(nextId++)
+    private val entry = RainLedges.Entry(nextId++).also { it.fade = fade }
 
-    fun update(rain: RainOnGlass) {
+    fun update(rain: RainOnGlass, fade: (() -> Float)?) {
+        entry.fade = fade
         if (rain.ledges !== this.rain.ledges) {
             this.rain.ledges.remove(entry)
             rain.ledges.add(entry)
