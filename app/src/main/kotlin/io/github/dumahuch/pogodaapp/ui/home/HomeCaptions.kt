@@ -139,7 +139,8 @@ private fun captionSideWidth(item: Caption, measurer: TextMeasurer, color: Color
     } else {
         measurer.measure(item.text, style, softWrap = false, maxLines = 1).size.width
     }
-    return with(LocalDensity.current) { (CAPTION_SIDE_PADDING * 2 + CAPTION_ICON_SIZE + CAPTION_ICON_GAP).roundToPx() } + textPx
+    // Запас 2 dp: на самой границе дробная ширина текста давала перенос «14 / км/ч» (окно 380 dp, шрифт 1,3).
+    return with(LocalDensity.current) { (CAPTION_SIDE_PADDING * 2 + CAPTION_ICON_SIZE + CAPTION_ICON_GAP + 2.dp).roundToPx() } + textPx
 }
 
 /** Показатели строкой по третям ([side]) или столбиками: цифры со значком сверху, слова об осадках строкой ниже. */
