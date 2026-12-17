@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -125,14 +127,21 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
         val rise = stringResource(R.string.sunrise) to (today.sunrise?.let { clockText(it, zone) } ?: dash)
         val daylight = stringResource(R.string.tile_daylight) to (today.daylight?.let { durationText(it) } ?: dash)
         val set = stringResource(R.string.sunset) to (today.sunset?.let { clockText(it, zone) } ?: dash)
-        if (large) {
-            // Крупный шрифт: три строки «название … значение» вместо трёх колонок, которые слипались.
-            listOf(rise, daylight, set).forEach { (label, value) -> TimeLine(label, value) }
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TimeColumn(rise.first, rise.second, Alignment.Start)
-                TimeColumn(daylight.first, daylight.second, Alignment.CenterHorizontally)
-                TimeColumn(set.first, set.second, Alignment.End)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Три колонки, только если они помещаются целиком; иначе (крупный шрифт, узкое окно, длинные немецкие
+            // подписи) три строки «название … значение»: колонки слипались и обрезались («Untergang», 17.12.2026).
+            val measurer = rememberTextMeasurer()
+            val columnsPx = listOf(rise, daylight, set).sumOf { (label, value) ->
+                maxOf(measurer.measure(label, timeLabelStyle()).size.width, measurer.measure(value, timeValueStyle()).size.width)
+            } + 2 * with(LocalDensity.current) { SIDE_GAP.roundToPx() }
+            if (large || columnsPx > constraints.maxWidth) {
+                Column { listOf(rise, daylight, set).forEach { (label, value) -> TimeLine(label, value) } }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TimeColumn(rise.first, rise.second, Alignment.Start)
+                    TimeColumn(daylight.first, daylight.second, Alignment.CenterHorizontally)
+                    TimeColumn(set.first, set.second, Alignment.End)
+                }
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -174,8 +183,8 @@ private fun ShootingChip(event: ShootingEvent, time: String) {
 private fun TimeLine(label: String, value: String) {
     val palette = LocalPogodaPalette.current
     SideOrBelow(belowAtEnd = true, Modifier.padding(vertical = 2.dp)) {
-        Text(label, style = pogodaText(11.5f, 600, color = palette.ink2))
-        Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1, softWrap = false)
+        Text(label, style = timeLabelStyle().copy(color = palette.ink2))
+        Text(value, style = timeValueStyle(), maxLines = 1, softWrap = false)
     }
 }
 
@@ -212,10 +221,16 @@ private val SIDE_GAP = 8.dp
 private fun TimeColumn(label: String, value: String, alignment: Alignment.Horizontal) {
     val palette = LocalPogodaPalette.current
     Column(horizontalAlignment = alignment) {
-        Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
-        Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1)
+        Text(label, style = timeLabelStyle().copy(color = palette.ink2), maxLines = 1)
+        Text(value, style = timeValueStyle(), maxLines = 1)
     }
 }
+
+/** Подпись под кривой («Восход»). */
+private fun timeLabelStyle() = pogodaText(11.5f, 600)
+
+/** Время под кривой («8:26»). */
+private fun timeValueStyle() = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true)
 
 /** Фаза луны рисунком, освещённость и время восхода и захода в хронологическом порядке, стрелка «открыть». */
 @Composable
