@@ -22,12 +22,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.ShootingEvent
@@ -36,6 +38,7 @@ import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -100,7 +103,8 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
             run.daytime -> stringResource(R.string.sun_moon_until_sunset, durationText(Duration.between(now, run.to)))
             else -> stringResource(R.string.sun_moon_until_sunrise, durationText(Duration.between(now, run.to)))
         }
-        Text(big, style = pogodaText(22f, 300, lineHeight = 1.15f, tabular = true), maxLines = if (large) 3 else 1)
+        // Длинная немецкая строка («Sonnenaufgang in 11 Std. 48 Min.») переносится по словам, а не обрезается (17.12.2026).
+        FitText(big, pogodaText(22f, 300, lineHeight = 1.15f, tabular = true), maxLines = if (large) 3 else 2)
         if (run != null) {
             val density = LocalDensity.current
             val sizing = if (fit.forcedPx >= 0) {
@@ -163,15 +167,40 @@ private fun ShootingChip(event: ShootingEvent, time: String) {
     )
 }
 
-/** Строка «название … значение» для крупного шрифта: название переносится, значение целиком справа. */
+/**
+ * Строка «название … значение» для крупного шрифта: значение целиком справа. Если рядом со значением название
+ * поместилось бы только с разрывом слова («Светово / й день», окно 320 dp, шрифт 2,0), значение уходит строкой ниже.
+ */
 @Composable
 private fun TimeLine(label: String, value: String) {
     val palette = LocalPogodaPalette.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), modifier = Modifier.weight(1f).padding(end = 8.dp))
-        Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1, softWrap = false)
+    Layout(
+        content = {
+            Text(label, style = pogodaText(11.5f, 600, color = palette.ink2))
+            Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1, softWrap = false)
+        },
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val valuePlaceable = measurables[1].measure(Constraints(maxWidth = width))
+        val room = width - valuePlaceable.width - TIME_LINE_GAP.roundToPx()
+        val side = room > 0 && measurables[0].minIntrinsicWidth(Constraints.Infinity) <= room
+        val labelPlaceable = measurables[0].measure(Constraints(maxWidth = if (side) room else width))
+        val height = if (side) maxOf(labelPlaceable.height, valuePlaceable.height) else labelPlaceable.height + valuePlaceable.height
+        layout(width, height) {
+            if (side) {
+                labelPlaceable.place(0, (height - labelPlaceable.height) / 2)
+                valuePlaceable.place(width - valuePlaceable.width, (height - valuePlaceable.height) / 2)
+            } else {
+                labelPlaceable.place(0, 0)
+                valuePlaceable.place(width - valuePlaceable.width, labelPlaceable.height)
+            }
+        }
     }
 }
+
+/** Промежуток между названием и значением в строке [TimeLine]. */
+private val TIME_LINE_GAP = 8.dp
 
 @Composable
 private fun TimeColumn(label: String, value: String, alignment: Alignment.Horizontal) {
