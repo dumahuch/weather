@@ -1,0 +1,41 @@
+name: layout-shots
+
+# Временный (шаг 253): гоняет тесты вёрстки и кладёт снимки в ветку layout-shots, чтобы их можно было посмотреть.
+# Удаляется, когда проверка встроена в основную.
+on:
+  push:
+    branches: [step-253]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Тест вёрстки
+        continue-on-error: true
+        run: ./gradlew --console=plain --stacktrace testDebugUnitTest --tests 'io.github.dumahuch.pogodaapp.layout.*' 2>&1 | tail -150
+      - name: Итог
+        if: always()
+        run: |
+          echo "=====SUMMARY-START====="
+          cat app/build/layout/summary-*.txt || true
+          echo "=====SUMMARY-END====="
+          ls app/build/layout | head -80
+      - name: Снимки в ветку
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/shots && cp -r app/build/layout/. /tmp/shots/ || true
+          cd /tmp/shots && git init -q -b layout-shots && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "Снимки вёрстки" || exit 0
+          git push -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" layout-shots

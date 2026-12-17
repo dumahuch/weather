@@ -109,6 +109,8 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // Roborazzi без своего плагина пишет снимки только при этом признаке.
+            all { it.systemProperty("roborazzi.test.record", "true") }
         }
     }
 
