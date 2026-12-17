@@ -105,6 +105,13 @@ android {
         compose = true
     }
 
+    // Robolectric берёт ресурсы приложения (строки ru/de/en, размеры) из сборки.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     lint {
         abortOnError = true
         warningsAsErrors = false
@@ -148,6 +155,13 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.org.json)
+    // Проверка вёрстки на JVM (src/test/.../layout): экран рисуется Robolectric, снимки пишет Roborazzi.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
 }
 
 // Для проверки в CI: печатает версию, которую получит сборка.
