@@ -86,16 +86,15 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // При крупном шрифте метка ближайшего события встаёт под заголовок: в одной строке им тесно.
+        // Метка ближайшего события справа от заголовка; если рядом им тесно (узкое окно, крупный шрифт), под ним.
         val title = stringResource(R.string.tile_sun_moon)
         val titleStyle = pogodaText(12.5f, 700, color = palette.ink2)
-        if (large) {
+        if (next == null) {
             Text(title, style = titleStyle)
-            next?.let { ShootingChip(it.first, clockText(it.second, zone)) }
         } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = titleStyle, modifier = Modifier.weight(1f), maxLines = 1)
-                next?.let { ShootingChip(it.first, clockText(it.second, zone)) }
+            SideOrBelow(belowAtEnd = false) {
+                Text(title, style = titleStyle)
+                ShootingChip(next.first, clockText(next.second, zone))
             }
         }
         val big = when {
@@ -174,33 +173,40 @@ private fun ShootingChip(event: ShootingEvent, time: String) {
 @Composable
 private fun TimeLine(label: String, value: String) {
     val palette = LocalPogodaPalette.current
-    Layout(
-        content = {
-            Text(label, style = pogodaText(11.5f, 600, color = palette.ink2))
-            Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1, softWrap = false)
-        },
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-    ) { measurables, constraints ->
+    SideOrBelow(belowAtEnd = true, Modifier.padding(vertical = 2.dp)) {
+        Text(label, style = pogodaText(11.5f, 600, color = palette.ink2))
+        Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1, softWrap = false)
+    }
+}
+
+/**
+ * Два элемента в строку: первый слева, второй справа. Если рядом со вторым первый поместился бы только с разрывом слова,
+ * второй уходит строкой ниже (к правому краю при [belowAtEnd], иначе к левому). Решает ширина окна и шрифт, а не модель.
+ */
+@Composable
+private fun SideOrBelow(belowAtEnd: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
         val width = constraints.maxWidth
-        val valuePlaceable = measurables[1].measure(Constraints(maxWidth = width))
-        val room = width - valuePlaceable.width - TIME_LINE_GAP.roundToPx()
+        val second = measurables[1].measure(Constraints(maxWidth = width))
+        val room = width - second.width - SIDE_GAP.roundToPx()
         val side = room > 0 && measurables[0].minIntrinsicWidth(Constraints.Infinity) <= room
-        val labelPlaceable = measurables[0].measure(Constraints(maxWidth = if (side) room else width))
-        val height = if (side) maxOf(labelPlaceable.height, valuePlaceable.height) else labelPlaceable.height + valuePlaceable.height
+        val first = measurables[0].measure(Constraints(maxWidth = if (side) room else width))
+        val gap = SIDE_GAP.roundToPx() / 2
+        val height = if (side) maxOf(first.height, second.height) else first.height + gap + second.height
         layout(width, height) {
             if (side) {
-                labelPlaceable.place(0, (height - labelPlaceable.height) / 2)
-                valuePlaceable.place(width - valuePlaceable.width, (height - valuePlaceable.height) / 2)
+                first.place(0, (height - first.height) / 2)
+                second.place(width - second.width, (height - second.height) / 2)
             } else {
-                labelPlaceable.place(0, 0)
-                valuePlaceable.place(width - valuePlaceable.width, labelPlaceable.height)
+                first.place(0, 0)
+                second.place(if (belowAtEnd) width - second.width else 0, first.height + gap)
             }
         }
     }
 }
 
-/** Промежуток между названием и значением в строке [TimeLine]. */
-private val TIME_LINE_GAP = 8.dp
+/** Промежуток между элементами строки [SideOrBelow]. */
+private val SIDE_GAP = 8.dp
 
 @Composable
 private fun TimeColumn(label: String, value: String, alignment: Alignment.Horizontal) {
