@@ -1,0 +1,27 @@
+name: probe-checksums
+
+# Временный: выписывает суммы новых библиотек (step-253). Ветка и файл удаляются после переноса суммы в step-253.
+on:
+  push:
+    branches: [probe-checksums-253]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Суммы
+        run: |
+          ./gradlew --console=plain --write-verification-metadata sha256 lintDebug testDebugUnitTest assembleDebug assembleRelease assembleBench 2>&1 | tail -40
+          echo "=====DIFF-START====="
+          git diff --unified=0 gradle/verification-metadata.xml
+          echo "=====DIFF-END====="
