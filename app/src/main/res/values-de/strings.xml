@@ -241,7 +241,7 @@
     <string name="pressure_level_low">Niedriger Druck</string>
     <string name="pressure_level_normal">Normaler Druck</string>
     <string name="pressure_level_high">Hoher Druck</string>
-    <string name="pressure_trend_level">%1$s · %2$s</string>
+    <string name="pressure_trend_level">%1$s\u00A0· %2$s</string>
     <string name="tile_humidity">Luftfeuchte</string>
     <string name="tile_sun_moon">Sonne &amp; Mond</string>
     <string name="sunrise">Aufgang</string>
