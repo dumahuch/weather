@@ -32,7 +32,9 @@ jobs:
           cat app/build/layout/summary-*.txt || true
           echo "=====SUMMARY-END====="
           echo "=====FAIL-START====="
-          grep -h -A22 '<failure' app/build/test-results/testDebugUnitTest/TEST-*layout*.xml | cut -c1-400 | head -90 || true
+          ls app/build/test-results/testDebugUnitTest | head
+          grep -h -A22 -E '<(failure|error)' app/build/test-results/testDebugUnitTest/*.xml | cut -c1-400 | head -90 || true
+          tail -45 test.log | cut -c1-300
           echo "=====FAIL-END====="
           ls app/build/layout | head -80
       - name: Снимки в ветку
