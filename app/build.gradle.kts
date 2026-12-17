@@ -111,6 +111,8 @@ android {
             isIncludeAndroidResources = true
             // Roborazzi без своего плагина пишет снимки только при этом признаке.
             all { it.systemProperty("roborazzi.test.record", "true") }
+            // Файлы Android для Robolectric он докачивает сам при запуске: тоже с зеркала Google.
+            all { it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/") }
         }
     }
 
