@@ -50,12 +50,16 @@ class LayoutProbe {
 
     private fun inspect(node: SemanticsNode, text: String) {
         val bounds = node.boundsInRoot
-        labels += text to bounds
         if (bounds.right > windowWidth + 1f || bounds.left < -1f) findings += LayoutFinding("OUTSIDE", text)
         val results = mutableListOf<TextLayoutResult>()
         val getter = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return
         if (!getter(results) || results.isEmpty()) return
         val layout = results[0]
+        // Для наезда берём буквы, а не коробку строки: запас строки над буквами и хвосты под линией у крупных цифр
+        // («8°» на «Главной») заходят на соседний текст законно.
+        val firstBaseline = layout.getLineBaseline(0)
+        val inkTop = layout.getLineTop(0) + (firstBaseline - layout.getLineTop(0)) * INK_TOP_SHARE
+        labels += text to Rect(bounds.left, bounds.top + inkTop, bounds.right, bounds.top + layout.getLineBaseline(layout.lineCount - 1))
         val full = layout.layoutInput.text.text
         for (line in 0 until layout.lineCount - 1) {
             val end = layout.getLineEnd(line)
@@ -81,5 +85,8 @@ class LayoutProbe {
     private companion object {
         /** Пересечение надписей меньше этого (px) в обе стороны не считается. */
         const val OVERLAP_PX = 3f
+
+        /** Доля высоты от верха строки до линии букв, которую занимает запас над буквами. */
+        const val INK_TOP_SHARE = 0.25f
     }
 }
