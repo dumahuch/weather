@@ -12,7 +12,7 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -23,8 +23,12 @@ jobs:
       - name: Тест вёрстки
         continue-on-error: true
         run: |
-          set -o pipefail
-          ./gradlew --console=plain testDebugUnitTest --tests 'io.github.dumahuch.pogodaapp.layout.*' 2>&1 | tee test.log | grep -E '^(e|w): |FAILED|BUILD|tests completed|Caused by|Exception' | head -80
+          for attempt in 1 2 3 4 5; do
+            ./gradlew --console=plain testDebugUnitTest --tests 'io.github.dumahuch.pogodaapp.layout.*' > test.log 2>&1 && break
+            grep -q 'status code 429' test.log || break
+            echo "429 от Maven Central, попытка $attempt, жду 120 с"; sleep 120
+          done
+          grep -E '^(e|w): |FAILED|BUILD|tests completed|Caused by|Exception' test.log | head -60
       - name: Итог
         if: always()
         run: |
