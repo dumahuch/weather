@@ -11,13 +11,14 @@ import androidx.compose.ui.text.TextLayoutResult
 data class LayoutFinding(val kind: String, val text: String)
 
 /**
- * Обходит дерево экрана и ищет то, что видно в раскладке строк, а не в дереве Android: слово, перенесённое посреди слова,
- * текст с многоточием, текст шире своего места и текст за краем окна. Заодно запоминает высоты нажимаемых плиток
- * и то, прокручивается ли страница.
+ * Обходит дерево экрана и ищет то, что видно в раскладке строк, а не в дереве Android: слово, перенесённое посреди слова
+ * (WORDBREAK), молча обрезанный конец текста (TRUNC), текст с многоточием (ELLIPSIS), текст за краем окна (OUTSIDE)
+ * и надписи, наезжающие друг на друга (OVERLAP). Заодно запоминает высоты нажимаемых плиток и то, прокручивается ли страница.
  */
 class LayoutProbe {
     val findings = mutableListOf<LayoutFinding>()
-    val tiles = mutableListOf<Rect>()
+    val tileHeights = mutableListOf<Int>()
+    private val labels = mutableListOf<Pair<String, Rect>>()
     var scrollable = false
         private set
     private var windowWidth = 0f
@@ -25,6 +26,15 @@ class LayoutProbe {
     fun run(root: SemanticsNode): LayoutProbe {
         windowWidth = root.size.width.toFloat()
         visit(root)
+        for (i in labels.indices) {
+            for (j in i + 1 until labels.size) {
+                val a = labels[i].second
+                val b = labels[j].second
+                val across = minOf(a.right, b.right) - maxOf(a.left, b.left)
+                val down = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+                if (across > OVERLAP_PX && down > OVERLAP_PX) findings += LayoutFinding("OVERLAP", "${labels[i].first} / ${labels[j].first}")
+            }
+        }
         return this
     }
 
@@ -34,12 +44,13 @@ class LayoutProbe {
         if (!parts.isNullOrEmpty()) inspect(node, parts.joinToString(" ") { it.text })
         val axis = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
         if (axis != null && axis.maxValue() > 0f) scrollable = true
-        if (config.getOrNull(SemanticsActions.OnClick) != null) tiles += node.boundsInRoot
+        if (config.getOrNull(SemanticsActions.OnClick) != null) tileHeights += node.size.height
         node.children.forEach { visit(it) }
     }
 
     private fun inspect(node: SemanticsNode, text: String) {
         val bounds = node.boundsInRoot
+        labels += text to bounds
         if (bounds.right > windowWidth + 1f || bounds.left < -1f) findings += LayoutFinding("OUTSIDE", text)
         val results = mutableListOf<TextLayoutResult>()
         val getter = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return
@@ -54,15 +65,21 @@ class LayoutProbe {
             }
         }
         if ((0 until layout.lineCount).any { layout.isLineEllipsized(it) }) findings += LayoutFinding("ELLIPSIS", full)
-        if (layout.didOverflowWidth) findings += LayoutFinding("OVERFLOW", full)
+        // Видимая часть последней строки короче текста: конец съеден без многоточия.
+        if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length) findings += LayoutFinding("TRUNC", full)
     }
 
     /** Одна строка итога для окна: прокрутка, высоты плиток в dp, находки по видам с примером. */
     fun summary(case: LayoutCase): String {
-        val heights = tiles.map { (it.height / LayoutCase.DENSITY).toInt() }
+        val heights = tileHeights.map { (it / LayoutCase.DENSITY).toInt() }
         val kinds = findings.groupBy { it.kind }.entries.joinToString(" ") { (kind, list) ->
             "$kind:${list.size}[${list.first().text.take(28).replace('\n', ' ')}]"
         }
         return "${case.name} scroll=${if (scrollable) "yes" else "no"} tiles=$heights ${kinds.ifEmpty { "ok" }}"
+    }
+
+    private companion object {
+        /** Пересечение надписей меньше этого (px) в обе стороны не считается. */
+        const val OVERLAP_PX = 3f
     }
 }
