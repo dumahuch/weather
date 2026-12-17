@@ -32,7 +32,7 @@ class LayoutProbe {
                 val b = labels[j].second
                 val across = minOf(a.right, b.right) - maxOf(a.left, b.left)
                 val down = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
-                if (across > OVERLAP_PX && down > OVERLAP_PX) findings += LayoutFinding("OVERLAP", "${labels[i].first} / ${labels[j].first}")
+                if (across > OVERLAP_PX && down > OVERLAP_PX) findings += LayoutFinding("OVERLAP", "${labels[i].first} / ${labels[j].first} ${down.toInt()}px")
             }
         }
         return this
