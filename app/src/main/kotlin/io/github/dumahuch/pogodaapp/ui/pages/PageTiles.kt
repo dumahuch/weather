@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +22,7 @@ import io.github.dumahuch.pogodaapp.forecast.PressureTrend
 import io.github.dumahuch.pogodaapp.forecast.PressureUnits
 import io.github.dumahuch.pogodaapp.forecast.UvLevel
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.details.PollenDots
 import io.github.dumahuch.pogodaapp.ui.forecast.uvLevelLabel
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -69,21 +69,21 @@ internal fun PollenTile(pollen: PollenForecast?, today: LocalDate, onOpen: () ->
         } else {
             val top = strongest(day)
             // Название вида крупно, но мельче числа соседних плиток: длинные названия («Амброзия») помещаются в строку.
-            Text(
+            FitText(
                 top?.let { kinds[it.first.ordinal] } ?: stringResource(R.string.pg_pollen_none),
-                style = pogodaText(26f, 300, lineHeight = 1.2f, letterSpacing = (-0.4f).sp),
+                pogodaText(26f, 300, lineHeight = 1.2f, letterSpacing = (-0.4f).sp),
                 maxLines = 1,
             )
-            Text(
+            FitText(
                 top?.let { levels[it.second.halves] } ?: stringResource(R.string.pg_pollen_none_word),
-                style = pogodaText(14f, 600, lineHeight = 1.25f),
+                pogodaText(14f, 600, lineHeight = 1.25f),
                 maxLines = 2,
             )
             Spacer(Modifier.weight(1f).height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 rows.forEach { (kind, level) ->
                     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(kinds[kind.ordinal], style = pogodaText(13f, 500), modifier = Modifier.weight(1f), maxLines = 1)
+                        FitText(kinds[kind.ordinal], pogodaText(13f, 500), Modifier.weight(1f), maxLines = 1)
                         PollenDots(level, levels[level.halves])
                     }
                 }

@@ -43,9 +43,15 @@
     "org.maplibre.gl:android-sdk"
   ],
   "test_libraries": [
+    "androidx.compose.ui:ui-test-junit4",
+    "androidx.test.ext:junit",
+    "androidx.test:core",
+    "io.github.takahirom.roborazzi:roborazzi",
+    "io.github.takahirom.roborazzi:roborazzi-compose",
     "junit:junit",
     "org.jetbrains.kotlinx:kotlinx-coroutines-test",
-    "org.json:json"
+    "org.json:json",
+    "org.robolectric:robolectric"
   ],
   "licenses": {
     "androidx.activity:activity-compose": "Apache-2.0",

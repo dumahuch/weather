@@ -105,6 +105,17 @@ android {
         compose = true
     }
 
+    // Robolectric берёт ресурсы приложения (строки ru/de/en, размеры) из сборки.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            // Roborazzi без своего плагина пишет снимки только при этом признаке.
+            all { it.systemProperty("roborazzi.test.record", "true") }
+            // Файлы Android для Robolectric он докачивает сам при запуске: тоже с зеркала Google.
+            all { it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/") }
+        }
+    }
+
     lint {
         abortOnError = true
         warningsAsErrors = false
@@ -148,6 +159,13 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.org.json)
+    // Проверка вёрстки на JVM (src/test/.../layout): экран рисуется Robolectric, снимки пишет Roborazzi.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
 }
 
 // Для проверки в CI: печатает версию, которую получит сборка.

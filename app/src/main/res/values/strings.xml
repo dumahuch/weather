@@ -245,7 +245,7 @@
     <string name="pressure_level_low">Low</string>
     <string name="pressure_level_normal">Normal</string>
     <string name="pressure_level_high">High</string>
-    <string name="pressure_trend_level">%1$s · %2$s</string>
+    <string name="pressure_trend_level">%1$s\u00A0· %2$s</string>
     <string name="tile_humidity">Humidity</string>
     <string name="tile_sun_moon">Sun &amp; Moon</string>
     <string name="sunrise">Sunrise</string>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -19,12 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
@@ -115,11 +119,38 @@ internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onO
     val palette = LocalPogodaPalette.current
     val text = QuietInk.text(palette.ink, palette.infoBackdrop)
     val divider = text.copy(alpha = 0.3f)
-    if (largeFont()) {
-        // Крупный шрифт: цифры колонками, значок над значением; слова об осадках строкой под ними во всю ширину,
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Значок рядом с цифрой, только если в трети ширины помещаются и значок, и цифра целиком, и самое длинное слово
+        // об осадках; иначе (узкое окно, крупный шрифт, длинные слова) раскладка столбиками (17.12.2026: «14 км/» и
+        // «Keine / r» на окне 320 dp).
+        val measurer = rememberTextMeasurer()
+        val third = with(LocalDensity.current) { ((maxWidth - 2.dp) / 3).roundToPx() }
+        val side = !largeFont() && items.all { captionSideWidth(it, measurer, text) <= third }
+        CaptionLayout(items, text, divider, side, onOpen)
+    }
+}
+
+/** Сколько места (px) нужно показателю со значком слева: отступы, значок, промежуток и текст (у слов самое длинное слово). */
+@Composable
+private fun captionSideWidth(item: Caption, measurer: TextMeasurer, color: Color): Int {
+    val style = captionStyle(item, color, large = false)
+    val textPx = if (item.wide) {
+        item.text.split(' ').maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
+    } else {
+        measurer.measure(item.text, style, softWrap = false, maxLines = 1).size.width
+    }
+    // Запас 2 dp: на самой границе дробная ширина текста давала перенос «14 / км/ч» (окно 380 dp, шрифт 1,3).
+    return with(LocalDensity.current) { (CAPTION_SIDE_PADDING * 2 + CAPTION_ICON_SIZE + CAPTION_ICON_GAP + 2.dp).roundToPx() } + textPx
+}
+
+/** Показатели строкой по третям ([side]) или столбиками: цифры со значком сверху, слова об осадках строкой ниже. */
+@Composable
+private fun CaptionLayout(items: List<Caption>, text: Color, divider: Color, side: Boolean, onOpen: (Metric) -> Unit) {
+    if (!side) {
+        // Столбиками (крупный шрифт или тесно): цифры колонками, значок над значением; слова об осадках строкой ниже во всю ширину,
         // в трети ширины «Tagsüber» рвалось посреди слова, а «Днём и после обеда» обрезалось (стенд 12.12.2026).
         val (wide, narrow) = items.partition { it.wide }
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 narrow.forEachIndexed { index, item ->
                     if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
@@ -132,7 +163,7 @@ internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onO
     }
     // Обычный шрифт: три равные трети (решение Димы 13.12.2026). Значки всех трёх стоят слева от текста на одной оси
     // по центру высоты (Дима 16.12.2026); слова об осадках переносятся на 2–3 строки, значок остаётся посередине.
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
             CaptionItem(item, text, stacked = false, Modifier.weight(1f), onOpen)
@@ -155,7 +186,7 @@ private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: 
                 Modifier
             },
         )
-        .padding(horizontal = if (stacked) 4.dp else 6.dp, vertical = 6.dp)
+        .padding(horizontal = if (stacked) 4.dp else CAPTION_SIDE_PADDING, vertical = 6.dp)
         .clearAndSetSemantics { contentDescription = item.description }
     if (stacked) {
         Column(itemModifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -165,7 +196,7 @@ private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: 
     } else {
         Row(
             itemModifier,
-            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(CAPTION_ICON_GAP, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CaptionIcon(item)
@@ -204,12 +235,21 @@ private fun CaptionIcon(item: Caption) {
 private fun CaptionText(item: Caption, color: Color, large: Boolean) {
     Text(
         item.text,
-        style = if (item.wide) {
-            pogodaText(14f, 400, color = color, lineHeight = 1.2f)
-        } else {
-            pogodaText(17f, 400, color = color, tabular = true, lineHeight = if (large) 1.15f else 1.25f)
-        },
+        style = captionStyle(item, color, large),
         textAlign = TextAlign.Center,
         maxLines = if (item.wide) 3 else if (large) 2 else 1,
     )
 }
+
+/** Стиль цифры или слов показателя. */
+private fun captionStyle(item: Caption, color: Color, large: Boolean) = if (item.wide) {
+    pogodaText(14f, 400, color = color, lineHeight = 1.2f)
+} else {
+    pogodaText(17f, 400, color = color, tabular = true, lineHeight = if (large) 1.15f else 1.25f)
+}
+
+/** Отступ показателя слева и справа, когда значок стоит рядом с цифрой. */
+private val CAPTION_SIDE_PADDING = 6.dp
+
+/** Промежуток между значком и цифрой. */
+private val CAPTION_ICON_GAP = 5.dp

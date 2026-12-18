@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,12 +23,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.ShootingEvent
@@ -36,6 +40,7 @@ import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -83,16 +88,15 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // При крупном шрифте метка ближайшего события встаёт под заголовок: в одной строке им тесно.
+        // Метка ближайшего события справа от заголовка; если рядом им тесно (узкое окно, крупный шрифт), под ним.
         val title = stringResource(R.string.tile_sun_moon)
         val titleStyle = pogodaText(12.5f, 700, color = palette.ink2)
-        if (large) {
+        if (next == null) {
             Text(title, style = titleStyle)
-            next?.let { ShootingChip(it.first, clockText(it.second, zone)) }
         } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = titleStyle, modifier = Modifier.weight(1f), maxLines = 1)
-                next?.let { ShootingChip(it.first, clockText(it.second, zone)) }
+            SideOrBelow(belowAtEnd = false) {
+                Text(title, style = titleStyle)
+                ShootingChip(next.first, clockText(next.second, zone))
             }
         }
         val big = when {
@@ -100,7 +104,8 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
             run.daytime -> stringResource(R.string.sun_moon_until_sunset, durationText(Duration.between(now, run.to)))
             else -> stringResource(R.string.sun_moon_until_sunrise, durationText(Duration.between(now, run.to)))
         }
-        Text(big, style = pogodaText(22f, 300, lineHeight = 1.15f, tabular = true), maxLines = if (large) 3 else 1)
+        // Длинная немецкая строка («Sonnenaufgang in 11 Std. 48 Min.») переносится по словам, а не обрезается (17.12.2026).
+        FitText(big, pogodaText(22f, 300, lineHeight = 1.15f, tabular = true), maxLines = if (large) 3 else 2)
         if (run != null) {
             val density = LocalDensity.current
             val sizing = if (fit.forcedPx >= 0) {
@@ -122,14 +127,21 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
         val rise = stringResource(R.string.sunrise) to (today.sunrise?.let { clockText(it, zone) } ?: dash)
         val daylight = stringResource(R.string.tile_daylight) to (today.daylight?.let { durationText(it) } ?: dash)
         val set = stringResource(R.string.sunset) to (today.sunset?.let { clockText(it, zone) } ?: dash)
-        if (large) {
-            // Крупный шрифт: три строки «название … значение» вместо трёх колонок, которые слипались.
-            listOf(rise, daylight, set).forEach { (label, value) -> TimeLine(label, value) }
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TimeColumn(rise.first, rise.second, Alignment.Start)
-                TimeColumn(daylight.first, daylight.second, Alignment.CenterHorizontally)
-                TimeColumn(set.first, set.second, Alignment.End)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Три колонки, только если они помещаются целиком; иначе (крупный шрифт, узкое окно, длинные немецкие
+            // подписи) три строки «название … значение»: колонки слипались и обрезались («Untergang», 17.12.2026).
+            val measurer = rememberTextMeasurer()
+            val columnsPx = listOf(rise, daylight, set).sumOf { (label, value) ->
+                maxOf(measurer.measure(label, timeLabelStyle()).size.width, measurer.measure(value, timeValueStyle()).size.width)
+            } + 2 * with(LocalDensity.current) { SIDE_GAP.roundToPx() }
+            if (large || columnsPx > constraints.maxWidth) {
+                Column { listOf(rise, daylight, set).forEach { (label, value) -> TimeLine(label, value) } }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TimeColumn(rise.first, rise.second, Alignment.Start)
+                    TimeColumn(daylight.first, daylight.second, Alignment.CenterHorizontally)
+                    TimeColumn(set.first, set.second, Alignment.End)
+                }
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -163,24 +175,62 @@ private fun ShootingChip(event: ShootingEvent, time: String) {
     )
 }
 
-/** Строка «название … значение» для крупного шрифта: название переносится, значение целиком справа. */
+/**
+ * Строка «название … значение» для крупного шрифта: значение целиком справа. Если рядом со значением название
+ * поместилось бы только с разрывом слова («Светово / й день», окно 320 dp, шрифт 2,0), значение уходит строкой ниже.
+ */
 @Composable
 private fun TimeLine(label: String, value: String) {
     val palette = LocalPogodaPalette.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), modifier = Modifier.weight(1f).padding(end = 8.dp))
-        Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1, softWrap = false)
+    SideOrBelow(belowAtEnd = true, Modifier.padding(vertical = 2.dp)) {
+        Text(label, style = timeLabelStyle().copy(color = palette.ink2))
+        Text(value, style = timeValueStyle(), maxLines = 1, softWrap = false)
     }
 }
+
+/**
+ * Два элемента в строку: первый слева, второй справа. Если рядом со вторым первый поместился бы только с разрывом слова,
+ * второй уходит строкой ниже (к правому краю при [belowAtEnd], иначе к левому). Решает ширина окна и шрифт, а не модель.
+ */
+@Composable
+private fun SideOrBelow(belowAtEnd: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val second = measurables[1].measure(Constraints(maxWidth = width))
+        val room = width - second.width - SIDE_GAP.roundToPx()
+        val side = room > 0 && measurables[0].minIntrinsicWidth(Constraints.Infinity) <= room
+        val first = measurables[0].measure(Constraints(maxWidth = if (side) room else width))
+        val gap = SIDE_GAP.roundToPx() / 2
+        val height = if (side) maxOf(first.height, second.height) else first.height + gap + second.height
+        layout(width, height) {
+            if (side) {
+                first.place(0, (height - first.height) / 2)
+                second.place(width - second.width, (height - second.height) / 2)
+            } else {
+                first.place(0, 0)
+                second.place(if (belowAtEnd) width - second.width else 0, first.height + gap)
+            }
+        }
+    }
+}
+
+/** Промежуток между элементами строки [SideOrBelow]. */
+private val SIDE_GAP = 8.dp
 
 @Composable
 private fun TimeColumn(label: String, value: String, alignment: Alignment.Horizontal) {
     val palette = LocalPogodaPalette.current
     Column(horizontalAlignment = alignment) {
-        Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
-        Text(value, style = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true), maxLines = 1)
+        Text(label, style = timeLabelStyle().copy(color = palette.ink2), maxLines = 1)
+        Text(value, style = timeValueStyle(), maxLines = 1)
     }
 }
+
+/** Подпись под кривой («Восход»). */
+private fun timeLabelStyle() = pogodaText(11.5f, 600)
+
+/** Время под кривой («8:26»). */
+private fun timeValueStyle() = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true)
 
 /** Фаза луны рисунком, освещённость и время восхода и захода в хронологическом порядке, стрелка «открыть». */
 @Composable

@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -59,6 +60,7 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Manrope
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnSky
@@ -497,7 +499,7 @@ internal fun PageTile(title: String, onOpen: () -> Unit, modifier: Modifier = Mo
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(title, style = pogodaText(12.5f, 700, color = palette.ink2), modifier = Modifier.fillMaxWidth(), maxLines = 2)
+        FitText(title, pogodaText(12.5f, 700, color = palette.ink2), Modifier.fillMaxWidth(), maxLines = 2)
         content()
     }
 }
@@ -512,14 +514,14 @@ internal fun TileValue(value: String, unit: String?, word: String?) {
 /** Слово под значением плитки («Удовлетворительно», «Очень высокий»). */
 @Composable
 private fun TileWord(word: String?) {
-    word?.let { Text(it, style = pogodaText(14f, 600, lineHeight = 1.25f), maxLines = if (largeFont()) 3 else 2) }
+    word?.let { FitText(it, pogodaText(14f, 600, lineHeight = 1.25f), maxLines = if (largeFont()) 3 else 2) }
 }
 
 /** Плитка «Подробно» с крупным значением, словом и символом-полукругом внизу по центру. */
 @Composable
 internal fun ColumnScope.GaugeTileBody(value: String, unit: String?, word: String?, gauge: @Composable () -> Unit) {
-    if (largeFont()) {
-        // Крупный шрифт: плитка во всю ширину, полукруг справа от числа, слово под ними на всю ширину:
+    if (LocalWideTiles.current) {
+        // Плитка во всю ширину (одна колонка: узкое окно или крупный шрифт), полукруг справа от числа, слово под ними на всю ширину:
         // рядом с полукругом длинное слово («Удовлетворительно») рвалось посреди слова (стенд 12.12.2026, шрифт 1,8 и 2,0).
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f)) { BigValue(value, unit) }
@@ -533,6 +535,9 @@ internal fun ColumnScope.GaugeTileBody(value: String, unit: String?, word: Strin
     Spacer(Modifier.weight(1f).height(8.dp))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { gauge() }
 }
+
+/** Плитки «Подробно» стоят в одну колонку во всю ширину: символ встаёт справа от числа. Задаёт страница «Подробно». */
+internal val LocalWideTiles = staticCompositionLocalOf { false }
 
 /** «Нет данных» на плитке. */
 @Composable

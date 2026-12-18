@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -217,31 +218,39 @@ private fun DaysCard(
     val shown = remember(days, week) { days.drop(week * WEEK_DAYS).take(WEEK_DAYS) }
     val spans = remember(shown) { TemperatureRange.layout(shown) }
     val today = remember(days) { days.first().date }
-    // При крупном шрифте колонки шире по самому длинному тексту недели: полоски стоят ровно, цифры не обрезаются.
-    val columns = if (largeFont()) dayColumns(shown) else null
-    Column(
-        modifier
-            .fillMaxWidth()
-            .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        if (hasNextWeek(days.size)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                WeekSwitch(week, onWeek)
+    // Колонки по самому длинному тексту недели (не уже прежних): полоски стоят ровно, цифры и «Сегодня» не обрезаются.
+    val columns = dayColumns(shown, today)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Строка в два яруса, если в одну не помещается (крупный шрифт, узкое окно; 17.12.2026: «Сегод» и «10ᶜ» на 320 dp).
+        val tiered = largeFont() || columns.oneRow > maxWidth - DaysCardSides
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
+                .padding(horizontal = DaysCardSides / 2, vertical = 8.dp),
+        ) {
+            if (hasNextWeek(days.size)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WeekSwitch(week, onWeek)
+                }
             }
-        }
-        shown.forEachIndexed { index, day ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
-            DayRow(
-                day = day,
-                isToday = day.date == today,
-                span = spans[index],
-                columns = columns,
-                onClick = { onOpenDay(day.date) },
-            )
+            shown.forEachIndexed { index, day ->
+                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
+                DayRow(
+                    day = day,
+                    isToday = day.date == today,
+                    span = spans[index],
+                    columns = columns,
+                    tiered = tiered,
+                    onClick = { onOpenDay(day.date) },
+                )
+            }
         }
     }
 }
+
+/** Поля карточки дней слева и справа вместе. */
+private val DaysCardSides = 32.dp
 
 /** Переключатель «Эта неделя» / «Следующая неделя» (Дима 26.11.2026: вместо «7 дней» / «14 дней», чтобы дни не повторялись). */
 @Composable
@@ -292,7 +301,7 @@ private fun WeekOption(label: String, selected: Boolean, modifier: Modifier, onC
 
 /**
  * Строка дня: название и дата, значок, вероятность и количество осадков, наименьшая температура,
- * полоска температур и наибольшая температура. Одинаковая на обеих неделях. При крупном шрифте ([columns] задан)
+ * полоска температур и наибольшая температура. Одинаковая на обеих неделях. При [tiered] (крупный шрифт или тесно)
  * строка в два яруса: сверху день и дата, снизу всё остальное (макет 11.12.2026).
  */
 @Composable
@@ -300,22 +309,23 @@ private fun DayRow(
     day: DayForecast,
     isToday: Boolean,
     span: RangeSpan,
-    columns: DayColumns?,
+    columns: DayColumns,
+    tiered: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = LocalPogodaPalette.current
     val locale = LocalLocale.current.platformLocale
     val dayNames = stringArrayResource(R.array.days_short).toList()
     val name = if (isToday) stringResource(R.string.today) else dayName(day.date, dayNames)
-    val nameStyle = pogodaText(15f, 700, lineHeight = 1.15f)
-    val dateStyle = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.15f)
+    val nameStyle = DayNameStyle
+    val dateStyle = DayDateStyle.copy(color = palette.ink2)
     val rowModifier = Modifier
         .fillMaxWidth()
         .heightIn(min = 56.dp)
         .focusRing(RoundedCornerShape(Radius.Medium))
         .clickable(role = Role.Button, onClick = onClick)
         .semantics(mergeDescendants = true) {}
-    if (columns != null) {
+    if (tiered) {
         Column(rowModifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(name, style = nameStyle, modifier = Modifier.alignByBaseline())
@@ -329,14 +339,14 @@ private fun DayRow(
         }
         return
     }
-    Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        Column(Modifier.width(DayColumnWidth)) {
+    Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DayRowGap)) {
+        Column(Modifier.width(columns.name)) {
             Text(name, style = nameStyle, maxLines = 1, softWrap = false)
             Text(shortDate(day.date, locale), style = dateStyle, maxLines = 1, softWrap = false)
         }
         DayGlyph(day, 24.dp)
-        PrecipitationCell(day, locale, Modifier.width(PrecipitationColumnWidth))
-        DayTemperatures(day, span, TemperatureColumnWidth)
+        PrecipitationCell(day, locale, Modifier.width(maxOf(columns.precipitation, PrecipitationColumnWidth)))
+        DayTemperatures(day, span, maxOf(columns.temperature, TemperatureColumnWidth))
     }
 }
 
@@ -378,21 +388,39 @@ private fun RowScope.DayTemperatures(day: DayForecast, span: RangeSpan, width: D
     )
 }
 
-/** Ширина колонок осадков и температур при крупном шрифте (см. [dayColumns]). */
-private class DayColumns(val precipitation: Dp, val temperature: Dp)
+/**
+ * Ширина колонок дня, осадков и температур по самому длинному тексту (см. [dayColumns]) и сколько займёт строка
+ * в один ярус ([oneRow]: колонки, значок, полоска не уже [MinRangeBar] и промежутки).
+ */
+private class DayColumns(val name: Dp, val precipitation: Dp, val temperature: Dp) {
+    val oneRow: Dp = name + maxOf(precipitation, PrecipitationColumnWidth) + maxOf(temperature, TemperatureColumnWidth) * 2 +
+        26.dp + MinRangeBar + DayRowGap * 5
+}
+
+/** Полоска температур в строке в один ярус не уже этого. */
+private val MinRangeBar = 40.dp
+
+/** Промежуток между колонками строки дня. */
+private val DayRowGap = 7.dp
 
 /** Колонки по самому длинному тексту показанных дней тем же стилем, что в строке: ничего не обрезается, полоски ровно. */
 @Composable
-private fun dayColumns(days: List<DayForecast>): DayColumns {
+private fun dayColumns(days: List<DayForecast>, today: LocalDate): DayColumns {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val locale = LocalLocale.current.platformLocale
     val unit = stringResource(R.string.mm_unit)
-    return remember(days, density, locale, unit) {
+    val todayName = stringResource(R.string.today)
+    val dayNames = stringArrayResource(R.array.days_short).toList()
+    return remember(days, density, locale, unit, todayName, dayNames) {
         fun width(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+        val name = days.maxOfOrNull {
+            val title = if (it.date == today) todayName else dayName(it.date, dayNames)
+            maxOf(width(title, DayNameStyle), width(shortDate(it.date, locale), DayDateStyle))
+        } ?: 0
         val precipitation = days.maxOfOrNull { maxOf(width(probabilityLine(it), ProbabilityStyle), width(amountLine(it, locale, unit), AmountStyle)) } ?: 0
         val temperature = days.maxOfOrNull { maxOf(width(temperatureText(it.min), TemperatureStyle), width(temperatureText(it.max), TemperatureStyle)) } ?: 0
-        with(density) { DayColumns(precipitation.toDp() + 2.dp, temperature.toDp() + 2.dp) }
+        with(density) { DayColumns(maxOf(name.toDp() + 2.dp, DayColumnWidth), precipitation.toDp() + 2.dp, temperature.toDp() + 2.dp) }
     }
 }
 
@@ -424,6 +452,8 @@ private fun amountLine(day: DayForecast, locale: Locale, unit: String): String =
 private val ProbabilityStyle = pogodaText(13f, 700, lineHeight = 1.15f, tabular = true)
 private val AmountStyle = pogodaText(11f, 500, lineHeight = 1.15f, tabular = true)
 private val TemperatureStyle = pogodaText(15f, 700, tabular = true)
+private val DayNameStyle = pogodaText(15f, 700, lineHeight = 1.15f)
+private val DayDateStyle = pogodaText(11f, 500, lineHeight = 1.15f)
 
 /** Полоска температур дня на общей шкале: от синего (холодно) к оранжевому (тепло). */
 @Composable
