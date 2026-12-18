@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -26,12 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
@@ -51,42 +48,24 @@ enum class AppTab(val label: Int, val icon: LineIcon) {
 /** Высота нижней панели (кнопка 48 и по 6 отступа). */
 val DockHeight = 60.dp
 
-/** Отступы панели от краёв окна, когда подпись выбранной вкладки подгоняется под ширину. */
-private val DockSideMargin = 8.dp
-
-/** Ширина панели без подписи выбранной вкладки: поля плашки, четыре значка с отступами и промежутки между вкладками. */
-private val DockBaseWidth = 6.dp * 2 + (13.dp * 2 + 24.dp) * AppTab.entries.size + 2.dp * (AppTab.entries.size - 1) + 8.dp
-
 /**
- * Нижняя панель с четырьмя вкладками. Подпись выбранной вкладки показывается, только если панель с ней помещается
- * в окно с полями. На узком окне при крупном шрифте (320 dp, шрифт 2,0) подпись прячется, остаются плашка и значок:
- * иначе последняя вкладка вылезала за край панели (прогон на телефоне 18.12.2026).
+ * Нижняя панель с четырьмя вкладками.
  */
 @Composable
 fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier, rainFade: (() -> Float)? = null) = OnGlass(LocalGlass.current) {
     val glass = LocalGlass.current
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val style = pogodaText(14f, 600)
-    val labelText = stringResource(selected.label)
-    BoxWithConstraints(modifier) {
-        val labelWidth = with(density) { measurer.measure(labelText, style, softWrap = false, maxLines = 1).size.width.toDp() }
-        val showLabel = DockBaseWidth + labelWidth <= maxWidth - DockSideMargin * 2
-        Row(
-            modifier = Modifier
-                .glassButton(RoundedCornerShape(34.dp), glass, rainFade = rainFade)
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            AppTab.entries.forEach { tab ->
-                DockButton(tab, selected = tab == selected, showLabel = showLabel, onClick = { onSelect(tab) })
-            }
-        }
+    Row(
+        modifier = modifier
+            .glassButton(RoundedCornerShape(34.dp), glass, rainFade = rainFade)
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        AppTab.entries.forEach { tab -> DockButton(tab, selected = tab == selected, onClick = { onSelect(tab) }) }
     }
 }
 
 @Composable
-private fun DockButton(tab: AppTab, selected: Boolean, showLabel: Boolean, onClick: () -> Unit) {
+private fun DockButton(tab: AppTab, selected: Boolean, onClick: () -> Unit) {
     val label = stringResource(tab.label)
     val palette = LocalPogodaPalette.current
     val shape = RoundedCornerShape(24.dp)
@@ -103,14 +82,14 @@ private fun DockButton(tab: AppTab, selected: Boolean, showLabel: Boolean, onCli
             .drawBehind { drawRect(palette.buttonOn, alpha = on) }
             .focusRing(shape)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .then(if (selected && showLabel) Modifier else Modifier.semantics { contentDescription = label })
+            .then(if (selected) Modifier else Modifier.semantics { contentDescription = label })
             .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         LineIconView(tab.icon, 24.dp, lerp(palette.ink2, palette.ink, on))
         AnimatedVisibility(
-            visible = selected && showLabel,
+            visible = selected,
             // Подпись раскрывается от значка вправо и сжимается к нему: с правого края при раскрытии были видны только
             // хвосты слов («павная»), а значок налезал на текст (видео Димы 14.12.2026).
             enter = expandHorizontally(labelSize, expandFrom = Alignment.Start) + fadeIn(change),
