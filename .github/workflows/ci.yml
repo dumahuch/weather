@@ -44,7 +44,7 @@ jobs:
       - name: Линт, тесты, сборка debug
         run: |
           set -o pipefail
-          ./gradlew --console=plain --stacktrace lintDebug testDebugUnitTest assembleDebug 2>&1 | tee build-debug.log
+          ./gradlew --console=plain --stacktrace lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest 2>&1 | tee build-debug.log
 
       # Сверка цифр по собранному: сколько тестов выполнено (не меньше объявленных, ни одного упавшего), какие
       # процессоры и какого размера APK. Исходники сверяет тест `RepositoryTest` в шаге «Тесты сценариев выпуска».

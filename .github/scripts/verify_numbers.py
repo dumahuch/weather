@@ -248,8 +248,9 @@ def check_dependencies(root: Path, claims: dict, report: Report) -> None:
 
     gradle = read(root / "app" / "build.gradle.kts")
     used = {"implementation": set(), "testImplementation": set()}
-    for kind, alias in re.findall(r"\b(implementation|testImplementation)\((?:platform\()?libs\.([\w.]+)\)", gradle):
-        used[kind].add(alias.replace(".", "-"))
+    # androidTestImplementation (проверка на эмуляторе) тоже только для тестов: в приложение не попадает.
+    for kind, alias in re.findall(r"\b(implementation|testImplementation|androidTestImplementation)\((?:platform\()?libs\.([\w.]+)\)", gradle):
+        used["testImplementation" if kind == "androidTestImplementation" else kind].add(alias.replace(".", "-"))
     declared = set(libraries)
     unused = sorted(declared - used["implementation"] - used["testImplementation"])
     missing = sorted((used["implementation"] | used["testImplementation"]) - declared)
@@ -259,7 +260,7 @@ def check_dependencies(root: Path, claims: dict, report: Report) -> None:
     modules = {libraries[a] for a in used["implementation"] if a in libraries}
     report.compare(group, "библиотеки в приложении", sorted(claims["app_libraries"]), sorted(modules),
                    "новую библиотеку решает Дима: источник, лицензия, версия (security.md, пункт 6)")
-    test_modules = {libraries[a] for a in used["testImplementation"] if a in libraries}
+    test_modules = {libraries[a] for a in used["testImplementation"] - used["implementation"] if a in libraries}
     report.compare(group, "библиотеки только для тестов", sorted(claims["test_libraries"]), sorted(test_modules))
     for module in sorted(modules):
         license_name = claims["licenses"].get(module)

@@ -48,14 +48,14 @@ def kotlin_files(root: Path, parts: list[str]) -> list[Path]:
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
     code = kotlin_files(root, ["main", "debug", "release"])
-    tests = kotlin_files(root, ["test", "testDebug"])
+    tests = kotlin_files(root, ["test", "testDebug", "sharedTest", "androidTest"])
     problems: list[str] = []
     warnings: list[str] = []
 
     for path in code + tests:
         count = len(path.read_text(encoding="utf-8").splitlines())
         rel = path.relative_to(root).as_posix()
-        is_test = "/src/test" in rel
+        is_test = any(f"/src/{part}/" in rel for part in ("test", "testDebug", "sharedTest", "androidTest"))
         if count > LINES_FAIL and rel not in LONG_FILES_ALLOWED and not is_test:
             problems.append(f"{rel}: {count} строк, предел {LINES_FAIL}")
         elif count > LINES_WARN:

@@ -21,10 +21,13 @@ class LayoutProbe {
     private val labels = mutableListOf<Pair<String, Rect>>()
     var scrollable = false
         private set
-    private var windowWidth = 0f
+    private var windowLeft = 0f
+    private var windowRight = 0f
 
+    /** [root]: корень проверяемого окна; его края считаются краями окна (на эмуляторе окно стоит внутри экрана). */
     fun run(root: SemanticsNode): LayoutProbe {
-        windowWidth = root.size.width.toFloat()
+        windowLeft = root.boundsInRoot.left
+        windowRight = root.boundsInRoot.right
         visit(root)
         for (i in labels.indices) {
             for (j in i + 1 until labels.size) {
@@ -50,7 +53,7 @@ class LayoutProbe {
 
     private fun inspect(node: SemanticsNode, text: String) {
         val bounds = node.boundsInRoot
-        if (bounds.right > windowWidth + 1f || bounds.left < -1f) findings += LayoutFinding("OUTSIDE", text)
+        if (bounds.right > windowRight + 1f || bounds.left < windowLeft - 1f) findings += LayoutFinding("OUTSIDE", text)
         val results = mutableListOf<TextLayoutResult>()
         val getter = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return
         if (!getter(results) || results.isEmpty()) return
@@ -74,8 +77,8 @@ class LayoutProbe {
     }
 
     /** Одна строка итога для окна: прокрутка, высоты плиток в dp, находки по видам с примером. */
-    fun summary(case: LayoutCase): String {
-        val heights = tileHeights.map { (it / LayoutCase.DENSITY).toInt() }
+    fun summary(case: LayoutCase, density: Float = LayoutCase.DENSITY): String {
+        val heights = tileHeights.map { (it / density).toInt() }
         val kinds = findings.groupBy { it.kind }.entries.joinToString(" ") { (kind, list) ->
             "$kind:${list.size}[${list.first().text.take(28).replace('\n', ' ')}]"
         }

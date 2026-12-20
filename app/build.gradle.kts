@@ -41,6 +41,8 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        // Проверка раскладки на эмуляторе изнутри приложения (src/androidTest, запуск run-layout.bat на ПК Димы).
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Библиотека карты (MapLibre) несёт машинный код. Pixel это arm64; x86_64 только для эмулятора на ПК (стенд),
         // в выпуск он не идёт (см. androidComponents ниже).
         ndk {
@@ -105,6 +107,12 @@ android {
         compose = true
     }
 
+    // Сетка окон, данные и проба раскладки общие для проверки на JVM (src/test) и на эмуляторе (src/androidTest).
+    sourceSets {
+        getByName("test").kotlin.srcDir("src/sharedTest/kotlin")
+        getByName("androidTest").kotlin.srcDir("src/sharedTest/kotlin")
+    }
+
     // Robolectric берёт ресурсы приложения (строки ru/de/en, размеры) из сборки.
     testOptions {
         unitTests {
@@ -166,6 +174,12 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
+
+    // Проверка раскладки на эмуляторе (src/androidTest): тот же Compose, настоящий Android, в приложение не попадает.
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
 
 // Для проверки в CI: печатает версию, которую получит сборка.
