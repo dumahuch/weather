@@ -132,6 +132,7 @@ fun HourlyStrip(
     dayBreaks: Boolean = true,
     initialColumn: Int = 0,
     details: List<HourDetails> = emptyList(),
+    windowScale: Float = 1f,
 ) {
     if (points.isEmpty()) return
     val nowLabel = stringResource(R.string.now)
@@ -142,7 +143,8 @@ fun HourlyStrip(
     val snow = remember(points) { points.map { it.snowfallCm } }
     val density = LocalDensity.current
     // Крупный шрифт: колонки и высоты ленты в [LARGE_STRIP_SCALE] раз больше, текст растёт полностью (Дима 11.12.2026).
-    val k = hourStripScale(density.fontScale)
+    // Широкое окно (книжка, планшет): лента крупнее, чтобы не тонуть в карточке на всю ширину (Дима 20.12.2026, вариант 2).
+    val k = maxOf(hourStripScale(density.fontScale), windowScale)
     val column = HourColumnWidth * k
     val scroll = rememberScrollState(with(density) { (column * initialColumn).roundToPx() })
     val panels = remember(points, details) {

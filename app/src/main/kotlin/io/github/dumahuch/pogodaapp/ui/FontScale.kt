@@ -15,6 +15,29 @@ const val LARGE_FONT_SCALE = 1.5f
 /** Лента «По часам» при крупном шрифте шире и выше во столько раз: текст растёт полностью (Дима 11.12.2026, вариант 1). */
 const val LARGE_STRIP_SCALE = 1.6f
 
+/** С этой ширины окна (dp) «Главная» встаёт в две колонки, а лента «По часам» крупнее (книжка, планшет; Дима 20.12.2026, вариант 2). */
+const val WIDE_WINDOW_DP = 600f
+
+/** С этой ширины окна (dp) лента «По часам» ещё крупнее (широкое окно). */
+const val EXPANDED_WINDOW_DP = 840f
+
+/** Во сколько раз лента «По часам» крупнее на окне 600 dp и шире, и на окне 840 dp и шире (по макету варианта 2). */
+const val WIDE_STRIP_SCALE = 1.3f
+const val EXPANDED_STRIP_SCALE = 1.5f
+
+/** Широкое ли окно: «Главная» в две колонки (слева температура, справа слова и показатели). */
+fun isWideWindow(widthDp: Float): Boolean = widthDp >= WIDE_WINDOW_DP
+
+/** Две колонки на «Главной» (слева температура, справа слова и показатели): широкое окно и не крупный шрифт; при крупном шрифте прежняя раскладка. */
+fun usesTwoColumns(widthDp: Float, fontScale: Float): Boolean = isWideWindow(widthDp) && !isLargeFont(fontScale)
+
+/** Во сколько раз лента «По часам» крупнее из-за ширины окна: 1 на телефоне, 1,3 от 600 dp, 1,5 от 840 dp. */
+fun hourStripWindowScale(widthDp: Float): Float = when {
+    widthDp >= EXPANDED_WINDOW_DP -> EXPANDED_STRIP_SCALE
+    widthDp >= WIDE_WINDOW_DP -> WIDE_STRIP_SCALE
+    else -> 1f
+}
+
 /** Крупный ли шрифт: раскладка для него своя. */
 fun isLargeFont(fontScale: Float): Boolean = fontScale >= LARGE_FONT_SCALE
 

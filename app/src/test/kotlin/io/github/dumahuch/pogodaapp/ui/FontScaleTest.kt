@@ -15,6 +15,31 @@ class FontScaleTest {
     }
 
     @Test
+    fun phoneWidthsKeepOldLayout() {
+        for (w in listOf(320f, 360f, 380f, 412f, 599.9f)) {
+            assertFalse("$w", isWideWindow(w))
+            assertEquals("$w", 1f, hourStripWindowScale(w))
+        }
+    }
+
+    @Test
+    fun wideWindowsGetTwoColumnsAndBiggerStrip() {
+        assertTrue(isWideWindow(600f))
+        assertEquals(WIDE_STRIP_SCALE, hourStripWindowScale(600f))
+        assertEquals(WIDE_STRIP_SCALE, hourStripWindowScale(839.9f))
+        assertEquals(EXPANDED_STRIP_SCALE, hourStripWindowScale(840f))
+        assertEquals(EXPANDED_STRIP_SCALE, hourStripWindowScale(1200f))
+    }
+
+    @Test
+    fun twoColumnsOnlyOnWideWindowsWithNormalFont() {
+        assertTrue(usesTwoColumns(600f, 1.0f))
+        assertTrue(usesTwoColumns(840f, 1.3f))
+        assertFalse(usesTwoColumns(840f, 2.0f))
+        assertFalse(usesTwoColumns(412f, 1.0f))
+    }
+
+    @Test
     fun layoutChangesFromNextPixelStep() {
         assertTrue(isLargeFont(1.5f))
         assertTrue(isLargeFont(2.0f))
