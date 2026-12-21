@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.settings
 
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -63,8 +64,8 @@ internal fun ActionOption(title: String, hint: String, enabled: Boolean, onClick
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        Text(title, style = pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)))
-        if (hint.isNotEmpty()) Text(hint, style = pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
+        FitText(title, pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)))
+        if (hint.isNotEmpty()) FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
     }
 }
 
@@ -89,9 +90,9 @@ internal fun GroupHeading(text: String, first: Boolean = false) {
     val ink2 = LocalPogodaPalette.current.ink2
     Column(Modifier.fillMaxWidth().padding(top = if (first) 8.dp else 16.dp)) {
         if (!first) Rule(start = 16.dp, alpha = RULE_ALPHA_GROUP)
-        Text(
+        FitText(
             text.uppercase(),
-            style = pogodaText(11.5f, 700, color = ink2, letterSpacing = 0.8.sp),
+            pogodaText(11.5f, 700, color = ink2, letterSpacing = 0.8.sp),
             modifier = Modifier
                 .padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 16.dp, bottom = 4.dp)
                 .semantics { heading() },
@@ -117,9 +118,9 @@ internal const val RULE_ALPHA_ITEM = 0.16f
 
 @Composable
 internal fun SectionHeading(text: String) {
-    Text(
+    FitText(
         text,
-        style = pogodaText(15f, 600),
+        pogodaText(15f, 600),
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
     )
 }
@@ -195,8 +196,8 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)))
-            Text(hint, style = pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
+            FitText(title, pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)))
+            FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
         }
         Switch(
             checked = checked,
@@ -245,8 +246,8 @@ internal fun ChoiceOption(title: String, hint: String, selected: Boolean, onClic
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (nested) 1.dp else 2.dp)) {
-            Text(title, style = pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight))
-            Text(hint, style = pogodaText(hintSize, 400, color = palette.ink2, lineHeight = lineHeight))
+            FitText(title, pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight))
+            FitText(hint, pogodaText(hintSize, 400, color = palette.ink2, lineHeight = lineHeight))
         }
         if (selected) {
             LineIconView(LineIcons.Check, 22.dp, palette.accent)

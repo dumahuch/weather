@@ -1,5 +1,7 @@
 package io.github.dumahuch.pogodaapp.ui.settings
 
+import io.github.dumahuch.pogodaapp.ui.largeFont
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -508,9 +510,9 @@ private fun SectionCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(title, style = pogodaText(17f, 600))
-                        // Две строки и при обычном шрифте: в узком окне длинная строка иначе молча обрезалась.
-                        Text(summary, style = pogodaText(13f, 400, color = palette.ink2), maxLines = 2)
+                        FitText(title, pogodaText(17f, 600))
+                        // Две строки и при обычном шрифте (при крупном три): в узком окне длинная строка иначе молча обрезалась.
+                        FitText(summary, pogodaText(13f, 400, color = palette.ink2), maxLines = if (largeFont()) 3 else 2)
                     }
                     LineIconView(LineIcons.ChevronDown, 22.dp, palette.ink2, Modifier.rotate(angle))
                 }

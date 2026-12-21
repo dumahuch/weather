@@ -29,7 +29,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
     fun run(root: SemanticsNode): LayoutProbe {
         windowLeft = root.boundsInRoot.left
         windowRight = root.boundsInRoot.right
-        visit(root, false)
+        visit(root, insideScroll = false, insideStrip = false)
         for (i in labels.indices) {
             for (j in i + 1 until labels.size) {
                 val a = labels[i].second
@@ -42,21 +42,25 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         return this
     }
 
-    private fun visit(node: SemanticsNode, insideScroll: Boolean) {
+    private fun visit(node: SemanticsNode, insideScroll: Boolean, insideStrip: Boolean) {
         val config = node.config
         val parts = config.getOrNull(SemanticsProperties.Text)
         if (!parts.isNullOrEmpty()) {
             val text = parts.joinToString(" ") { it.text }
             inspect(node, text)
             // Текст, не влезший по высоте там, где прокручивать нечего, пропадает без следа.
-            if (!insideScroll && node.boundsInRoot.height < node.size.height - 1f) findings += LayoutFinding("CUT", text)
+            // В горизонтальной ленте то, что уехало за край, проверять нечем: оно покажется при листании.
+            val scrolledAway = insideStrip && node.boundsInRoot.width < node.size.width - 1f
+            if (!insideScroll && !scrolledAway && node.boundsInRoot.height < node.size.height - 1f) findings += LayoutFinding("CUT", text)
         }
         val axis = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
         if (axis != null && axis.maxValue() > 0f) scrollable = true
         if (config.getOrNull(SemanticsActions.OnClick) != null) tileHeights += node.size.height
         if (config.getOrNull(SemanticsProperties.TestTag) == HOUR_COLUMN_TAG) inspectHourColumn(node)
         val scrolls = insideScroll || (axis != null && axis.maxValue() > 0f)
-        node.children.forEach { visit(it, scrolls) }
+        val sideways = config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)
+        val strip = insideStrip || (sideways != null && sideways.maxValue() > 0f)
+        node.children.forEach { visit(it, scrolls, strip) }
     }
 
     /**
