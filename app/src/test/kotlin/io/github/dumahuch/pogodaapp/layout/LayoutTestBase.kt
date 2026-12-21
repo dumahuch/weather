@@ -46,13 +46,12 @@ abstract class LayoutTestBase {
         screen: String,
         language: String,
         extra: (SemanticsNode, LayoutCase) -> List<LayoutFinding> = { _, _ -> emptyList() },
-        cases: List<LayoutCase> = LayoutGrid.cases(language),
         content: @Composable () -> Unit,
     ) {
         val out = File("build/layout").apply { mkdirs() }
         val lines = mutableListOf<String>()
         val failed = mutableListOf<String>()
-        for (case in cases) {
+        for (case in LayoutGrid.cases(language)) {
             RuntimeEnvironment.setQualifiers(case.qualifiers)
             ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
