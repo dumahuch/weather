@@ -149,7 +149,8 @@ private fun LyingLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Box(Modifier.fillMaxWidth().height(8.dp).background(Brush.horizontalGradient(colors.asReversed()), RoundedCornerShape(3.dp)))
-            // Каждая подпись серединой у своего значения; крайние прижаты внутрь полосы.
+            // Каждая подпись серединой у своего значения, крайние прижаты внутрь полосы. Если соседние сходятся
+            // (узкое окно и крупный шрифт), остаются подписи через одну.
             Layout(
                 content = {
                     for ((label, _) in marks) {
@@ -160,11 +161,14 @@ private fun LyingLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
             ) { measurables, constraints ->
                 val labels = measurables.map { it.measure(Constraints()) }
                 val width = constraints.maxWidth
+                val left = labels.mapIndexed { index, label ->
+                    (width * marks[index].second - label.width / 2f).roundToInt().coerceIn(0, maxOf(0, width - label.width))
+                }
+                val gap = LabelGap.roundToPx()
+                val order = labels.indices.sortedBy { left[it] }
+                val crowded = order.zipWithNext().any { (low, high) -> left[low] + labels[low].width + gap > left[high] }
                 layout(width, labels.maxOf { it.height }) {
-                    labels.forEachIndexed { index, label ->
-                        val x = (width * marks[index].second - label.width / 2f).roundToInt()
-                        label.place(x.coerceIn(0, maxOf(0, width - label.width)), 0)
-                    }
+                    order.filterIndexed { place, _ -> !crowded || place % 2 == 0 }.forEach { labels[it].place(left[it], 0) }
                 }
             }
         }
@@ -174,6 +178,9 @@ private fun LyingLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
 
 /** Лежачая шкала не растягивается на всю ширину широкого окна. */
 private val LyingLegendMaxWidth = 360.dp
+
+/** Наименьший просвет между соседними подписями лежачей шкалы. */
+private val LabelGap = 4.dp
 
 private val LegendHeight = 96.dp
 
