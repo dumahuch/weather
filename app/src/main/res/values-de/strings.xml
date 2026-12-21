@@ -345,7 +345,7 @@
     <string name="settings_lock_compact">Kompakt</string>
     <string name="settings_lock_compact_hint">Nur Temperatur und Wettersymbol.</string>
     <string name="settings_lock_hidden">Nicht anzeigen</string>
-    <string name="settings_lock_hidden_hint">Auf dem Sperrbildschirm keine Meldung, nach dem Entsperren steht sie bei den Benachrichtigungen.</string>
+    <string name="settings_lock_hidden_hint">Auf dem Sperrbildschirm keine Meldung, sie ist erst nach dem Entsperren zu sehen.</string>
     <string name="settings_notify_blocked">Benachrichtigungen sind im System gesperrt. Tippe, um die Einstellungen zu öffnen</string>
     <string name="settings_notify_error">Fehler der Benachrichtigung: %1$s</string>
     <string name="notify_headline">%1$s %2$s</string>
