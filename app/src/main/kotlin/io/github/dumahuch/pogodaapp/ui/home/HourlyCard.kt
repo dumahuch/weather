@@ -144,7 +144,7 @@ fun HourlyStrip(
     val rounded = remember(points) { points.map { roundTemperature(it.temperature) } }
     val extra = mockStripExtra
     val curve = remember(rounded, extra) {
-        HourlyGeometry.curveY(rounded).map { 82f + extra * 0.2f + (it - 82f) * (28f + extra * 0.6f) / 28f }
+        HourlyGeometry.curveY(rounded).map { val e = extra / 1.5f; 82f + e * 0.25f + (it - 82f) * (28f + e * 0.6f) / 28f }
     }
     val precipitation = remember(points) { points.map { it.precipitationMm } }
     val snow = remember(points) { points.map { it.snowfallCm } }
