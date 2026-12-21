@@ -506,9 +506,10 @@ private fun SectionCard(
                         .heightIn(min = 68.dp)
                         .focusRing(RoundedCornerShape(Radius.Medium))
                         .clickable(role = Role.Button, onClick = onToggle)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        // При крупном шрифте поля уже: «Benachrichtigungen» в узком окне не хватало одной буквы.
+                        .padding(horizontal = if (largeFont()) 10.dp else 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (largeFont()) 6.dp else 12.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         FitText(title, pogodaText(17f, 600), minScale = FIT_MIN_SCALE_SETTINGS)

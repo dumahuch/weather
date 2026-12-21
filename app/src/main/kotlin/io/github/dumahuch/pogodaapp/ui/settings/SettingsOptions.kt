@@ -147,7 +147,7 @@ internal fun CheckOption(title: String, checked: Boolean, onChange: (Boolean) ->
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(title, style = pogodaText(16f, if (checked) 600 else 500), modifier = Modifier.weight(1f))
+        FitText(title, pogodaText(16f, if (checked) 600 else 500), Modifier.weight(1f), minScale = FIT_MIN_SCALE_SETTINGS)
         if (checked) {
             LineIconView(LineIcons.Check, 22.dp, palette.accent)
         } else {
@@ -231,14 +231,19 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        // При крупном шрифте название идёт во всю ширину: рядом с переключателем длинное слово не помещалось.
-        if (large) name()
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (!large) name()
-                explanation()
+        // При крупном шрифте название и пояснение идут во всю ширину: рядом с переключателем длинное слово не помещалось.
+        if (large) {
+            name()
+            explanation()
+            Box(Modifier.align(Alignment.End)) { switch() }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    name()
+                    explanation()
+                }
+                switch()
             }
-            switch()
         }
     }
 }
