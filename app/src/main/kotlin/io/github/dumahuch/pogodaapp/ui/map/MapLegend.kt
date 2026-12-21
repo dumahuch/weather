@@ -3,6 +3,7 @@ package io.github.dumahuch.pogodaapp.ui.map
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,11 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
@@ -151,24 +152,19 @@ private fun LyingLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
             Box(Modifier.fillMaxWidth().height(8.dp).background(Brush.horizontalGradient(colors.asReversed()), RoundedCornerShape(3.dp)))
             // Каждая подпись серединой у своего значения, крайние прижаты внутрь полосы. Если соседние сходятся
             // (узкое окно и крупный шрифт), остаются подписи через одну.
-            Layout(
-                content = {
-                    for ((label, _) in marks) {
-                        Text(label, style = pogodaText(11f, 500, color = palette.ink, tabular = true), maxLines = 1, softWrap = false)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { measurables, constraints ->
-                val labels = measurables.map { it.measure(Constraints()) }
+            val style = pogodaText(11f, 500, color = palette.ink, tabular = true)
+            val measurer = rememberTextMeasurer()
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val width = constraints.maxWidth
-                val left = labels.mapIndexed { index, label ->
-                    (width * marks[index].second - label.width / 2f).roundToInt().coerceIn(0, maxOf(0, width - label.width))
-                }
-                val gap = LabelGap.roundToPx()
-                val order = labels.indices.sortedBy { left[it] }
-                val crowded = order.zipWithNext().any { (low, high) -> left[low] + labels[low].width + gap > left[high] }
-                layout(width, labels.maxOf { it.height }) {
-                    order.filterIndexed { place, _ -> !crowded || place % 2 == 0 }.forEach { labels[it].place(left[it], 0) }
+                val places = marks.map { (label, position) ->
+                    val size = measurer.measure(label, style, softWrap = false, maxLines = 1).size.width
+                    val left = (width * position - size / 2f).roundToInt().coerceIn(0, maxOf(0, width - size))
+                    Triple(label, left, size)
+                }.sortedBy { it.second }
+                val gap = with(LocalDensity.current) { LabelGap.roundToPx() }
+                val crowded = places.zipWithNext().any { (low, high) -> low.second + low.third + gap > high.second }
+                for ((label, left, _) in places.filterIndexed { index, _ -> !crowded || index % 2 == 0 }) {
+                    Text(label, style = style, maxLines = 1, softWrap = false, modifier = Modifier.offset { IntOffset(left, 0) })
                 }
             }
         }
