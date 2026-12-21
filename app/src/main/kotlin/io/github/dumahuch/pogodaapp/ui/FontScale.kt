@@ -37,6 +37,19 @@ fun isWideWindow(widthDp: Float): Boolean = widthDp >= WIDE_WINDOW_DP - WINDOW_E
 /** Очень широкое окно (840 dp и шире): слова справа и лента «По часам» ещё крупнее. */
 fun isExpandedWindow(widthDp: Float): Boolean = widthDp >= EXPANDED_WINDOW_DP - WINDOW_EDGE_TOLERANCE_DP
 
+/**
+ * Во сколько раз значки погоды в ленте «По часам» крупнее из-за ширины окна (макет варианта 2, Дима 21.12.2026):
+ * 40 dp от 600 dp и 52 dp от 840 dp вместо 24 dp. Под них лента выше, график опускается (см. HourlyStrip).
+ */
+const val WIDE_GLYPH_SCALE = 40f / 24f
+const val EXPANDED_GLYPH_SCALE = 52f / 24f
+
+fun hourGlyphWindowScale(widthDp: Float): Float = when {
+    isExpandedWindow(widthDp) -> EXPANDED_GLYPH_SCALE
+    isWideWindow(widthDp) -> WIDE_GLYPH_SCALE
+    else -> 1f
+}
+
 /** Две колонки на «Главной» (слева температура, справа слова и показатели): широкое окно и не крупный шрифт; при крупном шрифте прежняя раскладка. */
 fun usesTwoColumns(widthDp: Float, fontScale: Float): Boolean = isWideWindow(widthDp) && !isLargeFont(fontScale)
 

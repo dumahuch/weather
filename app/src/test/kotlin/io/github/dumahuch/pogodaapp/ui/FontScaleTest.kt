@@ -35,6 +35,13 @@ class FontScaleTest {
     }
 
     @Test
+    fun hourGlyphsMatchMockupOnWideWindows() {
+        assertEquals(1f, hourGlyphWindowScale(412f))
+        assertEquals(40f, 24f * hourGlyphWindowScale(600f), 0.01f)
+        assertEquals(52f, 24f * hourGlyphWindowScale(840f), 0.01f)
+    }
+
+    @Test
     fun twoColumnsOnlyOnWideWindowsWithNormalFont() {
         assertTrue(usesTwoColumns(600f, 1.0f))
         assertTrue(usesTwoColumns(840f, 1.3f))

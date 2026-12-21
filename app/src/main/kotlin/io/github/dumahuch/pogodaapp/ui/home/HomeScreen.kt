@@ -41,6 +41,7 @@ import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.focusRing
+import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
 import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
 import io.github.dumahuch.pogodaapp.forecast.PrecipitationCaption
@@ -219,6 +220,7 @@ fun HomeScreen(
                                 zone = state.forecast.zone,
                                 details = state.forecast.hourDetails,
                                 windowScale = hourStripWindowScale(viewportWidth.value),
+                                glyphScale = hourGlyphWindowScale(viewportWidth.value),
                             )
                         }
                     }
