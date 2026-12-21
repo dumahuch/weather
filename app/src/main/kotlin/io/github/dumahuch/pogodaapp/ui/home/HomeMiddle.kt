@@ -26,7 +26,7 @@ import io.github.dumahuch.pogodaapp.home.HeroWidth
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.heroDigitsSize
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
-import io.github.dumahuch.pogodaapp.ui.EXPANDED_WINDOW_DP
+import io.github.dumahuch.pogodaapp.ui.isExpandedWindow
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.usesTwoColumns
 import java.time.Instant
@@ -183,7 +183,7 @@ internal fun ColumnScope.ContentMiddle(
             scale.value,
             heroModifier = Modifier.onSizeChanged { layout.hero = it.height },
             twoColumns = twoColumns,
-            expanded = viewportWidth.value >= EXPANDED_WINDOW_DP,
+            expanded = isExpandedWindow(viewportWidth.value),
             sideModifier = Modifier.onSizeChanged { layout.side = it.height },
             onOpenMetric = actions.onOpenMetric,
         )

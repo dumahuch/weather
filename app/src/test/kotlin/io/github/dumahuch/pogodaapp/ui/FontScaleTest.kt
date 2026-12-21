@@ -16,7 +16,7 @@ class FontScaleTest {
 
     @Test
     fun phoneWidthsKeepOldLayout() {
-        for (w in listOf(320f, 360f, 380f, 412f, 599.9f)) {
+        for (w in listOf(320f, 360f, 380f, 412f, 599.4f)) {
             assertFalse("$w", isWideWindow(w))
             assertEquals("$w", 1f, hourStripWindowScale(w))
         }
@@ -25,8 +25,11 @@ class FontScaleTest {
     @Test
     fun wideWindowsGetTwoColumnsAndBiggerStrip() {
         assertTrue(isWideWindow(600f))
+        // Ширина окна из пикселей бывает чуть меньше круглой (599,99 на эмуляторе): это всё ещё 600.
+        assertTrue(isWideWindow(599.99f))
         assertEquals(WIDE_STRIP_SCALE, hourStripWindowScale(600f))
-        assertEquals(WIDE_STRIP_SCALE, hourStripWindowScale(839.9f))
+        assertEquals(WIDE_STRIP_SCALE, hourStripWindowScale(839.4f))
+        assertEquals(EXPANDED_STRIP_SCALE, hourStripWindowScale(839.99f))
         assertEquals(EXPANDED_STRIP_SCALE, hourStripWindowScale(840f))
         assertEquals(EXPANDED_STRIP_SCALE, hourStripWindowScale(1200f))
     }
