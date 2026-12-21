@@ -1,6 +1,8 @@
 package io.github.dumahuch.pogodaapp.ui.settings
 
+import io.github.dumahuch.pogodaapp.ui.components.FIT_MIN_SCALE_SETTINGS
 import io.github.dumahuch.pogodaapp.ui.components.FitText
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -64,8 +66,8 @@ internal fun ActionOption(title: String, hint: String, enabled: Boolean, onClick
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        FitText(title, pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)))
-        if (hint.isNotEmpty()) FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
+        FitText(title, pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
+        if (hint.isNotEmpty()) FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
     }
 }
 
@@ -92,10 +94,12 @@ internal fun GroupHeading(text: String, first: Boolean = false) {
         if (!first) Rule(start = 16.dp, alpha = RULE_ALPHA_GROUP)
         FitText(
             text.uppercase(),
-            pogodaText(11.5f, 700, color = ink2, letterSpacing = 0.8.sp),
+            // При крупном шрифте без разрядки: с ней длинное слово заголовка не входило в строку и рвалось.
+            pogodaText(11.5f, 700, color = ink2, letterSpacing = if (largeFont()) 0.sp else 0.8.sp),
             modifier = Modifier
                 .padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 16.dp, bottom = 4.dp)
                 .semantics { heading() },
+            minScale = FIT_MIN_SCALE_SETTINGS,
         )
     }
 }
@@ -122,6 +126,7 @@ internal fun SectionHeading(text: String) {
         text,
         pogodaText(15f, 600),
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+        minScale = FIT_MIN_SCALE_SETTINGS,
     )
 }
 
@@ -196,8 +201,8 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FitText(title, pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)))
-            FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
+            FitText(title, pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)), minScale = FIT_MIN_SCALE_SETTINGS)
+            FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
         }
         Switch(
             checked = checked,
@@ -246,8 +251,8 @@ internal fun ChoiceOption(title: String, hint: String, selected: Boolean, onClic
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (nested) 1.dp else 2.dp)) {
-            FitText(title, pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight))
-            FitText(hint, pogodaText(hintSize, 400, color = palette.ink2, lineHeight = lineHeight))
+            FitText(title, pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight), minScale = FIT_MIN_SCALE_SETTINGS)
+            FitText(hint, pogodaText(hintSize, 400, color = palette.ink2, lineHeight = lineHeight), minScale = FIT_MIN_SCALE_SETTINGS)
         }
         if (selected) {
             LineIconView(LineIcons.Check, 22.dp, palette.accent)

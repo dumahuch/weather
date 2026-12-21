@@ -1,6 +1,7 @@
 package io.github.dumahuch.pogodaapp.ui.settings
 
 import io.github.dumahuch.pogodaapp.ui.largeFont
+import io.github.dumahuch.pogodaapp.ui.components.FIT_MIN_SCALE_SETTINGS
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -510,9 +511,9 @@ private fun SectionCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        FitText(title, pogodaText(17f, 600))
+                        FitText(title, pogodaText(17f, 600), minScale = FIT_MIN_SCALE_SETTINGS)
                         // Две строки и при обычном шрифте (при крупном три): в узком окне длинная строка иначе молча обрезалась.
-                        FitText(summary, pogodaText(13f, 400, color = palette.ink2), maxLines = if (largeFont()) 3 else 2)
+                        FitText(summary, pogodaText(13f, 400, color = palette.ink2), maxLines = if (largeFont()) 3 else 2, minScale = FIT_MIN_SCALE_SETTINGS)
                     }
                     LineIconView(LineIcons.ChevronDown, 22.dp, palette.ink2, Modifier.rotate(angle))
                 }
