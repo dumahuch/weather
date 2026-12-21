@@ -46,6 +46,7 @@
     "androidx.compose.ui:ui-test-junit4",
     "androidx.test.ext:junit",
     "androidx.test:core",
+    "androidx.test:runner",
     "io.github.takahirom.roborazzi:roborazzi",
     "io.github.takahirom.roborazzi:roborazzi-compose",
     "junit:junit",

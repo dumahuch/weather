@@ -26,7 +26,9 @@ import io.github.dumahuch.pogodaapp.home.HeroWidth
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.heroDigitsSize
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
+import io.github.dumahuch.pogodaapp.ui.isExpandedWindow
 import io.github.dumahuch.pogodaapp.ui.largeFont
+import io.github.dumahuch.pogodaapp.ui.usesTwoColumns
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -57,6 +59,9 @@ internal class HomeLayout {
     var alerts by mutableIntStateOf(-1)
     var hero by mutableIntStateOf(-1)
     var row by mutableIntStateOf(-1)
+
+    /** Высота правой колонки (слова и показатели) на широком окне, пиксели; -1: колонки нет или она ещё не измерена. */
+    var side by mutableIntStateOf(-1)
     var more by mutableIntStateOf(-1)
 
     /** Высота раскрытой части предупреждения (пиксели): входит в план, пока оно раскрыто. */
@@ -75,6 +80,7 @@ internal class HomeLayout {
         bottom = -1
         alerts = -1
         hero = -1
+        side = -1
         lastFree = Int.MIN_VALUE
     }
 
@@ -116,8 +122,12 @@ internal fun ColumnScope.ContentMiddle(
     // Растёт только строка цифр, зазор над ней фиксированный; по ширине рост ограничен (крупный шрифт, узкий экран).
     val digitsBase = remember(density) { density.heroDigitsHeight() }
     val temperature = state.forecast.current.temperature
+    // Широкое окно: блок цифр занимает левую колонку, ширина для роста считается по ней (вариант 2, Дима 20.12.2026).
+    val twoColumns = usesTwoColumns(viewportWidth.value, density.fontScale)
     val maxScale = HeroWidth.maxScale(
-        temperatureDigits(temperature), heroDigitsSize(temperature), viewportWidth.value, density.fontScale,
+        temperatureDigits(temperature), heroDigitsSize(temperature),
+        if (twoColumns) (viewportWidth.value - 2 * HOME_SIDE_PADDING.value) * HERO_COLUMN_SHARE else viewportWidth.value,
+        density.fontScale,
     )
     val edge = with(density) { CENTER_EDGE.roundToPx() }
     val rows = with(density) {
@@ -128,7 +138,11 @@ internal fun ColumnScope.ContentMiddle(
             lead = ALERTS_LEAD.toPx(),
         )
     }
-    val free = layout.free(with(density) { viewport.roundToPx() }, heroBase, edge)
+    // В две колонки высоту блока задаёт большее из левой и правой: пока цифры ниже правой колонки, рост им ничего не стоит.
+    val rowBase = if (twoColumns) maxOf(heroBase, layout.side.toFloat()) else heroBase
+    val free = layout.free(with(density) { viewport.roundToPx() }, rowBase, edge)
+        ?.takeIf { !twoColumns || layout.side >= 0 }
+        ?.let { it + (rowBase - heroBase).roundToInt() }
     val expandedIndex = alerts.indexOfFirst { it.id == expandedAlert }
     val open = if (expandedIndex >= 0) layout.open.toFloat() else 0f
     val plan = free?.let {
@@ -168,6 +182,9 @@ internal fun ColumnScope.ContentMiddle(
             state,
             scale.value,
             heroModifier = Modifier.onSizeChanged { layout.hero = it.height },
+            twoColumns = twoColumns,
+            expanded = isExpandedWindow(viewportWidth.value),
+            sideModifier = Modifier.onSizeChanged { layout.side = it.height },
             onOpenMetric = actions.onOpenMetric,
         )
     }
