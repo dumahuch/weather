@@ -228,7 +228,8 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
             .heightIn(min = 60.dp)
             .focusRing(RoundedCornerShape(Radius.Medium))
             .toggleable(value = checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            // При крупном шрифте поля уже: «Benachrichtigungsleiste» в узком окне не хватало одной буквы.
+            .padding(horizontal = if (large) 10.dp else 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         // При крупном шрифте название и пояснение идут во всю ширину: рядом с переключателем длинное слово не помещалось.
