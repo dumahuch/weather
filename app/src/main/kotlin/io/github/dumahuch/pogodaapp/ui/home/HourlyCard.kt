@@ -142,7 +142,10 @@ fun HourlyStrip(
     val nowLabel = stringResource(R.string.now)
     val locale = LocalLocale.current.platformLocale
     val rounded = remember(points) { points.map { roundTemperature(it.temperature) } }
-    val curve = remember(rounded) { HourlyGeometry.curveY(rounded) }
+    val extra = mockStripExtra
+    val curve = remember(rounded, extra) {
+        HourlyGeometry.curveY(rounded).map { 82f + (it - 82f) * (1f + extra / 2 / 1.5f / 28f) }
+    }
     val precipitation = remember(points) { points.map { it.precipitationMm } }
     val snow = remember(points) { points.map { it.snowfallCm } }
     val density = LocalDensity.current
@@ -175,7 +178,7 @@ fun HourlyStrip(
     val palette = LocalPogodaPalette.current
     // Без дождя в ближайшие сутки зоны воды нет, лента ниже (макет 01.12.2026).
     val wet = remember(precipitation) { HourlyGeometry.needsWater(precipitation) }
-    val stripHeight = (if (wet) HourlyGeometry.HEIGHT else HourlyGeometry.HEIGHT_DRY).dp * k + glyphShift
+    val stripHeight = (if (wet) HourlyGeometry.HEIGHT else HourlyGeometry.HEIGHT_DRY).dp * k + glyphShift + extra.dp
     val spec = remember(stripHeight, column) { HourBlockSpec(column, stripHeight, StripInset) }
 
     Column(modifier.fillMaxWidth().hourBlock(palette.surfaceSelected(), spec, { lastIndex.value }, { scroll.value }, { blockAlpha })) {
@@ -532,6 +535,8 @@ private fun HourColumn(
         )
     }
 }
+
+var mockStripExtra = 0f
 
 /** Метка колонки часа для проверки вёрстки: подписи должны входить в неё с запасом. */
 internal const val HOUR_COLUMN_TAG = "hourColumn"
