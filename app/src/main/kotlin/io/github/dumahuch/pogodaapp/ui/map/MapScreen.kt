@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,8 +37,6 @@ import io.github.dumahuch.pogodaapp.ui.isShortMapWindow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
@@ -54,7 +51,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,9 +58,6 @@ import io.github.dumahuch.pogodaapp.AppVersion
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.map.MapTimeline
-import io.github.dumahuch.pogodaapp.map.RainPalette
-import io.github.dumahuch.pogodaapp.map.TemperatureField
-import io.github.dumahuch.pogodaapp.map.WindField
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
@@ -77,7 +70,6 @@ import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Place
-import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -185,9 +177,10 @@ internal fun BoxScope.MapControls(
         }
         if (isShortMapWindow(maxHeight.value, LocalDensity.current.fontScale)) {
             // Низкое окно (почти квадратный внешний экран, узкий телефон с крупным шрифтом): столбец кнопок не оставлял
-            // панели времени места. Кнопки встают в ряд, легенды нет, панель прокручивается, если не входит.
+            // панели времени места. Кнопки встают в ряд, легенда лежит под названием слоя, панель прокручивается, если не входит.
             Column(Modifier.fillMaxSize()) {
                 layerName()
+                MapLegend(state.layer, Modifier.padding(horizontal = 14.dp), horizontal = true)
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
                     Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = bottomContentPadding())) {
                         MapButtons(state.layer, canLocate, onLocate, onLayer, inRow = true)
@@ -337,98 +330,6 @@ private fun LayerButton(layer: MapLayer, icon: LineIcon, selected: Boolean, onLa
         }
     }
 }
-
-/** Легенда слоя: дождь, температура или ветер. */
-@Composable
-private fun MapLegend(layer: MapLayer, modifier: Modifier = Modifier) {
-    val locale = LocalLocale.current.platformLocale
-    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
-    when (layer) {
-        MapLayer.CloudsAndRain, MapLayer.RainOnly -> RainLegend(modifier)
-        MapLayer.Temperature -> {
-            val min = TemperatureField.LegendMin
-            val max = TemperatureField.LegendMax
-            val colors = remember {
-                List(LEGEND_SAMPLES) { k -> Color(0xFF000000.toInt() or TemperatureField.colorOf(max - (max - min) * k / (LEGEND_SAMPLES - 1))) }
-            }
-            val marks = remember(number) {
-                TemperatureField.LegendValues.map { number.format(it) to ((it - min) / (max - min)).toFloat() }
-            }
-            ScaleLegend(colors, marks, stringResource(R.string.map_legend_unit_temperature), LegendTallHeight, modifier)
-        }
-        MapLayer.Wind -> {
-            val colors = remember {
-                List(LEGEND_SAMPLES) { k -> Color(0xFF000000.toInt() or WindField.colorOf(WindField.LEGEND_MAX * (1 - k.toDouble() / (LEGEND_SAMPLES - 1)))) }
-            }
-            val marks = remember(number) { WindField.LegendValues.map { number.format(it) to (it / WindField.LEGEND_MAX).toFloat() } }
-            ScaleLegend(colors, marks, stringResource(R.string.map_legend_unit_wind), LegendHeight, modifier)
-        }
-    }
-}
-
-/** Легенда дождя: полоса цвета от слабого (внизу) к сильному (вверху), отметки 0,1 / 1 / 5 / 20 / 100 мм/ч по логарифмической шкале. */
-@Composable
-private fun RainLegend(modifier: Modifier = Modifier) {
-    val locale = LocalLocale.current.platformLocale
-    val colors = remember {
-        List(LEGEND_SAMPLES) { k ->
-            val position = 1.0 - k.toDouble() / (LEGEND_SAMPLES - 1)
-            val mm = 0.1 * Math.pow(RainPalette.LegendValues.last() / RainPalette.LegendValues.first(), position)
-            Color(0xFF000000.toInt() or RainPalette.legendColor(mm))
-        }
-    }
-    val marks = remember(locale) {
-        val format = NumberFormat.getNumberInstance(locale)
-        RainPalette.LegendValues.map { format.format(it) to RainPalette.legendPosition(it).toFloat() }
-    }
-    ScaleLegend(colors, marks, stringResource(R.string.map_legend_unit), LegendHeight, modifier)
-}
-
-/**
- * Вертикальная полоса цвета [colors] (сверху вниз) высотой [height] с отметками [marks] (подпись и положение 0…1 снизу
- * вверх) и единицами [unit] под ней.
- */
-@Composable
-private fun ScaleLegend(colors: List<Color>, marks: List<Pair<String, Float>>, unit: String, height: Dp, modifier: Modifier = Modifier) {
-    val palette = LocalPogodaPalette.current
-    val glass = LocalGlass.current
-    // Подписи растут вместе со шрифтом, поэтому растут и полоса, и поля: иначе нижняя отметка наезжала на единицы.
-    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val barHeight = height * fontScale.coerceAtMost(LEGEND_MAX_GROWTH)
-    val ends = if (fontScale > 1f) 7.dp * fontScale else 6.dp
-    Column(
-        modifier
-            .glassButton(RoundedCornerShape(10.dp), glass)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-    ) {
-        // Подписи стоят в своём столбце справа от полосы: его ширина по самой длинной подписи, рамка её вмещает.
-        Row(Modifier.padding(vertical = ends).height(barHeight)) {
-            Box(Modifier.size(width = 8.dp, height = barHeight).background(Brush.verticalGradient(colors), RoundedCornerShape(3.dp)))
-            Spacer(Modifier.width(6.dp))
-            Box(Modifier.height(barHeight)) {
-                for ((label, position) in marks) {
-                    Text(
-                        label,
-                        style = pogodaText(11f, 500, color = palette.ink, tabular = true),
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.offset(y = barHeight * (1f - position) - 7.dp * fontScale),
-                    )
-                }
-            }
-        }
-        Text(unit, style = pogodaText(11f, 500, color = palette.ink2))
-    }
-}
-
-private val LegendHeight = 96.dp
-
-/** Во сколько раз самое большее растёт полоса легенды при крупном шрифте. */
-private const val LEGEND_MAX_GROWTH = 1.6f
-
-/** Температурная шкала длиннее: на ней семь отметок через 10 °C. */
-private val LegendTallHeight = 132.dp
-private const val LEGEND_SAMPLES = 24
 
 @Composable
 private fun TimePanel(
