@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -153,7 +154,11 @@ fun HourlyStrip(
     // Значки на широком окне по макету (40 и 52 dp): насколько они выше обычных, настолько ниже график и выше лента.
     val glyph = 24.dp * if (textScale > 1f) glyphScale else minOf(k, GLYPH_MAX_SCALE)
     val glyphShift = (glyph - 24.dp * k).coerceAtLeast(0.dp)
-    val column = HourColumnWidth * k
+    // Колонка не уже подписи «Сейчас»: иначе русское слово вылезало за подсветку выбранного часа (шрифт 1,3 и 2,0).
+    val nowStyle = remember(textScale) { hourLabelStyle(textScale, 700) }
+    val measurer = rememberTextMeasurer()
+    val nowWidth = if (markNow) with(density) { measurer.measure(nowLabel, nowStyle).size.width.toDp() } else 0.dp
+    val column = HourlyGeometry.columnWidth((HourColumnWidth * k).value, nowWidth.value).dp
     val scroll = rememberScrollState(with(density) { (column * initialColumn).roundToPx() })
     val panels = remember(points, details) {
         val byTime = details.associateBy { it.time }
@@ -186,8 +191,8 @@ fun HourlyStrip(
                     .width(column * points.size)
                     .height(stripHeight),
             ) {
-                if (wet) WaterLayer(precipitation, snow, locale, Modifier.matchParentSize(), k, textScale)
-                CurveLayer(curve, Modifier.matchParentSize(), k, glyphShift)
+                if (wet) WaterLayer(precipitation, snow, locale, Modifier.matchParentSize(), k, textScale, column)
+                CurveLayer(curve, Modifier.matchParentSize(), k, glyphShift, column)
                 Row(Modifier.matchParentSize()) {
                     points.forEachIndexed { index, point ->
                         val local = point.time.atZone(zone)
@@ -200,6 +205,7 @@ fun HourlyStrip(
                             locale = locale,
                             openable = panels[index] != null,
                             scale = k,
+                            width = column,
                             textScale = textScale,
                             glyph = glyph,
                             curveShift = glyphShift,
@@ -232,6 +238,7 @@ internal fun WaterLayer(
     modifier: Modifier,
     stretch: Float = 1f,
     textScale: Float = 1f,
+    columnWidth: Dp = HourColumnWidth * stretch,
 ) {
     if (values.none { it > 0.0 }) return
     val palette = LocalPogodaPalette.current
@@ -259,7 +266,7 @@ internal fun WaterLayer(
     val snowEdge = if (palette.darkInk) SnowEdgeOnLight else SnowEdgeOnDark
     Canvas(modifier) {
         val unit = density * stretch
-        val width = HourColumnWidth.toPx() * stretch
+        val width = columnWidth.toPx()
         val bottom = size.height
         fun x(index: Int) = index * width + width / 2
         fun y(h: List<Float>, index: Int) = bottom - h[index] * unit
@@ -395,12 +402,18 @@ private val WaterEdgeOnLight = Color(0xFF0F4C9A)
 private val WaterEdgeOnDark = Color(0xFF8FC3F5)
 
 @Composable
-internal fun CurveLayer(curve: List<Float>, modifier: Modifier, stretch: Float = 1f, shift: Dp = 0.dp) {
+internal fun CurveLayer(
+    curve: List<Float>,
+    modifier: Modifier,
+    stretch: Float = 1f,
+    shift: Dp = 0.dp,
+    columnWidth: Dp = HourColumnWidth * stretch,
+) {
     val palette = LocalPogodaPalette.current
     Canvas(modifier) {
         if (curve.isEmpty()) return@Canvas
         val unit = density * stretch
-        val width = HourColumnWidth.toPx() * stretch
+        val width = columnWidth.toPx()
         fun x(index: Int) = index * width + width / 2
         val top = shift.toPx()
         fun y(index: Int) = curve[index] * unit + top
@@ -434,6 +447,7 @@ private fun HourColumn(
     textScale: Float = 1f,
     glyph: Dp = 24.dp,
     curveShift: Dp = 0.dp,
+    width: Dp = HourColumnWidth * scale,
 ) {
     val palette = LocalPogodaPalette.current
     val showDetails = stringResource(R.string.hour_show_details)
@@ -443,7 +457,8 @@ private fun HourColumn(
     val drizzleHour = point.drizzle && point.condition == Condition.Rain
     Box(
         Modifier
-            .width(HourColumnWidth * scale)
+            .testTag(HOUR_COLUMN_TAG)
+            .width(width)
             .fillMaxHeight()
             .then(if (isMidnight) Modifier.dayDivider(palette.ink) else Modifier)
             .then(
@@ -470,12 +485,10 @@ private fun HourColumn(
                 }
             },
     ) {
-        val labelStyle = pogodaText(
-            size = 12f * textScale,
+        val labelStyle = hourLabelStyle(
+            textScale,
             weight = if (isMidnight || isNow) 700 else 500,
             color = if (isNow || isMidnight || selected) palette.ink else palette.ink2,
-            lineHeight = 20f / 12f,
-            tabular = true,
         )
         val labelModifier = Modifier
             .align(Alignment.TopCenter)
@@ -519,6 +532,13 @@ private fun HourColumn(
         )
     }
 }
+
+/** Метка колонки часа для проверки вёрстки: подписи должны входить в неё с запасом. */
+internal const val HOUR_COLUMN_TAG = "hourColumn"
+
+/** Подпись часа над значком; по ней же считается ширина колонки под «Сейчас». */
+private fun hourLabelStyle(textScale: Float, weight: Int, color: Color = Color.Unspecified) =
+    pogodaText(12f * textScale, weight, color = color, lineHeight = 20f / 12f, tabular = true)
 
 /** Предел роста значков ленты при крупном шрифте. */
 private const val GLYPH_MAX_SCALE = 1.3f

@@ -76,11 +76,11 @@ import java.util.Locale
 private val CardShape = RoundedCornerShape(24.dp)
 
 /** Нет открытого раздела. */
-private const val NONE = -1
-private const val SECTION_VIEW = 0
-private const val SECTION_NOTIFICATIONS = 1
-private const val SECTION_ABOUT = 2
-private const val SECTION_UPDATES = 3
+internal const val SETTINGS_NONE = -1
+internal const val SECTION_VIEW = 0
+internal const val SECTION_NOTIFICATIONS = 1
+internal const val SECTION_ABOUT = 2
+internal const val SECTION_UPDATES = 3
 
 /** Действия раздела «Обновления»: выключатель автопроверки, «Проверить сейчас», «Установить». */
 data class UpdateActions(
@@ -126,10 +126,12 @@ fun SettingsScreen(
     onOpenedUpdates: () -> Unit,
     version: VersionEntry,
     modifier: Modifier = Modifier,
+    /** Раздел, раскрытый с самого начала: нужен проверке вёрстки. */
+    initialSection: Int = SETTINGS_NONE,
 ) {
-    var open by rememberSaveable { mutableIntStateOf(NONE) }
+    var open by rememberSaveable { mutableIntStateOf(initialSection) }
     fun toggleSection(section: Int) {
-        open = if (open == section) NONE else section
+        open = if (open == section) SETTINGS_NONE else section
     }
     // Нажали уведомление «Доступна версия»: раздел «Обновления» сразу раскрыт.
     LaunchedEffect(openUpdates) {

@@ -5,6 +5,7 @@ import android.view.WindowInsetsController
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -124,37 +125,68 @@ fun MapScreen(place: Place?, skyDarkInk: Boolean, wifiOnly: Boolean, modifier: M
             onFailed = { baseFailed = true },
             modifier = Modifier.fillMaxSize(),
         )
-        LayerName(
-            layer = state.layer,
-            modifier = Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
+        MapControls(
+            state = state,
+            zone = zone,
+            baseFailed = baseFailed,
+            canLocate = place != null,
+            onLocate = { locate++ },
+            onLayer = model::selectLayer,
+            onRetry = model::retry,
+            onPlay = model::togglePlay,
+            onTime = model::scrubTo,
+            onSettled = model::scrubEnd,
         )
-        Column(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 8.dp, end = 8.dp, bottom = bottomContentPadding()),
-        ) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-                MapLegend(state.layer, Modifier.padding(start = 6.dp, bottom = 4.dp))
-                Spacer(Modifier.weight(1f))
-                MapButtons(
-                    layer = state.layer,
-                    canLocate = place != null,
-                    onLocate = { locate++ },
-                    onLayer = model::selectLayer,
-                )
-            }
-            val status = mapStatus(state, baseFailed)
-            TimePanel(
-                state = state,
-                zone = zone,
-                status = statusText(status, state),
-                runLine = runText(state, zone),
-                onRetry = if (status?.retryable == true) model::retry else null,
-                onPlay = model::togglePlay,
-                onTime = model::scrubTo,
-                onSettled = model::scrubEnd,
+    }
+}
+
+/**
+ * Всё, что лежит поверх подложки: плашка слоя, легенда, кнопки и панель времени. Отдельно от [MapLibreHost], чтобы
+ * проверка вёрстки рисовала это без карты и сети.
+ */
+@Composable
+internal fun BoxScope.MapControls(
+    state: MapUiState,
+    zone: ZoneId,
+    baseFailed: Boolean,
+    canLocate: Boolean,
+    onLocate: () -> Unit,
+    onLayer: (MapLayer) -> Unit,
+    onRetry: () -> Unit,
+    onPlay: () -> Unit,
+    onTime: (Instant) -> Unit,
+    onSettled: () -> Unit,
+) {
+    LayerName(
+        layer = state.layer,
+        modifier = Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+    Column(
+        Modifier
+            .align(Alignment.BottomStart)
+            .padding(start = 8.dp, end = 8.dp, bottom = bottomContentPadding()),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+            MapLegend(state.layer, Modifier.padding(start = 6.dp, bottom = 4.dp))
+            Spacer(Modifier.weight(1f))
+            MapButtons(
+                layer = state.layer,
+                canLocate = canLocate,
+                onLocate = onLocate,
+                onLayer = onLayer,
             )
         }
+        val status = mapStatus(state, baseFailed)
+        TimePanel(
+            state = state,
+            zone = zone,
+            status = statusText(status, state),
+            runLine = runText(state, zone),
+            onRetry = if (status?.retryable == true) onRetry else null,
+            onPlay = onPlay,
+            onTime = onTime,
+            onSettled = onSettled,
+        )
     }
 }
 

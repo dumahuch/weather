@@ -39,13 +39,19 @@ import io.github.dumahuch.pogodaapp.ui.details.DetailsScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.ForecastScreen
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.HomeScreen
+import io.github.dumahuch.pogodaapp.ui.map.MapLayer
+import io.github.dumahuch.pogodaapp.ui.settings.SECTION_ABOUT
+import io.github.dumahuch.pogodaapp.ui.settings.SECTION_NOTIFICATIONS
+import io.github.dumahuch.pogodaapp.ui.settings.SECTION_UPDATES
+import io.github.dumahuch.pogodaapp.ui.settings.SECTION_VIEW
+import io.github.dumahuch.pogodaapp.ui.settings.SETTINGS_NONE
 import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Экраны «Главная», «Подробно» и «Прогноз» по той же сетке окон, шрифтов и языков, что и проверка на JVM, но на
+ * Экраны «Главная», «Подробно», «Прогноз», «Настройки» и наложения «Карты» по той же сетке окон, шрифтов и языков, что и проверка на JVM, но на
  * настоящем Android (эмулятор на ПК Димы, run-layout.bat). Размер окна, шрифт и язык подменяются внутри приложения,
  * часы анимаций стоят: ждать, пока небо замрёт, не нужно, поэтому прогон идёт минуты, а не часы.
  * Снимки (верх и конец страницы) и итог кладутся в files/layout отладочной сборки; находки пробы валят тест.
@@ -85,6 +91,69 @@ class DeviceLayoutTest {
     @Test
     fun forecastEnglish() = runScreen("forecast", "en") { ForecastScreen(it, false, 0, actions, {}, {}) }
 
+    @Test
+    fun settingsRussian() = runScreen("settings", "ru") { LayoutScreens.Settings(SETTINGS_NONE) }
+
+    @Test
+    fun settingsViewRussian() = runScreen("settingsView", "ru") { LayoutScreens.Settings(SECTION_VIEW) }
+
+    @Test
+    fun settingsNoticesRussian() = runScreen("settingsNotices", "ru") { LayoutScreens.Settings(SECTION_NOTIFICATIONS) }
+
+    @Test
+    fun settingsAboutRussian() = runScreen("settingsAbout", "ru") { LayoutScreens.Settings(SECTION_ABOUT) }
+
+    @Test
+    fun settingsUpdatesRussian() = runScreen("settingsUpdates", "ru") { LayoutScreens.Settings(SECTION_UPDATES) }
+
+    @Test
+    fun mapRainRussian() = runScreen("mapRain", "ru") { LayoutScreens.Map(MapLayer.CloudsAndRain) }
+
+    @Test
+    fun mapTemperatureRussian() = runScreen("mapTemperature", "ru") { LayoutScreens.Map(MapLayer.Temperature) }
+
+    @Test
+    fun settingsGerman() = runScreen("settings", "de") { LayoutScreens.Settings(SETTINGS_NONE) }
+
+    @Test
+    fun settingsViewGerman() = runScreen("settingsView", "de") { LayoutScreens.Settings(SECTION_VIEW) }
+
+    @Test
+    fun settingsNoticesGerman() = runScreen("settingsNotices", "de") { LayoutScreens.Settings(SECTION_NOTIFICATIONS) }
+
+    @Test
+    fun settingsAboutGerman() = runScreen("settingsAbout", "de") { LayoutScreens.Settings(SECTION_ABOUT) }
+
+    @Test
+    fun settingsUpdatesGerman() = runScreen("settingsUpdates", "de") { LayoutScreens.Settings(SECTION_UPDATES) }
+
+    @Test
+    fun mapRainGerman() = runScreen("mapRain", "de") { LayoutScreens.Map(MapLayer.CloudsAndRain) }
+
+    @Test
+    fun mapTemperatureGerman() = runScreen("mapTemperature", "de") { LayoutScreens.Map(MapLayer.Temperature) }
+
+    @Test
+    fun settingsEnglish() = runScreen("settings", "en") { LayoutScreens.Settings(SETTINGS_NONE) }
+
+    @Test
+    fun settingsViewEnglish() = runScreen("settingsView", "en") { LayoutScreens.Settings(SECTION_VIEW) }
+
+    @Test
+    fun settingsNoticesEnglish() = runScreen("settingsNotices", "en") { LayoutScreens.Settings(SECTION_NOTIFICATIONS) }
+
+    @Test
+    fun settingsAboutEnglish() = runScreen("settingsAbout", "en") { LayoutScreens.Settings(SECTION_ABOUT) }
+
+    @Test
+    fun settingsUpdatesEnglish() = runScreen("settingsUpdates", "en") { LayoutScreens.Settings(SECTION_UPDATES) }
+
+    @Test
+    fun mapRainEnglish() = runScreen("mapRain", "en") { LayoutScreens.Map(MapLayer.CloudsAndRain) }
+
+    @Test
+    fun mapTemperatureEnglish() = runScreen("mapTemperature", "en") { LayoutScreens.Map(MapLayer.Temperature) }
+
     private fun runScreen(screen: String, language: String, content: @Composable (HomeUiState) -> Unit) {
         val out = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "layout")
             .apply { mkdirs() }
@@ -113,8 +182,8 @@ class DeviceLayoutTest {
             settle()
             val frame = rule.onNodeWithTag(SCREEN, useUnmergedTree = true)
             val node = frame.fetchSemanticsNode()
-            val probe = LayoutProbe().run(node)
             val density = node.size.width.toFloat() / case.window.widthDp
+            val probe = LayoutProbe(density).run(node)
             save(frame.captureToImage().asAndroidBitmap(), File(out, "${screen}_${case.name}_top.jpg"))
             if (probe.scrollable) {
                 rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange), useUnmergedTree = true)
@@ -123,7 +192,7 @@ class DeviceLayoutTest {
                 settle()
                 save(frame.captureToImage().asAndroidBitmap(), File(out, "${screen}_${case.name}_end.jpg"))
             }
-            val line = "$screen " + probe.summary(case, density)
+            val line = "$screen " + probe.summary(case)
             lines += line
             if (probe.findings.isNotEmpty()) failed += line
         }
