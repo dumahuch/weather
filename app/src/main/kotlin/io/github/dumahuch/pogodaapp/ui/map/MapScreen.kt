@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
+import io.github.dumahuch.pogodaapp.ui.isShortMapWindow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -157,25 +162,7 @@ internal fun BoxScope.MapControls(
     onTime: (Instant) -> Unit,
     onSettled: () -> Unit,
 ) {
-    LayerName(
-        layer = state.layer,
-        modifier = Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
-    )
-    Column(
-        Modifier
-            .align(Alignment.BottomStart)
-            .padding(start = 8.dp, end = 8.dp, bottom = bottomContentPadding()),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-            MapLegend(state.layer, Modifier.padding(start = 6.dp, bottom = 4.dp))
-            Spacer(Modifier.weight(1f))
-            MapButtons(
-                layer = state.layer,
-                canLocate = canLocate,
-                onLocate = onLocate,
-                onLayer = onLayer,
-            )
-        }
+    val panel: @Composable () -> Unit = {
         val status = mapStatus(state, baseFailed)
         TimePanel(
             state = state,
@@ -187,6 +174,41 @@ internal fun BoxScope.MapControls(
             onTime = onTime,
             onSettled = onSettled,
         )
+    }
+    BoxWithConstraints(Modifier.matchParentSize()) {
+        val layerName: @Composable () -> Unit = {
+            LayerName(
+                layer = state.layer,
+                modifier = Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+        if (isShortMapWindow(maxHeight.value, LocalDensity.current.fontScale)) {
+            // Низкое окно (почти квадратный внешний экран, узкий телефон с крупным шрифтом): столбец кнопок не оставлял
+            // панели времени места. Кнопки встают в ряд, легенды нет, панель прокручивается, если не входит.
+            Column(Modifier.fillMaxSize()) {
+                layerName()
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
+                    Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = bottomContentPadding())) {
+                        MapButtons(state.layer, canLocate, onLocate, onLayer, inRow = true)
+                        Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { panel() }
+                    }
+                }
+            }
+        } else {
+            layerName()
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, end = 8.dp, bottom = bottomContentPadding()),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+                    MapLegend(state.layer, Modifier.padding(start = 6.dp, bottom = 4.dp))
+                    Spacer(Modifier.weight(1f))
+                    MapButtons(state.layer, canLocate, onLocate, onLayer)
+                }
+                panel()
+            }
+        }
     }
 }
 
@@ -231,34 +253,48 @@ private fun LayerName(layer: MapLayer, modifier: Modifier = Modifier) {
 
 /**
  * Кнопки справа над панелью времени: четыре слоя, под ними с просветом [LocateGap] кнопка «моё место», самая нижняя,
- * чтобы она выделялась и до неё было проще дотянуться.
+ * чтобы она выделялась и до неё было проще дотянуться. [inRow]: в низком окне всё в один ряд, «моё место» правая.
  */
 @Composable
-private fun MapButtons(layer: MapLayer, canLocate: Boolean, onLocate: () -> Unit, onLayer: (MapLayer) -> Unit) {
+private fun MapButtons(layer: MapLayer, canLocate: Boolean, onLocate: () -> Unit, onLayer: (MapLayer) -> Unit, inRow: Boolean = false) {
+    val layers: @Composable () -> Unit = {
+        LayerButton(MapLayer.CloudsAndRain, LineIcons.Rain, selected = layer == MapLayer.CloudsAndRain, onLayer)
+        LayerButton(MapLayer.RainOnly, LineIcons.Drop, selected = layer == MapLayer.RainOnly, onLayer)
+        LayerButton(MapLayer.Temperature, LineIcons.Thermometer, selected = layer == MapLayer.Temperature, onLayer)
+        LayerButton(MapLayer.Wind, LineIcons.Wind, selected = layer == MapLayer.Wind, onLayer)
+    }
+    if (inRow) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
+            layers()
+            Spacer(Modifier.width(4.dp))
+            LocateButton(canLocate, onLocate)
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            layers()
+            // Вместе с промежутками столбца получается просвет [LocateGap].
+            Spacer(Modifier.height(LocateGap - 16.dp))
+            LocateButton(canLocate, onLocate)
+        }
+    }
+}
+
+@Composable
+private fun LocateButton(canLocate: Boolean, onLocate: () -> Unit) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        LayerButton(MapLayer.CloudsAndRain, LineIcons.Rain, selected = layer == MapLayer.CloudsAndRain, onLayer)
-        Spacer(Modifier.height(8.dp))
-        LayerButton(MapLayer.RainOnly, LineIcons.Drop, selected = layer == MapLayer.RainOnly, onLayer)
-        Spacer(Modifier.height(8.dp))
-        LayerButton(MapLayer.Temperature, LineIcons.Thermometer, selected = layer == MapLayer.Temperature, onLayer)
-        Spacer(Modifier.height(8.dp))
-        LayerButton(MapLayer.Wind, LineIcons.Wind, selected = layer == MapLayer.Wind, onLayer)
-        Spacer(Modifier.height(LocateGap))
-        val locateLabel = stringResource(R.string.map_locate)
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .focusRing(CircleShape)
-                .clickable(enabled = canLocate, role = Role.Button, onClick = onLocate)
-                .semantics { contentDescription = locateLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.size(36.dp).glassButton(CircleShape, glass), contentAlignment = Alignment.Center) {
-                LineIconView(LineIcons.Locate, 18.dp, dimmed(palette.ink, canLocate))
-            }
+    val locateLabel = stringResource(R.string.map_locate)
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .focusRing(CircleShape)
+            .clickable(enabled = canLocate, role = Role.Button, onClick = onLocate)
+            .semantics { contentDescription = locateLabel },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(36.dp).glassButton(CircleShape, glass), contentAlignment = Alignment.Center) {
+            LineIconView(LineIcons.Locate, 18.dp, dimmed(palette.ink, canLocate))
         }
     }
 }
@@ -355,23 +391,27 @@ private fun RainLegend(modifier: Modifier = Modifier) {
 private fun ScaleLegend(colors: List<Color>, marks: List<Pair<String, Float>>, unit: String, height: Dp, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
+    // Подписи растут вместе со шрифтом, поэтому растут и полоса, и поля: иначе нижняя отметка наезжала на единицы.
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val barHeight = height * fontScale.coerceAtMost(LEGEND_MAX_GROWTH)
+    val ends = if (fontScale > 1f) 7.dp * fontScale else 6.dp
     Column(
         modifier
             .glassButton(RoundedCornerShape(10.dp), glass)
             .padding(horizontal = 8.dp, vertical = 7.dp),
     ) {
         // Подписи стоят в своём столбце справа от полосы: его ширина по самой длинной подписи, рамка её вмещает.
-        Row(Modifier.padding(vertical = 6.dp).height(height)) {
-            Box(Modifier.size(width = 8.dp, height = height).background(Brush.verticalGradient(colors), RoundedCornerShape(3.dp)))
+        Row(Modifier.padding(vertical = ends).height(barHeight)) {
+            Box(Modifier.size(width = 8.dp, height = barHeight).background(Brush.verticalGradient(colors), RoundedCornerShape(3.dp)))
             Spacer(Modifier.width(6.dp))
-            Box(Modifier.height(height)) {
+            Box(Modifier.height(barHeight)) {
                 for ((label, position) in marks) {
                     Text(
                         label,
                         style = pogodaText(11f, 500, color = palette.ink, tabular = true),
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.offset(y = height * (1f - position) - 7.dp),
+                        modifier = Modifier.offset(y = barHeight * (1f - position) - 7.dp * fontScale),
                     )
                 }
             }
@@ -381,6 +421,9 @@ private fun ScaleLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
 }
 
 private val LegendHeight = 96.dp
+
+/** Во сколько раз самое большее растёт полоса легенды при крупном шрифте. */
+private const val LEGEND_MAX_GROWTH = 1.6f
 
 /** Температурная шкала длиннее: на ней семь отметок через 10 °C. */
 private val LegendTallHeight = 132.dp
@@ -447,7 +490,7 @@ private fun TimePanel(
                 description = stringResource(R.string.map_time_scale),
                 onTime = onTime,
                 onSettled = onSettled,
-                modifier = Modifier.weight(1f).height(44.dp),
+                modifier = Modifier.weight(1f).height(timeRulerHeight()),
             )
         }
         SourceLine(Modifier.fillMaxWidth().padding(top = 4.dp))

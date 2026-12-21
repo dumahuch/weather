@@ -58,7 +58,6 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.update.UpdateStatus
@@ -510,7 +509,8 @@ private fun SectionCard(
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(title, style = pogodaText(17f, 600))
-                        Text(summary, style = pogodaText(13f, 400, color = palette.ink2), maxLines = if (largeFont()) 2 else 1)
+                        // Две строки и при обычном шрифте: в узком окне длинная строка иначе молча обрезалась.
+                        Text(summary, style = pogodaText(13f, 400, color = palette.ink2), maxLines = 2)
                     }
                     LineIconView(LineIcons.ChevronDown, 22.dp, palette.ink2, Modifier.rotate(angle))
                 }

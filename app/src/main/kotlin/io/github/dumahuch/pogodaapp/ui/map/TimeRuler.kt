@@ -22,6 +22,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import io.github.dumahuch.pogodaapp.map.MapTimeline
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -111,7 +114,7 @@ fun TimeRuler(
         val hourPx = HourWidth.toPx()
         val center = size.width / 2f
         val shown = dragTime ?: time
-        val baseline = size.height * 0.52f
+        val baseline = RulerBaseline.toPx()
         clipRect {
             for (tick in ticks) {
                 val x = center + Duration.between(shown, tick.time).toMillis() / HOUR_MS.toFloat() * hourPx
@@ -143,3 +146,10 @@ private const val HOUR_MS = 3_600_000L
 
 /** Шаг, которым диктор двигает ползунок шкалы, минут. */
 private const val SPOKEN_STEP_MIN = 15
+
+/** Где проходит низ делений от верха шкалы. */
+private val RulerBaseline = 23.dp
+
+/** Высота шкалы: обычная 44 dp, а при крупном шрифте столько, чтобы подписи часов под делениями не резались. */
+@Composable
+internal fun timeRulerHeight(): Dp = maxOf(44.dp, RulerBaseline + 3.dp + with(LocalDensity.current) { (11f * 1.25f).sp.toDp() })

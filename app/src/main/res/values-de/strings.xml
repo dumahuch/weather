@@ -312,7 +312,7 @@
     <string name="settings_icons_outline_hint">Feine Linien mit farbigen Tropfen, Blitz und Schnee. Nur auf dem Startbildschirm.</string>
 
     <!-- Уведомление о погоде (0.7.0) -->
-    <string name="settings_notifications">Benachrichtigungen</string>
+    <string name="settings_notifications">Benach\u00ADrich\u00ADtigun\u00ADgen</string>
     <string name="settings_notify_shade">Wetter in der Benachrichtigungsleiste</string>
     <string name="settings_notify_shade_hint">Temperatur, Wetter und Niederschlag für den Ort, an dem du die App zuletzt geöffnet hast. Wird etwa halbstündlich aktualisiert.</string>
     <string name="settings_notify_status">Temperatur in der Statusleiste</string>

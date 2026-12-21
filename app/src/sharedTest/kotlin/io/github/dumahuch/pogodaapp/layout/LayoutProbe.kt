@@ -14,7 +14,7 @@ data class LayoutFinding(val kind: String, val text: String)
 /**
  * Обходит дерево экрана и ищет то, что видно в раскладке строк, а не в дереве Android: слово, перенесённое посреди слова
  * (WORDBREAK), молча обрезанный конец текста (TRUNC), текст с многоточием (ELLIPSIS), текст за краем окна (OUTSIDE)
- * и надписи, наезжающие друг на друга (OVERLAP). Заодно запоминает высоты нажимаемых плиток и то, прокручивается ли страница.
+ * надписи, наезжающие друг на друга (OVERLAP), и текст, срезанный по высоте без прокрутки (CUT). Заодно запоминает высоты нажимаемых плиток и то, прокручивается ли страница.
  */
 class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
     val findings = mutableListOf<LayoutFinding>()
@@ -29,7 +29,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
     fun run(root: SemanticsNode): LayoutProbe {
         windowLeft = root.boundsInRoot.left
         windowRight = root.boundsInRoot.right
-        visit(root)
+        visit(root, false)
         for (i in labels.indices) {
             for (j in i + 1 until labels.size) {
                 val a = labels[i].second
@@ -42,15 +42,21 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         return this
     }
 
-    private fun visit(node: SemanticsNode) {
+    private fun visit(node: SemanticsNode, insideScroll: Boolean) {
         val config = node.config
         val parts = config.getOrNull(SemanticsProperties.Text)
-        if (!parts.isNullOrEmpty()) inspect(node, parts.joinToString(" ") { it.text })
+        if (!parts.isNullOrEmpty()) {
+            val text = parts.joinToString(" ") { it.text }
+            inspect(node, text)
+            // Текст, не влезший по высоте там, где прокручивать нечего, пропадает без следа.
+            if (!insideScroll && node.boundsInRoot.height < node.size.height - 1f) findings += LayoutFinding("CUT", text)
+        }
         val axis = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
         if (axis != null && axis.maxValue() > 0f) scrollable = true
         if (config.getOrNull(SemanticsActions.OnClick) != null) tileHeights += node.size.height
         if (config.getOrNull(SemanticsProperties.TestTag) == HOUR_COLUMN_TAG) inspectHourColumn(node)
-        node.children.forEach { visit(it) }
+        val scrolls = insideScroll || (axis != null && axis.maxValue() > 0f)
+        node.children.forEach { visit(it, scrolls) }
     }
 
     /**

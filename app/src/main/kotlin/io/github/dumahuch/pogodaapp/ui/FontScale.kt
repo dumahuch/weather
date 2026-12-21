@@ -60,6 +60,12 @@ fun hourStripWindowScale(widthDp: Float): Float = when {
     else -> 1f
 }
 
+/**
+ * Низкое ли окно для «Карты»: кнопки слоёв столбцом не оставляют места панели времени (почти квадратный внешний экран;
+ * при крупном шрифте и узкий старый телефон).
+ */
+fun isShortMapWindow(heightDp: Float, fontScale: Float): Boolean = heightDp < 520f || (isLargeFont(fontScale) && heightDp < 700f)
+
 /** Крупный ли шрифт: раскладка для него своя. */
 fun isLargeFont(fontScale: Float): Boolean = fontScale >= LARGE_FONT_SCALE
 
