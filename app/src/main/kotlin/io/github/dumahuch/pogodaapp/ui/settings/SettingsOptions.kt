@@ -190,20 +190,18 @@ internal fun TimeOption(title: String, minutes: Int, onPick: (Int) -> Unit) {
 @Composable
 internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val palette = LocalPogodaPalette.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .focusRing(RoundedCornerShape(Radius.Medium))
-            .toggleable(value = checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FitText(title, pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)), minScale = FIT_MIN_SCALE_SETTINGS)
-            FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
-        }
+    val large = largeFont()
+    val name: @Composable () -> Unit = {
+        FitText(
+            title,
+            pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)),
+            minScale = FIT_MIN_SCALE_SETTINGS,
+        )
+    }
+    val explanation: @Composable () -> Unit = {
+        FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
+    }
+    val switch: @Composable () -> Unit = {
         Switch(
             checked = checked,
             onCheckedChange = null,
@@ -224,8 +222,26 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
             ),
         )
     }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
+            .toggleable(value = checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        // При крупном шрифте название идёт во всю ширину: рядом с переключателем длинное слово не помещалось.
+        if (large) name()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (!large) name()
+                explanation()
+            }
+            switch()
+        }
+    }
 }
-
 
 /** Сдвиг пунктов подгруппы вправо от обычного поля. */
 internal val SUB_INDENT = 12.dp

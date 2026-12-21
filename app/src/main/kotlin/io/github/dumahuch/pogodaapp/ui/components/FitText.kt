@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /*
@@ -25,10 +26,10 @@ import androidx.compose.ui.unit.sp
 const val FIT_MIN_SCALE = 0.8f
 
 /**
- * То же для строк «Настроек»: «Benachrichtigungen» в узком окне при самом крупном шрифте на 0,8 ещё не входит
+ * То же для строк «Настроек»: «Benachrichtigungen» в узком окне при самом крупном шрифте на 0,7 ещё не входит
  * (шрифт там и после сжатия крупнее обычного).
  */
-const val FIT_MIN_SCALE_SETTINGS = 0.7f
+const val FIT_MIN_SCALE_SETTINGS = 0.65f
 
 /** Самый мелкий шрифт, до которого сжимается текст (правило читаемости проекта: текст не мельче 11 sp). */
 private const val FIT_FLOOR_SP = 11f
@@ -54,7 +55,8 @@ fun FitText(
     BasicText(
         text,
         modifier,
-        style.copy(color = color),
+        // Интервал строк в долях шрифта: иначе у сжатого текста строки стояли бы с прежним, крупным просветом.
+        style.copy(color = color, lineHeight = if (style.lineHeight.isSp) (style.lineHeight.value / largest).em else style.lineHeight),
         maxLines = maxLines,
         autoSize = WordSafeAutoSize(smallest.sp, largest.sp),
     )
