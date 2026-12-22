@@ -50,6 +50,7 @@ import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherInside
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherOutside
 import io.github.dumahuch.pogodaapp.ui.components.hazeCardBlur
+import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.largeFont
@@ -68,8 +69,8 @@ internal val AlertGap = 8.dp
 internal val AlertRowHeight = 42.dp
 internal val AlertMoreHeight = 38.dp
 
-private val AlertShape = RoundedCornerShape(16.dp)
-private val MoreShape = RoundedCornerShape(14.dp)
+private val AlertShape = RoundedCornerShape(Radius.Medium)
+private val MoreShape = RoundedCornerShape(Radius.Medium)
 
 /** Доля цвета уровня в заливке плашки и в её тонкой рамке (макет: 15 % и 26 %). */
 internal const val TINT_FILL = 0.15f
@@ -185,11 +186,11 @@ internal fun AlertCard(
                     contentDescription = description
                     role = Role.Button
                 }
-                .padding(start = 12.dp, top = 5.dp, end = 10.dp, bottom = 5.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            LineIconView(if (alert.kind.isSnowflake()) LineIcons.Ice else levelIcon(alert.level), 20.dp, tint)
+            LineIconView(if (alert.kind.isSnowflake()) LineIcons.Ice else levelIcon(alert.level), 20.dp, palette.dataTone(tint))
             val timeStyle = pogodaText(12f, 500, color = palette.ink2, tabular = true)
             if (large) {
                 // Крупный шрифт: заголовок и уровень переносятся, время отдельной строкой под ними (макет 11.12.2026).
@@ -213,10 +214,10 @@ internal fun AlertCard(
             // Высота раскрытой части замеряется целиком (с полями), ещё до конца анимации: по ней «Главная» сразу
             // считает, насколько сжать верхний блок.
             Column(
-                Modifier.onSizeChanged { onOpenHeight(it.height) }.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.onSizeChanged { onOpenHeight(it.height) }.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(palette.ink.copy(alpha = DIVIDER_ALPHA)))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
                 AlertDetails(alert, area, now, zone)
             }
         }
@@ -239,7 +240,7 @@ internal fun AlertMoreRow(text: String, onClick: () -> Unit, modifier: Modifier 
                 contentDescription = text
                 role = Role.Button
             }
-            .padding(start = 14.dp, end = 10.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -312,6 +313,3 @@ private const val EXPAND_MS = 300
 
 private val ExpandIn = fadeIn(tween(EXPAND_MS)) + expandVertically(tween(EXPAND_MS))
 private val ExpandOut = fadeOut(tween(EXPAND_MS)) + shrinkVertically(tween(EXPAND_MS))
-
-/** Прозрачность черты между строкой плашки и её подробностями (как черта в панели часа). */
-private const val DIVIDER_ALPHA = 0.14f

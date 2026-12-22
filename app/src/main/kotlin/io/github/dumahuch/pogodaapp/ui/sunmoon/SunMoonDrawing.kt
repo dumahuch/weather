@@ -167,10 +167,17 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
             1f to ink.copy(alpha = 0f),
         )
         drawLine(fade, Offset(0f, horizon), Offset(w, horizon), strokeWidth = 1.dp.toPx(), alpha = HORIZON_ALPHA)
+        // На светлом небе жёлтая и сиреневая линии сливались со стеклом (1,1–1,4 : 1), а затемнённое солнце стало бы коричневым:
+        // цвет прежний, под ним чуть более широкая линия цвета текста. На тёмном небе её нет.
+        val rim = DAY_RIM_ALPHA * (1f - palette.smoke.coerceIn(0f, 1f))
+        val rimExtra = DAY_RIM_DP.dp.toPx() * 2
+        if (rim > 0f) {
+            drawPath(full, fade, alpha = rim, style = Stroke(width = AHEAD_WIDTH_DP.dp.toPx() + rimExtra, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
         drawPath(
             full,
             Brush.horizontalGradient(*aheadStops, startX = 0f, endX = w),
-            alpha = if (fraction == null) OTHER_DAY_ALPHA else AHEAD_ALPHA,
+            alpha = if (fraction == null) OTHER_DAY_ALPHA else AHEAD_ALPHA + (AHEAD_ALPHA_DAY - AHEAD_ALPHA) * (1f - palette.smoke.coerceIn(0f, 1f)),
             style = Stroke(width = AHEAD_WIDTH_DP.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
         val x1 = w * BellShape.LEFT
@@ -196,7 +203,10 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
                 close()
             }
             drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)), top, horizon))
-            drawGlowPath(passed, lineBrush, 2.4.dp.toPx())
+            if (rim > 0f) {
+                drawPath(passed, ink, alpha = rim, style = Stroke(PASSED_WIDTH_DP.dp.toPx() + rimExtra, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            drawGlowPath(passed, lineBrush, PASSED_WIDTH_DP.dp.toPx())
         }
         drawCircle(ink.copy(alpha = 0.9f), END_DOT_DP.dp.toPx(), Offset(x1, horizon))
         drawCircle(ink.copy(alpha = 0.9f), END_DOT_DP.dp.toPx(), Offset(x2, horizon))
@@ -352,5 +362,13 @@ private const val HORIZON_ALPHA = 0.3f
 
 /** Сплошной путь: оставшаяся часть при метке, весь путь в день без метки и толщина. */
 private const val AHEAD_ALPHA = 0.4f
+
+/** Днём впереди лежащая часть ярче: тусклый жёлтый на светлом стекле не виден. */
+private const val AHEAD_ALPHA_DAY = 0.7f
+private const val PASSED_WIDTH_DP = 2.4f
+
+/** Линия цвета текста под кривой на светлом небе: на сколько выступает с каждой стороны и её прозрачность. */
+private const val DAY_RIM_DP = 0.8f
+private const val DAY_RIM_ALPHA = 0.45f
 private const val OTHER_DAY_ALPHA = 0.75f
 private const val AHEAD_WIDTH_DP = 1.8f

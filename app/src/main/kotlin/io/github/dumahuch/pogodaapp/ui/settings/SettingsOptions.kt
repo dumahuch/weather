@@ -84,14 +84,14 @@ internal fun SourceLine(title: String, text: String) {
 }
 
 /**
- * Заголовок группы в карточке «Уведомления» (0.8.68): мелкие жирные заглавные буквы, у всех групп кроме первой тонкая
+ * Заголовок группы в карточках «Вид» и «Уведомления» (0.8.68): мелкие жирные заглавные буквы, у всех групп кроме первой тонкая
  * линия на всю ширину и увеличенный отступ сверху, чтобы группы не сливались в сплошной текст.
  */
 @Composable
 internal fun GroupHeading(text: String, first: Boolean = false) {
     val ink2 = LocalPogodaPalette.current.ink2
     Column(Modifier.fillMaxWidth().padding(top = if (first) 8.dp else 16.dp)) {
-        if (!first) Rule(start = 16.dp, alpha = RULE_ALPHA_GROUP)
+        if (!first) Rule(start = 16.dp, strong = true)
         FitText(
             text.uppercase(),
             // При крупном шрифте без разрядки: с ней длинное слово заголовка не входило в строку и рвалось.
@@ -104,21 +104,21 @@ internal fun GroupHeading(text: String, first: Boolean = false) {
     }
 }
 
-/** Тонкая линия-разделитель: от [start] до правого поля 16 dp. */
+/** Тонкая линия-разделитель: от [start] до правого поля 16 dp. [strong] между группами, обычная как во всех карточках. */
 @Composable
-internal fun Rule(start: Dp, alpha: Float) {
+internal fun Rule(start: Dp, strong: Boolean = false) {
+    val palette = LocalPogodaPalette.current
     Box(
         Modifier
             .fillMaxWidth()
             .padding(start = start, end = 16.dp)
             .height(1.dp)
-            .background(LocalPogodaPalette.current.ink2.copy(alpha = alpha)),
+            .background(if (strong) palette.ink2.copy(alpha = GROUP_RULE_ALPHA) else palette.glassLine),
     )
 }
 
-/** Прозрачность линии между группами и между пунктами подгруппы (вторая слабее). */
-internal const val RULE_ALPHA_GROUP = 0.28f
-internal const val RULE_ALPHA_ITEM = 0.16f
+/** Прозрачность линии между группами: заметнее обычного разделителя. */
+private const val GROUP_RULE_ALPHA = 0.28f
 
 @Composable
 internal fun SectionHeading(text: String) {

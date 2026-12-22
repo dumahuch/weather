@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.settings
 
+import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.components.FIT_MIN_SCALE_SETTINGS
 import io.github.dumahuch.pogodaapp.ui.components.FitText
@@ -42,7 +43,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
@@ -155,12 +155,7 @@ fun SettingsScreen(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            stringResource(R.string.settings_title),
-            style = pogodaText(20f, 600, lineHeight = 1.2f),
-            maxLines = 1,
-            modifier = Modifier.semantics { heading() },
-        )
+        PageTitle(stringResource(R.string.settings_title), date = null)
         val iconName = stringResource(
             if (iconStyle == WeatherIconStyle.Glass) R.string.settings_icons_glass else R.string.settings_icons_outline,
         )
@@ -180,7 +175,7 @@ fun SettingsScreen(
             expanded = open == SECTION_VIEW,
             onToggle = { toggleSection(SECTION_VIEW) },
         ) {
-            SectionHeading(stringResource(R.string.settings_icons))
+            GroupHeading(stringResource(R.string.settings_icons), first = true)
             Column(Modifier.selectableGroup()) {
                 ChoiceOption(
                     title = stringResource(R.string.settings_icons_glass),
@@ -195,7 +190,7 @@ fun SettingsScreen(
                     onClick = { onIconStyle(WeatherIconStyle.Outline) },
                 )
             }
-            SectionHeading(stringResource(R.string.settings_card_shadow))
+            GroupHeading(stringResource(R.string.settings_card_shadow))
             Column(Modifier.selectableGroup()) {
                 ChoiceOption(
                     title = stringResource(R.string.settings_shadow_soft),
@@ -210,7 +205,7 @@ fun SettingsScreen(
                     onClick = { onCardShadow(CardShadow.Strong) },
                 )
             }
-            SectionHeading(stringResource(R.string.settings_card_fill))
+            GroupHeading(stringResource(R.string.settings_card_fill))
             Column(Modifier.selectableGroup()) {
                 ChoiceOption(
                     title = stringResource(R.string.settings_fill_glass),
@@ -237,7 +232,7 @@ fun SettingsScreen(
                     onClick = { onCardFill(CardFill.SolidDark) },
                 )
             }
-            SectionHeading(stringResource(R.string.settings_map_preload))
+            GroupHeading(stringResource(R.string.settings_map_preload))
             Column(Modifier.selectableGroup()) {
                 ChoiceOption(
                     title = stringResource(R.string.settings_map_preload_always),
@@ -300,7 +295,7 @@ fun SettingsScreen(
                 GroupHeading(stringResource(R.string.settings_group_lock))
                 Column(Modifier.selectableGroup()) {
                     LockScreenForm.entries.forEachIndexed { index, form ->
-                        if (index > 0) Rule(start = SUB_INDENT + 16.dp, alpha = RULE_ALPHA_ITEM)
+                        if (index > 0) Rule(start = SUB_INDENT + 16.dp)
                         ChoiceOption(
                             title = stringResource(lockTitle(form)),
                             hint = stringResource(lockHint(form)),
@@ -323,7 +318,7 @@ fun SettingsScreen(
                 SectionHeading(stringResource(R.string.settings_alert_level))
                 Column(Modifier.selectableGroup()) {
                     listOf(2, 1).forEachIndexed { index, level ->
-                        if (index > 0) Rule(start = SUB_INDENT + 16.dp, alpha = RULE_ALPHA_ITEM)
+                        if (index > 0) Rule(start = SUB_INDENT + 16.dp)
                         ChoiceOption(
                             title = stringResource(if (level == 2) R.string.settings_alert_level_2 else R.string.settings_alert_level_1),
                             hint = stringResource(if (level == 2) R.string.settings_alert_level_2_hint else R.string.settings_alert_level_1_hint),

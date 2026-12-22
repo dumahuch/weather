@@ -426,7 +426,7 @@
         <item>Extremes Unwetter</item>
     </string-array>
     <string name="alert_level_line">Stufe %1$d · %2$s</string>
-    <string name="alert_level_of">Stufe %1$d von 4 · %2$s</string>
+    <string name="alert_level_of">%1$d von 4</string>
     <string name="alert_starts_in">in %1$d Min.</string>
     <string name="alert_from">ab %1$s</string>
     <string name="alert_from_tomorrow">morgen ab %1$s</string>
@@ -477,6 +477,7 @@
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>
     <string name="widget_no_data">Keine Daten</string>
     <string name="widget_config_title">Wetter-Widget</string>
+    <string name="widget_bg_title">Hintergrund</string>
     <string name="widget_bg_glass">Glas</string>
     <string name="widget_bg_none">Ohne Hintergrund</string>
     <string name="widget_opacity">Hintergrund-Deckkraft: %1$d %%</string>
@@ -737,7 +738,6 @@
     <string name="pg_air_time_note">Die Uhrzeit ist eine Prognose, Abweichung von etwa ±2 Stunden möglich.</string>
     <string name="pg_air_note">Index EAQI und seine Stufen: Europäische Umweltagentur (EEA). Richtwerte der Schadstoffe: WHO 2021, Tagesmittel, bei Ozon über 8 Stunden. Daten: Modell CAMS über Open-Meteo, nur Europa.</string>
     <string name="pg_pollen_none">Keine</string>
-    <string name="pg_pollen_none_word">Kein Pollenflug</string>
     <string name="pg_pollen_more">Außerdem: %1$s</string>
     <string name="pg_in_alerts">in Benachrichtigungen</string>
     <string name="pg_pollen_note">Belastung: Index des Deutschen Wetterdienstes (DWD) von 0 bis 3 mit Zwischenstufen. Nur Deutschland, aktualisiert gegen 11:00. Datenbasis: Deutscher Wetterdienst.</string>
@@ -769,7 +769,6 @@
     <string name="radar_title">Nächste 2 Stunden</string>
     <string name="radar_source">DWD-Radar</string>
     <string name="radar_raining">Es regnet gerade</string>
-    <string name="radar_dry">Die nächsten 2 Stunden trocken</string>
     <string name="radar_dry_drizzle">Radar sieht keinen Regen, laut Vorhersage Nieselregen</string>
     <string name="radar_until">Bis %1$s · etwa %2$s mm</string>
     <string name="radar_loading">Radar wird geladen…</string>

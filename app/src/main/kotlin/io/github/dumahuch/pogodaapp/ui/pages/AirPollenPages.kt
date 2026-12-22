@@ -1,6 +1,7 @@
 package io.github.dumahuch.pogodaapp.ui.pages
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +34,7 @@ import io.github.dumahuch.pogodaapp.forecast.Pollutant
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LevelPill
+import io.github.dumahuch.pogodaapp.ui.dataEdge
 import io.github.dumahuch.pogodaapp.ui.details.PollenDots
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
@@ -209,7 +211,7 @@ private fun ShareBar(share: Double) {
         val track = RoundedCornerShape(3.dp)
         Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(6.dp).background(palette.ink.copy(alpha = 0.1f), track))
         val fraction = (share.toFloat() / SHARE_TOP).coerceIn(0.02f, 1f)
-        Box(Modifier.align(Alignment.CenterStart).width(maxWidth * fraction).height(6.dp).background(shareColor(share), track))
+        Box(Modifier.align(Alignment.CenterStart).width(maxWidth * fraction).height(6.dp).background(shareColor(share), track).border(1.dp, palette.dataEdge(shareColor(share)), track))
         Box(
             Modifier
                 .align(Alignment.CenterStart)
@@ -252,7 +254,7 @@ internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
         unit = null,
         word = when {
             today == null -> null
-            top == null -> stringResource(R.string.pg_pollen_none_word)
+            top == null -> null
             else -> levels[top.second.halves]
         },
         note = when {

@@ -127,7 +127,7 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
     Card(padded = false) {
         Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp).semantics(mergeDescendants = true) {}) {
             CardTitle(title)
-            Text(big, style = pogodaText(28f, 300, lineHeight = 1.15f, tabular = true), modifier = Modifier.padding(top = 2.dp))
+            Text(big, style = pogodaText(28f, 300, lineHeight = 1.15f), modifier = Modifier.padding(top = 2.dp))
         }
         if (!polar && run != null) {
             val lineColor = rgb(ArcColors.at(night == null, 0.5f))

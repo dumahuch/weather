@@ -37,6 +37,7 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.CompassPoint
 import io.github.dumahuch.pogodaapp.forecast.MetricDays
 import io.github.dumahuch.pogodaapp.forecast.Mugginess
+import io.github.dumahuch.pogodaapp.forecast.PrecipitationKind
 import io.github.dumahuch.pogodaapp.forecast.PressureDay
 import io.github.dumahuch.pogodaapp.forecast.PressureLevel
 import io.github.dumahuch.pogodaapp.forecast.PressureUnits
@@ -44,6 +45,7 @@ import io.github.dumahuch.pogodaapp.forecast.beaufortOf
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationKind
 import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
+import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.forecast.traceText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
@@ -54,9 +56,9 @@ import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.details.SubText
 import io.github.dumahuch.pogodaapp.ui.metric.DewBands
 import io.github.dumahuch.pogodaapp.ui.metric.DewColors
-import io.github.dumahuch.pogodaapp.ui.metric.RainColors
 import io.github.dumahuch.pogodaapp.ui.metric.dewFraction
 import io.github.dumahuch.pogodaapp.ui.metric.kindName
+import io.github.dumahuch.pogodaapp.ui.metric.rainColors
 import io.github.dumahuch.pogodaapp.ui.metric.rainLevel
 import io.github.dumahuch.pogodaapp.ui.pages.PressureBands
 import io.github.dumahuch.pogodaapp.ui.pages.PressureColors
@@ -146,8 +148,13 @@ private fun PrecipitationDayTile(data: DayData, modifier: Modifier) {
         title = stringResource(R.string.tile_precipitation),
         value = dayPrecipitationText(total, locale).ifEmpty { if (wet) traceText(locale) else "0" },
         unit = stringResource(R.string.mm_unit),
-        word = if (wet) kindName(kind) else stringResource(R.string.day_no_precip),
-        wordDot = if (wet) RainColors[rainLevel(peak)] else null,
+        // Вид неизвестен: вместо второго слова «Осадки» под заголовком «Осадки» их сила.
+        word = when (kind) {
+            null -> stringResource(R.string.day_no_precip)
+            PrecipitationKind.Generic -> sentenceCase(stringArrayResource(R.array.rain_intensity)[rainLevel(peak)], locale)
+            else -> kindName(kind)
+        },
+        wordDot = if (wet) LocalPogodaPalette.current.rainColors()[rainLevel(peak)] else null,
         sub = data.day.precipitationProbability?.let { stringResource(R.string.precip_chance, percentText(it)) },
         modifier = modifier,
     )
@@ -199,7 +206,6 @@ private fun PressureDayTile(data: DayData, modifier: Modifier) {
 
 @Composable
 private fun HumidityDayTile(data: DayData, modifier: Modifier) {
-    val palette = LocalPogodaPalette.current
     val humidity = data.details.mapNotNull { it.humidity }.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
     // Ощущение по самой высокой точке росы дня, как в списке дней страницы влажности.
     val dew = data.details.mapNotNull { it.dewPointC }.maxOrNull()
@@ -216,10 +222,7 @@ private fun HumidityDayTile(data: DayData, modifier: Modifier) {
         value = humidity?.toString() ?: "–",
         unit = if (humidity != null) "%" else null,
         word = word,
-        wordDot = when {
-            fog || dew == null -> palette.ink2
-            else -> DewColors[step?.let { it.ordinal + 1 } ?: 0]
-        },
+        wordDot = null,
         sub = dew?.let { "${stringResource(R.string.hour_dew_point)} ${temperatureText(it)}" },
         modifier = modifier,
         symbol = dew?.let { { StepGauge(dewFraction(it), DewBands, DewColors, width = TILE_GAUGE) } },
@@ -231,7 +234,6 @@ private const val FOG_BELOW_M = 1_000.0
 
 @Composable
 private fun CloudDayTile(data: DayData, modifier: Modifier) {
-    val palette = LocalPogodaPalette.current
     val cover = data.points.mapNotNull { it.cloudCover }.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
     val low = data.details.mapNotNull { it.cloudLowPercent }.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
     val mid = data.details.mapNotNull { it.cloudMidPercent }.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
@@ -256,7 +258,7 @@ private fun CloudDayTile(data: DayData, modifier: Modifier) {
         value = cover?.toString() ?: "–",
         unit = if (cover != null) "%" else null,
         word = word,
-        wordDot = palette.ink2,
+        wordDot = null,
         sub = null,
         modifier = modifier,
         symbol = layers?.let { { CloudLayers(it) } },
@@ -284,7 +286,7 @@ private fun CloudLayers(layers: List<Pair<Int, Int>>) {
 }
 
 /**
- * Плитка дня: заголовок, крупное значение, слово с точкой цвета ступени, пояснение и символ ([symbol]) внизу по центру
+ * Плитка дня: заголовок, крупное значение, слово (с точкой цвета ступени, если символа нет), пояснение и символ ([symbol]) внизу по центру
  * или, у плитки на всю ширину ([symbolAtEnd]), справа. Размеры как у плиток «Подробно» (радиус 22 dp, поля 14 × 12).
  */
 @Composable
@@ -306,7 +308,7 @@ private fun DayTile(
             BigValue(value, unit)
             if (word != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (wordDot != null) Box(Modifier.padding(end = 7.dp).size(9.dp).background(wordDot, CircleShape))
+                    if (wordDot != null) Box(Modifier.padding(end = 8.dp).size(10.dp).background(wordDot, CircleShape))
                     Text(word, style = pogodaText(14f, 600, lineHeight = 1.25f), maxLines = 2)
                 }
             }

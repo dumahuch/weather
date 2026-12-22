@@ -8,17 +8,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.AlertLevel
@@ -27,7 +33,7 @@ import io.github.dumahuch.pogodaapp.weather.WeatherAlert
 import java.time.Instant
 import java.time.ZoneId
 
-private val OriginalShape = RoundedCornerShape(16.dp)
+private val OriginalShape = RoundedCornerShape(Radius.Small)
 
 /**
  * Одно предупреждение: значок и название явления, шкала уровня, период и район, оригинальный текст DWD (на немецком,
@@ -38,13 +44,19 @@ internal fun AlertDetails(alert: WeatherAlert, area: String?, now: Instant, zone
     val palette = LocalPogodaPalette.current
     val english = LocalLocale.current.platformLocale.language == "en"
     LevelMeter(alert.level)
-    InfoRow(stringResource(R.string.alert_valid), periodText(alert, now, zone))
-    if (area != null) InfoRow(stringResource(R.string.alert_area), area)
+    // Подписи в столбце одной ширины: значения стоят друг под другом.
+    val validLabel = stringResource(R.string.alert_valid)
+    val areaLabel = stringResource(R.string.alert_area)
+    val measurer = rememberTextMeasurer()
+    val widest = listOf(validLabel, areaLabel).maxOf { measurer.measure(it, InfoLabelStyle).size.width }
+    val labelWidth = with(LocalDensity.current) { widest.toDp() } + 1.dp
+    InfoRow(validLabel, periodText(alert, now, zone), labelWidth)
+    if (area != null) InfoRow(areaLabel, area, labelWidth)
     Column(
         Modifier
             .fillMaxWidth()
             .background(palette.button2.copy(alpha = palette.button2.alpha / 2), OriginalShape)
-            .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 13.dp),
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.alert_original), style = pogodaText(12.5f, 600, color = palette.ink2))
@@ -61,32 +73,34 @@ internal fun AlertDetails(alert: WeatherAlert, area: String?, now: Instant, zone
     )
 }
 
-/** Шкала уровня: четыре черты, закрашены до уровня его цветом, и подпись «Уровень 2 из 4 · Выраженная погода». */
+/** Шкала уровня: четыре черты, закрашены до уровня его цветом, и подпись «2 из 4» (название уровня стоит в строке плашки). */
 @Composable
 private fun LevelMeter(level: AlertLevel) {
     val palette = LocalPogodaPalette.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             AlertLevel.entries.forEach { step ->
-                val color = if (step.number <= level.number) levelColor(step) else palette.button2
+                val color = if (step.number <= level.number) palette.dataTone(levelColor(step)) else palette.button2
                 Box(Modifier.size(width = 20.dp, height = 7.dp).background(color, RoundedCornerShape(4.dp)))
             }
         }
         Text(
-            stringResource(R.string.alert_level_of, level.number, levelName(level)),
+            stringResource(R.string.alert_level_of, level.number),
             style = pogodaText(13f, 600, color = palette.ink),
         )
     }
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+private fun InfoRow(label: String, value: String, labelWidth: Dp) {
     val palette = LocalPogodaPalette.current
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(label, style = pogodaText(13.5f, 500, color = palette.ink2, lineHeight = 1.35f))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, style = InfoLabelStyle.copy(color = palette.ink2), modifier = Modifier.width(labelWidth))
         Text(value, style = pogodaText(13.5f, 600, color = palette.ink, lineHeight = 1.35f), modifier = Modifier.weight(1f))
     }
 }
+
+private val InfoLabelStyle = pogodaText(13.5f, 500, lineHeight = 1.35f)
 
 /** День для начала строки: «Сегодня», «Завтра» или «Пт». */
 @Composable

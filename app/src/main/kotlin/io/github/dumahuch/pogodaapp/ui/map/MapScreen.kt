@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,7 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import io.github.dumahuch.pogodaapp.ui.CapsuleShape
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.isShortMapWindow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +54,6 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
@@ -174,7 +177,7 @@ internal fun BoxScope.MapControls(
         val layerName: @Composable () -> Unit = {
             LayerName(
                 layer = state.layer,
-                modifier = Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.statusBarsPadding().padding(horizontal = MapSides, vertical = 8.dp),
             )
         }
         if (isShortMapWindow(maxHeight.value, LocalDensity.current.fontScale)) {
@@ -182,9 +185,9 @@ internal fun BoxScope.MapControls(
             // панели времени места. Кнопки встают в ряд, легенда лежит под названием слоя, панель прокручивается, если не входит.
             Column(Modifier.fillMaxSize()) {
                 layerName()
-                MapLegend(state.layer, Modifier.padding(horizontal = 14.dp), horizontal = true)
+                MapLegend(state.layer, Modifier.padding(horizontal = MapSides), horizontal = true)
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-                    Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = bottomContentPadding())) {
+                    Column(Modifier.padding(start = MapSides, end = MapSides, bottom = bottomContentPadding())) {
                         MapButtons(state.layer, canLocate, onLocate, onLayer, inRow = true)
                         Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { panel() }
                     }
@@ -195,10 +198,10 @@ internal fun BoxScope.MapControls(
             Column(
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 8.dp, end = 8.dp, bottom = bottomContentPadding()),
+                    .padding(start = MapSides, end = MapSides, bottom = bottomContentPadding()),
             ) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-                    MapLegend(state.layer, Modifier.padding(start = 6.dp, bottom = 4.dp))
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
+                    MapLegend(state.layer)
                     Spacer(Modifier.weight(1f))
                     MapButtons(state.layer, canLocate, onLocate, onLayer)
                 }
@@ -239,10 +242,10 @@ private fun LayerName(layer: MapLayer, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth()) {
         Text(
             stringResource(layer.label()),
-            style = pogodaText(12f, 600, color = palette.ink),
+            style = pogodaText(13f, 600, color = palette.ink),
             modifier = Modifier
-                .glassButton(RoundedCornerShape(14.dp), glass)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .glassButton(CapsuleShape, glass)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }
@@ -260,16 +263,21 @@ private fun MapButtons(layer: MapLayer, canLocate: Boolean, onLocate: () -> Unit
         LayerButton(MapLayer.Wind, LineIcons.Wind, selected = layer == MapLayer.Wind, onLayer)
     }
     if (inRow) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
             layers()
             Spacer(Modifier.width(4.dp))
             LocateButton(canLocate, onLocate)
         }
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Сдвиг на прозрачное поле кнопки: её видимый край стоит на том же поле, что край панели.
+        Column(
+            Modifier.offset(x = ButtonInset),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             layers()
             // Вместе с промежутками столбца получается просвет [LocateGap].
-            Spacer(Modifier.height(LocateGap - 16.dp))
+            Spacer(Modifier.height(LocateGap - 8.dp))
             LocateButton(canLocate, onLocate)
         }
     }
@@ -277,23 +285,45 @@ private fun MapButtons(layer: MapLayer, canLocate: Boolean, onLocate: () -> Unit
 
 @Composable
 private fun LocateButton(canLocate: Boolean, onLocate: () -> Unit) {
-    val palette = LocalPogodaPalette.current
-    val glass = LocalGlass.current
     val locateLabel = stringResource(R.string.map_locate)
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .focusRing(CircleShape)
+    RoundMapButton(
+        LineIcons.Locate,
+        tint = dimmed(LocalPogodaPalette.current.ink, canLocate),
+        modifier = Modifier
             .clickable(enabled = canLocate, role = Role.Button, onClick = onLocate)
             .semantics { contentDescription = locateLabel },
+    )
+}
+
+/**
+ * Круглая кнопка карты, как шестерёнка на «Главной» (решение Димы 22.12.2026, раньше слои были квадратными): видимый круг
+ * [ButtonSize], нажимаемая область 48. Нажатие задаёт [modifier]; выбранная [selected] светлая с тёмным значком.
+ */
+@Composable
+private fun RoundMapButton(icon: LineIcon, tint: Color, modifier: Modifier, selected: Boolean = false) {
+    val palette = LocalPogodaPalette.current
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).focusRing(CircleShape).then(modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(36.dp).glassButton(CircleShape, glass), contentAlignment = Alignment.Center) {
-            LineIconView(LineIcons.Locate, 18.dp, dimmed(palette.ink, canLocate))
+        Box(
+            Modifier
+                .size(ButtonSize)
+                .glassButton(CircleShape, LocalGlass.current)
+                .then(if (selected) Modifier.background(palette.ink, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            LineIconView(icon, 20.dp, tint)
         }
     }
 }
+
+/** Видимый размер круглых кнопок и прозрачное поле вокруг него внутри нажимаемых 48 dp. */
+private val ButtonSize = 44.dp
+private val ButtonInset = 2.dp
+
+/** Поля слева и справа, как на остальных экранах. */
+private val MapSides = 20.dp
 
 /** Просвет между кнопками слоёв и кнопкой «моё место». */
 private val LocateGap = 16.dp
@@ -305,32 +335,18 @@ private fun MapLayer.label(): Int = when (this) {
     MapLayer.Wind -> R.string.map_layer_wind
 }
 
-/** Кнопка слоя: видимый квадрат 40, нажимаемая область 48. */
+/** Кнопка слоя. */
 @Composable
 private fun LayerButton(layer: MapLayer, icon: LineIcon, selected: Boolean, onLayer: (MapLayer) -> Unit) {
-    val palette = LocalPogodaPalette.current
-    val glass = LocalGlass.current
     val label = stringResource(layer.label())
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(shape)
-            .focusRing(shape)
+    RoundMapButton(
+        icon,
+        tint = if (selected) MapBackground else LocalPogodaPalette.current.ink,
+        modifier = Modifier
             .selectable(selected = selected, role = Role.RadioButton, onClick = { onLayer(layer) })
             .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .glassButton(shape, glass)
-                .then(if (selected) Modifier.background(palette.accentSoft, shape) else Modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            LineIconView(icon, 20.dp, if (selected) palette.ink else palette.ink2)
-        }
-    }
+        selected = selected,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -352,36 +368,34 @@ private fun TimePanel(
     Column(
         Modifier
             .fillMaxWidth()
-            .glassCard(RoundedCornerShape(22.dp), glass)
+            .glassCard(RoundedCornerShape(Radius.Large), glass)
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
     ) {
-        // Когда «Прогноз» не помещается рядом с датой (узкое окно, крупный шрифт), слово уходит строкой ниже целиком.
+        // Справа от времени: сначала то, что не так с кадрами; когда всё в порядке, из какого прогона модели кадры или, у
+        // радара, слово «Прогноз». Не помещается рядом (узкое окно, крупный шрифт): уходит строкой ниже целиком.
+        val forecast = MapTimeline.isForecast(state.time, state.now)
+        val side = status ?: runLine ?: if (forecast) stringResource(R.string.map_forecast) else null
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 sentenceCase(formatter.format(state.time.atZone(zone)), locale),
                 style = pogodaText(20f, 700, color = palette.ink, tabular = true),
                 modifier = Modifier.padding(end = 8.dp),
             )
-            if (MapTimeline.isForecast(state.time, state.now)) {
+            if (side != null) {
                 Text(
-                    stringResource(R.string.map_forecast),
-                    style = pogodaText(11f, 600, color = palette.accent),
-                    modifier = Modifier.align(Alignment.CenterVertically),
+                    side,
+                    style = pogodaText(11.5f, 500, color = if (status == null && forecast) palette.accent else palette.ink2),
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .then(if (status != null && onRetry != null) Modifier.clickable(onClick = onRetry) else Modifier),
                 )
             }
-        }
-        // Сначала то, что не так с кадрами; когда всё в порядке, из какого прогона модели кадры.
-        (status ?: runLine)?.let { line ->
-            Text(
-                line,
-                style = pogodaText(11f, 500, color = palette.ink2),
-                modifier = Modifier.padding(top = 2.dp).then(if (status != null && onRetry != null) Modifier.clickable(onClick = onRetry) else Modifier),
-            )
         }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val playLabel = stringResource(if (state.playing) R.string.map_pause else R.string.map_play)
             Box(
                 Modifier
+                    .offset(x = -ButtonInset)
                     .size(48.dp)
                     .clip(CircleShape)
                     .focusRing(CircleShape)
@@ -389,8 +403,8 @@ private fun TimePanel(
                     .semantics { contentDescription = playLabel },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(34.dp).background(palette.button2, CircleShape), contentAlignment = Alignment.Center) {
-                    LineIconView(if (state.playing) LineIcons.Pause else LineIcons.Play, 16.dp, palette.ink)
+                Box(Modifier.size(ButtonSize).background(palette.button2, CircleShape), contentAlignment = Alignment.Center) {
+                    LineIconView(if (state.playing) LineIcons.Pause else LineIcons.Play, 18.dp, palette.ink)
                 }
             }
             TimeRuler(
@@ -400,7 +414,7 @@ private fun TimePanel(
                 description = stringResource(R.string.map_time_scale),
                 onTime = onTime,
                 onSettled = onSettled,
-                modifier = Modifier.weight(1f).height(timeRulerHeight()),
+                modifier = Modifier.weight(1f).padding(start = 8.dp).height(timeRulerHeight()),
             )
         }
         SourceLine(Modifier.fillMaxWidth().padding(top = 4.dp))
@@ -417,7 +431,7 @@ private fun runText(state: MapUiState, zone: ZoneId): String? {
 
 /**
  * Источники у самих данных (условия DWD и BKG): «Quelle: Deutscher Wetterdienst» и «© GeoBasis-DE / BKG (год) CC BY 4.0»,
- * со ссылками на DWD, BKG и текст лицензии. Год это год получения данных (подложка грузится сейчас).
+ * каждый своей строкой, со ссылками на DWD, BKG и текст лицензии. Год это год получения данных (подложка грузится сейчас).
  */
 @Composable
 private fun SourceLine(modifier: Modifier = Modifier) {
@@ -426,12 +440,12 @@ private fun SourceLine(modifier: Modifier = Modifier) {
     val year = remember { LocalDate.now().year }
     val text = buildAnnotatedString {
         withLink(LinkAnnotation.Url(DWD_URL, links)) { append("Quelle: Deutscher Wetterdienst") }
-        append(" · ")
+        append("\n")
         withLink(LinkAnnotation.Url(BKG_URL, links)) { append("© GeoBasis-DE / BKG $year") }
         append(" ")
         withLink(LinkAnnotation.Url(CC_BY_URL, links)) { append("CC BY 4.0") }
     }
-    Text(text, style = pogodaText(11f, 500, color = palette.ink2), textAlign = TextAlign.Center, modifier = modifier.padding(vertical = 4.dp))
+    Text(text, style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.45f), modifier = modifier.padding(vertical = 4.dp))
 }
 
 private const val DWD_URL = "https://www.dwd.de"

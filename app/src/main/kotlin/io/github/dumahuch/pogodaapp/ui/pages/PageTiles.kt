@@ -74,11 +74,7 @@ internal fun PollenTile(pollen: PollenForecast?, today: LocalDate, onOpen: () ->
                 pogodaText(26f, 300, lineHeight = 1.2f, letterSpacing = (-0.4f).sp),
                 maxLines = 1,
             )
-            FitText(
-                top?.let { levels[it.second.halves] } ?: stringResource(R.string.pg_pollen_none_word),
-                pogodaText(14f, 600, lineHeight = 1.25f),
-                maxLines = 2,
-            )
+            top?.let { FitText(levels[it.second.halves], pogodaText(14f, 600, lineHeight = 1.25f), maxLines = 2) }
             Spacer(Modifier.weight(1f).height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 rows.forEach { (kind, level) ->

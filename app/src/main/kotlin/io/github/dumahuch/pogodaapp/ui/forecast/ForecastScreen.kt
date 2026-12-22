@@ -72,6 +72,7 @@ import io.github.dumahuch.pogodaapp.ui.home.conditionName
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
+import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.Instant
@@ -205,7 +206,7 @@ internal fun PageTitle(title: String, date: String?, modifier: Modifier = Modifi
 /** Есть ли вторая неделя: дней больше семи. Иначе переключателя нет, а по нажатию на неё была бы пустая карточка. */
 internal fun hasNextWeek(daysCount: Int): Boolean = daysCount > WEEK_DAYS
 
-/** Карточка со списком дней одной недели. [week]: 0 эта неделя, 1 следующая. */
+/** Карточка со списком дней одной недели плашками, как «7 дней» на страницах показателей. [week]: 0 эта неделя, 1 следующая. */
 @Composable
 private fun DaysCard(
     days: List<DayForecast>,
@@ -227,15 +228,15 @@ private fun DaysCard(
             Modifier
                 .fillMaxWidth()
                 .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
-                .padding(horizontal = DaysCardSides / 2, vertical = 8.dp),
+                .padding(DayRowInset),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (hasNextWeek(days.size)) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = DayRowInset).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     WeekSwitch(week, onWeek)
                 }
             }
             shown.forEachIndexed { index, day ->
-                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
                 DayRow(
                     day = day,
                     isToday = day.date == today,
@@ -249,8 +250,11 @@ private fun DaysCard(
     }
 }
 
-/** Поля карточки дней слева и справа вместе. */
-private val DaysCardSides = 32.dp
+/** Поле карточки до плашки дня и такое же поле внутри плашки. */
+private val DayRowInset = 8.dp
+
+/** Поля карточки дней и плашки слева и справа вместе. */
+private val DaysCardSides = DayRowInset * 4
 
 /** Переключатель «Эта неделя» / «Следующая неделя» (Дима 26.11.2026: вместо «7 дней» / «14 дней», чтобы дни не повторялись). */
 @Composable
@@ -319,11 +323,15 @@ private fun DayRow(
     val name = if (isToday) stringResource(R.string.today) else dayName(day.date, dayNames)
     val nameStyle = DayNameStyle
     val dateStyle = DayDateStyle.copy(color = palette.ink2)
+    val shape = RoundedCornerShape(Radius.Medium)
     val rowModifier = Modifier
         .fillMaxWidth()
-        .heightIn(min = 56.dp)
-        .focusRing(RoundedCornerShape(Radius.Medium))
+        .heightIn(min = 52.dp)
+        .clip(shape)
+        .background(palette.surfaceNested())
+        .focusRing(shape)
         .clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = DayRowInset)
         .semantics(mergeDescendants = true) {}
     if (tiered) {
         Column(rowModifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

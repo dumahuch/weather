@@ -156,7 +156,7 @@ private fun HourPanelContent(selection: HourSelection, zone: ZoneId) {
                 .padding(top = 6.dp)
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(palette.ink.copy(alpha = 0.14f)),
+                .background(palette.glassLine),
         )
         cells.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().padding(top = ROW_GAP)) {

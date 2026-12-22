@@ -33,7 +33,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
+import io.github.dumahuch.pogodaapp.ui.DataTone
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.PogodaPalette
+import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.goldInk
@@ -47,6 +50,12 @@ import kotlin.math.sin
 
 /** Сила осадков (AMS): слабые, умеренные, сильные. */
 internal val RainColors = listOf(Color(0xFFA9D3F7), Color(0xFF6FA6EE), Color(0xFF4C78E0))
+
+/** Контраст ступеней с карточкой при тёмном тексте: чем сильнее осадки, тем темнее. */
+private val RainContrasts = listOf(DataTone.MARK_CONTRAST, 4.2f, 6f)
+
+/** Цвета силы осадков под нынешнее небо: ночью прежние, днём их тёмные близнецы. */
+internal fun PogodaPalette.rainColors(): List<Color> = RainColors.mapIndexed { i, color -> dataTone(color, RainContrasts[i]) }
 
 /** Ощущение по точке росы (NWS): комфортно, ощутимо влажно, душно; шкала полукруга 0…25 °C. */
 internal val DewColors = listOf(Color(0xFF8CCFE6), Color(0xFFF2D04B), Color(0xFFF29A3E))
@@ -106,7 +115,8 @@ internal fun WindCompass(fromDegrees: Int, size: Dp, modifier: Modifier = Modifi
             val at = Offset(c.x + (radius * sin(a)).toFloat(), c.y - (radius * cos(a)).toFloat())
             drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))
         }
-        val reach = r - 15f * k
+        // Стрелка кончается до букв: при южном и северном ветре она накрывала «С» (снимок 22.12.2026).
+        val reach = r - 23f * k
         rotate(fromDegrees + 180f, c) {
             val width = 2.4f * k
             // Сплошная стрелка: хвост со стороны, откуда дует (внизу после поворота), наконечник вверху.
@@ -153,6 +163,7 @@ internal fun RainRing(
     val measurer = rememberTextMeasurer()
     val timeStyle = remember(palette) { pogodaText(22f, 500, color = palette.ink, lineHeight = 1f, tabular = true) }
     val valueStyle = remember(palette) { pogodaText(13f, 600, color = palette.ink2, lineHeight = 1f, tabular = true) }
+    val rainColors = remember(palette) { palette.rainColors() }
     val selectedValue = values.getOrNull(selected) ?: 0.0
     val amount = if (selectedValue > 0) "${valueText(selectedValue)} $unit" else dryText
     val description = "${hourClockText(selected)}, $amount" + (chanceText?.let { ", $it" } ?: "")
@@ -173,7 +184,7 @@ internal fun RainRing(
                     drawCircle(palette.ink.copy(alpha = 0.28f), (if (h == selected) 1.5f else 0.9f) * k, Offset(c.x, c.y - inner))
                 } else {
                     val len = maxOf(3f * k, (value / max).toFloat() * longest)
-                    val color = RainColors[rainLevel(value)]
+                    val color = rainColors[rainLevel(value)]
                     if (nowIndex != null && h > nowIndex) {
                         drawRoundRect(
                             color,
@@ -189,7 +200,7 @@ internal fun RainRing(
             }
         }
         val slider = ringPoint(c, RING_ARC_RADIUS * k, (selected + 0.5f) * DEGREES_PER_HOUR)
-        drawCircle(if (selectedValue > 0) RainColors[rainLevel(selectedValue)] else DryTone, SLIDER_RADIUS * k, slider)
+        drawCircle(if (selectedValue > 0) rainColors[rainLevel(selectedValue)] else DryTone, SLIDER_RADIUS * k, slider)
         drawCircle(SliderEdge, SLIDER_RADIUS * k, slider, style = Stroke(SLIDER_EDGE * k))
         val time = measurer.measure(hourClockText(selected), timeStyle)
         val main = measurer.measure(amount, valueStyle)
