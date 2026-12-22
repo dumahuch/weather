@@ -262,7 +262,7 @@ internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
             more.isNotEmpty() -> stringResource(R.string.pg_pollen_more, more)
             else -> null
         },
-        symbol = { if (top != null) PollenDots(top.second, levels[top.second.halves], Modifier.padding(end = 8.dp)) },
+        symbol = { if (top != null) PollenDots(top.second, levels[top.second.halves], Modifier.padding(top = 13.dp, end = 8.dp)) },
     )
     if (pollen != null && today != null) {
         val dates = (0L until PollenForecast.DAYS_COVERED).map { ctx.today.plusDays(it) }
