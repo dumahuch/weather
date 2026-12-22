@@ -1,5 +1,8 @@
 package io.github.dumahuch.pogodaapp.ui.settings
 
+import io.github.dumahuch.pogodaapp.ui.components.FIT_MIN_SCALE_SETTINGS
+import io.github.dumahuch.pogodaapp.ui.components.FitText
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -63,8 +66,8 @@ internal fun ActionOption(title: String, hint: String, enabled: Boolean, onClick
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        Text(title, style = pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)))
-        if (hint.isNotEmpty()) Text(hint, style = pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
+        FitText(title, pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
+        if (hint.isNotEmpty()) FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
     }
 }
 
@@ -89,12 +92,14 @@ internal fun GroupHeading(text: String, first: Boolean = false) {
     val ink2 = LocalPogodaPalette.current.ink2
     Column(Modifier.fillMaxWidth().padding(top = if (first) 8.dp else 16.dp)) {
         if (!first) Rule(start = 16.dp, alpha = RULE_ALPHA_GROUP)
-        Text(
+        FitText(
             text.uppercase(),
-            style = pogodaText(11.5f, 700, color = ink2, letterSpacing = 0.8.sp),
+            // При крупном шрифте без разрядки: с ней длинное слово заголовка не входило в строку и рвалось.
+            pogodaText(11.5f, 700, color = ink2, letterSpacing = if (largeFont()) 0.sp else 0.8.sp),
             modifier = Modifier
                 .padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 16.dp, bottom = 4.dp)
                 .semantics { heading() },
+            minScale = FIT_MIN_SCALE_SETTINGS,
         )
     }
 }
@@ -117,10 +122,11 @@ internal const val RULE_ALPHA_ITEM = 0.16f
 
 @Composable
 internal fun SectionHeading(text: String) {
-    Text(
+    FitText(
         text,
-        style = pogodaText(15f, 600),
+        pogodaText(15f, 600),
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+        minScale = FIT_MIN_SCALE_SETTINGS,
     )
 }
 
@@ -141,7 +147,7 @@ internal fun CheckOption(title: String, checked: Boolean, onChange: (Boolean) ->
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(title, style = pogodaText(16f, if (checked) 600 else 500), modifier = Modifier.weight(1f))
+        FitText(title, pogodaText(16f, if (checked) 600 else 500), Modifier.weight(1f), minScale = FIT_MIN_SCALE_SETTINGS)
         if (checked) {
             LineIconView(LineIcons.Check, 22.dp, palette.accent)
         } else {
@@ -184,20 +190,18 @@ internal fun TimeOption(title: String, minutes: Int, onPick: (Int) -> Unit) {
 @Composable
 internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val palette = LocalPogodaPalette.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .focusRing(RoundedCornerShape(Radius.Medium))
-            .toggleable(value = checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)))
-            Text(hint, style = pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)))
-        }
+    val large = largeFont()
+    val name: @Composable () -> Unit = {
+        FitText(
+            title,
+            pogodaText(16f, 500, color = if (enabled) Color.Unspecified else dimmed(LocalContentColor.current, false)),
+            minScale = FIT_MIN_SCALE_SETTINGS,
+        )
+    }
+    val explanation: @Composable () -> Unit = {
+        FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
+    }
+    val switch: @Composable () -> Unit = {
         Switch(
             checked = checked,
             onCheckedChange = null,
@@ -218,8 +222,32 @@ internal fun ToggleOption(title: String, hint: String, checked: Boolean, onChang
             ),
         )
     }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .focusRing(RoundedCornerShape(Radius.Medium))
+            .toggleable(value = checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            // При крупном шрифте поля уже: «Benachrichtigungsleiste» в узком окне не хватало одной буквы.
+            .padding(horizontal = if (large) 10.dp else 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        // При крупном шрифте название и пояснение идут во всю ширину: рядом с переключателем длинное слово не помещалось.
+        if (large) {
+            name()
+            explanation()
+            Box(Modifier.align(Alignment.End)) { switch() }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    name()
+                    explanation()
+                }
+                switch()
+            }
+        }
+    }
 }
-
 
 /** Сдвиг пунктов подгруппы вправо от обычного поля. */
 internal val SUB_INDENT = 12.dp
@@ -245,8 +273,8 @@ internal fun ChoiceOption(title: String, hint: String, selected: Boolean, onClic
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (nested) 1.dp else 2.dp)) {
-            Text(title, style = pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight))
-            Text(hint, style = pogodaText(hintSize, 400, color = palette.ink2, lineHeight = lineHeight))
+            FitText(title, pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight), minScale = FIT_MIN_SCALE_SETTINGS)
+            FitText(hint, pogodaText(hintSize, 400, color = palette.ink2, lineHeight = lineHeight), minScale = FIT_MIN_SCALE_SETTINGS)
         }
         if (selected) {
             LineIconView(LineIcons.Check, 22.dp, palette.accent)

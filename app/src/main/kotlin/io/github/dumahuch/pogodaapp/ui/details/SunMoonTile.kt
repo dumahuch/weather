@@ -59,6 +59,7 @@ import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.Place
 import java.time.Duration
 import java.time.Instant
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -246,11 +247,7 @@ private fun MoonRow(place: Place, forecast: Forecast, now: Instant) {
     val times = listOfNotNull(
         events.rise?.let { it to stringResource(R.string.moonrise_at, clockText(it, zone)) },
         events.set?.let { it to stringResource(R.string.moonset_at, clockText(it, zone)) },
-    ).sortedBy { it.first }.map { it.second }.let { parts ->
-        // Строка начинается с заглавной, продолжение после « · » остаётся строчным (единое правило регистра).
-        val locale = LocalLocale.current.platformLocale
-        parts.mapIndexed { index, part -> if (index == 0) sentenceCase(part, locale) else part }.joinToString(" · ")
-    }
+    ).sortedBy { it.first }.map { it.second }
     Row(
         Modifier
             .fillMaxWidth()
@@ -263,9 +260,30 @@ private fun MoonRow(place: Place, forecast: Forecast, now: Instant) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.moon_phase_percent, phaseName, percent), style = pogodaText(13.5f, 600, lineHeight = 1.3f))
             if (times.isNotEmpty()) {
-                Text(times, style = pogodaText(12.5f, 500, color = palette.ink2, lineHeight = 1.35f))
+                val style = pogodaText(12.5f, 500, color = palette.ink2, lineHeight = 1.35f)
+                val locale = LocalLocale.current.platformLocale
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val measurer = rememberTextMeasurer()
+                    val text = moonTimesText(times, locale) { measurer.measure(it, style, softWrap = false).size.width <= constraints.maxWidth }
+                    Text(text, style = style)
+                }
             }
         }
+    }
+}
+
+/**
+ * Восход и заход луны: одной строкой через « · », а если она не входит ([fits]), каждое событие своей строкой с заглавной;
+ * не входит и она одна (крупный шрифт, узкое окно), время уходит ниже слов. Строка начинается с заглавной, продолжение
+ * после « · » остаётся строчным (единое правило регистра).
+ */
+internal fun moonTimesText(parts: List<String>, locale: Locale, fits: (String) -> Boolean): String {
+    val oneLine = parts.mapIndexed { index, part -> if (index == 0) sentenceCase(part, locale) else part }.joinToString(" · ")
+    if (fits(oneLine)) return oneLine
+    return parts.joinToString("\n") { part ->
+        val line = sentenceCase(part, locale)
+        val cut = line.lastIndexOf(' ')
+        if (cut < 0 || fits(line)) line else line.substring(0, cut) + "\n" + line.substring(cut + 1)
     }
 }
 

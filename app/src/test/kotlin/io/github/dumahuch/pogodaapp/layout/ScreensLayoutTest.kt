@@ -7,6 +7,12 @@ import io.github.dumahuch.pogodaapp.ui.details.DetailsScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.ForecastScreen
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.HomeScreen
+import io.github.dumahuch.pogodaapp.ui.map.MapLayer
+import io.github.dumahuch.pogodaapp.ui.settings.SECTION_ABOUT
+import io.github.dumahuch.pogodaapp.ui.settings.SECTION_NOTIFICATIONS
+import io.github.dumahuch.pogodaapp.ui.settings.SECTION_UPDATES
+import io.github.dumahuch.pogodaapp.ui.settings.SECTION_VIEW
+import io.github.dumahuch.pogodaapp.ui.settings.SETTINGS_NONE
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -49,6 +55,52 @@ class ScreensLayoutTest : LayoutTestBase() {
 
     @Test
     fun forecastEnglish() = runScreen("forecast", "en") { ForecastScreen(it, false, 0, actions, {}, {}) }
+
+    @Test
+    fun settingsRussian() = runSettings("ru")
+
+    @Test
+    fun settingsGerman() = runSettings("de")
+
+    @Test
+    fun settingsEnglish() = runSettings("en")
+
+    @Test
+    fun mapRussian() = runMap("ru")
+
+    @Test
+    fun mapGerman() = runMap("de")
+
+    @Test
+    fun mapEnglish() = runMap("en")
+
+    /** Свёрнутые разделы и каждый раскрытый по очереди. */
+    private fun runSettings(language: String) {
+        val sections = mapOf(
+            "settings" to SETTINGS_NONE,
+            "settings-view" to SECTION_VIEW,
+            "settings-notices" to SECTION_NOTIFICATIONS,
+            "settings-about" to SECTION_ABOUT,
+            "settings-updates" to SECTION_UPDATES,
+        )
+        runAll(sections.map { (name, section) -> { runGrid(name, language) { LayoutScreens.Settings(section) } } })
+    }
+
+    /** Наложения карты: слой с короткой легендой и слой с высокой. */
+    private fun runMap(language: String) {
+        runAll(
+            listOf(
+                { runGrid("map-rain", language) { LayoutScreens.Map(MapLayer.CloudsAndRain) } },
+                { runGrid("map-temperature", language) { LayoutScreens.Map(MapLayer.Temperature) } },
+            ),
+        )
+    }
+
+    /** Прогоняет все части до конца и только потом сообщает обо всех находках разом. */
+    private fun runAll(parts: List<() -> Unit>) {
+        val failures = parts.mapNotNull { runCatching(it).exceptionOrNull()?.message }
+        check(failures.isEmpty()) { failures.joinToString("\n") }
+    }
 
     private fun runScreen(screen: String, language: String, content: @Composable (HomeUiState) -> Unit) =
         runGrid(screen, language) { content(LayoutFixtures.content()) }

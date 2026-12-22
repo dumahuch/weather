@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /*
@@ -24,6 +25,12 @@ import androidx.compose.ui.unit.sp
 /** Ниже этой доли своего размера текст не сжимается: дальше уже переносится или уходит на другую строку раскладки. */
 const val FIT_MIN_SCALE = 0.8f
 
+/**
+ * То же для строк «Настроек»: «Benachrichtigungen» в узком окне при самом крупном шрифте на 0,7 ещё не входит
+ * (шрифт там и после сжатия крупнее обычного).
+ */
+const val FIT_MIN_SCALE_SETTINGS = 0.65f
+
 /** Самый мелкий шрифт, до которого сжимается текст (правило читаемости проекта: текст не мельче 11 sp). */
 private const val FIT_FLOOR_SP = 11f
 
@@ -35,14 +42,21 @@ private const val FIT_STEP_SP = 0.5f
  * Цвет без явного значения берётся из [LocalContentColor], как у обычного `Text`.
  */
 @Composable
-fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) {
+fun FitText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    minScale: Float = FIT_MIN_SCALE,
+) {
     val color = style.color.takeOrElse { LocalContentColor.current }
     val largest = style.fontSize.value
-    val smallest = maxOf(largest * FIT_MIN_SCALE, FIT_FLOOR_SP).coerceAtMost(largest)
+    val smallest = maxOf(largest * minScale, FIT_FLOOR_SP).coerceAtMost(largest)
     BasicText(
         text,
         modifier,
-        style.copy(color = color),
+        // Интервал строк в долях шрифта: иначе у сжатого текста строки стояли бы с прежним, крупным просветом.
+        style.copy(color = color, lineHeight = if (style.lineHeight.isSp) (style.lineHeight.value / largest).em else style.lineHeight),
         maxLines = maxLines,
         autoSize = WordSafeAutoSize(smallest.sp, largest.sp),
     )

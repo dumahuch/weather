@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import io.github.dumahuch.pogodaapp.ui.home.HOUR_COLUMN_TAG
 
 /** Одна находка в окне: вид («слово разорвано», «обрезано…») и текст, где это случилось. */
 data class LayoutFinding(val kind: String, val text: String)
@@ -13,9 +14,9 @@ data class LayoutFinding(val kind: String, val text: String)
 /**
  * Обходит дерево экрана и ищет то, что видно в раскладке строк, а не в дереве Android: слово, перенесённое посреди слова
  * (WORDBREAK), молча обрезанный конец текста (TRUNC), текст с многоточием (ELLIPSIS), текст за краем окна (OUTSIDE)
- * и надписи, наезжающие друг на друга (OVERLAP). Заодно запоминает высоты нажимаемых плиток и то, прокручивается ли страница.
+ * надписи, наезжающие друг на друга (OVERLAP), и текст, срезанный по высоте без прокрутки (CUT). Заодно запоминает высоты нажимаемых плиток и то, прокручивается ли страница.
  */
-class LayoutProbe {
+class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
     val findings = mutableListOf<LayoutFinding>()
     val tileHeights = mutableListOf<Int>()
     private val labels = mutableListOf<Pair<String, Rect>>()
@@ -28,7 +29,7 @@ class LayoutProbe {
     fun run(root: SemanticsNode): LayoutProbe {
         windowLeft = root.boundsInRoot.left
         windowRight = root.boundsInRoot.right
-        visit(root)
+        visit(root, insideScroll = false, insideStrip = false)
         for (i in labels.indices) {
             for (j in i + 1 until labels.size) {
                 val a = labels[i].second
@@ -41,14 +42,38 @@ class LayoutProbe {
         return this
     }
 
-    private fun visit(node: SemanticsNode) {
+    private fun visit(node: SemanticsNode, insideScroll: Boolean, insideStrip: Boolean) {
         val config = node.config
         val parts = config.getOrNull(SemanticsProperties.Text)
-        if (!parts.isNullOrEmpty()) inspect(node, parts.joinToString(" ") { it.text })
+        if (!parts.isNullOrEmpty()) {
+            val text = parts.joinToString(" ") { it.text }
+            inspect(node, text)
+            // Текст, не влезший по высоте там, где прокручивать нечего, пропадает без следа.
+            // В горизонтальной ленте то, что уехало за край, проверять нечем: оно покажется при листании.
+            val scrolledAway = insideStrip && node.boundsInRoot.width < node.size.width - 1f
+            if (!insideScroll && !scrolledAway && node.boundsInRoot.height < node.size.height - 1f) findings += LayoutFinding("CUT", text)
+        }
         val axis = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
         if (axis != null && axis.maxValue() > 0f) scrollable = true
         if (config.getOrNull(SemanticsActions.OnClick) != null) tileHeights += node.size.height
-        node.children.forEach { visit(it) }
+        if (config.getOrNull(SemanticsProperties.TestTag) == HOUR_COLUMN_TAG) inspectHourColumn(node)
+        val scrolls = insideScroll || (axis != null && axis.maxValue() > 0f)
+        val sideways = config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)
+        val strip = insideStrip || (sideways != null && sideways.maxValue() > 0f)
+        node.children.forEach { visit(it, scrolls, strip) }
+    }
+
+    /**
+     * Подпись в колонке часа должна входить в подсветку выбранного часа (она уже колонки на 4 dp): сама подсветка видна
+     * только после нажатия, поэтому сравниваются ширины.
+     */
+    private fun inspectHourColumn(column: SemanticsNode) {
+        for (child in column.children) {
+            val parts = child.config.getOrNull(SemanticsProperties.Text) ?: continue
+            if (child.size.width > column.size.width - HOUR_HIGHLIGHT_NARROWER_DP * density) {
+                findings += LayoutFinding("TIGHT", parts.joinToString(" ") { it.text })
+            }
+        }
     }
 
     private fun inspect(node: SemanticsNode, text: String) {
@@ -77,7 +102,7 @@ class LayoutProbe {
     }
 
     /** Одна строка итога для окна: прокрутка, высоты плиток в dp, находки по видам с примером. */
-    fun summary(case: LayoutCase, density: Float = LayoutCase.DENSITY): String {
+    fun summary(case: LayoutCase): String {
         val heights = tileHeights.map { (it / density).toInt() }
         val kinds = findings.groupBy { it.kind }.entries.joinToString(" ") { (kind, list) ->
             "$kind:${list.size}[${list.first().text.take(28).replace('\n', ' ')}]"
@@ -86,6 +111,8 @@ class LayoutProbe {
     }
 
     private companion object {
+        const val HOUR_HIGHLIGHT_NARROWER_DP = 4f
+
         /** Пересечение надписей меньше этого (px) в обе стороны не считается. */
         const val OVERLAP_PX = 3f
 

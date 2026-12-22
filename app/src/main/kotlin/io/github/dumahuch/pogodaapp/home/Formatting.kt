@@ -53,6 +53,16 @@ object HourlyGeometry {
     const val COLUMN_WIDTH = 58f
     const val HEIGHT = 172f
 
+    /** Запас колонки сверх ширины подписи «Сейчас»: подсветка выбранного часа уже колонки на 4 dp, остаётся по 3 dp. */
+    private const val NOW_LABEL_ROOM = 10f
+
+    /**
+     * Ширина колонки часа, dp: обычная [scaled], а если подпись «Сейчас» шириной [nowLabel] в неё с запасом не входит
+     * (русский язык при шрифте 1,3 и 2,0), колонка шире. [nowLabel] 0: подписи «Сейчас» на ленте нет.
+     */
+    fun columnWidth(scaled: Float, nowLabel: Float): Float =
+        if (nowLabel > 0f) maxOf(scaled, nowLabel + NOW_LABEL_ROOM) else scaled
+
     /** Лента без воды: зона осадков (40 единиц колонки) не нужна, ниже самой низкой точки кривой остаётся запас. */
     const val HEIGHT_DRY = 128f
 

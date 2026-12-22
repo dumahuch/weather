@@ -55,4 +55,12 @@ class FontScaleTest {
         assertTrue(isLargeFont(2.0f))
         assertEquals(LARGE_STRIP_SCALE, hourStripScale(2.0f))
     }
+
+    @Test
+    fun shortMapWindowDependsOnHeightAndFont() {
+        assertTrue(isShortMapWindow(390f, 1f))
+        assertTrue(isShortMapWindow(640f, 2f))
+        assertFalse(isShortMapWindow(640f, 1f))
+        assertFalse(isShortMapWindow(780f, 2f))
+    }
 }
