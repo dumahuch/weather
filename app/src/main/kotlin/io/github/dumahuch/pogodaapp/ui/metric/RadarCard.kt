@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -99,7 +100,7 @@ internal fun RadarCard(place: Place, zone: ZoneId, drizzleNow: Boolean = false) 
                     } else {
                         stringResource(R.string.notify_rain_in, RainSoon.roundedMinutes(outlook.inMinutes))
                     }
-                    RainOutlook.Dry -> stringResource(if (drizzleNow) R.string.radar_dry_drizzle else R.string.radar_dry)
+                    RainOutlook.Dry -> stringResource(if (drizzleNow) R.string.radar_dry_drizzle else R.string.precip_today_none)
                     RainOutlook.Unknown -> stringResource(R.string.radar_failed)
                 }
                 words to spell?.let { stringResource(R.string.radar_until, clockText(it.end, zone), precipitationText(it.totalMm, locale)) }
@@ -112,9 +113,10 @@ internal fun RadarCard(place: Place, zone: ZoneId, drizzleNow: Boolean = false) 
             val strip = RadarStrip.of(current.frames, current.at)
             if (strip.isNotEmpty()) {
                 val words = stringArrayResource(R.array.rain_intensity)
+                val rainColors = remember(palette) { palette.rainColors() }
                 val dry = RadarStrip.isDry(strip)
                 // Сухо: легенда ступеней и шкала «мм/ч» ничего не говорят (дизайн-система, раздел 6), остаётся ровная линия.
-                if (!dry) MapLegend(words.mapIndexed { i, word -> Triple(Mark.Square, RainColors[i], word) }, Modifier.padding(top = 12.dp))
+                if (!dry) MapLegend(words.mapIndexed { i, word -> Triple(Mark.Square, rainColors[i], word) }, Modifier.padding(top = 12.dp))
                 RadarBars(strip, locale, dry, Modifier.fillMaxWidth().height(RADAR_BARS_DP.dp).padding(top = 8.dp).clearAndSetSemantics { })
                 RadarAxis(strip, zone)
             }
@@ -133,6 +135,7 @@ private fun RadarBars(strip: List<RadarFrame>, locale: Locale, dry: Boolean, mod
     val max = maxOf(MIN_RADAR_SCALE, strip.maxOf { it.mmPerHour })
     val scale = "${precipitationText(max, locale)} ${stringResource(R.string.pg_mm_h)}"
     val scaleStyle = pogodaText(11f, 600, color = palette.ink2, tabular = true)
+    val rainColors = remember(palette) { palette.rainColors() }
     Canvas(modifier) {
         val slot = size.width / RadarStrip.FRAMES
         val bar = slot * BAR_SHARE
@@ -150,7 +153,7 @@ private fun RadarBars(strip: List<RadarFrame>, locale: Locale, dry: Boolean, mod
                 drawRoundRect(palette.ink.copy(alpha = 0.22f), Offset(x, size.height - floor), Size(bar, floor), CornerRadius(floor / 2))
             } else {
                 val h = maxOf(floor * 2, (frame.mmPerHour / max).toFloat().coerceAtMost(1f) * area)
-                drawRoundRect(RainColors[rainLevel(frame.mmPerHour)], Offset(x, size.height - h), Size(bar, h), CornerRadius(minOf(bar / 2, 3.dp.toPx())))
+                drawRoundRect(rainColors[rainLevel(frame.mmPerHour)], Offset(x, size.height - h), Size(bar, h), CornerRadius(minOf(bar / 2, 3.dp.toPx())))
             }
         }
     }

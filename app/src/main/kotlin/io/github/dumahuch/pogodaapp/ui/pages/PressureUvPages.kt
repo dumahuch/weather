@@ -31,6 +31,7 @@ import io.github.dumahuch.pogodaapp.forecast.UvLevel
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.LevelPill
+import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.uvLevelLabel
@@ -152,10 +153,11 @@ internal fun PressurePage(ctx: PageState) {
         // Не уже 6 единиц, чтобы ровный день не выглядел скачущим; три линии сетки: низ, середина, верх дня.
         val pad = maxOf(1.0, (6.0 - (high - low)) / 2)
         val grid = listOf(low, (low + high) / 2, high).map { it to "${it.roundToInt()} $short" }.distinctBy { it.second }
-        ChartCard(title = hourlyTitle(ctx), legend = pastFutureLegend(ctx, PressureLine)) {
+        val line = LocalPogodaPalette.current.dataTone(PressureLine)
+        ChartCard(title = hourlyTitle(ctx), legend = pastFutureLegend(ctx, line)) {
             val unit = "${stringResource(R.string.tile_pressure)}, ${hourlyTitle(ctx)}"
             HourLine(
-                values, nowIndex, PressureLine, low - pad, high + pad, grid,
+                values, nowIndex, line, low - pad, high + pad, grid,
                 description = "$unit: ${low.roundToInt()}–${high.roundToInt()} $short",
             )
         }
@@ -209,7 +211,9 @@ private const val MIN_DAY_SPAN = 6.0
  */
 @Composable
 private fun DayLine(values: List<Double?>, nowIndex: Int?) {
-    val ink = LocalPogodaPalette.current.ink
+    val palette = LocalPogodaPalette.current
+    val ink = palette.ink
+    val color = remember(palette) { palette.dataTone(PressureLine) }
     val known = values.filterNotNull()
     // Для чтения с экрана: размах за сутки (полдень и сама линия видны только глазами).
     val range = if (known.size >= 2) {
@@ -230,7 +234,7 @@ private fun DayLine(values: List<Double?>, nowIndex: Int?) {
         }
         fun path(list: List<Offset>) = Path().apply { list.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
         if (nowIndex == null) {
-            drawPath(path(points.map { it.first }), PressureLine, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(path(points.map { it.first }), color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
             return@Canvas
         }
         val future = points.filter { it.second >= nowIndex }.map { it.first }
@@ -242,7 +246,7 @@ private fun DayLine(values: List<Double?>, nowIndex: Int?) {
             )
         }
         val past = points.filter { it.second <= nowIndex }.map { it.first }
-        if (past.size >= 2) drawGlowPath(path(past), PressureLine, 2.dp.toPx())
+        if (past.size >= 2) drawGlowPath(path(past), color, 2.dp.toPx())
     }
 }
 

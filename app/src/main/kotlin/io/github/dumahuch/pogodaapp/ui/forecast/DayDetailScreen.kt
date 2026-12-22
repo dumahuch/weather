@@ -80,13 +80,10 @@ fun DayDetailScreen(
             .statusBarsPadding()
             .verticalScroll(scroll),
     ) {
-        val title = if (isToday) stringResource(R.string.today) else dayName(date, dayNames)
-        Text(
-            "$title, ${fullDate(date, locale)}",
-            style = pogodaText(20f, 600, lineHeight = 1.2f),
-            maxLines = 1,
-            modifier = Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp),
-        )
+        // Тот же заголовок, что у остальных страниц: день недели словом, справа дата (решение Димы 22.12.2026).
+        val title = if (isToday) stringResource(R.string.today) else weekdayName(date, locale)
+        val dateLine = if (isToday) "${dayName(date, dayNames)}, ${fullDate(date, locale)}" else fullDate(date, locale)
+        PageTitle(title, dateLine, Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
 
         // Шапка на подложке, как «По часам»: на небе без неё текст терялся (Дима 26.11.2026).
         OnGlass(LocalGlass.current) {
@@ -113,7 +110,7 @@ fun DayDetailScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         if (hours.isNotEmpty()) {
             HourlyFrame(
                 modifier = Modifier.padding(horizontal = 20.dp),

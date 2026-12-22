@@ -21,6 +21,7 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.details.DetailsScreen
+import io.github.dumahuch.pogodaapp.ui.forecast.DayDetailScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.ForecastScreen
 import io.github.dumahuch.pogodaapp.ui.home.Caption
 import io.github.dumahuch.pogodaapp.ui.home.CaptionGlyph
@@ -45,7 +46,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Экраны «Главная», «Подробно» и «Прогноз» по сетке окон, шрифтов и языков (Robolectric + Roborazzi, без телефона).
+ * Экраны «Главная», «Подробно», «Прогноз» и страница дня по сетке окон, шрифтов и языков (Robolectric + Roborazzi, без телефона).
  * Снимки и итог по каждому сочетанию кладутся в app/build/layout. Любая находка (слово разорвано, текст обрезан,
  * вылез за окно, надписи наехали друг на друга) валит тест, а значит и слияние.
  */
@@ -74,13 +75,35 @@ class ScreensLayoutTest : LayoutTestBase() {
     fun homeEnglish() = runScreen("home", "en") { HomeScreen(it, false, false, actions) }
 
     @Test
-    fun forecastRussian() = runScreen("forecast", "ru") { ForecastScreen(it, false, 0, actions, {}, {}) }
+    fun forecastRussian() = runForecast("ru")
 
     @Test
-    fun forecastGerman() = runScreen("forecast", "de") { ForecastScreen(it, false, 0, actions, {}, {}) }
+    fun forecastGerman() = runForecast("de")
 
     @Test
-    fun forecastEnglish() = runScreen("forecast", "en") { ForecastScreen(it, false, 0, actions, {}, {}) }
+    fun forecastEnglish() = runForecast("en")
+
+    /** Обе недели: у них разные слова в верхней карточке. */
+    private fun runForecast(language: String) = runAll(
+        listOf(0, 1).map { week ->
+            { runGrid("forecast$week", language) { ForecastScreen(LayoutFixtures.twoWeeks(), false, week, actions, {}, {}) } }
+        },
+    )
+
+    @Test
+    fun dayRussian() = runDay("ru")
+
+    @Test
+    fun dayGerman() = runDay("de")
+
+    @Test
+    fun dayEnglish() = runDay("en")
+
+    /** Страница дня (22.12.2026: в узком окне с крупным шрифтом обрезались числа на плитках, а проверки её не было). */
+    private fun runDay(language: String) = runGrid("day", language) {
+        val content = LayoutFixtures.twoWeeks()
+        DayDetailScreen(content, content.forecast.days[1].date, {})
+    }
 
     @Test
     fun settingsRussian() = runSettings("ru")

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
@@ -55,7 +56,7 @@ fun StateCard(
         modifier
             .fillMaxWidth()
             .glassCard(shape, glass)
-            .padding(18.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LineIconView(icon, 30.dp, palette.accent)
@@ -74,15 +75,15 @@ private fun ActionButton(label: String, onClick: () -> Unit, modifier: Modifier 
     Box(
         modifier
             .defaultMinSize(minHeight = 48.dp)
-            .focusRing(RoundedCornerShape(Radius.Medium))
+            .focusRing(CapsuleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             Modifier
                 .height(34.dp)
-                .background(LocalPogodaPalette.current.button2, RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp),
+                .background(LocalPogodaPalette.current.button2, CapsuleShape)
+                .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(label, style = pogodaText(13f, 600))
@@ -93,7 +94,7 @@ private fun ActionButton(label: String, onClick: () -> Unit, modifier: Modifier 
 /** Строка «Нет сети · данные N ч назад» под сводкой погоды (оранжевая подсветка, как в макете). */
 @Composable
 fun OfflinePill(title: String, age: String, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(Radius.Medium)
     val warning = LocalPogodaPalette.current.warning
     Row(
         modifier

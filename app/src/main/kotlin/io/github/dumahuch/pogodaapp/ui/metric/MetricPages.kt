@@ -407,6 +407,7 @@ private fun DayBars(values: List<Double?>, modifier: Modifier) {
         val amount = "${dayPrecipitationText(peak.value ?: 0.0, LocalLocale.current.platformLocale)} ${stringResource(R.string.mm_unit)}"
         stringResource(R.string.a11y_rain_peak, hourClockText(peak.index), amount)
     }
+    val rainColors = remember(palette) { palette.rainColors() }
     Canvas(modifier.height(28.dp).semantics { contentDescription = description }) {
         val max = maxOf(MIN_RAIN_SCALE_MM, values.filterNotNull().maxOrNull() ?: 0.0)
         val step = size.width / HOURS
@@ -417,7 +418,7 @@ private fun DayBars(values: List<Double?>, modifier: Modifier) {
             val value = v ?: 0.0
             if (value <= 0) return@forEachIndexed
             val height = maxOf(5.dp.toPx(), (value / max).toFloat() * size.height)
-            drawRoundRect(RainColors[rainLevel(value)], Offset(h * step + (step - w) / 2, size.height - height), Size(w, height), CornerRadius(w / 2))
+            drawRoundRect(rainColors[rainLevel(value)], Offset(h * step + (step - w) / 2, size.height - height), Size(w, height), CornerRadius(w / 2))
         }
     }
 }
@@ -448,7 +449,6 @@ internal fun HumidityPage(ctx: PageContext) {
         value = humidity?.toString() ?: "–",
         unit = "%",
         word = dew?.let { feelOf(it) },
-        wordDot = dew?.let { feelColor(it) },
         note = dew?.let { "$dewLabel ${temperatureText(it)}" },
         symbol = { dew?.let { StepGauge(dewFraction(it), DewBands, DewColors) } },
     ) {

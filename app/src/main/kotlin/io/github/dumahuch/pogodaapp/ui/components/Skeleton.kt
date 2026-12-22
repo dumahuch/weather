@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.surfaceNested
 
 /**
  * Прозрачность заглушек: мягко мигает, пока не пришли данные.
@@ -95,18 +97,26 @@ fun HourlySkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** Заглушка вместо строк списка по дням: название дня, значок и полоска температур. */
+/** Заглушка вместо строк списка по дням: плашки дней с названием, значком и полоской температур. */
 @Composable
 fun DayRowsSkeleton(rows: Int, modifier: Modifier = Modifier) {
     val alpha = skeletonAlpha()
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         repeat(rows) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .background(LocalPogodaPalette.current.surfaceNested(), RoundedCornerShape(Radius.Medium))
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 Block(54.dp, 14.dp, RoundedCornerShape(8.dp), alpha)
                 Block(24.dp, 24.dp, CircleShape, alpha)
                 Block(150.dp, 8.dp, RoundedCornerShape(8.dp), alpha)
@@ -115,7 +125,7 @@ fun DayRowsSkeleton(rows: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** Заглушка вместо плиток вкладки «Подробно»: широкая плитка, две пары плиток и ещё одна широкая. */
+/** Заглушка вместо плиток вкладки «Подробно»: две пары плиток и широкая «Солнце и Луна». */
 @Composable
 fun DetailsSkeleton(modifier: Modifier = Modifier) {
     val alpha = skeletonAlpha()
@@ -125,9 +135,9 @@ fun DetailsSkeleton(modifier: Modifier = Modifier) {
     fun Tile(height: Dp, tileModifier: Modifier = Modifier) {
         Box(tileModifier.height(height).alpha(alpha).background(tint, shape))
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        repeat(3) {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(2) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(132.dp, Modifier.weight(1f).fillMaxHeight())
                 Tile(132.dp, Modifier.weight(1f).fillMaxHeight())
             }

@@ -65,6 +65,7 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
 import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
@@ -260,7 +261,7 @@ internal fun DaysCard(
             .glassCard(CardShape, LocalGlass.current)
             .padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp),
     ) {
-        Text(title ?: stringResource(R.string.forecast_7_days), style = pogodaText(13f, 700), modifier = Modifier.padding(horizontal = 8.dp))
+        CardTitle(title ?: stringResource(R.string.forecast_7_days), Modifier.padding(horizontal = 8.dp))
         Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) { legend() }
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
             dates.forEach { date ->

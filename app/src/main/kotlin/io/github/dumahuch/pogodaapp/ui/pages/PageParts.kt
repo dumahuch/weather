@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.ui.pages
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -64,6 +65,7 @@ import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.dataEdge
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
@@ -98,6 +100,8 @@ internal val PressureLine = Color(0xFFB9A6F2)
 
 /**
  * Карточка «Сейчас»: заголовок, крупное значение с единицей, главное слово, пояснение, символ справа и сведения ниже.
+ * Число стоит сразу под заголовком на всех страницах, какой бы высоты ни был символ. Точка цвета ступени [wordDot] только
+ * там, где ступень не показывает сам символ (полукруг).
  */
 @Composable
 internal fun NowCard(
@@ -113,7 +117,7 @@ internal fun NowCard(
     val palette = LocalPogodaPalette.current
     Card {
         CardTitle(title)
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(value, style = pogodaText(30f, 300, lineHeight = 1.1f, letterSpacing = (-0.5f).sp, tabular = true), maxLines = 1)
@@ -123,7 +127,7 @@ internal fun NowCard(
                 }
                 word?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        wordDot?.let { dot -> Box(Modifier.padding(end = 8.dp).size(11.dp).background(dot, CircleShape)) }
+                        wordDot?.let { dot -> Box(Modifier.padding(end = 8.dp).size(10.dp).background(dot, CircleShape)) }
                         Text(it, style = pogodaText(18f, 600, lineHeight = 1.2f))
                     }
                 }
@@ -169,6 +173,9 @@ internal fun StepGauge(fraction: Float, bands: List<Float>, colors: List<Color>,
         drawCircle(colors[band.coerceAtMost(colors.lastIndex)], 4.dp.toPx(), at)
     }
 }
+
+/** Квадратик цвета самого сильного часа. */
+private val PeakMark = RoundedCornerShape(3.dp)
 
 /** Часов в сутках: значения графиков стоят по часу суток (0…23), ось от 00 до 24. */
 internal const val HOURS = 24
@@ -342,7 +349,7 @@ internal fun HourBars(
         val best = peak?.let { values[it] }
         if (peak != null && best != null) {
             Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(9.dp).background(colorOf(best), RoundedCornerShape(3.dp)))
+                Box(Modifier.size(9.dp).background(colorOf(best), PeakMark).border(1.dp, palette.dataEdge(colorOf(best)), PeakMark))
                 Text(
                     stringResource(R.string.pg_peak_line, extremeLabel, brief(best), stringResource(R.string.metric_at, hourClockText(peak))),
                     style = pogodaText(11.5f, 500, color = palette.ink2, tabular = true),
@@ -385,6 +392,7 @@ internal fun HourBars(
                 }
                 val h = maxOf(4.dp.toPx(), (value / max * (bottom - top)).toFloat())
                 val color = colorOf(value)
+                val edge = palette.dataEdge(color)
                 if (nowIndex != null && i > nowIndex) {
                     // Прогноз: контур того же цвета внутри размеров столбика.
                     drawRoundRect(
@@ -396,6 +404,17 @@ internal fun HourBars(
                     )
                 } else {
                     drawRoundRect(color, Offset(cx - half, bottom - h), Size(2 * half, h), CornerRadius(half))
+                }
+                // Тонкий тёмный контур снаружи: жёлтый и салатовый на дневном стекле без него не видны.
+                if (edge != Color.Transparent) {
+                    val thin = 0.8.dp.toPx()
+                    drawRoundRect(
+                        edge,
+                        Offset(cx - half - thin / 2, bottom - h - thin / 2),
+                        Size(2 * half + thin, h + thin),
+                        CornerRadius(half + thin / 2),
+                        style = Stroke(thin),
+                    )
                 }
             }
             hourAxis(measurer, style, ::x, size.height - 16.dp.toPx())
@@ -425,10 +444,20 @@ internal fun MapLegend(items: List<Triple<Mark, Color, String>>, modifier: Modif
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Canvas(Modifier.size(width = if (mark == Mark.Square || mark == Mark.Tick || mark == Mark.Outline) 9.dp else if (mark == Mark.Arrow) 12.dp else 16.dp, height = 10.dp)) {
                     val y = size.height / 2
+                    val edge = palette.dataEdge(color)
                     when (mark) {
-                        Mark.Line -> drawLine(color, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
+                        Mark.Line -> {
+                            if (edge != Color.Transparent) drawLine(edge, Offset(0f, y), Offset(size.width, y), 5.dp.toPx(), StrokeCap.Round)
+                            drawLine(color, Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
+                        }
                         Mark.Dots -> drawLine(color, Offset(1.dp.toPx(), y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round, PathEffect.dashPathEffect(floatArrayOf(0.1f, 4.dp.toPx())))
-                        Mark.Square -> drawRoundRect(color, Offset(0f, (size.height - size.width) / 2), Size(size.width, size.width), CornerRadius(3.dp.toPx()))
+                        Mark.Square -> {
+                            val at = Offset(0f, (size.height - size.width) / 2)
+                            drawRoundRect(color, at, Size(size.width, size.width), CornerRadius(3.dp.toPx()))
+                            if (edge != Color.Transparent) {
+                                drawRoundRect(edge, at, Size(size.width, size.width), CornerRadius(3.dp.toPx()), style = Stroke(1.dp.toPx()))
+                            }
+                        }
                         Mark.Tick -> drawLine(color, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 2.dp.toPx(), StrokeCap.Round)
                         Mark.Outline -> drawRoundRect(
                             color,

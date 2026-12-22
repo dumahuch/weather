@@ -41,6 +41,8 @@ import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.FitText
+import io.github.dumahuch.pogodaapp.ui.components.LEVEL_PILL_FILL
+import io.github.dumahuch.pogodaapp.ui.components.LEVEL_PILL_LINE
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -106,7 +108,7 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
             else -> stringResource(R.string.sun_moon_until_sunrise, durationText(Duration.between(now, run.to)))
         }
         // Длинная немецкая строка («Sonnenaufgang in 11 Std. 48 Min.») переносится по словам, а не обрезается (17.12.2026).
-        FitText(big, pogodaText(22f, 300, lineHeight = 1.15f, tabular = true), maxLines = if (large) 3 else 2)
+        FitText(big, pogodaText(22f, 300, lineHeight = 1.15f), maxLines = if (large) 3 else 2)
         if (run != null) {
             val density = LocalDensity.current
             val sizing = if (fit.forcedPx >= 0) {
@@ -161,18 +163,18 @@ private fun shootingText(event: ShootingEvent, time: String): String = stringRes
     time,
 )
 
-/** Метка ближайшего события для съёмки (синий час, золотой час, восход, закат) цвета солнца. */
+/** Метка ближайшего события для съёмки (синий час, золотой час, восход, закат): синий час синий, остальное цвета солнца. */
 @Composable
 private fun ShootingChip(event: ShootingEvent, time: String) {
-    val sun = rgb(SunMoonColors.SUN)
+    val tint = rgb(if (event == ShootingEvent.BlueHour) SunMoonColors.BLUE else SunMoonColors.SUN)
     Text(
         shootingText(event, time),
         style = pogodaText(11.5f, 700),
         maxLines = 2,
         modifier = Modifier
-            .background(sun.copy(alpha = 0.2f), RoundedCornerShape(Radius.Small))
-            .border(1.dp, sun.copy(alpha = 0.45f), RoundedCornerShape(Radius.Small))
-            .padding(horizontal = 9.dp, vertical = 2.dp),
+            .background(tint.copy(alpha = LEVEL_PILL_FILL), RoundedCornerShape(Radius.Small))
+            .border(1.dp, tint.copy(alpha = LEVEL_PILL_LINE), RoundedCornerShape(Radius.Small))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 

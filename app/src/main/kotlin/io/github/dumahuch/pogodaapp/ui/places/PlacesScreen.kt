@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -70,6 +69,7 @@ import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
+import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlinx.coroutines.flow.drop
@@ -139,7 +139,7 @@ private fun ListPage(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Header(title = stringResource(R.string.places_title))
+        PageTitle(stringResource(R.string.places_title), date = null)
         OnGlass(glass) {
             Column(Modifier.fillMaxWidth().glassCard(CardShape, glass)) {
                 PlaceRow(
@@ -260,17 +260,18 @@ private fun SearchPage(
     }
 }
 
+/** Найденные места на карточке; пока их нет, вместо неё строка о том, что происходит. */
 @Composable
 private fun ResultsCard(results: SearchResults, onPick: (PlaceSuggestion) -> Unit) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
-    Column(Modifier.fillMaxWidth().glassCard(CardShape, glass)) {
-        when (results) {
-            SearchResults.Idle -> InfoLine(stringResource(R.string.places_search_idle))
-            SearchResults.Loading -> InfoLine(stringResource(R.string.places_search_loading))
-            SearchResults.Empty -> InfoLine(stringResource(R.string.places_search_empty))
-            SearchResults.Failed -> InfoLine(stringResource(R.string.places_search_failed))
-            is SearchResults.Found -> results.items.forEachIndexed { index, item ->
+    when (results) {
+        SearchResults.Idle -> InfoLine(stringResource(R.string.places_search_idle))
+        SearchResults.Loading -> InfoLine(stringResource(R.string.places_search_loading))
+        SearchResults.Empty -> InfoLine(stringResource(R.string.places_search_empty))
+        SearchResults.Failed -> InfoLine(stringResource(R.string.places_search_failed))
+        is SearchResults.Found -> Column(Modifier.fillMaxWidth().glassCard(CardShape, glass)) {
+            results.items.forEachIndexed { index, item ->
                 if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
                 SuggestionRow(item, onClick = { onPick(item) })
             }
@@ -278,12 +279,13 @@ private fun ResultsCard(results: SearchResults, onPick: (PlaceSuggestion) -> Uni
     }
 }
 
+/** Просто строка, без карточки: на карточке в одну строку она выглядела кнопкой, как «Определить место» над ней (22.12.2026). */
 @Composable
 private fun InfoLine(text: String) {
     Text(
         text,
-        style = pogodaText(14f, 500, color = LocalPogodaPalette.current.ink2, lineHeight = 1.45f),
-        modifier = Modifier.padding(16.dp),
+        style = pogodaText(14f, 500, color = LocalPogodaPalette.current.ink, lineHeight = 1.45f),
+        modifier = Modifier.padding(horizontal = 4.dp),
     )
 }
 
@@ -311,11 +313,6 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
             )
         }
     }
-}
-
-@Composable
-private fun Header(title: String) {
-    Text(title, style = pogodaText(20f, 600, lineHeight = 1.2f), maxLines = 1, modifier = Modifier.semantics { heading() })
 }
 
 /**

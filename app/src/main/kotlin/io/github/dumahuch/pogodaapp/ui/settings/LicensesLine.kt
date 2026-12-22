@@ -34,6 +34,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.settings.CardFill
+import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.components.forCards
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -124,7 +125,7 @@ private fun LicensesWindow(onClose: () -> Unit) {
                 Modifier
                     .align(Alignment.End)
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(CapsuleShape)
                     .clickable(role = Role.Button, onClick = onClose)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,

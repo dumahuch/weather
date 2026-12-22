@@ -34,6 +34,7 @@ import io.github.dumahuch.pogodaapp.map.RainPalette
 import io.github.dumahuch.pogodaapp.map.TemperatureField
 import io.github.dumahuch.pogodaapp.map.WindField
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -112,12 +113,12 @@ private fun ScaleLegend(
     val ends = if (fontScale > 1f) 7.dp * fontScale else 6.dp
     Column(
         modifier
-            .glassButton(RoundedCornerShape(10.dp), glass)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .glassButton(RoundedCornerShape(Radius.Medium), glass)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         // Подписи стоят в своём столбце справа от полосы: его ширина по самой длинной подписи, рамка её вмещает.
         Row(Modifier.padding(vertical = ends).height(barHeight)) {
-            Box(Modifier.size(width = 8.dp, height = barHeight).background(Brush.verticalGradient(colors), RoundedCornerShape(3.dp)))
+            Box(Modifier.size(width = 8.dp, height = barHeight).background(Brush.verticalGradient(colors), RoundedCornerShape(4.dp)))
             Spacer(Modifier.width(6.dp))
             Box(Modifier.height(barHeight)) {
                 for ((label, position) in marks) {
@@ -143,13 +144,13 @@ private fun LyingLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
         modifier
             .widthIn(max = LyingLegendMaxWidth)
             .fillMaxWidth()
-            .glassButton(RoundedCornerShape(10.dp), glass)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .glassButton(RoundedCornerShape(Radius.Medium), glass)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Box(Modifier.fillMaxWidth().height(8.dp).background(Brush.horizontalGradient(colors.asReversed()), RoundedCornerShape(3.dp)))
+            Box(Modifier.fillMaxWidth().height(8.dp).background(Brush.horizontalGradient(colors.asReversed()), RoundedCornerShape(4.dp)))
             // Каждая подпись серединой у своего значения, крайние прижаты внутрь полосы. Если соседние сходятся
             // (узкое окно и крупный шрифт), остаются подписи через одну.
             val style = pogodaText(11f, 500, color = palette.ink, tabular = true)

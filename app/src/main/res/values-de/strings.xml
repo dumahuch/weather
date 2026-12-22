@@ -57,34 +57,57 @@
     <string name="forecast_7_days">7 Tage</string>
     <string name="forecast_this_week">Diese Woche</string>
     <string name="forecast_next_week">Nächste Woche</string>
-    <string name="week_dry">Trocken</string>
-    <string name="week_dry_clear">Trocken und sonnig</string>
-    <string name="week_dry_cloudy">Trocken und bedeckt</string>
+    <string name="week_dry">Die ganze Woche trocken</string>
+    <string name="week_dry_clear">Die ganze Woche trocken und sonnig</string>
+    <string name="week_dry_cloudy">Die ganze Woche trocken und bedeckt</string>
     <string name="week_rain">Regen %1$s</string>
     <string name="week_rain_maybe">Regen möglich %1$s</string>
     <string name="week_snow">Schnee %1$s</string>
     <string name="week_snow_maybe">Schnee möglich %1$s</string>
     <string name="week_precip">Niederschlag %1$s</string>
     <string name="week_precip_maybe">Niederschlag möglich %1$s</string>
-    <string name="week_precip_several">Niederschlag: %1$s</string>
-    <string name="week_precip_several_maybe">Niederschlag möglich: %1$s</string>
-    <string name="week_precip_most">Fast jeden Tag Niederschlag</string>
-    <string name="week_o_dry">Voraussichtlich trocken</string>
-    <string name="week_o_dry_clear">Voraussichtlich trocken und sonnig</string>
-    <string name="week_o_dry_cloudy">Voraussichtlich trocken und bedeckt</string>
+    <string name="week_o_dry">Voraussichtlich die ganze Woche trocken</string>
+    <string name="week_o_dry_clear">Voraussichtlich die ganze Woche trocken und sonnig</string>
+    <string name="week_o_dry_cloudy">Voraussichtlich die ganze Woche trocken und bedeckt</string>
     <string name="week_o_rain">Regen wahrscheinlich %1$s</string>
     <string name="week_o_snow">Schnee wahrscheinlich %1$s</string>
     <string name="week_o_precip">Niederschlag wahrscheinlich %1$s</string>
-    <string name="week_o_precip_several">Niederschlag wahrscheinlich: %1$s</string>
-    <string name="week_o_precip_most">Fast jeden Tag wahrscheinlich Niederschlag</string>
-    <string name="week_o_temp_range">Erwartet: von %1$s bis %2$s</string>
-    <string name="week_o_trend_warmer">Zum Ende der Woche voraussichtlich wärmer</string>
-    <string name="week_o_trend_colder">Zum Ende der Woche voraussichtlich kälter</string>
-    <string name="week_temp_range">Von %1$s bis %2$s</string>
-    <string name="week_trend_warmer">Zum Ende der Woche wird es wärmer</string>
-    <string name="week_trend_colder">Zum Ende der Woche wird es kälter</string>
     <string name="week_today">heute</string>
     <string name="week_tomorrow">morgen</string>
+    <string name="week_most_days">fast jeden Tag</string>
+    <string name="week_every_day">jeden Tag</string>
+    <string name="week_except">%1$s, trocken nur %2$s</string>
+    <string name="week_from_today">von heute</string>
+    <string name="week_from_tomorrow">von morgen</string>
+    <string name="week_from_to">%1$s %2$s</string>
+    <string name="week_wettest">Am meisten %1$s, etwa %2$s</string>
+    <string name="week_only_amount">Etwa %1$s Niederschlag</string>
+    <string name="week_day_temps">Tagsüber von %1$s bis\u00A0%2$s</string>
+    <string name="week_day_temps_flat">Tagsüber um %1$s</string>
+    <string name="week_warmest">am wärmsten %1$s</string>
+    <string name="week_warming">Zum Ende der Woche wird es wärmer: tagsüber von\u00A0%1$s auf\u00A0%2$s</string>
+    <string name="week_cooling">Zum Ende der Woche wird es kälter: tagsüber von\u00A0%1$s auf\u00A0%2$s</string>
+    <string name="week_night">Nachts bis\u00A0%1$s</string>
+    <string name="week_night_frost">Nachts Frost bis\u00A0%1$s</string>
+    <string name="week_gusts">%1$s Böen bis\u00A0%2$s</string>
+    <string-array name="week_days_from">
+        <item>von Montag</item>
+        <item>von Dienstag</item>
+        <item>von Mittwoch</item>
+        <item>von Donnerstag</item>
+        <item>von Freitag</item>
+        <item>von Samstag</item>
+        <item>von Sonntag</item>
+    </string-array>
+    <string-array name="week_days_to">
+        <item>bis Montag</item>
+        <item>bis Dienstag</item>
+        <item>bis Mittwoch</item>
+        <item>bis Donnerstag</item>
+        <item>bis Freitag</item>
+        <item>bis Samstag</item>
+        <item>bis Sonntag</item>
+    </string-array>
     <string-array name="week_days_on">
         <item>am Montag</item>
         <item>am Dienstag</item>
@@ -156,7 +179,7 @@
     <string name="tile_wind">Wind, max.</string>
     <string name="tile_uv">UV-Index</string>
     <string name="tile_daylight">Tageslicht</string>
-    <string name="precip_chance">Wahrscheinlichkeit %1$s</string>
+    <string name="precip_chance">Risiko %1$s</string>
     <string name="gusts_up_to">Böen bis %1$d %2$s</string>
     <!-- Böen mit dem Beaufort-Wort der Böe (Zeile nur ab 20 km/h und über der Stufe des mittleren Winds) -->
     <string name="uv_low">Niedrig</string>
@@ -426,7 +449,7 @@
         <item>Extremes Unwetter</item>
     </string-array>
     <string name="alert_level_line">Stufe %1$d · %2$s</string>
-    <string name="alert_level_of">Stufe %1$d von 4 · %2$s</string>
+    <string name="alert_level_of">%1$d von 4</string>
     <string name="alert_starts_in">in %1$d Min.</string>
     <string name="alert_from">ab %1$s</string>
     <string name="alert_from_tomorrow">morgen ab %1$s</string>
@@ -477,6 +500,7 @@
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>
     <string name="widget_no_data">Keine Daten</string>
     <string name="widget_config_title">Wetter-Widget</string>
+    <string name="widget_bg_title">Hintergrund</string>
     <string name="widget_bg_glass">Glas</string>
     <string name="widget_bg_none">Ohne Hintergrund</string>
     <string name="widget_opacity">Hintergrund-Deckkraft: %1$d %%</string>
@@ -737,7 +761,6 @@
     <string name="pg_air_time_note">Die Uhrzeit ist eine Prognose, Abweichung von etwa ±2 Stunden möglich.</string>
     <string name="pg_air_note">Index EAQI und seine Stufen: Europäische Umweltagentur (EEA). Richtwerte der Schadstoffe: WHO 2021, Tagesmittel, bei Ozon über 8 Stunden. Daten: Modell CAMS über Open-Meteo, nur Europa.</string>
     <string name="pg_pollen_none">Keine</string>
-    <string name="pg_pollen_none_word">Kein Pollenflug</string>
     <string name="pg_pollen_more">Außerdem: %1$s</string>
     <string name="pg_in_alerts">in Benachrichtigungen</string>
     <string name="pg_pollen_note">Belastung: Index des Deutschen Wetterdienstes (DWD) von 0 bis 3 mit Zwischenstufen. Nur Deutschland, aktualisiert gegen 11:00. Datenbasis: Deutscher Wetterdienst.</string>
@@ -769,7 +792,6 @@
     <string name="radar_title">Nächste 2 Stunden</string>
     <string name="radar_source">DWD-Radar</string>
     <string name="radar_raining">Es regnet gerade</string>
-    <string name="radar_dry">Die nächsten 2 Stunden trocken</string>
     <string name="radar_dry_drizzle">Radar sieht keinen Regen, laut Vorhersage Nieselregen</string>
     <string name="radar_until">Bis %1$s · etwa %2$s mm</string>
     <string name="radar_loading">Radar wird geladen…</string>

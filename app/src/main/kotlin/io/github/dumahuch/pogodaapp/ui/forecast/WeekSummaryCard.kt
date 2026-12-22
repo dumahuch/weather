@@ -1,133 +1,248 @@
 package io.github.dumahuch.pogodaapp.ui.forecast
 
 import android.icu.text.ListFormatter
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.DrySky
-import io.github.dumahuch.pogodaapp.forecast.TemperatureTrend
 import io.github.dumahuch.pogodaapp.forecast.WeekPrecipKind
 import io.github.dumahuch.pogodaapp.forecast.WeekPrecipitation
 import io.github.dumahuch.pogodaapp.forecast.WeekSummary
+import io.github.dumahuch.pogodaapp.forecast.WeekTemperatures
+import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.components.LineIconView
-import io.github.dumahuch.pogodaapp.ui.components.LineIcons
+import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.surfaceSelected
+import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
 import java.time.LocalDate
 
-/** Дней с осадками, начиная с которых говорим «почти каждый день» и с которых перечисляем дни сокращённо. */
-private const val MOST_DAYS = 5
-private const val SEVERAL_DAYS = 3
-
 /**
- * Фраза недели над списком дней (макет 26.11.2026, вариант 2): «Сухо и пасмурно. От −4° до 4°. К концу недели теплеет.»
- * На второй неделе ([outlook]) слова осторожнее: «вероятно», «ожидается» (решение Димы 26.11.2026). Правила сводки: [io.github.dumahuch.pogodaapp.forecast.WeekSummaries].
+ * Верхняя карточка «Прогноза» (доска 1 макета 22.12.2026): выбор недели мелкой строкой, под ним главное про осадки
+ * крупнее и подробности мельче. На второй неделе ([week] = 1) главная строка осторожнее («вероятен», решение Димы
+ * 26.11.2026), а миллиметров и порывов нет. [onWeek] равен null, когда второй недели нет: тогда вместо выбора подпись.
+ * [summary] равен null, когда дней слишком мало для фразы. Правила сводки: [io.github.dumahuch.pogodaapp.forecast.WeekSummaries].
  */
 @Composable
-internal fun WeekSummaryCard(summary: WeekSummary, today: LocalDate, outlook: Boolean, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
+internal fun WeekSummaryCard(
+    summary: WeekSummary?,
+    today: LocalDate,
+    week: Int,
+    onWeek: ((Int) -> Unit)?,
+    modifier: Modifier = Modifier,
+) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     Column(
         modifier
             .fillMaxWidth()
-            .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .glassCard(RoundedCornerShape(Radius.Large), LocalGlass.current)
+            // Сверху поле меньше: его добирает высота нажатия выбора недели (48 dp при видимых 28).
+            .padding(start = 16.dp, top = 2.dp, end = 16.dp, bottom = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LineIconView(LineIcons.Calendar, 16.dp, palette.ink2, strokeWidth = 1.8f)
-            Text(stringResource(if (outlook) R.string.forecast_next_week else R.string.forecast_this_week), style = pogodaText(12.5f, 700, color = palette.ink2))
+        if (onWeek != null) {
+            WeekSwitch(week, onWeek)
+        } else {
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                Text(stringResource(R.string.forecast_this_week), style = pogodaText(12.5f, 700, color = palette.ink2))
+            }
         }
-        Text(
-            weekSummaryText(summary, today, outlook),
-            style = pogodaText(16f, 600, lineHeight = 1.35f),
-            modifier = Modifier.padding(top = 8.dp),
-        )
+        if (summary != null) {
+            val outlook = week > 0
+            Text(
+                weekHeadline(summary.precipitation, today, outlook),
+                style = pogodaText(17f, 600, lineHeight = 1.3f).copy(lineBreak = LineBreak.Heading),
+            )
+            Text(
+                weekDetails(summary, today, outlook),
+                style = pogodaText(14f, 500, lineHeight = 1.4f),
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
     }
 }
 
+/**
+ * Переключатель «Эта неделя» / «Следующая неделя» (Дима 26.11.2026: вместо «7 дней» / «14 дней», чтобы дни не
+ * повторялись; 22.12.2026: мелкий, чтобы не заглушал текст). Не помещаются в ряд, так встают друг под другом.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun weekSummaryText(summary: WeekSummary, today: LocalDate, outlook: Boolean): String {
-    val locale = LocalLocale.current.platformLocale
-    val daysOn = stringArrayResource(R.array.week_days_on)
-    val daysShort = stringArrayResource(R.array.days_short)
-    val todayWord = stringResource(R.string.week_today)
-    val tomorrowWord = stringResource(R.string.week_tomorrow)
-    val list = ListFormatter.getInstance(locale)
-    val precipitation = when (val p = summary.precipitation) {
-        is WeekPrecipitation.Dry -> stringResource(
-            when (p.sky) {
-                DrySky.Clear -> if (outlook) R.string.week_o_dry_clear else R.string.week_dry_clear
-                DrySky.Cloudy -> if (outlook) R.string.week_o_dry_cloudy else R.string.week_dry_cloudy
-                DrySky.Plain -> if (outlook) R.string.week_o_dry else R.string.week_dry
-            },
-        )
-        is WeekPrecipitation.Wet -> when {
-            p.dates.size >= MOST_DAYS -> stringResource(if (outlook) R.string.week_o_precip_most else R.string.week_precip_most)
-            p.dates.size >= SEVERAL_DAYS -> stringResource(
-                when {
-                    p.possible -> R.string.week_precip_several_maybe
-                    outlook -> R.string.week_o_precip_several
-                    else -> R.string.week_precip_several
-                },
-                list.format(p.dates.map { daysShort[it.dayOfWeek.value - 1] }),
-            )
-            else -> {
-                val whenText = list.format(
-                    p.dates.map {
-                        when (it) {
-                            today -> todayWord
-                            today.plusDays(1) -> tomorrowWord
-                            else -> daysOn[it.dayOfWeek.value - 1]
-                        }
-                    },
-                )
-                stringResource(
-                    when (p.kind) {
-                        WeekPrecipKind.Rain -> when {
-                            p.possible -> R.string.week_rain_maybe
-                            outlook -> R.string.week_o_rain
-                            else -> R.string.week_rain
-                        }
-                        WeekPrecipKind.Snow -> when {
-                            p.possible -> R.string.week_snow_maybe
-                            outlook -> R.string.week_o_snow
-                            else -> R.string.week_snow
-                        }
-                        WeekPrecipKind.Mixed -> when {
-                            p.possible -> R.string.week_precip_maybe
-                            outlook -> R.string.week_o_precip
-                            else -> R.string.week_precip
-                        }
-                    },
-                    whenText,
-                )
-            }
+private fun WeekSwitch(week: Int, onWeek: (Int) -> Unit) {
+    FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        WeekOption(stringResource(R.string.forecast_this_week), week == 0) { onWeek(0) }
+        WeekOption(stringResource(R.string.forecast_next_week), week == 1) { onWeek(1) }
+    }
+}
+
+/** Один вариант: видимая капсула 28 dp, нажимается полоса 48 dp. Выбранное светлее и обведено. */
+@Composable
+private fun WeekOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    val palette = LocalPogodaPalette.current
+    val shape = RoundedCornerShape(Radius.Medium)
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clip(shape)
+            .focusRing(shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        val pill = if (selected) {
+            Modifier.background(palette.surfaceSelected(), shape).border(1.dp, palette.surfaceSelectedLine(), shape)
+        } else {
+            Modifier
+        }
+        // Поле вокруг капсулы: при крупном шрифте она растёт и без него упиралась бы в край карточки.
+        Box(
+            Modifier.padding(vertical = 10.dp).heightIn(min = 28.dp).then(pill).padding(horizontal = 11.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, style = pogodaText(12.5f, 700, color = if (selected) palette.ink else palette.ink2))
         }
     }
-    val range = stringResource(
-        if (outlook) R.string.week_o_temp_range else R.string.week_temp_range,
-        temperatureText(summary.lowC.toDouble()),
-        temperatureText(summary.highC.toDouble()),
-    )
-    val trend = when (summary.trend) {
-        TemperatureTrend.Warmer -> stringResource(if (outlook) R.string.week_o_trend_warmer else R.string.week_trend_warmer)
-        TemperatureTrend.Colder -> stringResource(if (outlook) R.string.week_o_trend_colder else R.string.week_trend_colder)
-        TemperatureTrend.Steady -> null
+}
+
+/** Дни словами «в четверг», «сегодня», «завтра». */
+@Composable
+private fun dayWords(today: LocalDate): (LocalDate) -> String {
+    val daysOn = stringArrayResource(R.array.week_days_on)
+    val todayWord = stringResource(R.string.week_today)
+    val tomorrowWord = stringResource(R.string.week_tomorrow)
+    return { date ->
+        when (date) {
+            today -> todayWord
+            today.plusDays(1) -> tomorrowWord
+            else -> daysOn[date.dayOfWeek.value - 1]
+        }
     }
-    return listOfNotNull(precipitation, range, trend).joinToString(". ") + "."
+}
+
+/** Главная строка: в какие дни осадки или что сухо. */
+@Composable
+private fun weekHeadline(precipitation: WeekPrecipitation, today: LocalDate, outlook: Boolean): String = when (precipitation) {
+    is WeekPrecipitation.Dry -> stringResource(
+        when (precipitation.sky) {
+            DrySky.Clear -> if (outlook) R.string.week_o_dry_clear else R.string.week_dry_clear
+            DrySky.Cloudy -> if (outlook) R.string.week_o_dry_cloudy else R.string.week_dry_cloudy
+            DrySky.Plain -> if (outlook) R.string.week_o_dry else R.string.week_dry
+        },
+    )
+    is WeekPrecipitation.Wet -> {
+        val kind = when (precipitation.kind) {
+            WeekPrecipKind.Rain -> when {
+                precipitation.possible -> R.string.week_rain_maybe
+                outlook -> R.string.week_o_rain
+                else -> R.string.week_rain
+            }
+            WeekPrecipKind.Snow -> when {
+                precipitation.possible -> R.string.week_snow_maybe
+                outlook -> R.string.week_o_snow
+                else -> R.string.week_snow
+            }
+            WeekPrecipKind.Mixed -> when {
+                precipitation.possible -> R.string.week_precip_maybe
+                outlook -> R.string.week_o_precip
+                else -> R.string.week_precip
+            }
+        }
+        if (precipitation.almostEveryDay) almostEveryDay(kind, precipitation.dryDates, today) else stringResource(kind, wetDays(precipitation, today))
+    }
+}
+
+/** «Дождь почти каждый день, сухо только в субботу» или «Дождь каждый день». */
+@Composable
+private fun almostEveryDay(kind: Int, dryDates: List<LocalDate>, today: LocalDate): String {
+    if (dryDates.isEmpty()) return stringResource(kind, stringResource(R.string.week_every_day))
+    val list = ListFormatter.getInstance(LocalLocale.current.platformLocale)
+    val dry = list.format(dryDates.map(dayWords(today)))
+    return stringResource(R.string.week_except, stringResource(kind, stringResource(R.string.week_most_days)), dry)
+}
+
+/** «со среды по пятницу и в воскресенье». */
+@Composable
+private fun wetDays(precipitation: WeekPrecipitation.Wet, today: LocalDate): String {
+    val list = ListFormatter.getInstance(LocalLocale.current.platformLocale)
+    val word = dayWords(today)
+    val from = stringArrayResource(R.array.week_days_from)
+    val to = stringArrayResource(R.array.week_days_to)
+    val fromToday = stringResource(R.string.week_from_today)
+    val fromTomorrow = stringResource(R.string.week_from_tomorrow)
+    return list.format(
+        precipitation.runs.map { run ->
+            if (run.first == run.last) {
+                word(run.first)
+            } else {
+                val start = when (run.first) {
+                    today -> fromToday
+                    today.plusDays(1) -> fromTomorrow
+                    else -> from[run.first.dayOfWeek.value - 1]
+                }
+                stringResource(R.string.week_from_to, start, to[run.last.dayOfWeek.value - 1])
+            }
+        },
+    )
+}
+
+/** Подробности под главной строкой: самый мокрый день, дневные температуры, ночь, порывы. */
+@Composable
+private fun weekDetails(summary: WeekSummary, today: LocalDate, outlook: Boolean): String {
+    val locale = LocalLocale.current.platformLocale
+    val word = dayWords(today)
+    val amount = summary.wettest?.takeIf { !outlook }?.let {
+        val water = "${it.mm}\u00A0${stringResource(R.string.mm_unit)}"
+        if (it.only) stringResource(R.string.week_only_amount, water) else stringResource(R.string.week_wettest, word(it.date), water)
+    }
+    val temperatures = when (val t = summary.temperatures) {
+        is WeekTemperatures.Trend -> stringResource(
+            if (t.warmer) R.string.week_warming else R.string.week_cooling,
+            temperatureText(t.fromC.toDouble()),
+            temperatureText(t.toC.toDouble()),
+        )
+        is WeekTemperatures.Range -> {
+            val range = if (t.lowC == t.highC) {
+                stringResource(R.string.week_day_temps_flat, temperatureText(t.highC.toDouble()))
+            } else {
+                stringResource(R.string.week_day_temps, temperatureText(t.lowC.toDouble()), temperatureText(t.highC.toDouble()))
+            }
+            listOfNotNull(range, t.warmest?.let { stringResource(R.string.week_warmest, word(it)) }).joinToString(", ")
+        }
+    }
+    val night = stringResource(
+        if (summary.nightC < 0) R.string.week_night_frost else R.string.week_night,
+        temperatureText(summary.nightC.toDouble()),
+    )
+    val gust = summary.gust?.takeIf { !outlook }?.let {
+        val speed = "${it.kmh}\u00A0${stringResource(R.string.kmh_unit)}"
+        sentenceCase(stringResource(R.string.week_gusts, word(it.date), speed), locale)
+    }
+    return listOfNotNull(amount, temperatures, night, gust).joinToString(". ") + "."
 }

@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -74,6 +73,7 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.hourStripScale
 import io.github.dumahuch.pogodaapp.ui.isLargeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourDetails
@@ -105,15 +105,11 @@ fun HourlyFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
     Column(
         modifier
             .fillMaxWidth()
-            .glassCard(RoundedCornerShape(26.dp), glass)
+            .glassCard(RoundedCornerShape(Radius.Large), glass)
             .padding(top = 14.dp, bottom = 10.dp),
     ) {
         // Подпись «Осадки, мм» в углу убрана (22.11.2026): единица стоит у самого количества над водой.
-        Text(
-            stringResource(R.string.hourly_title),
-            style = pogodaText(13f, 700),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp).semantics { heading() },
-        )
+        CardTitle(stringResource(R.string.hourly_title), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp))
         content()
     }
 }
