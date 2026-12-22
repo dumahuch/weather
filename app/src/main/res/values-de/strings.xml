@@ -116,7 +116,7 @@
         <item>morgens</item>
         <item>nachmittags</item>
         <item>abends</item>
-        <item>in der ersten Tageshälfte</item>
+        <item>bis Mittag</item>
         <item>ab Mittag</item>
         <item>morgens und nachmittags</item>
     </string-array>

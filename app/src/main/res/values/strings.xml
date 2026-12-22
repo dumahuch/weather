@@ -119,7 +119,7 @@
         <item>morning</item>
         <item>afternoon</item>
         <item>evening</item>
-        <item>first half of day</item>
+        <item>until noon</item>
         <item>from noon</item>
         <item>morning and afternoon</item>
     </string-array>
