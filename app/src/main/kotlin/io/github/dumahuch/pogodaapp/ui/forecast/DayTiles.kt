@@ -51,6 +51,7 @@ import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.forecast.traceText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -343,7 +344,8 @@ private fun DayTile(
             if (word != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (wordDot != null) Box(Modifier.padding(end = 8.dp).size(10.dp).background(wordDot, CircleShape))
-                    Text(word, style = pogodaText(14f, 600, lineHeight = 1.25f), maxLines = 3)
+                    // Длинное слово («Orkanartiger») в половине ширины уменьшается, а не рвётся.
+                    FitText(word, pogodaText(14f, 600, lineHeight = 1.25f), maxLines = 3)
                 }
             }
             if (sub != null) SubText(sub)
