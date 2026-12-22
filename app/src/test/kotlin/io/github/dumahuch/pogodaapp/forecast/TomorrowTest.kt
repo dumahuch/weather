@@ -67,7 +67,7 @@ class TomorrowTest {
 
     @Test
     fun rainOnBothDaysIsAlso() {
-        val note = compare(forecast(10.0, hours(2..4, Condition.Rain) + hours(24..47, Condition.Rain))).note as SkyNote.Expect
+        val note = compare(forecast(10.0, hours(8..10, Condition.Rain) + hours(24..47, Condition.Rain))).note as SkyNote.Expect
         assertTrue(note.also)
         assertEquals(SkyTime.AllDay, note.sky.time)
     }
@@ -82,6 +82,42 @@ class TomorrowTest {
         val note = compare(forecast(10.0, hours(24..47, Condition.Partly))).note as SkyNote.Expect
         assertEquals(SkyKind.Cloudy, note.sky.kind)
         assertTrue(note.sky.partly)
+    }
+
+    private fun of(forecast: Forecast) = tomorrowOf(forecast, at(15))!!
+
+    @Test
+    fun snowOnlyAtNightDoesNotNameTheDay() {
+        val tomorrow = of(forecast(10.0, hours(24..28, Condition.Snow) + hours(30..47, Condition.Cloudy)))
+        assertEquals(SkyKind.Cloudy, tomorrow.sky.kind)
+        assertEquals(SkyKind.Snow, tomorrow.worst.kind)
+        assertEquals(SkyTime.Parts(listOf(DayPartLabel.Night)), tomorrow.worst.time)
+        val note = tomorrow.comparison.note as SkyNote.Night
+        assertEquals(SkyKind.Snow, note.night.kind)
+        assertNull("днём сухо", note.day)
+    }
+
+    @Test
+    fun dayRainAndNightSnowAreBothNamed() {
+        val tomorrow = of(forecast(10.0, hours(25..28, Condition.Snow) + hours(36..41, Condition.Rain)))
+        assertEquals(SkyKind.Rain, tomorrow.sky.kind)
+        assertEquals(SkyKind.Snow, tomorrow.worst.kind)
+        val note = tomorrow.comparison.note as SkyNote.Night
+        assertEquals(SkyKind.Rain, note.day?.kind)
+    }
+
+    @Test
+    fun nightRainAfterADryDayTodayIsNotCalledDry() {
+        val tomorrow = of(forecast(10.0, hours(8..12, Condition.Rain) + hours(25..28, Condition.Rain)))
+        assertEquals(SkyKind.Clear, tomorrow.sky.kind)
+        assertEquals(SkyKind.Rain, (tomorrow.comparison.note as SkyNote.Night).night.kind)
+    }
+
+    @Test
+    fun sameRainAtNightAndByDayIsNamedOnce() {
+        val tomorrow = of(forecast(10.0, hours(25..28, Condition.Rain) + hours(36..41, Condition.Rain)))
+        val note = tomorrow.comparison.note as SkyNote.Expect
+        assertEquals(SkyTime.Parts(listOf(DayPartLabel.Night, DayPartLabel.Day)), note.sky.time)
     }
 
     @Test

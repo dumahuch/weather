@@ -108,9 +108,12 @@ fun skyToday(forecast: Forecast, now: Instant, nowCondition: Condition, nowDrizz
     return summary(kind, time, found.values.flatten())
 }
 
-/** То же для целых суток [date] от полуночи до полуночи: страница «Завтра» и сравнение с сегодня. Нет часов: null. */
-fun skyOfDay(forecast: Forecast, date: LocalDate): SkyToday? {
-    val hours = forecast.hoursOf(date)
+/**
+ * То же для суток [date], только часы с местным временем начала из [span] (по умолчанию все): страница «Завтра» и
+ * сравнение с сегодня. Нет часов: null.
+ */
+fun skyOfDay(forecast: Forecast, date: LocalDate, span: IntRange = 0..23): SkyToday? {
+    val hours = forecast.hoursOf(date).filter { it.time.atZone(forecast.zone).hour in span }
     if (hours.isEmpty()) return null
     val (kind, found) = SkyKind.entries.firstNotNullOf { candidate ->
         hours.partsWith(candidate, forecast.zone).takeIf { it.isNotEmpty() }?.let { candidate to it }

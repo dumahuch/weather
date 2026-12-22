@@ -119,7 +119,7 @@
         <item>днём</item>
         <item>вечером</item>
         <item>в первой половине дня</item>
-        <item>во второй половине дня</item>
+        <item>после полудня</item>
         <item>утром и днём</item>
     </string-array>
     <string name="sky_all_night">Всю ночь</string>
@@ -141,6 +141,7 @@
     <string name="compare_same_warmth">Температура почти та же</string>
     <string name="compare_also">тоже %1$s</string>
     <string name="compare_dry">без осадков</string>
+    <string name="compare_night">ночью %1$s</string>
     <string name="home_show_tomorrow">Показать завтра</string>
     <string name="home_show_today">Показать сегодня</string>
     <string name="precip_short_now">Сейчас</string>

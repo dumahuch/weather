@@ -117,7 +117,7 @@
         <item>nachmittags</item>
         <item>abends</item>
         <item>in der ersten Tageshälfte</item>
-        <item>in der zweiten Tageshälfte</item>
+        <item>ab Mittag</item>
         <item>morgens und nachmittags</item>
     </string-array>
     <string name="sky_all_night">Die ganze Nacht</string>
@@ -139,6 +139,7 @@
     <string name="compare_same_warmth">Ähnliche Temperatur</string>
     <string name="compare_also">auch %1$s</string>
     <string name="compare_dry">trocken</string>
+    <string name="compare_night">nachts %1$s</string>
     <string name="home_show_tomorrow">Morgen anzeigen</string>
     <string name="home_show_today">Heute anzeigen</string>
     <string name="precip_short_now">Jetzt</string>

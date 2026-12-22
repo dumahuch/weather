@@ -120,7 +120,7 @@
         <item>afternoon</item>
         <item>evening</item>
         <item>first half of day</item>
-        <item>second half of day</item>
+        <item>from noon</item>
         <item>morning and afternoon</item>
     </string-array>
     <string name="sky_all_night">All night</string>
@@ -142,6 +142,7 @@
     <string name="compare_same_warmth">Similar temperature</string>
     <string name="compare_also">also %1$s</string>
     <string name="compare_dry">dry</string>
+    <string name="compare_night">%1$s at night</string>
     <string name="home_show_tomorrow">Show tomorrow</string>
     <string name="home_show_today">Show today</string>
     <string name="precip_short_now">Now</string>

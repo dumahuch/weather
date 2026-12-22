@@ -155,9 +155,10 @@ class ScreensLayoutTest : LayoutTestBase() {
         val drizzle = SkyToday(SkyKind.Rain, SkyTime.Parts(listOf(DayPartLabel.MorningDay)), isDay = true, drizzle = true)
         val clouds = SkyToday(SkyKind.Cloudy, SkyTime.AllDay, isDay = true, partly = true)
         val variants = listOf(
-            Tomorrow(day.copy(max = -12.0, min = -18.0, windMaxKmh = 112.0), storm, 100, DayComparison(-12, SkyNote.Expect(storm, also = true))),
-            Tomorrow(day, drizzle, 88, DayComparison(0, SkyNote.Expect(drizzle, also = false))),
-            Tomorrow(day, clouds, null, DayComparison(0, SkyNote.Dry)),
+            Tomorrow(day.copy(max = -12.0, min = -18.0, windMaxKmh = 112.0), storm, storm, 100, DayComparison(-12, SkyNote.Expect(storm, also = true))),
+            Tomorrow(day, drizzle, drizzle, 88, DayComparison(0, SkyNote.Expect(drizzle, also = false))),
+            Tomorrow(day, clouds, clouds, null, DayComparison(0, SkyNote.Dry)),
+            Tomorrow(day, drizzle, storm, 90, DayComparison(0, SkyNote.Night(storm, drizzle))),
         )
         runAll(
             variants.mapIndexed { i, tomorrow ->

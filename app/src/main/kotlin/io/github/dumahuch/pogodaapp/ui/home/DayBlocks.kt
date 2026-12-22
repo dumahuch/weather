@@ -215,10 +215,11 @@ internal fun TodayBlock(
 internal fun TomorrowBlock(tomorrow: Tomorrow, night: Boolean, heroScale: Float, frame: DayFrame, sideModifier: Modifier = Modifier) {
     val day = tomorrow.day
     val sky = tomorrow.sky
+    val worst = tomorrow.worst
     val dash = "–"
     val humidityText = tomorrow.humidity?.let(::percentText) ?: dash
     val windText = "${day.windMaxKmh.roundToInt()}\u00A0${stringResource(R.string.kmh_unit)}"
-    val skyTime = skyTimeText(sky.time)
+    val skyTime = skyTimeText(worst.time)
     val glyph = skyGlyph(sky).copy(isDay = true)
     DayBlock(
         DayFace(
@@ -238,7 +239,14 @@ internal fun TomorrowBlock(tomorrow: Tomorrow, night: Boolean, heroScale: Float,
                     level = tomorrow.humidity?.let { it / 100f },
                 ),
                 Caption(LineIcons.Wind, CaptionHue.Wind, windText, "${stringResource(R.string.tile_wind)} $windText"),
-                Caption(LineIcons.Rain, CaptionHue.Precipitation, skyTime, "${skyKindName(sky)}: $skyTime", wide = true, glyph = glyph),
+                Caption(
+                    LineIcons.Rain,
+                    CaptionHue.Precipitation,
+                    skyTime,
+                    "${skyKindName(worst)}: $skyTime",
+                    wide = true,
+                    glyph = skyGlyph(worst),
+                ),
             ),
         ),
         heroScale,
@@ -256,6 +264,10 @@ internal fun comparisonText(comparison: DayComparison): String {
         is SkyNote.Expect -> {
             val words = "${skyWord(sky.sky)} ${skyTimePhrase(sky.sky.time)}"
             if (sky.also) stringResource(R.string.compare_also, words) else words
+        }
+        is SkyNote.Night -> {
+            val night = stringResource(R.string.compare_night, skyWord(sky.night))
+            sky.day?.let { "${skyWord(it)}, $night" } ?: night
         }
     }
     val degrees = comparison.degrees
