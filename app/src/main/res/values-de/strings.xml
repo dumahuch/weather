@@ -110,6 +110,16 @@
     <string name="precip_today_all_day">Niederschlag den ganzen Tag</string>
     <string name="precip_today_none">Kein Niederschlag</string>
     <string name="precip_short_all_day">Ganztägig</string>
+    <!-- Те же части суток для узкой подписи под значком: по-английски короче, чем в полной фразе. -->
+    <string-array name="sky_day_parts">
+        <item>nachts</item>
+        <item>morgens</item>
+        <item>nachmittags</item>
+        <item>abends</item>
+        <item>in der ersten Tageshälfte</item>
+        <item>in der zweiten Tageshälfte</item>
+        <item>morgens und nachmittags</item>
+    </string-array>
     <string name="sky_all_night">Die ganze Nacht</string>
     <string name="sky_from_hour">Ab %1$s</string>
     <string name="sky_cloudy">Bewölkt</string>

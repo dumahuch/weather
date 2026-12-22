@@ -112,6 +112,16 @@
     <string name="precip_today_all_day">Осадки весь день</string>
     <string name="precip_today_none">Без осадков</string>
     <string name="precip_short_all_day">Весь день</string>
+    <!-- Те же части суток для узкой подписи под значком: по-английски короче, чем в полной фразе. -->
+    <string-array name="sky_day_parts">
+        <item>ночью</item>
+        <item>утром</item>
+        <item>днём</item>
+        <item>вечером</item>
+        <item>в первой половине дня</item>
+        <item>во второй половине дня</item>
+        <item>утром и днём</item>
+    </string-array>
     <string name="sky_all_night">Всю ночь</string>
     <string name="sky_from_hour">С %1$s</string>
     <string name="sky_cloudy">Облачно</string>

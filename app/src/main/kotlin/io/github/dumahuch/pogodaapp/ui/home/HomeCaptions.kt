@@ -71,7 +71,7 @@ internal fun skyTimeText(time: SkyTime): String = when (time) {
     // Неразрывный пробел: «С» не должно оставаться на строке без времени.
     is SkyTime.From -> stringResource(R.string.sky_from_hour, "%02d:00".format(Locale.ROOT, time.hour)).replace(' ', '\u00A0')
     is SkyTime.Parts -> {
-        val names = stringArrayResource(R.array.precip_day_parts)
+        val names = stringArrayResource(R.array.sky_day_parts)
         val locale = LocalLocale.current.platformLocale
         android.icu.text.ListFormatter.getInstance(locale).format(time.labels.map { names[it.ordinal] })
             .replaceFirstChar { it.titlecase(locale) }

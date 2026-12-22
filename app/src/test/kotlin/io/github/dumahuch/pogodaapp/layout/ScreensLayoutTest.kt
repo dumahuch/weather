@@ -1,18 +1,31 @@
 package io.github.dumahuch.pogodaapp.layout
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.dumahuch.pogodaapp.forecast.DayPartLabel
+import io.github.dumahuch.pogodaapp.forecast.SkyTime
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.ui.CaptionHue
+import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.details.DetailsScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.ForecastScreen
+import io.github.dumahuch.pogodaapp.ui.home.Caption
+import io.github.dumahuch.pogodaapp.ui.home.CaptionGlyph
+import io.github.dumahuch.pogodaapp.ui.home.CaptionRow
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.HomeScreen
+import io.github.dumahuch.pogodaapp.ui.home.skyTimeText
 import io.github.dumahuch.pogodaapp.ui.map.MapLayer
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_ABOUT
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_NOTIFICATIONS
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_UPDATES
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_VIEW
 import io.github.dumahuch.pogodaapp.ui.settings.SETTINGS_NONE
+import io.github.dumahuch.pogodaapp.weather.Condition
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -73,6 +86,45 @@ class ScreensLayoutTest : LayoutTestBase() {
 
     @Test
     fun mapEnglish() = runMap("en")
+
+    @Test
+    fun skyCaptionsRussian() = runSkyCaptions("ru")
+
+    @Test
+    fun skyCaptionsGerman() = runSkyCaptions("de")
+
+    @Test
+    fun skyCaptionsEnglish() = runSkyCaptions("en")
+
+    /**
+     * Все варианты подписи «что ожидается» разом: на «Главной» виден только один, и какой, зависит от времени суток
+     * (22.12.2026: по-английски «In the second half of the day» обрезалось только после полудня).
+     */
+    private fun runSkyCaptions(language: String) {
+        val parts = listOf(
+            listOf(DayPartLabel.FirstHalf),
+            listOf(DayPartLabel.SecondHalf),
+            listOf(DayPartLabel.MorningDay),
+            listOf(DayPartLabel.Morning, DayPartLabel.Evening),
+            listOf(DayPartLabel.Night, DayPartLabel.Day),
+            listOf(DayPartLabel.Evening, DayPartLabel.Night),
+        )
+        val times = listOf(SkyTime.AllDay, SkyTime.AllNight, SkyTime.Now, SkyTime.From(1)) + parts.map(SkyTime::Parts)
+        runGrid("sky-captions", language) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (time in times) {
+                    val text = skyTimeText(time)
+                    CaptionRow(
+                        listOf(
+                            Caption(LineIcons.Drop, CaptionHue.Humidity, "100%", "100%"),
+                            Caption(LineIcons.Wind, CaptionHue.Wind, "188\u00A0km/h", "188 km/h"),
+                            Caption(LineIcons.Rain, CaptionHue.Precipitation, text, text, wide = true, glyph = CaptionGlyph(Condition.Rain)),
+                        ),
+                    )
+                }
+            }
+        }
+    }
 
     /** Свёрнутые разделы и каждый раскрытый по очереди. */
     private fun runSettings(language: String) {

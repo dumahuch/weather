@@ -113,6 +113,16 @@
     <string name="precip_today_all_day">Precipitation all day</string>
     <string name="precip_today_none">No precipitation</string>
     <string name="precip_short_all_day">All day</string>
+    <!-- Те же части суток для узкой подписи под значком: по-английски короче, чем в полной фразе. -->
+    <string-array name="sky_day_parts">
+        <item>night</item>
+        <item>morning</item>
+        <item>afternoon</item>
+        <item>evening</item>
+        <item>first half of day</item>
+        <item>second half of day</item>
+        <item>morning and afternoon</item>
+    </string-array>
     <string name="sky_all_night">All night</string>
     <string name="sky_from_hour">From %1$s</string>
     <string name="sky_cloudy">Cloudy</string>
