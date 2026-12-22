@@ -33,6 +33,9 @@ import java.time.temporal.ChronoUnit
 
 /** «Настройки» и наложения «Карты» для проверки вёрстки: одни и те же на JVM и на эмуляторе. */
 object LayoutScreens {
+    /** Понедельник, 19:00 в Берлине: через три часа панель пишет самую широкую подпись («Mo., 22:00», «Mon, 22:00»). */
+    private val MAP_NOW: Instant = Instant.parse("2027-01-04T18:00:00Z")
+
     /** Настройки с раскрытым разделом [section]; все выключатели включены, чтобы строк было как можно больше. */
     @Composable
     fun Settings(section: Int) = SettingsScreen(
@@ -76,7 +79,8 @@ object LayoutScreens {
     /** Всё, что лежит поверх карты, без самой подложки. */
     @Composable
     fun Map(layer: MapLayer) {
-        val now = Instant.now()
+        // Время задано, а не берётся с часов: ширина даты на панели зависит от числа цифр и дня недели.
+        val now = MAP_NOW
         val state = MapUiState(
             now = now,
             time = now.plus(3, ChronoUnit.HOURS),
