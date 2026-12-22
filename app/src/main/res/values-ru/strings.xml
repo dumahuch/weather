@@ -110,12 +110,12 @@
         <item>утром и днём</item>
     </string-array>
     <string name="precip_today_all_day">Осадки весь день</string>
-    <string name="precip_tomorrow_morning">Завтра утром</string>
     <string name="precip_today_none">Без осадков</string>
     <string name="precip_short_all_day">Весь день</string>
-    <string name="precip_short_none">Нет</string>
+    <string name="sky_all_night">Всю ночь</string>
+    <string name="sky_from_hour">С %1$s</string>
+    <string name="sky_cloudy">Облачно</string>
     <string name="precip_short_now">Сейчас</string>
-    <string name="precip_today_now">Осадки сейчас</string>
     <string name="kind_generic">Осадки</string>
     <string name="kind_rain">Дождь</string>
     <string name="kind_storm">Гроза с дождём</string>

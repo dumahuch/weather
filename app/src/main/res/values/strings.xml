@@ -111,12 +111,12 @@
         <item>in the morning and afternoon</item>
     </string-array>
     <string name="precip_today_all_day">Precipitation all day</string>
-    <string name="precip_tomorrow_morning">Tomorrow morning</string>
     <string name="precip_today_none">No precipitation</string>
     <string name="precip_short_all_day">All day</string>
-    <string name="precip_short_none">None</string>
+    <string name="sky_all_night">All night</string>
+    <string name="sky_from_hour">From %1$s</string>
+    <string name="sky_cloudy">Cloudy</string>
     <string name="precip_short_now">Now</string>
-    <string name="precip_today_now">Precipitation now</string>
     <string name="kind_generic">Precipitation</string>
     <string name="kind_rain">Rain</string>
     <string name="kind_storm">Thunderstorm with rain</string>

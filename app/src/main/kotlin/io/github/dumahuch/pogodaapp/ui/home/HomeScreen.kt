@@ -44,8 +44,7 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
 import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
-import io.github.dumahuch.pogodaapp.forecast.PrecipitationCaption
-import io.github.dumahuch.pogodaapp.forecast.precipitationCaption
+import io.github.dumahuch.pogodaapp.forecast.skyToday
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.heroDigitsSize
 import io.github.dumahuch.pogodaapp.home.heroIconFor
@@ -373,19 +372,19 @@ internal fun ContentTop(
     val current = forecast.current
     val now = remember(forecast) { Instant.now() }
     val details = remember(forecast, now) { forecast.detailsAt(now) }
-    val rain = remember(forecast, now) { precipitationCaption(forecast, now) }
     val hourNow = remember(forecast, now) { forecast.strip(now, 1).firstOrNull() }
     // Вид погоды сейчас: радар или осадкомер могли поправить прогноз (тогда и небо такое же).
     val live = LocalHeroLive.current
     val condition = live?.condition ?: current.condition
     val drizzleNow = condition == Condition.Rain && (live?.drizzle ?: current.drizzle)
-    // Идут осадки сейчас (по коду погоды или радару), а в часовых данных их нет или слишком мало для части суток: «Нет» тут было бы ложью.
-    val wetNow = condition == Condition.Rain || condition == Condition.Storm || condition == Condition.Snow
-    val noRainAhead = rain == PrecipitationCaption.None
+    // Что ещё ожидается сегодня; идущий дождь, виденный радаром, не теряется, даже если в часах его нет.
+    val sky = remember(forecast, now, condition, drizzleNow) { skyToday(forecast, now, condition, drizzleNow) }
     val dash = "–"
     val kmh = stringResource(R.string.kmh_unit)
     val humidityText = details?.humidity?.let(::percentText) ?: dash
     val windText = details?.windKmh?.let { "${it.roundToInt()}\u00A0$kmh" } ?: dash
+    val skyTime = sky?.let { skyTimeText(it.time) } ?: dash
+    val skyDescription = sky?.let { "${skyKindName(it)}: $skyTime" } ?: dash
     val captions = listOf(
         Caption(
             LineIcons.Drop,
@@ -399,12 +398,11 @@ internal fun ContentTop(
         Caption(
             LineIcons.Rain,
             CaptionHue.Precipitation,
-            if (noRainAhead && wetNow) stringResource(R.string.precip_short_now) else precipitationShortText(rain),
-            if (noRainAhead && wetNow) stringResource(R.string.precip_today_now) else precipitationText(rain),
-            faded = noRainAhead && !wetNow,
+            skyTime,
+            skyDescription,
             wide = true,
             metric = Metric.Precipitation,
-            glyph = Condition.Rain,
+            glyph = sky?.let(::skyGlyph),
         ),
     )
     val heroDay = LocalHeroSolarHourOverride.current?.let { it in DAY_FROM_HOUR..DAY_TO_HOUR } ?: current.isDay
