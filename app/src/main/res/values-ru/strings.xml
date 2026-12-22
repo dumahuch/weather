@@ -59,34 +59,57 @@
     <string name="forecast_7_days">7 дней</string>
     <string name="forecast_this_week">Эта неделя</string>
     <string name="forecast_next_week">Следующая неделя</string>
-    <string name="week_dry">Без осадков</string>
-    <string name="week_dry_clear">Сухо и солнечно</string>
-    <string name="week_dry_cloudy">Сухо и пасмурно</string>
+    <string name="week_dry">Сухо всю неделю</string>
+    <string name="week_dry_clear">Сухо и солнечно всю неделю</string>
+    <string name="week_dry_cloudy">Сухо и пасмурно всю неделю</string>
     <string name="week_rain">Дождь %1$s</string>
-    <string name="week_rain_maybe">Дождь возможен %1$s</string>
+    <string name="week_rain_maybe">Возможен дождь %1$s</string>
     <string name="week_snow">Снег %1$s</string>
-    <string name="week_snow_maybe">Снег возможен %1$s</string>
+    <string name="week_snow_maybe">Возможен снег %1$s</string>
     <string name="week_precip">Осадки %1$s</string>
-    <string name="week_precip_maybe">Осадки возможны %1$s</string>
-    <string name="week_precip_several">Осадки: %1$s</string>
-    <string name="week_precip_several_maybe">Возможны осадки: %1$s</string>
-    <string name="week_precip_most">Осадки почти каждый день</string>
-    <string name="week_o_dry">Вероятно, без осадков</string>
-    <string name="week_o_dry_clear">Вероятно, сухо и солнечно</string>
-    <string name="week_o_dry_cloudy">Вероятно, сухо и пасмурно</string>
+    <string name="week_precip_maybe">Возможны осадки %1$s</string>
+    <string name="week_o_dry">Вероятно, сухо всю неделю</string>
+    <string name="week_o_dry_clear">Вероятно, сухо и солнечно всю неделю</string>
+    <string name="week_o_dry_cloudy">Вероятно, сухо и пасмурно всю неделю</string>
     <string name="week_o_rain">Вероятен дождь %1$s</string>
     <string name="week_o_snow">Вероятен снег %1$s</string>
     <string name="week_o_precip">Вероятны осадки %1$s</string>
-    <string name="week_o_precip_several">Вероятны осадки: %1$s</string>
-    <string name="week_o_precip_most">Вероятны осадки почти каждый день</string>
-    <string name="week_o_temp_range">Ожидается от %1$s до %2$s</string>
-    <string name="week_o_trend_warmer">К концу недели, вероятно, потеплеет</string>
-    <string name="week_o_trend_colder">К концу недели, вероятно, похолодает</string>
-    <string name="week_temp_range">От %1$s до %2$s</string>
-    <string name="week_trend_warmer">К концу недели теплеет</string>
-    <string name="week_trend_colder">К концу недели холодает</string>
     <string name="week_today">сегодня</string>
     <string name="week_tomorrow">завтра</string>
+    <string name="week_most_days">почти каждый день</string>
+    <string name="week_every_day">каждый день</string>
+    <string name="week_except">%1$s, сухо только %2$s</string>
+    <string name="week_from_today">с сегодняшнего дня</string>
+    <string name="week_from_tomorrow">с завтрашнего дня</string>
+    <string name="week_from_to">%1$s %2$s</string>
+    <string name="week_wettest">Больше всего %1$s, около %2$s</string>
+    <string name="week_only_amount">Выпадет около %1$s</string>
+    <string name="week_day_temps">Днём от %1$s\u00A0до\u00A0%2$s</string>
+    <string name="week_day_temps_flat">Днём около %1$s</string>
+    <string name="week_warmest">теплее всего %1$s</string>
+    <string name="week_warming">К концу недели теплеет: днём с\u00A0%1$s до\u00A0%2$s</string>
+    <string name="week_cooling">К концу недели холодает: днём с\u00A0%1$s до\u00A0%2$s</string>
+    <string name="week_night">Ночью до\u00A0%1$s</string>
+    <string name="week_night_frost">Ночью мороз до\u00A0%1$s</string>
+    <string name="week_gusts">%1$s порывы до\u00A0%2$s</string>
+    <string-array name="week_days_from">
+        <item>с понедельника</item>
+        <item>со вторника</item>
+        <item>со среды</item>
+        <item>с четверга</item>
+        <item>с пятницы</item>
+        <item>с субботы</item>
+        <item>с воскресенья</item>
+    </string-array>
+    <string-array name="week_days_to">
+        <item>по понедельник</item>
+        <item>по вторник</item>
+        <item>по среду</item>
+        <item>по четверг</item>
+        <item>по пятницу</item>
+        <item>по субботу</item>
+        <item>по воскресенье</item>
+    </string-array>
     <string-array name="week_days_on">
         <item>в понедельник</item>
         <item>во вторник</item>

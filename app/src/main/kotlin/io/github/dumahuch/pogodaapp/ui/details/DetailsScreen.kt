@@ -178,7 +178,7 @@ private val ARC_MIN_HEIGHT = 40.dp
 private val TileSpacing = 8.dp
 
 /** Поля страницы слева и справа. */
-private const val PAGE_SIDES_DP = 40f
+internal const val PAGE_SIDES_DP = 40f
 
 /**
  * Самая узкая колонка плитки в «sp-единицах» (ширина в dp, делённая на размер шрифта системы): уже этого числа и

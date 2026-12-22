@@ -60,34 +60,57 @@
     <string name="forecast_7_days">7 days</string>
     <string name="forecast_this_week">This week</string>
     <string name="forecast_next_week">Next week</string>
-    <string name="week_dry">Dry</string>
-    <string name="week_dry_clear">Dry and sunny</string>
-    <string name="week_dry_cloudy">Dry and overcast</string>
+    <string name="week_dry">Dry all week</string>
+    <string name="week_dry_clear">Dry and sunny all week</string>
+    <string name="week_dry_cloudy">Dry and overcast all week</string>
     <string name="week_rain">Rain %1$s</string>
     <string name="week_rain_maybe">Rain possible %1$s</string>
     <string name="week_snow">Snow %1$s</string>
     <string name="week_snow_maybe">Snow possible %1$s</string>
     <string name="week_precip">Precipitation %1$s</string>
     <string name="week_precip_maybe">Precipitation possible %1$s</string>
-    <string name="week_precip_several">Precipitation: %1$s</string>
-    <string name="week_precip_several_maybe">Precipitation possible: %1$s</string>
-    <string name="week_precip_most">Precipitation almost every day</string>
-    <string name="week_o_dry">Likely dry</string>
-    <string name="week_o_dry_clear">Likely dry and sunny</string>
-    <string name="week_o_dry_cloudy">Likely dry and overcast</string>
+    <string name="week_o_dry">Likely dry all week</string>
+    <string name="week_o_dry_clear">Likely dry and sunny all week</string>
+    <string name="week_o_dry_cloudy">Likely dry and overcast all week</string>
     <string name="week_o_rain">Rain likely %1$s</string>
     <string name="week_o_snow">Snow likely %1$s</string>
     <string name="week_o_precip">Precipitation likely %1$s</string>
-    <string name="week_o_precip_several">Precipitation likely: %1$s</string>
-    <string name="week_o_precip_most">Precipitation likely almost every day</string>
-    <string name="week_o_temp_range">Expected: from %1$s to %2$s</string>
-    <string name="week_o_trend_warmer">Likely warming up towards the end of the week</string>
-    <string name="week_o_trend_colder">Likely getting colder towards the end of the week</string>
-    <string name="week_temp_range">From %1$s to %2$s</string>
-    <string name="week_trend_warmer">Warming up towards the end of the week</string>
-    <string name="week_trend_colder">Getting colder towards the end of the week</string>
     <string name="week_today">today</string>
     <string name="week_tomorrow">tomorrow</string>
+    <string name="week_most_days">almost every day</string>
+    <string name="week_every_day">every day</string>
+    <string name="week_except">%1$s, dry only %2$s</string>
+    <string name="week_from_today">from today</string>
+    <string name="week_from_tomorrow">from tomorrow</string>
+    <string name="week_from_to">%1$s %2$s</string>
+    <string name="week_wettest">Most %1$s, about %2$s</string>
+    <string name="week_only_amount">About %1$s of precipitation</string>
+    <string name="week_day_temps">Daytime %1$s to\u00A0%2$s</string>
+    <string name="week_day_temps_flat">Daytime around %1$s</string>
+    <string name="week_warmest">warmest %1$s</string>
+    <string name="week_warming">Warming up towards the end of the week: daytime from\u00A0%1$s to\u00A0%2$s</string>
+    <string name="week_cooling">Getting colder towards the end of the week: daytime from\u00A0%1$s to\u00A0%2$s</string>
+    <string name="week_night">Nights down to\u00A0%1$s</string>
+    <string name="week_night_frost">Night frost down to\u00A0%1$s</string>
+    <string name="week_gusts">Gusts up to\u00A0%2$s %1$s</string>
+    <string-array name="week_days_from">
+        <item>from Monday</item>
+        <item>from Tuesday</item>
+        <item>from Wednesday</item>
+        <item>from Thursday</item>
+        <item>from Friday</item>
+        <item>from Saturday</item>
+        <item>from Sunday</item>
+    </string-array>
+    <string-array name="week_days_to">
+        <item>to Monday</item>
+        <item>to Tuesday</item>
+        <item>to Wednesday</item>
+        <item>to Thursday</item>
+        <item>to Friday</item>
+        <item>to Saturday</item>
+        <item>to Sunday</item>
+    </string-array>
     <string-array name="week_days_on">
         <item>on Monday</item>
         <item>on Tuesday</item>

@@ -17,10 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -137,8 +134,11 @@ fun ForecastScreen(
                     // Второй недели может не быть (прогноз из памяти или всего семь дней): тогда показываем только первую.
                     val shownWeek = if (hasNextWeek(upcoming.size)) week else 0
                     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        WeekSummaries.of(upcoming.drop(shownWeek * WEEK_DAYS))?.let { WeekSummaryCard(it, todayDate, outlook = shownWeek > 0) }
-                        DaysCard(days = upcoming, week = shownWeek, onWeek = onWeek, onOpenDay = onOpenDay)
+                        val summary = WeekSummaries.of(upcoming.drop(shownWeek * WEEK_DAYS))
+                        val onSwitch = onWeek.takeIf { hasNextWeek(upcoming.size) }
+                        // Карточка с переключателем остаётся и тогда, когда дней второй недели слишком мало для фразы.
+                        if (summary != null || onSwitch != null) WeekSummaryCard(summary, todayDate, shownWeek, onSwitch)
+                        DaysCard(days = upcoming, week = shownWeek, onOpenDay = onOpenDay)
                     }
                 }
             }
@@ -211,7 +211,6 @@ internal fun hasNextWeek(daysCount: Int): Boolean = daysCount > WEEK_DAYS
 private fun DaysCard(
     days: List<DayForecast>,
     week: Int,
-    onWeek: (Int) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) = OnGlass(LocalGlass.current) {
@@ -231,11 +230,6 @@ private fun DaysCard(
                 .padding(DayRowInset),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (hasNextWeek(days.size)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = DayRowInset).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    WeekSwitch(week, onWeek)
-                }
-            }
             shown.forEachIndexed { index, day ->
                 DayRow(
                     day = day,
@@ -255,53 +249,6 @@ private val DayRowInset = 8.dp
 
 /** Поля карточки дней и плашки слева и справа вместе. */
 private val DaysCardSides = DayRowInset * 4
-
-/** Переключатель «Эта неделя» / «Следующая неделя» (Дима 26.11.2026: вместо «7 дней» / «14 дней», чтобы дни не повторялись). */
-@Composable
-private fun WeekSwitch(week: Int, onWeek: (Int) -> Unit) {
-    val palette = LocalPogodaPalette.current
-    val options = listOf(0 to R.string.forecast_this_week, 1 to R.string.forecast_next_week)
-    val group = Modifier
-        .clip(RoundedCornerShape(14.dp))
-        .background(palette.glassLine)
-        .padding(3.dp)
-        .selectableGroup()
-    if (largeFont()) {
-        // Крупный шрифт: варианты друг под другом во всю ширину; в половине ширины «Следующая» рвалась посреди слова (стенд 12.12).
-        Column(Modifier.fillMaxWidth().then(group), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            options.forEach { (index, label) -> WeekOption(stringResource(label), index == week, Modifier.fillMaxWidth()) { onWeek(index) } }
-        }
-        return
-    }
-    Row(group, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        options.forEach { (index, label) -> WeekOption(stringResource(label), index == week, Modifier) { onWeek(index) } }
-    }
-}
-
-/** Один вариант переключателя недель. */
-@Composable
-private fun WeekOption(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val palette = LocalPogodaPalette.current
-    Box(
-        modifier
-            .heightIn(min = 48.dp)
-            .widthIn(min = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .then(if (selected) Modifier.background(palette.button2) else Modifier)
-            .focusRing(RoundedCornerShape(Radius.Medium))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = pogodaText(13f, 600, color = if (selected) palette.ink else palette.ink2),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
-}
 
 /**
  * Строка дня: название и дата, значок, вероятность и количество осадков, наименьшая температура,

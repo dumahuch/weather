@@ -78,6 +78,7 @@ class StringsResourcesTest {
         "pg_mm_h", "pg_rain_dry", "pg_rain_drizzle",
         // Фраза недели на «Прогнозе»: дни и слова «сегодня», «завтра» стоят в середине фразы («Дождь в понедельник»).
         "week_today", "week_tomorrow", "week_days_on",
+        "week_days_from", "week_days_to", "week_from_today", "week_from_tomorrow", "week_most_days", "week_every_day", "week_warmest",
     )
 
     @Test

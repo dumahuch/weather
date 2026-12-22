@@ -22,6 +22,29 @@ import java.time.temporal.ChronoUnit
 object LayoutFixtures {
     private val zone: ZoneId = ZoneId.of("Europe/Berlin")
 
+    /**
+     * Две недели для «Прогноза» и страницы дня с самыми длинными текстами: осадки отрезком и отдельным днём с
+     * сегодняшнего, заметно мокрый день, морозные ночи и сильные порывы.
+     */
+    fun twoWeeks(): HomeUiState.Content {
+        val content = content()
+        val first = content.forecast.days.first()
+        val wet = setOf(0, 1, 2, 4, 8, 9, 10, 11, 12)
+        val days = (0 until 14).map { d ->
+            first.copy(
+                date = first.date.plusDays(d.toLong()),
+                condition = if (d in wet) Condition.Snow else Condition.Cloudy,
+                max = 11.0 - d * 2,
+                min = -18.0 + d % 3,
+                precipitationMm = if (d == 1) 28.6 else if (d in wet) 2.4 else 0.0,
+                precipitationProbability = if (d in wet) 90 else 10,
+                windMaxKmh = 112.0,
+                gustMaxKmh = 148.0,
+            )
+        }
+        return content.copy(forecast = content.forecast.copy(days = days))
+    }
+
     fun content(): HomeUiState.Content {
         val now = Instant.now()
         val start = now.truncatedTo(ChronoUnit.HOURS)
