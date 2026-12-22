@@ -49,7 +49,6 @@ import io.github.dumahuch.pogodaapp.forecast.SunDay
 import io.github.dumahuch.pogodaapp.forecast.SunEdge
 import io.github.dumahuch.pogodaapp.forecast.SunLight
 import io.github.dumahuch.pogodaapp.forecast.compassPoint
-import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.sky.SunPosition
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
@@ -134,10 +133,11 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
         val setSide = moon.set?.let { sideOf(Moon.positionAt(it, lat, lon).azimuth, sides) }
         TwoTiles(
             TileText(stringResource(R.string.moonrise), moon.rise?.let { clockText(it, zone) } ?: "–", riseSide),
+            // «Завтра» стоит в подписи: вместе со стороной в пояснении не помещалось («Завтра, на…», 22.12.2026).
             TileText(
-                stringResource(R.string.moonset),
+                stringResource(if (moon.setTomorrow) R.string.moonset_tomorrow else R.string.moonset),
                 moon.set?.let { clockText(it, zone) } ?: "–",
-                if (moon.setTomorrow && setSide != null) stringResource(R.string.moon_tomorrow_side, continuationCase(setSide, locale)) else setSide,
+                setSide,
             ),
         )
         TwoTiles(

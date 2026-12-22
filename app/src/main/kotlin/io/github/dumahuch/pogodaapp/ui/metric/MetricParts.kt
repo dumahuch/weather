@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -86,8 +88,9 @@ internal fun TwoTiles(left: TileText, right: TileText, modifier: Modifier = Modi
 /** Ряд плиток одной ширины. */
 @Composable
 internal fun TileRow(tiles: List<TileText>, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.forEach { Tile(it, Modifier.weight(1f)) }
+    // Плитки ряда одной высоты: у соседней пояснение может занять вторую строку.
+    Row(modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.forEach { Tile(it, Modifier.weight(1f).fillMaxHeight()) }
     }
 }
 
@@ -100,9 +103,10 @@ private fun Tile(tile: TileText, modifier: Modifier) {
             .padding(horizontal = 12.dp, vertical = 9.dp)
             .semantics(mergeDescendants = true) {},
     ) {
-        Text(tile.label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
+        // Подпись и пояснение не обрезаются: на узкой плитке переносятся («Mäßig hoch über dem Horizont»).
+        Text(tile.label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 2)
         Text(tile.value, style = pogodaText(18f, 600, tabular = true), maxLines = 1)
-        tile.note?.let { Text(it, style = pogodaText(11.5f, 500, color = palette.ink2), maxLines = 1) }
+        tile.note?.let { Text(it, style = pogodaText(11.5f, 500, color = palette.ink2), maxLines = 2) }
     }
 }
 
