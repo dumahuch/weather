@@ -150,8 +150,10 @@ internal fun TodayBlock(
     val live = LocalHeroLive.current
     val condition = live?.condition ?: current.condition
     val drizzleNow = condition == Condition.Rain && (live?.drizzle ?: current.drizzle)
+    // На экране проверки значок «что ожидается» следует за подставленной погодой, как и большой.
+    val shown = LocalHeroConditionOverride.current ?: condition
     // Что ещё ожидается сегодня; идущий дождь, виденный радаром, не теряется, даже если в часах его нет.
-    val sky = remember(forecast, now, condition, drizzleNow) { skyToday(forecast, now, condition, drizzleNow) }
+    val sky = remember(forecast, now, shown, drizzleNow) { skyToday(forecast, now, shown, drizzleNow) }
     val dash = "–"
     val kmh = stringResource(R.string.kmh_unit)
     val humidityText = details?.humidity?.let(::percentText) ?: dash
@@ -183,7 +185,7 @@ internal fun TodayBlock(
         DayFace(
             temperature = current.temperature,
             icon = heroIconFor(
-                LocalHeroConditionOverride.current ?: condition,
+                shown,
                 isDay = heroDay,
                 windy = LocalHeroWindOverride.current ?: isStrongWind(details?.windKmh),
                 wet = LocalHeroWetOverride.current ?: isStormWet(hourNow?.precipitationMm),
