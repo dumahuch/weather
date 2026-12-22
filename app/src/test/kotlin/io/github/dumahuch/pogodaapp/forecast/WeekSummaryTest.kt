@@ -89,10 +89,10 @@ class WeekSummaryTest {
 
     @Test
     fun snowDaysGiveSnowAndMixedKindsGiveGenericPrecipitation() {
-        val snow = WeekSummaries.of(week { day(it, condition = if (it == 1) Condition.Snow else Condition.Cloudy) })!!
+        val snow = WeekSummaries.of(week { day(it, condition = if (it == 1) Condition.Snow else Condition.Cloudy, probability = 80) })!!
         assertEquals(WeekPrecipKind.Snow, (snow.precipitation as WeekPrecipitation.Wet).kind)
         val mixed = WeekSummaries.of(
-            week { day(it, condition = when (it) { 1 -> Condition.Snow; 3 -> Condition.Rain; else -> Condition.Cloudy }) },
+            week { day(it, condition = when (it) { 1 -> Condition.Snow; 3 -> Condition.Rain; else -> Condition.Cloudy }, probability = 80) },
         )!!
         assertEquals(WeekPrecipKind.Mixed, (mixed.precipitation as WeekPrecipitation.Wet).kind)
     }

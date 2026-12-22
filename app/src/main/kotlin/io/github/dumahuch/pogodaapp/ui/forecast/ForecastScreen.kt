@@ -223,6 +223,8 @@ private fun DaysCard(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // Строка в два яруса, если в одну не помещается (крупный шрифт, узкое окно; 17.12.2026: «Сегод» и «10ᶜ» на 320 dp).
         val tiered = largeFont() || columns.oneRow > maxWidth - DaysCardSides
+        // И во второй ярус всё не входит (крупный шрифт на 320 dp, мороз «−11°»): температуры отдельной строкой.
+        val split = tiered && columns.secondTier > maxWidth - DaysCardSides
         Column(
             Modifier
                 .fillMaxWidth()
@@ -237,6 +239,7 @@ private fun DaysCard(
                     span = spans[index],
                     columns = columns,
                     tiered = tiered,
+                    split = split,
                     onClick = { onOpenDay(day.date) },
                 )
             }
@@ -253,7 +256,8 @@ private val DaysCardSides = DayRowInset * 4
 /**
  * Строка дня: название и дата, значок, вероятность и количество осадков, наименьшая температура,
  * полоска температур и наибольшая температура. Одинаковая на обеих неделях. При [tiered] (крупный шрифт или тесно)
- * строка в два яруса: сверху день и дата, снизу всё остальное (макет 11.12.2026).
+ * строка в два яруса: сверху день и дата, снизу всё остальное (макет 11.12.2026). При [split] и второму ярусу тесно:
+ * температуры уходят в третий.
  */
 @Composable
 private fun DayRow(
@@ -262,6 +266,7 @@ private fun DayRow(
     span: RangeSpan,
     columns: DayColumns,
     tiered: Boolean,
+    split: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = LocalPogodaPalette.current
@@ -289,7 +294,12 @@ private fun DayRow(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DayGlyph(day, LargeGlyphSize)
                 PrecipitationCell(day, locale, Modifier.width(columns.precipitation))
-                DayTemperatures(day, span, columns.temperature)
+                if (!split) DayTemperatures(day, span, columns.temperature)
+            }
+            if (split) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DayTemperatures(day, span, columns.temperature)
+                }
             }
         }
         return
@@ -350,6 +360,9 @@ private fun RowScope.DayTemperatures(day: DayForecast, span: RangeSpan, width: D
 private class DayColumns(val name: Dp, val precipitation: Dp, val temperature: Dp) {
     val oneRow: Dp = name + maxOf(precipitation, PrecipitationColumnWidth) + maxOf(temperature, TemperatureColumnWidth) * 2 +
         26.dp + MinRangeBar + DayRowGap * 5
+
+    /** Сколько занимает второй ярус: значок, осадки, температуры, полоска и промежутки. */
+    val secondTier: Dp = LargeGlyphSize + 2.dp + precipitation + temperature * 2 + MinRangeBar + 8.dp * 4
 }
 
 /** Полоска температур в строке в один ярус не уже этого. */

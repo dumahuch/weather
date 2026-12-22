@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.DrySky
@@ -122,7 +123,11 @@ private fun WeekOption(label: String, selected: Boolean, onClick: () -> Unit) {
             Modifier
         }
         Box(Modifier.heightIn(min = 28.dp).then(pill).padding(horizontal = 11.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = pogodaText(12.5f, 700, color = if (selected) palette.ink else palette.ink2), maxLines = 1, softWrap = false)
+            Text(
+                label,
+                style = pogodaText(12.5f, 700, color = if (selected) palette.ink else palette.ink2),
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

@@ -343,7 +343,7 @@ private fun DayTile(
             if (word != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (wordDot != null) Box(Modifier.padding(end = 8.dp).size(10.dp).background(wordDot, CircleShape))
-                    Text(word, style = pogodaText(14f, 600, lineHeight = 1.25f), maxLines = 2)
+                    Text(word, style = pogodaText(14f, 600, lineHeight = 1.25f), maxLines = 3)
                 }
             }
             if (sub != null) SubText(sub)
