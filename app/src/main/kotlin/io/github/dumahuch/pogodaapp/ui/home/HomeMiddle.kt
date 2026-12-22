@@ -132,6 +132,9 @@ internal fun ColumnScope.ContentMiddle(
     val heroWidth = if (twoColumns) (viewportWidth.value - 2 * HOME_SIDE_PADDING.value) * HERO_COLUMN_SHARE else viewportWidth.value
     fun maxScaleOf(value: Double) = HeroWidth.maxScale(temperatureDigits(value), heroDigitsSize(value), heroWidth, density.fontScale)
     val maxScale = maxScaleOf(temperature)
+    // В две колонки цифры не меньше, чем помещается по высоте правой колонки: место рядом с ней всё равно пустое, а
+    // предупреждения сжимали их до половины (окно 600 dp, стенд 22.12.2026).
+    val sideScale = minOf((layout.side - (heroBase - digitsBase)) / digitsBase, maxScale, HeroFit.MAX_SCALE)
     val edge = with(density) { CENTER_EDGE.roundToPx() }
     val rows = with(density) {
         HeroFit.Rows(
@@ -184,7 +187,7 @@ internal fun ColumnScope.ContentMiddle(
         HomeDays(
             state,
             days,
-            heroScale = scale.value,
+            heroScale = if (twoColumns) maxOf(scale.value, sideScale) else scale.value,
             tomorrowMaxScale = state.forecast.days.getOrNull(1)?.let { maxScaleOf(it.max) } ?: maxScale,
             frame = DayFrame(twoColumns, isExpandedWindow(viewportWidth.value)),
             layout = layout,

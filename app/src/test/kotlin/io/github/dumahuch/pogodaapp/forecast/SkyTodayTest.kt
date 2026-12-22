@@ -7,6 +7,7 @@ import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.HourPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
@@ -106,6 +107,24 @@ class SkyTodayTest {
     @Test
     fun rainSeenNowJoinsTheLaterRain() {
         assertEquals(parts(DayPartLabel.SecondHalf), sky(rain(20..21), 14, now = Condition.Rain)!!.time)
+    }
+
+    @Test
+    fun cloudsNowJoinTheCloudsOfTheNight() {
+        assertEquals(parts(DayPartLabel.Evening, DayPartLabel.Night), sky(forecast(hours(26..29, Condition.Cloudy)), 19, now = Condition.Partly)!!.time)
+    }
+
+    @Test
+    fun cloudsNowBeforeAClearRestSayNow() {
+        val result = sky(forecast(), 14, now = Condition.Partly)!!
+        assertEquals(SkyKind.Cloudy, result.kind)
+        assertEquals(SkyTime.Now, result.time)
+        assertTrue(result.partly)
+    }
+
+    @Test
+    fun rainLaterStaysAboveCloudsNow() {
+        assertEquals(SkyTime.From(1), sky(rain(25..29), 19, now = Condition.Cloudy)!!.time)
     }
 
     @Test

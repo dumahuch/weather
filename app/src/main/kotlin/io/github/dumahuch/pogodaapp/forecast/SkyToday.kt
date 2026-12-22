@@ -58,7 +58,8 @@ private const val FOG_HOURS = 2
 
 /**
  * Что ожидается от часа «сейчас» (он входит целиком) до конца суток, а с 18:00 до 6 утра. [nowCondition] погода прямо
- * сейчас с поправкой радара: идущий дождь, гроза или снег не может пропасть из подписи. Нет часов впереди: null.
+ * сейчас с поправкой радара: она не может пропасть из подписи, иначе под заголовком «Переменная облачность» стояло бы
+ * «С 02:00» (стенд 22.12.2026). Нет часов впереди: null.
  */
 fun skyToday(forecast: Forecast, now: Instant, nowCondition: Condition, nowDrizzle: Boolean): SkyToday? {
     val local = now.atZone(forecast.zone)
@@ -76,12 +77,21 @@ fun skyToday(forecast: Forecast, now: Instant, nowCondition: Condition, nowDrizz
         Condition.Storm -> SkyKind.Storm
         Condition.Snow -> SkyKind.Snow
         Condition.Rain -> SkyKind.Rain
-        Condition.Clear, Condition.Partly, Condition.Cloudy, Condition.Fog -> null
+        Condition.Fog -> SkyKind.Fog
+        Condition.Partly, Condition.Cloudy -> SkyKind.Cloudy
+        Condition.Clear -> null
     }
     if (current != null && current <= kind) {
         val ahead = matched(current)
         if (ahead.isEmpty()) {
-            return SkyToday(current, SkyTime.Now, forecast.current.isDay, nowDrizzle, isStormWet(hours.first().precipitationMm))
+            return SkyToday(
+                current,
+                SkyTime.Now,
+                forecast.current.isDay,
+                nowDrizzle,
+                stormWet = isStormWet(hours.first().precipitationMm),
+                partly = nowCondition == Condition.Partly,
+            )
         }
         // Идущее сейчас входит в текущую часть суток, даже если по часам там мало.
         val part = DayPart.of(hourOf(hours.first()))
