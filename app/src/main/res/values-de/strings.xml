@@ -662,11 +662,11 @@
     <string name="moon_high">Hoch über dem Horizont</string>
     <string name="moon_mid">Mäßig hoch über dem Horizont</string>
     <string name="moon_low">Tief über dem Horizont</string>
-    <string name="moon_tomorrow_side">Morgen, %1$s</string>
+    <string name="moonset_tomorrow">Monduntergang morgen</string>
     <string name="week_sun">Auf- und Untergang</string>
     <plurals name="full_moon_in">
-        <item quantity="one">In %1$d Tag, Aufgang um %2$s</item>
-        <item quantity="other">In %1$d Tagen, Aufgang um %2$s</item>
+        <item quantity="one">In %1$d Tag,\nAufgang um %2$s</item>
+        <item quantity="other">In %1$d Tagen,\nAufgang um %2$s</item>
     </plurals>
 
     <!-- «Солнце и Луна» (0.8.79) -->

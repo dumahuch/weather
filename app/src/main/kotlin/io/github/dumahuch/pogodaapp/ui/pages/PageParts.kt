@@ -63,7 +63,6 @@ import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
-import io.github.dumahuch.pogodaapp.ui.components.OnSky
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.focusRing
@@ -461,14 +460,19 @@ internal fun ChartCard(title: String, legend: List<Triple<Mark, Color, String>>,
     }
 }
 
-/** Неброское пояснение шкал и источников в конце страницы (вне карточек, поэтому цветом неба и на плите). */
+/**
+ * Неброское пояснение шкал и источников на своей карточке: прямо на небе и холмах мелкий бледный текст не читался
+ * (вечером около 1,5 : 1; Дима 22.12.2026).
+ */
 @Composable
-internal fun SourceNote(text: String, modifier: Modifier = Modifier) = OnSky {
-    Text(
-        text,
-        style = pogodaText(11f, 500, color = LocalPogodaPalette.current.ink.copy(alpha = 0.5f), lineHeight = 1.45f),
-        modifier = modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-    )
+internal fun SourceNote(text: String, modifier: Modifier = Modifier) {
+    Card(modifier, padded = false) {
+        Text(
+            text,
+            style = pogodaText(11f, 500, color = LocalPogodaPalette.current.ink2, lineHeight = 1.45f),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
 }
 
 /** Шапка «7 дней»: подписи над своими столбцами (колонка дня 62 dp и зазоры 8 dp, как в строках [io.github.dumahuch.pogodaapp.ui.metric.DaysCard]). */

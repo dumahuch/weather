@@ -131,7 +131,7 @@ fun DayDetailScreen(
         }
 
         DayTiles(state.forecast, day, Modifier.padding(horizontal = 20.dp))
-        SourceNote(stringResource(R.string.day_note), Modifier.padding(start = 24.dp, top = 12.dp, end = 24.dp))
+        SourceNote(stringResource(R.string.day_note), Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
         Spacer(Modifier.height(bottomContentPadding()))
     }
 }

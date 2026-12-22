@@ -11,11 +11,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -27,9 +32,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
@@ -46,6 +53,7 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
+import kotlin.math.roundToInt
 
 // Строка под температурой на «Главной»: значок и подпись рядом для влажности, ветра и осадков.
 
@@ -194,13 +202,19 @@ private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: 
             CaptionText(item, text, large = true)
         }
     } else {
+        // Перенесённые слова занимают всю оставшуюся ширину, хотя строки короче: значок сдвигается к словам на половину
+        // свободного места, чтобы пара «значок и слова» стояла по центру трети (значок прижимался к черте, 22.12.2026).
+        var free by remember { mutableFloatStateOf(0f) }
         Row(
             itemModifier,
             horizontalArrangement = Arrangement.spacedBy(CAPTION_ICON_GAP, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CaptionIcon(item)
-            CaptionText(item, text, large = largeFont())
+            Box(Modifier.offset { IntOffset((free / 2f).roundToInt(), 0) }) { CaptionIcon(item) }
+            CaptionText(item, text, large = largeFont()) { layout ->
+                // Центрированный текст: слева от самой длинной строки столько же пустого, сколько справа.
+                free = 2f * (0 until layout.lineCount).minOf { layout.getLineLeft(it) }.coerceAtLeast(0f)
+            }
         }
     }
 }
@@ -232,12 +246,13 @@ private fun CaptionIcon(item: Caption) {
 
 /** Цифра или слова показателя; при крупном шрифте переносится по словам на две строки. */
 @Composable
-private fun CaptionText(item: Caption, color: Color, large: Boolean) {
+private fun CaptionText(item: Caption, color: Color, large: Boolean, onLayout: (TextLayoutResult) -> Unit = {}) {
     Text(
         item.text,
         style = captionStyle(item, color, large),
         textAlign = TextAlign.Center,
         maxLines = if (item.wide) 3 else if (large) 2 else 1,
+        onTextLayout = onLayout,
     )
 }
 

@@ -3,7 +3,6 @@ package io.github.dumahuch.pogodaapp.ui.components
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.sky.GlassFloors
 import io.github.dumahuch.pogodaapp.sky.GlassPlate
@@ -32,37 +31,17 @@ internal val CardFill.floors: GlassFloors
 /** Непрозрачная плита вместо стекла: размытия нет, текст на ней берёт цвета плиты ([OnGlass]). */
 val Glass.solid: Boolean get() = palette.solid
 
-/** Цвета неба, пока внутри [OnGlass] действуют цвета плиты: их возвращает [OnSky]. Вне плиты пусто. */
-private val LocalSkyColors = compositionLocalOf<PogodaPalette?> { null }
-
 /**
  * Содержимое, которое лежит на стекле [glass] (карточка, кнопка, панель, столбец карточек страницы). На стекле ничего не
  * меняется: цвета те же, что у неба. На непрозрачной плите текст, значки и вложенные поверхности внутри берут цвета плиты,
- * иначе светлый текст ночного неба лёг бы на светлую плиту. Вложенные [OnGlass] ничего не добавляют.
+ * иначе светлый текст ночного неба лёг бы на светлую плиту.
  */
 @Composable
 fun OnGlass(glass: Glass, content: @Composable () -> Unit) {
-    if (glass.solid && LocalSkyColors.current == null) {
+    if (glass.solid) {
         CompositionLocalProvider(
-            LocalSkyColors provides LocalPogodaPalette.current,
             LocalPogodaPalette provides glass.palette,
             LocalContentColor provides glass.palette.ink,
-            content = content,
-        )
-    } else {
-        content()
-    }
-}
-
-/** То, что внутри [OnGlass] лежит прямо на небе (пояснение под карточками): цвета неба. Вне плиты ничего не меняет. */
-@Composable
-fun OnSky(content: @Composable () -> Unit) {
-    val sky = LocalSkyColors.current
-    if (sky != null) {
-        CompositionLocalProvider(
-            LocalSkyColors provides null,
-            LocalPogodaPalette provides sky,
-            LocalContentColor provides sky.ink,
             content = content,
         )
     } else {
