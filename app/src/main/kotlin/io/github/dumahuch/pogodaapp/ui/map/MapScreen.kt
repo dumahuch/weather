@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -331,6 +333,7 @@ private fun LayerButton(layer: MapLayer, icon: LineIcon, selected: Boolean, onLa
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TimePanel(
     state: MapUiState,
@@ -352,14 +355,19 @@ private fun TimePanel(
             .glassCard(RoundedCornerShape(22.dp), glass)
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Когда «Прогноз» не помещается рядом с датой (узкое окно, крупный шрифт), слово уходит строкой ниже целиком.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 sentenceCase(formatter.format(state.time.atZone(zone)), locale),
                 style = pogodaText(20f, 700, color = palette.ink, tabular = true),
+                modifier = Modifier.padding(end = 8.dp),
             )
-            Spacer(Modifier.weight(1f))
             if (MapTimeline.isForecast(state.time, state.now)) {
-                Text(stringResource(R.string.map_forecast), style = pogodaText(11f, 600, color = palette.accent))
+                Text(
+                    stringResource(R.string.map_forecast),
+                    style = pogodaText(11f, 600, color = palette.accent),
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
             }
         }
         // Сначала то, что не так с кадрами; когда всё в порядке, из какого прогона модели кадры.
