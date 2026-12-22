@@ -78,6 +78,22 @@ internal fun skyTimeText(time: SkyTime): String = when (time) {
     }
 }
 
+/** То же время внутри фразы: «весь день», «утром и вечером». */
+@Composable
+internal fun skyTimePhrase(time: SkyTime): String {
+    val locale = LocalLocale.current.platformLocale
+    if (time !is SkyTime.Parts) return skyTimeText(time).replaceFirstChar { it.lowercase(locale) }
+    val names = stringArrayResource(R.array.precip_day_parts)
+    return android.icu.text.ListFormatter.getInstance(locale).format(time.labels.map { names[it.ordinal] })
+}
+
+/** Что ожидается, словом внутри фразы: «дождь», «облачно». */
+@Composable
+internal fun skyWord(sky: SkyToday): String {
+    val words = stringArrayResource(R.array.sky_words)
+    return if (sky.kind == SkyKind.Rain && sky.drizzle) words.last() else words[sky.kind.ordinal]
+}
+
 /** Название того, что ожидается, для описания значка. */
 @Composable
 internal fun skyKindName(sky: SkyToday): String = stringResource(
@@ -100,7 +116,7 @@ internal fun skyGlyph(sky: SkyToday): CaptionGlyph = CaptionGlyph(
         SkyKind.Snow -> Condition.Snow
         SkyKind.Rain -> Condition.Rain
         SkyKind.Fog -> Condition.Fog
-        SkyKind.Cloudy -> Condition.Cloudy
+        SkyKind.Cloudy -> if (sky.partly) Condition.Partly else Condition.Cloudy
         SkyKind.Clear -> Condition.Clear
     },
     isDay = sky.isDay,

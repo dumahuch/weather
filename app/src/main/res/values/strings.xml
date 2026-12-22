@@ -126,6 +126,24 @@
     <string name="sky_all_night">All night</string>
     <string name="sky_from_hour">From %1$s</string>
     <string name="sky_cloudy">Cloudy</string>
+    <!-- Страница «Завтра» на «Главной»: сравнение с сегодня. Порядок слов как у SkyKind, последней морось. -->
+    <string-array name="sky_words">
+        <item>thunderstorm</item>
+        <item>snow</item>
+        <item>rain</item>
+        <item>fog</item>
+        <item>cloudy</item>
+        <item>clear</item>
+        <item>drizzle</item>
+    </string-array>
+    <string name="compare_warmer">%1$s warmer</string>
+    <string name="compare_colder">%1$s colder</string>
+    <string name="compare_same_day">Much like today</string>
+    <string name="compare_same_warmth">Similar temperature</string>
+    <string name="compare_also">also %1$s</string>
+    <string name="compare_dry">dry</string>
+    <string name="home_show_tomorrow">Show tomorrow</string>
+    <string name="home_show_today">Show today</string>
     <string name="precip_short_now">Now</string>
     <string name="kind_generic">Precipitation</string>
     <string name="kind_rain">Rain</string>

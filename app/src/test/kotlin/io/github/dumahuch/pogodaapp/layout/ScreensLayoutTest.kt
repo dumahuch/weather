@@ -1,13 +1,20 @@
 package io.github.dumahuch.pogodaapp.layout
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.dumahuch.pogodaapp.forecast.DayComparison
 import io.github.dumahuch.pogodaapp.forecast.DayPartLabel
+import io.github.dumahuch.pogodaapp.forecast.SkyKind
+import io.github.dumahuch.pogodaapp.forecast.SkyNote
 import io.github.dumahuch.pogodaapp.forecast.SkyTime
+import io.github.dumahuch.pogodaapp.forecast.SkyToday
+import io.github.dumahuch.pogodaapp.forecast.Tomorrow
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
@@ -16,15 +23,19 @@ import io.github.dumahuch.pogodaapp.ui.forecast.ForecastScreen
 import io.github.dumahuch.pogodaapp.ui.home.Caption
 import io.github.dumahuch.pogodaapp.ui.home.CaptionGlyph
 import io.github.dumahuch.pogodaapp.ui.home.CaptionRow
+import io.github.dumahuch.pogodaapp.ui.home.DayFrame
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.HomeScreen
+import io.github.dumahuch.pogodaapp.ui.home.TomorrowBlock
 import io.github.dumahuch.pogodaapp.ui.home.skyTimeText
+import io.github.dumahuch.pogodaapp.ui.isExpandedWindow
 import io.github.dumahuch.pogodaapp.ui.map.MapLayer
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_ABOUT
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_NOTIFICATIONS
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_UPDATES
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_VIEW
 import io.github.dumahuch.pogodaapp.ui.settings.SETTINGS_NONE
+import io.github.dumahuch.pogodaapp.ui.usesTwoColumns
 import io.github.dumahuch.pogodaapp.weather.Condition
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -124,6 +135,43 @@ class ScreensLayoutTest : LayoutTestBase() {
                 }
             }
         }
+    }
+
+    @Test
+    fun tomorrowRussian() = runTomorrow("ru")
+
+    @Test
+    fun tomorrowGerman() = runTomorrow("de")
+
+    @Test
+    fun tomorrowEnglish() = runTomorrow("en")
+
+    /** Страница «Завтра» целиком с самыми длинными названиями и сравнениями; ширина колонок та же, что на «Главной». */
+    private fun runTomorrow(language: String) {
+        val day = LayoutFixtures.content().forecast.days[1]
+        val storm = SkyToday(SkyKind.Storm, SkyTime.Parts(listOf(DayPartLabel.SecondHalf)), isDay = true, stormWet = true)
+        val drizzle = SkyToday(SkyKind.Rain, SkyTime.Parts(listOf(DayPartLabel.MorningDay)), isDay = true, drizzle = true)
+        val clouds = SkyToday(SkyKind.Cloudy, SkyTime.AllDay, isDay = true, partly = true)
+        val variants = listOf(
+            Tomorrow(day.copy(max = -12.0, min = -18.0, windMaxKmh = 112.0), storm, 100, DayComparison(-12, SkyNote.Expect(storm, also = true))),
+            Tomorrow(day, drizzle, 88, DayComparison(0, SkyNote.Expect(drizzle, also = false))),
+            Tomorrow(day, clouds, null, DayComparison(0, SkyNote.Dry)),
+        )
+        runAll(
+            variants.mapIndexed { i, tomorrow ->
+                {
+                    runGrid("tomorrow$i", language) {
+                        BoxWithConstraints {
+                            val frame = DayFrame(
+                                usesTwoColumns(maxWidth.value, LocalDensity.current.fontScale),
+                                isExpandedWindow(maxWidth.value),
+                            )
+                            Column(Modifier.verticalScroll(rememberScrollState())) { TomorrowBlock(tomorrow, false, 1f, frame) }
+                        }
+                    }
+                }
+            },
+        )
     }
 
     /** Свёрнутые разделы и каждый раскрытый по очереди. */

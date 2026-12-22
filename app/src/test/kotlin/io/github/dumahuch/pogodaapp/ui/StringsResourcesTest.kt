@@ -57,6 +57,8 @@ class StringsResourcesTest {
         "mm_unit", "cm_unit", "kmh_unit", "pressure_unit", "km_unit", "map_legend_unit", "map_legend_unit_wind", "data_age_under_hour", "data_age_hours", "moonrise_at", "moonset_at",
         // Части суток в подписи под значком погоды: соединяются в «Вечером и ночью», первую букву поднимает код.
         "sky_day_parts",
+        // Сравнение на странице «Завтра»: вторая половина фразы «Теплее на 4°, тоже дождь днём».
+        "sky_words", "compare_also", "compare_dry",
         "precip_day_parts", "alert_starts_in", "alert_from", "alert_from_tomorrow", "alert_until", "alert_until_tomorrow",
         "alert_until_day", "alert_day_today_mid", "alert_day_tomorrow_mid", "wind_from",
         // Страницы подробностей (0.8.72): подписи легенд, шкал и частей суток, слова в середине фразы.

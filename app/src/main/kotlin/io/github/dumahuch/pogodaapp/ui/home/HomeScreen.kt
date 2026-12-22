@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -31,9 +32,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
@@ -44,18 +43,11 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
 import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
-import io.github.dumahuch.pogodaapp.forecast.skyToday
 import io.github.dumahuch.pogodaapp.home.HomeUiState
-import io.github.dumahuch.pogodaapp.home.heroDigitsSize
-import io.github.dumahuch.pogodaapp.home.heroIconFor
-import io.github.dumahuch.pogodaapp.home.isStormWet
-import io.github.dumahuch.pogodaapp.home.isStrongWind
 import io.github.dumahuch.pogodaapp.home.temperatureText
-import io.github.dumahuch.pogodaapp.home.temperatureDigits
 import io.github.dumahuch.pogodaapp.ui.ExtremeTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
-import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.QuietInk
 import io.github.dumahuch.pogodaapp.ui.components.HeroSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.HourlySkeleton
@@ -67,12 +59,9 @@ import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.PullRefreshIndicator
 import io.github.dumahuch.pogodaapp.ui.components.rememberPullRefreshState
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
-import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourSnow
-import java.time.Instant
-import kotlin.math.roundToInt
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 
 /**
@@ -118,6 +107,7 @@ fun HomeScreen(
     preview: Boolean = false,
     expandedAlert: String? = null,
     alertsAll: Boolean = false,
+    days: PagerState = rememberHomeDays(state),
 ) {
     val pull = rememberPullRefreshState(
         refreshing = refreshing,
@@ -170,7 +160,7 @@ fun HomeScreen(
                         Spacer(Modifier.height(CENTER_EDGE))
                     }
                     // С данными: блок погоды, под ним предупреждения; как делится свободное место, решает [HeroFit].
-                    is HomeUiState.Content -> ContentMiddle(state, layout, viewport, viewportWidth, pulled, actions, expandedAlert, alertsAll)
+                    is HomeUiState.Content -> ContentMiddle(state, layout, viewport, viewportWidth, pulled, actions, expandedAlert, alertsAll, days)
                     // Карточки состояний остаются наверху, как были.
                     else -> {
                         Column(Modifier.fillMaxWidth().then(pulled)) {
@@ -353,146 +343,6 @@ private fun LoadingTop() {
 }
 
 /**
- * Верхняя часть «Главной» с данными (вариант «В», всё по центру): огромная температура со значком справа, состояние,
- * максимум и минимум календарного дня, «Ощущается как» и одна тонкая строка подписей (влажность, ветер, осадки до конца
- * дня). Лента «По часам» стоит ниже и не сдвигается.
- */
-@Composable
-internal fun ContentTop(
-    state: HomeUiState.Content,
-    heroScale: Float,
-    heroModifier: Modifier,
-    onOpenMetric: (Metric) -> Unit = {},
-    twoColumns: Boolean = false,
-    expanded: Boolean = false,
-    sideModifier: Modifier = Modifier,
-) {
-    val palette = LocalPogodaPalette.current
-    val forecast = state.forecast
-    val current = forecast.current
-    val now = remember(forecast) { Instant.now() }
-    val details = remember(forecast, now) { forecast.detailsAt(now) }
-    val hourNow = remember(forecast, now) { forecast.strip(now, 1).firstOrNull() }
-    // Вид погоды сейчас: радар или осадкомер могли поправить прогноз (тогда и небо такое же).
-    val live = LocalHeroLive.current
-    val condition = live?.condition ?: current.condition
-    val drizzleNow = condition == Condition.Rain && (live?.drizzle ?: current.drizzle)
-    // Что ещё ожидается сегодня; идущий дождь, виденный радаром, не теряется, даже если в часах его нет.
-    val sky = remember(forecast, now, condition, drizzleNow) { skyToday(forecast, now, condition, drizzleNow) }
-    val dash = "–"
-    val kmh = stringResource(R.string.kmh_unit)
-    val humidityText = details?.humidity?.let(::percentText) ?: dash
-    val windText = details?.windKmh?.let { "${it.roundToInt()}\u00A0$kmh" } ?: dash
-    val skyTime = sky?.let { skyTimeText(it.time) } ?: dash
-    val skyDescription = sky?.let { "${skyKindName(it)}: $skyTime" } ?: dash
-    val captions = listOf(
-        Caption(
-            LineIcons.Drop,
-            CaptionHue.Humidity,
-            humidityText,
-            "${stringResource(R.string.tile_humidity)} $humidityText",
-            metric = Metric.Humidity,
-            level = details?.humidity?.let { it / 100f },
-        ),
-        Caption(LineIcons.Wind, CaptionHue.Wind, windText, "${stringResource(R.string.tile_wind_now)} $windText", metric = Metric.Wind),
-        Caption(
-            LineIcons.Rain,
-            CaptionHue.Precipitation,
-            skyTime,
-            skyDescription,
-            wide = true,
-            metric = Metric.Precipitation,
-            glyph = sky?.let(::skyGlyph),
-        ),
-    )
-    val heroDay = LocalHeroSolarHourOverride.current?.let { it in DAY_FROM_HOUR..DAY_TO_HOUR } ?: current.isDay
-    val hero: @Composable (Modifier) -> Unit = { modifier ->
-        HeroBlock(
-            digits = temperatureDigits(current.temperature),
-            digitsSize = heroDigitsSize(current.temperature),
-            description = temperatureText(current.temperature),
-            icon = heroIconFor(
-                LocalHeroConditionOverride.current ?: condition,
-                isDay = heroDay,
-                windy = LocalHeroWindOverride.current ?: isStrongWind(details?.windKmh),
-                wet = LocalHeroWetOverride.current ?: isStormWet(hourNow?.precipitationMm),
-                // Экран проверки подставляет вид без мороси (если не нажата «Морось»): тогда значок по подставленному виду.
-                drizzle = LocalHeroDrizzleOverride.current || (LocalHeroConditionOverride.current == null && drizzleNow),
-            ),
-            iconStyle = LocalWeatherIconStyle.current,
-            night = !heroDay,
-            modifier = modifier,
-            scale = heroScale,
-        )
-    }
-    val conditionText = if (drizzleNow) stringResource(R.string.wx_drizzle) else conditionName(condition)
-    val feelsText = "${stringResource(R.string.feels_like)} ${temperatureText(current.feelsLike)}"
-    val feelsColor = QuietInk.text(palette.ink, palette.infoBackdrop)
-    val offline: @Composable (Modifier) -> Unit = { modifier ->
-        if (state.offline) {
-            OfflinePill(
-                title = stringResource(R.string.offline_title),
-                age = if (state.staleHours < 1) {
-                    stringResource(R.string.data_age_under_hour)
-                } else {
-                    pluralStringResource(R.plurals.data_age_hours, state.staleHours, state.staleHours)
-                },
-                modifier = modifier,
-            )
-        }
-    }
-    if (twoColumns) {
-        // Широкое окно (вариант 2, Дима 20.12.2026): слева температура со значком, справа слова и показатели, всё слева
-        // направо по строкам. Узкие окна остаются прежними: по центру в одну колонку.
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = HOME_SIDE_PADDING).then(heroModifier),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(HERO_COLUMN_SHARE)) { hero(Modifier) }
-            Column(Modifier.weight(1f - HERO_COLUMN_SHARE).then(sideModifier).padding(start = 8.dp)) {
-                Text(
-                    conditionText,
-                    style = pogodaText(if (expanded) 38f else 28f, 600),
-                )
-                HighLowRow(forecast.today.max, forecast.today.min, Modifier.padding(top = 6.dp), textScale = if (expanded) 1.5f else 1.25f)
-                Text(
-                    text = feelsText,
-                    style = pogodaText(if (expanded) 17f else 15f, 400, color = feelsColor, lineHeight = 1.4f),
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                CaptionRow(captions, Modifier.padding(top = 8.dp), onOpen = onOpenMetric)
-                offline(Modifier.padding(top = 10.dp))
-            }
-        }
-        return
-    }
-    hero(heroModifier)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            conditionText,
-            style = pogodaText(21f, 600),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 10.dp),
-        )
-        HighLowRow(forecast.today.max, forecast.today.min, Modifier.padding(top = 6.dp))
-        Text(
-            text = feelsText,
-            style = pogodaText(13f, 400, color = feelsColor, lineHeight = 1.4f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        // Отступ 8 dp: у самих показателей отступ по высоте стал на 4 dp больше (см. [CaptionRow]), строка стоит там же.
-        CaptionRow(captions, Modifier.padding(top = 8.dp), onOpen = onOpenMetric)
-        offline(Modifier.padding(top = 10.dp))
-    }
-}
-
-/**
  * Максимум и минимум календарного дня: тёплый оттенок со стрелкой вверх и холодный со стрелкой вниз (правила надписей,
  * раздел 4). Слов «Макс» и «Мин» на экране нет, они в описании для чтения экрана. Оттенок ослабляется там, где небо под
  * строкой не оставляет запаса контраста ([ExtremeTints]); число дополнительно приглушено ([QuietInk]).
@@ -576,7 +426,3 @@ internal fun StateTop(
 /** Отступ «Главной» слева и справа и доля ширины, которую занимает блок температуры в две колонки (остальное справа). */
 internal val HOME_SIDE_PADDING = 24.dp
 internal const val HERO_COLUMN_SHARE = 0.54f
-
-/** Солнечные часы, между которыми на экране проверки считается день (для значка у температуры). */
-private const val DAY_FROM_HOUR = 6.0
-private const val DAY_TO_HOUR = 18.0

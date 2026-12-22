@@ -6,6 +6,8 @@ import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.HourPoint
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Значок и подпись под температурой на «Главной»: самое важное из того, что ещё впереди сегодня (Дима 22.12.2026: «чем
@@ -29,13 +31,17 @@ sealed interface SkyTime {
     data class Parts(val labels: List<DayPartLabel>) : SkyTime
 }
 
-/** [isDay], [drizzle] и [stormWet] выбирают вид значка: солнце или луна, морось, гроза с дождём. */
+/**
+ * [isDay], [drizzle], [stormWet] и [partly] выбирают вид значка: солнце или луна, морось, гроза с дождём, облако с
+ * просветом (большая часть облачных часов это переменная облачность).
+ */
 data class SkyToday(
     val kind: SkyKind,
     val time: SkyTime,
     val isDay: Boolean,
     val drizzle: Boolean = false,
     val stormWet: Boolean = false,
+    val partly: Boolean = false,
 )
 
 /** С этого часа «сегодня» продолжается до утра: ночной дождь иначе не виден до полуночи (Дима 22.12.2026). */
@@ -62,10 +68,7 @@ fun skyToday(forecast: Forecast, now: Instant, nowCondition: Condition, nowDrizz
     var hours = forecast.hoursOf(today).filter { it.time.plus(Duration.ofHours(1)).isAfter(now) }
     if (evening) hours = hours + forecast.hoursOf(today.plusDays(1)).filter { hourOf(it) < DayPart.Night.until }
     if (hours.isEmpty()) return null
-    val byPart = hours.groupBy { DayPart.of(hourOf(it)) }
-
-    fun matched(kind: SkyKind): Map<DayPart, List<HourPoint>> =
-        byPart.mapValues { (_, points) -> points.of(kind) }.filterValues { it.isNotEmpty() }
+    fun matched(kind: SkyKind) = hours.partsWith(kind, forecast.zone)
 
     var kind = SkyKind.entries.first { matched(it).isNotEmpty() }
     var found = matched(kind)
@@ -86,26 +89,46 @@ fun skyToday(forecast: Forecast, now: Instant, nowCondition: Condition, nowDrizz
         found = ahead + (part to (listOf(hours.first()) + ahead[part].orEmpty()).distinct())
     }
 
-    val all = found.values.flatten()
     val time = if (evening) {
         val night = found[DayPart.Night].orEmpty()
         eveningTime(found.containsKey(DayPart.Evening), night.map(::hourOf), local.hour)
     } else {
-        val parts = DayPart.entries.filter(found::containsKey)
-        if (kind == SkyKind.Clear || parts.size >= ALL_DAY_PARTS) {
-            SkyTime.AllDay
-        } else {
-            SkyTime.Parts(PrecipitationCaption.Today(parts).labels)
-        }
+        dayTime(kind, found.keys)
     }
-    return SkyToday(
-        kind,
-        time,
-        isDay = all.any { it.isDay },
-        drizzle = kind == SkyKind.Rain && all.all { it.drizzle },
-        stormWet = kind == SkyKind.Storm && all.any { isStormWet(it.precipitationMm) },
-    )
+    return summary(kind, time, found.values.flatten())
 }
+
+/** То же для целых суток [date] от полуночи до полуночи: страница «Завтра» и сравнение с сегодня. Нет часов: null. */
+fun skyOfDay(forecast: Forecast, date: LocalDate): SkyToday? {
+    val hours = forecast.hoursOf(date)
+    if (hours.isEmpty()) return null
+    val (kind, found) = SkyKind.entries.firstNotNullOf { candidate ->
+        hours.partsWith(candidate, forecast.zone).takeIf { it.isNotEmpty() }?.let { candidate to it }
+    }
+    return summary(kind, dayTime(kind, found.keys), found.values.flatten())
+}
+
+/** Часы с [kind] по частям суток; частей, где его нет, в ответе нет. */
+private fun List<HourPoint>.partsWith(kind: SkyKind, zone: ZoneId): Map<DayPart, List<HourPoint>> =
+    groupBy { DayPart.of(it.time.atZone(zone).hour) }.mapValues { (_, points) -> points.of(kind) }.filterValues { it.isNotEmpty() }
+
+private fun dayTime(kind: SkyKind, found: Set<DayPart>): SkyTime {
+    val parts = DayPart.entries.filter(found::contains)
+    return if (kind == SkyKind.Clear || parts.size >= ALL_DAY_PARTS) {
+        SkyTime.AllDay
+    } else {
+        SkyTime.Parts(PrecipitationCaption.Today(parts).labels)
+    }
+}
+
+private fun summary(kind: SkyKind, time: SkyTime, hours: List<HourPoint>) = SkyToday(
+    kind,
+    time,
+    isDay = hours.any { it.isDay },
+    drizzle = kind == SkyKind.Rain && hours.all { it.drizzle },
+    stormWet = kind == SkyKind.Storm && hours.any { isStormWet(it.precipitationMm) },
+    partly = kind == SkyKind.Cloudy && hours.count { it.condition == Condition.Partly } * 2 > hours.size,
+)
 
 /** Подпись с 18:00: вечер сегодня и ночь после полуночи ([night] часы ночи, где это есть). */
 private fun eveningTime(evening: Boolean, night: List<Int>, nowHour: Int): SkyTime {

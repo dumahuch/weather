@@ -78,7 +78,8 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
 
     private fun inspect(node: SemanticsNode, text: String) {
         val bounds = node.boundsInRoot
-        if (bounds.right > windowRight + 1f || bounds.left < windowLeft - 1f) findings += LayoutFinding("OUTSIDE", text)
+        // Страница «Завтра» за краем блока погоды: её коробка пуста, пока до неё не долистали.
+        if (!bounds.isEmpty && (bounds.right > windowRight + 1f || bounds.left < windowLeft - 1f)) findings += LayoutFinding("OUTSIDE", text)
         val results = mutableListOf<TextLayoutResult>()
         val getter = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return
         if (!getter(results) || results.isEmpty()) return

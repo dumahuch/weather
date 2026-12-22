@@ -63,6 +63,9 @@ import io.github.dumahuch.pogodaapp.ui.forecast.DayDetailScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.ForecastScreen
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.HomeScreen
+import io.github.dumahuch.pogodaapp.ui.home.TODAY_PAGE
+import io.github.dumahuch.pogodaapp.ui.home.TOMORROW_PAGE
+import io.github.dumahuch.pogodaapp.ui.home.rememberHomeDays
 import io.github.dumahuch.pogodaapp.ui.map.MapPalette
 import io.github.dumahuch.pogodaapp.ui.metric.MetricScreen
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
@@ -364,6 +367,13 @@ fun PogodaApp(
         }
     }
     BackHandler(enabled = !placesOpen && openDay == null && openMetric == null && openPage == null && tab != AppTab.Home) { selectTab(AppTab.Home) }
+    // «Завтра» на «Главной»: жест «назад» от края экрана это тот же свайп обратно, приложение не закрывается. С другой
+    // вкладки и после смены места снова «сегодня».
+    val homeDays = rememberHomeDays(state)
+    BackHandler(enabled = tabsOnTop && tab == AppTab.Home && homeDays.currentPage == TOMORROW_PAGE) {
+        scope.launch { homeDays.animateScrollToPage(TODAY_PAGE) }
+    }
+    LaunchedEffect(tab, places.selection) { homeDays.scrollToPage(TODAY_PAGE) }
 
     // На карте свои тёмные цвета и стекло без размытия (под стеклом карта, а не небо), вместе с панелью вкладок.
     val skyPalette = LocalPogodaPalette.current
@@ -425,6 +435,7 @@ fun PogodaApp(
                             preview = previewing,
                             expandedAlert = openAlert,
                             alertsAll = alertsListOpen,
+                            days = homeDays,
                         )
 
                         AppTab.Details -> DetailsScreen(
