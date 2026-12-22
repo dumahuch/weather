@@ -108,7 +108,7 @@ const val ALL_DAY_PARTS = 3
  */
 enum class DayPartLabel { Night, Morning, Day, Evening, FirstHalf, SecondHalf, MorningDay }
 
-/** Что написать про осадки на главном экране. */
+/** Что написать про осадки в уведомлении и виджете (на главном экране с 0.9.0 [skyToday]). */
 sealed interface PrecipitationCaption {
     /** Осадков до конца суток нет и завтра утром тоже. */
     data object None : PrecipitationCaption

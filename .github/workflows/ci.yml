@@ -46,6 +46,11 @@ jobs:
           set -o pipefail
           ./gradlew --console=plain --stacktrace lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest 2>&1 | tee build-debug.log
 
+      # Находки проверки вёрстки одной строкой на окно: в журнале тестов видно только, что тест упал.
+      - name: Находки вёрстки
+        if: failure()
+        run: grep -hvE ' ok$' app/build/layout/summary-*.txt | sed -E 's/ tiles=\[[^]]*\]//' | sed 's/^/LAYOUT /' || true
+
       # Сверка цифр по собранному: сколько тестов выполнено (не меньше объявленных, ни одного упавшего), какие
       # процессоры и какого размера APK. Исходники сверяет тест `RepositoryTest` в шаге «Тесты сценариев выпуска».
       # Шаг стоит до «Живой проверки DWD»: та стирает отчёты тестов. Блокирует слияние: на main зелёный с PR №197.

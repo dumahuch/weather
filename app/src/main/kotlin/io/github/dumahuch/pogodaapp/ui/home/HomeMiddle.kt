@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -60,8 +61,10 @@ internal class HomeLayout {
     var hero by mutableIntStateOf(-1)
     var row by mutableIntStateOf(-1)
 
-    /** Высота правой колонки (слова и показатели) на широком окне, пиксели; -1: колонки нет или она ещё не измерена. */
-    var side by mutableIntStateOf(-1)
+    /** Высота правой колонки (слова и показатели) на широком окне, пиксели, большая из страниц «сегодня» и «завтра»; -1: колонки нет или она ещё не измерена. */
+    val side: Int get() = if (sideToday < 0) -1 else maxOf(sideToday, sideTomorrow)
+    var sideToday by mutableIntStateOf(-1)
+    var sideTomorrow by mutableIntStateOf(-1)
     var more by mutableIntStateOf(-1)
 
     /** Высота раскрытой части предупреждения (пиксели): входит в план, пока оно раскрыто. */
@@ -80,7 +83,8 @@ internal class HomeLayout {
         bottom = -1
         alerts = -1
         hero = -1
-        side = -1
+        sideToday = -1
+        sideTomorrow = -1
         lastFree = Int.MIN_VALUE
     }
 
@@ -114,6 +118,7 @@ internal fun ColumnScope.ContentMiddle(
     actions: HomeActions,
     expandedAlert: String?,
     alertsAll: Boolean,
+    days: PagerState,
 ) {
     val density = LocalDensity.current
     val now = remember(state) { Instant.now() }
@@ -124,11 +129,12 @@ internal fun ColumnScope.ContentMiddle(
     val temperature = state.forecast.current.temperature
     // Широкое окно: блок цифр занимает левую колонку, ширина для роста считается по ней (вариант 2, Дима 20.12.2026).
     val twoColumns = usesTwoColumns(viewportWidth.value, density.fontScale)
-    val maxScale = HeroWidth.maxScale(
-        temperatureDigits(temperature), heroDigitsSize(temperature),
-        if (twoColumns) (viewportWidth.value - 2 * HOME_SIDE_PADDING.value) * HERO_COLUMN_SHARE else viewportWidth.value,
-        density.fontScale,
-    )
+    val heroWidth = if (twoColumns) (viewportWidth.value - 2 * HOME_SIDE_PADDING.value) * HERO_COLUMN_SHARE else viewportWidth.value
+    fun maxScaleOf(value: Double) = HeroWidth.maxScale(temperatureDigits(value), heroDigitsSize(value), heroWidth, density.fontScale)
+    val maxScale = maxScaleOf(temperature)
+    // В две колонки цифры не меньше, чем помещается по высоте правой колонки: место рядом с ней всё равно пустое, а
+    // предупреждения сжимали их до половины (окно 600 dp, стенд 22.12.2026).
+    val sideScale = minOf((layout.side - (heroBase - digitsBase)) / digitsBase, maxScale, HeroFit.MAX_SCALE)
     val edge = with(density) { CENTER_EDGE.roundToPx() }
     val rows = with(density) {
         HeroFit.Rows(
@@ -178,13 +184,13 @@ internal fun ColumnScope.ContentMiddle(
     }
     Column(Modifier.fillMaxWidth().then(pulled)) {
         // Подложки неба идут за настоящими границами блока цифр и строк под ним (step-40).
-        ContentTop(
+        HomeDays(
             state,
-            scale.value,
-            heroModifier = Modifier.onSizeChanged { layout.hero = it.height },
-            twoColumns = twoColumns,
-            expanded = isExpandedWindow(viewportWidth.value),
-            sideModifier = Modifier.onSizeChanged { layout.side = it.height },
+            days,
+            heroScale = if (twoColumns) maxOf(scale.value, sideScale) else scale.value,
+            tomorrowMaxScale = state.forecast.days.getOrNull(1)?.let { maxScaleOf(it.max) } ?: maxScale,
+            frame = DayFrame(twoColumns, isExpandedWindow(viewportWidth.value)),
+            layout = layout,
             onOpenMetric = actions.onOpenMetric,
         )
     }

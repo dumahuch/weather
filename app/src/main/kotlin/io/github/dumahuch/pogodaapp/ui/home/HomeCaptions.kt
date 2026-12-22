@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
@@ -40,7 +39,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
-import io.github.dumahuch.pogodaapp.forecast.PrecipitationCaption
+import io.github.dumahuch.pogodaapp.forecast.SkyKind
+import io.github.dumahuch.pogodaapp.forecast.SkyTime
+import io.github.dumahuch.pogodaapp.forecast.SkyToday
 import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.CaptionTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
@@ -53,53 +54,82 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
+import java.util.Locale
 import kotlin.math.roundToInt
 
-// Строка под температурой на «Главной»: значок и подпись рядом для влажности, ветра и осадков.
-
-/** Подпись осадков: части суток через запятую и «и» по правилам языка («Осадки утром и вечером»), «Осадки весь день», «Завтра утром» или «Без осадков». */
-@Composable
-internal fun precipitationText(caption: PrecipitationCaption): String = when (caption) {
-    PrecipitationCaption.None -> stringResource(R.string.precip_today_none)
-    PrecipitationCaption.TomorrowMorning -> stringResource(R.string.precip_tomorrow_morning)
-    is PrecipitationCaption.Today -> if (caption.allDay) {
-        stringResource(R.string.precip_today_all_day)
-    } else {
-        val names = stringArrayResource(R.array.precip_day_parts)
-        val locale = LocalLocale.current.platformLocale
-        val list = android.icu.text.ListFormatter.getInstance(locale).format(caption.labels.map { names[it.ordinal] })
-        stringResource(R.string.precip_today_parts, list)
-    }
-}
+// Строка под температурой на «Главной»: значок и подпись рядом для влажности, ветра и ожидаемой погоды.
 
 /**
- * Короткая подпись осадков для строки со значком: «Днём», «Утром и вечером», «Весь день», «Завтра утром», «Нет».
- * Слова «Осадки» нет: его заменяет значок облака с дождём; полная фраза остаётся в описании для чтения с экрана.
+ * Подпись под значком погоды в строке: «Весь день», «Всю ночь», «С 01:00», «Сейчас», «Днём», «Вечером и ночью». Что именно
+ * ожидается, говорит значок; полная фраза со словом остаётся в описании для чтения с экрана.
  */
 @Composable
-internal fun precipitationShortText(caption: PrecipitationCaption): String = when (caption) {
-    PrecipitationCaption.None -> stringResource(R.string.precip_short_none)
-    PrecipitationCaption.TomorrowMorning -> stringResource(R.string.precip_tomorrow_morning)
-    is PrecipitationCaption.Today -> if (caption.allDay) {
-        stringResource(R.string.precip_short_all_day)
-    } else {
-        val names = stringArrayResource(R.array.precip_day_parts)
+internal fun skyTimeText(time: SkyTime): String = when (time) {
+    SkyTime.AllDay -> stringResource(R.string.precip_short_all_day)
+    SkyTime.AllNight -> stringResource(R.string.sky_all_night)
+    SkyTime.Now -> stringResource(R.string.precip_short_now)
+    // Неразрывный пробел: «С» не должно оставаться на строке без времени.
+    is SkyTime.From -> stringResource(R.string.sky_from_hour, "%02d:00".format(Locale.ROOT, time.hour)).replace(' ', '\u00A0')
+    is SkyTime.Parts -> {
+        val names = stringArrayResource(R.array.sky_day_parts)
         val locale = LocalLocale.current.platformLocale
-        android.icu.text.ListFormatter.getInstance(locale).format(caption.labels.map { names[it.ordinal] })
+        android.icu.text.ListFormatter.getInstance(locale).format(time.labels.map { names[it.ordinal] })
             .replaceFirstChar { it.titlecase(locale) }
     }
 }
 
+/** То же время внутри фразы: «весь день», «утром и вечером». */
+@Composable
+internal fun skyTimePhrase(time: SkyTime): String {
+    val locale = LocalLocale.current.platformLocale
+    if (time !is SkyTime.Parts) return skyTimeText(time).replaceFirstChar { it.lowercase(locale) }
+    val names = stringArrayResource(R.array.precip_day_parts)
+    return android.icu.text.ListFormatter.getInstance(locale).format(time.labels.map { names[it.ordinal] })
+}
+
+/** Что ожидается, словом внутри фразы: «дождь», «облачно». */
+@Composable
+internal fun skyWord(sky: SkyToday): String {
+    val words = stringArrayResource(R.array.sky_words)
+    return if (sky.kind == SkyKind.Rain && sky.drizzle) words.last() else words[sky.kind.ordinal]
+}
+
+/** Название того, что ожидается, для описания значка. */
+@Composable
+internal fun skyKindName(sky: SkyToday): String = stringResource(
+    when (sky.kind) {
+        SkyKind.Storm -> R.string.wx_storm
+        SkyKind.Snow -> R.string.wx_snow
+        SkyKind.Rain -> if (sky.drizzle) R.string.wx_drizzle else R.string.wx_rain
+        SkyKind.Fog -> R.string.wx_fog
+        SkyKind.Cloudy -> R.string.sky_cloudy
+        SkyKind.Clear -> R.string.wx_clear
+    },
+)
+
+/** Значок подписи: тот же значок погоды, что на ленте «По часам». */
+internal data class CaptionGlyph(val condition: Condition, val isDay: Boolean = true, val wet: Boolean = false, val drizzle: Boolean = false)
+
+internal fun skyGlyph(sky: SkyToday): CaptionGlyph = CaptionGlyph(
+    condition = when (sky.kind) {
+        SkyKind.Storm -> Condition.Storm
+        SkyKind.Snow -> Condition.Snow
+        SkyKind.Rain -> Condition.Rain
+        SkyKind.Fog -> Condition.Fog
+        SkyKind.Cloudy -> if (sky.partly) Condition.Partly else Condition.Cloudy
+        SkyKind.Clear -> Condition.Clear
+    },
+    isDay = sky.isDay,
+    wet = sky.stormWet,
+    drizzle = sky.drizzle,
+)
+
 /** Размер значков строки: у влажности, ветра и осадков одинаковый, чтобы стояли на одной оси (Дима 16.12.2026). */
 private val CAPTION_ICON_SIZE = 20.dp
 
-/** Прозрачность значка осадков, когда показывать нечего («Нет»). */
-private const val FADED_GLYPH_ALPHA = 0.55f
-
 /**
  * Один показатель строки под температурой: значок и подпись рядом. [description] читает экран вместо подписи (полная фраза
- * со словом: «Влажность 88 %»). [hue]: оттенок значка ([CaptionTints]). [faded]: значок ослаблен, когда показывать нечего
- * («Нет» у осадков). [wide]: подпись из слов, она стоит под значком
+ * со словом: «Влажность 88 %»). [hue]: оттенок значка ([CaptionTints]). [wide]: подпись из слов, она стоит под значком
  * и переносится на две-три строки, если не помещается в треть.
  */
 internal class Caption(
@@ -107,14 +137,13 @@ internal class Caption(
     val hue: CaptionHue,
     val text: String,
     val description: String,
-    val faded: Boolean = false,
     val wide: Boolean = false,
     /** Какую страницу подробностей открывает нажатие (с 0.8.70); пусто: показатель не нажимается. */
     val metric: Metric? = null,
     /** Капля «уровень влажности»: доля заполнения 0…1 (Дима 01.12.2026); пусто: капля без уровня. */
     val level: Float? = null,
-    /** Осадки: значок дождя рисуется тем же значком погоды, что на ленте «По часам» ([SmallWeatherGlyph]), чтобы дождь везде выглядел одинаково. */
-    val glyph: Condition? = null,
+    /** Значок погоды вместо контурного, чтобы дождь, снег и облака везде выглядели одинаково ([SmallWeatherGlyph]). */
+    val glyph: CaptionGlyph? = null,
 )
 
 /**
@@ -219,24 +248,24 @@ private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: 
     }
 }
 
-/** Значок показателя: осадки значком погоды, остальное контуром с оттенком. */
+/** Значок показателя: ожидаемая погода значком погоды, остальное контуром с оттенком. */
 @Composable
 private fun CaptionIcon(item: Caption) {
     val palette = LocalPogodaPalette.current
     val tint = CaptionTints.icon(palette.ink, palette.smoke, item.hue, palette.infoBackdrop)
     if (item.glyph != null) {
         SmallWeatherGlyph(
-            condition = item.glyph,
-            isDay = true,
-            wet = false,
+            condition = item.glyph.condition,
+            isDay = item.glyph.isDay,
+            wet = item.glyph.wet,
             size = CAPTION_ICON_SIZE,
-            modifier = Modifier.alpha(if (item.faded) FADED_GLYPH_ALPHA else 1f),
+            drizzle = item.glyph.drizzle,
         )
     } else {
         LineIconView(
             item.icon,
             CAPTION_ICON_SIZE,
-            if (item.faded) QuietInk.fadedIcon(tint, palette.infoBackdrop) else tint,
+            tint,
             strokeWidth = 1.7f,
             fillAlpha = ICON_FILL_ALPHA,
             level = item.level,
