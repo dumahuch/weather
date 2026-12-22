@@ -2,11 +2,13 @@ package io.github.dumahuch.pogodaapp.layout
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.dumahuch.pogodaapp.forecast.DayComparison
 import io.github.dumahuch.pogodaapp.forecast.DayPartLabel
@@ -166,7 +168,7 @@ class ScreensLayoutTest : LayoutTestBase() {
                                 usesTwoColumns(maxWidth.value, LocalDensity.current.fontScale),
                                 isExpandedWindow(maxWidth.value),
                             )
-                            Column(Modifier.verticalScroll(rememberScrollState())) { TomorrowBlock(tomorrow, false, 1f, frame) }
+                            Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 60.dp)) { TomorrowBlock(tomorrow, false, 1f, frame) }
                         }
                     }
                 }

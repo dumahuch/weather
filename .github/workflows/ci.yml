@@ -51,29 +51,6 @@ jobs:
         if: failure()
         run: grep -hvE ' ok$' app/build/layout/summary-*.txt | sed -E 's/ tiles=\[[^]]*\]//' | sed 's/^/LAYOUT /' || true
 
-      # ВРЕМЕННО: снимки в журнал
-      - name: Снимки
-        if: always()
-        run: |
-          pip install -q --break-system-packages Pillow
-          python3 - <<'PY'
-          from PIL import Image
-          import glob, base64, io, os
-          def sheet(tag, names, h):
-              ims=[]
-              for n in names:
-                  f=f'app/build/layout/{n}.png'
-                  if os.path.exists(f):
-                      im=Image.open(f).convert('RGB'); ims.append(im.resize((int(im.width*h/im.height),h)))
-              if not ims: return
-              out=Image.new('RGB',(sum(i.width+8 for i in ims),h),'white'); x=0
-              for i in ims: out.paste(i,(x,0)); x+=i.width+8
-              b=io.BytesIO(); out.save(b,'JPEG',quality=80); print(f'SHOT {tag} '+base64.b64encode(b.getvalue()).decode())
-          sheet('home',['home_412x915_f1.0_ru','home_360x780_f1.0_de','home_320x640_f1.0_en','home_412x915_f1.3_ru'],900)
-          sheet('tom',['tomorrow0_412x915_f1.0_ru','tomorrow1_412x915_f1.0_ru','tomorrow2_360x780_f1.0_de','tomorrow0_320x640_f1.0_de','tomorrow1_320x640_f1.3_ru'],800)
-          sheet('wide',['tomorrow0_600x700_f1.0_ru','tomorrow1_840x1000_f1.0_de','home_600x700_f1.0_ru'],700)
-          PY
-
       # Сверка цифр по собранному: сколько тестов выполнено (не меньше объявленных, ни одного упавшего), какие
       # процессоры и какого размера APK. Исходники сверяет тест `RepositoryTest` в шаге «Тесты сценариев выпуска».
       # Шаг стоит до «Живой проверки DWD»: та стирает отчёты тестов. Блокирует слияние: на main зелёный с PR №197.

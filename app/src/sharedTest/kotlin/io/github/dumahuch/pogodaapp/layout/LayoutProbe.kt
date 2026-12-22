@@ -51,7 +51,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
             // Текст, не влезший по высоте там, где прокручивать нечего, пропадает без следа.
             // В горизонтальной ленте то, что уехало за край, проверять нечем: оно покажется при листании.
             val scrolledAway = insideStrip && node.boundsInRoot.width < node.size.width - 1f
-            if (!insideScroll && !scrolledAway && node.boundsInRoot.height < node.size.height - 1f) findings += LayoutFinding("CUT", text)
+            if (!insideScroll && !scrolledAway && node.boundsInRoot.height < node.size.height - 1f && inkIsCut(node)) findings += LayoutFinding("CUT", text)
         }
         val axis = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
         if (axis != null && axis.maxValue() > 0f) scrollable = true
@@ -76,6 +76,24 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         }
     }
 
+    /**
+     * Срезаны сами буквы, а не запас над ними: у крупных цифр «Главной» пустой верх коробки заходит за край листаемого
+     * блока, цифра при этом целая. Без раскладки текста считается срезанным.
+     */
+    private fun inkIsCut(node: SemanticsNode): Boolean {
+        val results = mutableListOf<TextLayoutResult>()
+        val getter = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return true
+        if (!getter(results) || results.isEmpty()) return true
+        val top = node.positionInRoot.y
+        val visible = node.boundsInRoot
+        return visible.top > top + inkTop(results[0]) + 1f || visible.bottom < top + inkBottom(results[0]) - 1f
+    }
+
+    private fun inkTop(layout: TextLayoutResult): Float =
+        layout.getLineTop(0) + (layout.getLineBaseline(0) - layout.getLineTop(0)) * INK_TOP_SHARE
+
+    private fun inkBottom(layout: TextLayoutResult): Float = layout.getLineBaseline(layout.lineCount - 1)
+
     private fun inspect(node: SemanticsNode, text: String) {
         val bounds = node.boundsInRoot
         // Страница «Завтра» за краем блока погоды: её коробка пуста, пока до неё не долистали.
@@ -86,9 +104,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         val layout = results[0]
         // Для наезда берём буквы, а не коробку строки: запас строки над буквами и хвосты под линией у крупных цифр
         // («8°» на «Главной») заходят на соседний текст законно.
-        val firstBaseline = layout.getLineBaseline(0)
-        val inkTop = layout.getLineTop(0) + (firstBaseline - layout.getLineTop(0)) * INK_TOP_SHARE
-        labels += text to Rect(bounds.left, bounds.top + inkTop, bounds.right, bounds.top + layout.getLineBaseline(layout.lineCount - 1))
+        labels += text to Rect(bounds.left, bounds.top + inkTop(layout), bounds.right, bounds.top + inkBottom(layout))
         val full = layout.layoutInput.text.text
         for (line in 0 until layout.lineCount - 1) {
             val end = layout.getLineEnd(line)
