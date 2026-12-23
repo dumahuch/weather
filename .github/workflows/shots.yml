@@ -47,7 +47,8 @@ jobs:
           SM=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $SM/sdkmanager --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' > sdk.log 2>&1 || tail -20 sdk.log
           echo no | $SM/avdmanager create avd -n t -k 'system-images;android-36;google_apis;x86_64' -d pixel_6
-          $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
+          sed -i 's/hw.lcd.density=.*/hw.lcd.density=210/; s/hw.lcd.width=.*/hw.lcd.width=540/; s/hw.lcd.height=.*/hw.lcd.height=1200/' $ANDROID_AVD_HOME/t.avd/config.ini
+          $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 -skin 540x1200 > emu.log 2>&1 &
           ADB=$ANDROID_HOME/platform-tools/adb
           sleep 15; tail -30 emu.log
           timeout 400 $ADB wait-for-device || { cat emu.log; ls -R $ANDROID_AVD_HOME | head; exit 1; }
@@ -62,9 +63,13 @@ jobs:
             $ADB shell cmd location providers add-test-provider $v || true
             $ADB shell cmd location providers set-test-provider-enabled $v true || true
           done
-          (while true; do for v in gps fused network; do $ADB shell cmd location providers set-test-provider-location $v --location 52.37,9.73 --accuracy 10 >/dev/null 2>&1; done; sleep 3; done) &
+          (while true; do for v in gps fused network; do $ADB shell cmd location providers set-test-provider-location $v --location 52.37,9.73 --accuracy 10 >/dev/null 2>&1; done; sleep 10; done) >/dev/null 2>&1 &
+          LOOP=$!
           $ADB shell am start -n $P/io.github.dumahuch.pogodaapp.MainActivity; sleep 40
-          pwsh .github/probe/gpu-stress.ps1 -AdbPath $ADB -SkipBuild -Minutes 1
+          $ADB shell pidof $P; $ADB logcat -d -t 400 | grep -iE "pogoda|FATAL|lowmemory|am_kill" | tail -30
+          timeout 900 pwsh .github/probe/gpu-stress.ps1 -AdbPath $ADB -SkipBuild -Minutes 1 || true
+          $ADB logcat -d -t 3000 | grep -iE "pogoda|FATAL|lowmemory|GpuStress" | tail -40
+          kill $LOOP
           pip install -q --break-system-packages pillow
           python3 - <<'PY'
           import glob,base64,io
