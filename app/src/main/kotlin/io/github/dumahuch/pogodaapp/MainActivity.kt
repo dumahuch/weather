@@ -71,6 +71,7 @@ import io.github.dumahuch.pogodaapp.ui.settings.UpdateActions
 import io.github.dumahuch.pogodaapp.ui.settings.VersionEntry
 import io.github.dumahuch.pogodaapp.ui.sky.PollenCheck
 import io.github.dumahuch.pogodaapp.ui.sky.SAMPLE_ALERTS
+import io.github.dumahuch.pogodaapp.ui.sky.GpuStress
 import io.github.dumahuch.pogodaapp.ui.sky.SkyCheckModel
 import io.github.dumahuch.pogodaapp.ui.sky.SkyCheckPanel
 import io.github.dumahuch.pogodaapp.ui.sky.SkyDiagnostics
@@ -193,6 +194,7 @@ class MainActivity : ComponentActivity() {
             takeAlertRequest(intent)
             takeUpdateRequest(intent)
         }
+        GpuStress.mode = intent?.getStringExtra("stress")
         val updateActions = UpdateActions(
             onAuto = updates::setAuto,
             onCheck = updates::checkNow,
@@ -235,6 +237,7 @@ class MainActivity : ComponentActivity() {
             },
         )
         setContent {
+            LaunchedEffect(Unit) { GpuStress.run(skyCheck::set) }
             PogodaTheme {
                 val realState by viewModel.state.collectAsStateWithLifecycle()
                 val pollenSample by skyCheck.pollenSample.collectAsStateWithLifecycle()

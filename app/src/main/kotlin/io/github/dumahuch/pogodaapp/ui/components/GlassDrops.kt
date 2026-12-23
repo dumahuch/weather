@@ -210,6 +210,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
                     )
                 }
                 look = CardWet(key, map, px, compact, seed, animate)
+                io.github.dumahuch.pogodaapp.ui.sky.GpuStress.builds.incrementAndGet()
                 appearFrom = Double.NaN
                 invalidateDraw()
             } catch (e: CancellationException) {
