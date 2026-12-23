@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.settings
 
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.components.FIT_MIN_SCALE_SETTINGS
@@ -151,6 +152,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
+            .scrollEdgeFade(scroll, bottom = true)
             .verticalScroll(scroll)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -67,7 +67,7 @@ fun MapLibreHost(
     var centered by remember { mutableStateOf(false) }
     val mapView = remember {
         MapLibre.getInstance(context)
-        keepNothingOnDisk(context)
+        keepBaseMapOnDisk(context)
         val options = MapLibreMapOptions.createFromAttributes(context)
             .textureMode(true)
             .logoEnabled(false)
@@ -224,14 +224,16 @@ private const val LOCATE_ZOOM = 7.5
 private const val LOCATE_MS = 600
 
 /**
- * Библиотека карты по умолчанию складывает скачанные плитки подложки на диск телефона (до 50 МБ). Здесь это выключено,
- * а накопленное стирается: подложка при каждом открытии грузится заново. Вызывать до создания карты.
+ * Подложка (стиль, шрифты подписей, плитки) лежит на диске телефона, не больше [BASE_MAP_BYTES]: со второго открытия
+ * карта рисуется сразу, а библиотека сама сверяет устаревшее с сервером (BKG обновляет плитки раз в месяц). С 0.8.1 до
+ * 0.9.1 на диске не лежало ничего, и подложка качалась при каждом открытии (решение Димы 23.12.2026). Вызывать до
+ * создания карты.
  */
-private fun keepNothingOnDisk(context: Context) {
-    val offline = OfflineManager.getInstance(context.applicationContext)
-    offline.setMaximumAmbientCacheSize(0L, null)
-    offline.clearAmbientCache(null)
+private fun keepBaseMapOnDisk(context: Context) {
+    OfflineManager.getInstance(context.applicationContext).setMaximumAmbientCacheSize(BASE_MAP_BYTES, null)
 }
+
+private const val BASE_MAP_BYTES = 50L * 1024 * 1024
 
 /** Скрывает подписи подложки, кроме городов и общин; слои остаются в стиле (наши слои встают под первым из них). */
 private fun hideExtraLabels(style: Style) {

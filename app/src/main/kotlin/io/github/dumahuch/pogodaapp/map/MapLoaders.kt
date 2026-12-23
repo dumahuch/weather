@@ -2,6 +2,9 @@ package io.github.dumahuch.pogodaapp.map
 
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
+import kotlin.concurrent.thread
 
 /**
  * Кадр дождя: картинка PNG в стиле DWD (радар и ICON-EU, цвета меняет [RainPalette]), уровни дождя ICON-D2
@@ -95,8 +98,20 @@ class FieldLoader(
     fun published(run: Instant, lead: Int, field: String, now: Instant): Boolean =
         IconD2Files.listed(listings.get(IconD2Files.runFolder(run, field), now), IconD2Files.fileName(IconD2Frame(run, lead)))
 
-    /** Скачивает и разбирает файлы [fields] кадра [frame] (из [resolve]); сетки в порядке [fields]. */
-    fun fetch(frame: IconD2Frame, fields: List<String>): List<LatLonGrid> = fields.map { field ->
-        decode(bytes(IconD2Files.runFolder(frame.run, field) + IconD2Files.fileName(frame)), frame.run)
+    /** Скачивает файлы [fields] кадра [frame] (из [resolve]) одновременно и разбирает их; сетки в порядке [fields]. */
+    fun fetch(frame: IconD2Frame, fields: List<String>): List<LatLonGrid> {
+        val files = fields.map { field ->
+            FutureTask { bytes(IconD2Files.runFolder(frame.run, field) + IconD2Files.fileName(frame)) }
+        }
+        files.drop(1).forEach { task -> thread(name = "map-field") { task.run() } }
+        files.first().run()
+        return files.map { task ->
+            val file = try {
+                task.get()
+            } catch (e: ExecutionException) {
+                throw (e.cause as? Exception) ?: e
+            }
+            decode(file, frame.run)
+        }
     }
 }

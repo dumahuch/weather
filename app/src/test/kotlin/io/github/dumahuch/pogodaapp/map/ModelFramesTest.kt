@@ -63,6 +63,19 @@ class ModelFramesTest {
     }
 
     @Test
+    fun earlierGivesOnlyAnOldRunAndNeverAsksTheServer() {
+        val net = Net(listed = mutableSetOf(listed(best)))
+        val stored = frames(net).clouds(hour, now)!!
+        val requests = net.downloads + net.listings
+        val frames = frames(net)
+        assertNull("прогон ещё последний: кадр и так отдадут без сети", frames.earlier(PreloadKind.Clouds, hour, now))
+        val later = best.run.plus(ModelFrames.SURE_AGE)
+        assertArrayEquals("прогон мог устареть: показать его, пока спрашивают сервер", stored, frames.earlier(PreloadKind.Clouds, hour, later))
+        assertNull("другого вида на диске нет", frames.earlier(PreloadKind.Wind, hour, later))
+        assertEquals(requests, net.downloads + net.listings)
+    }
+
+    @Test
     fun usedRunIsTheNewestRunTheFramesCameFrom() {
         val net = Net(listed = mutableSetOf(listed(best)))
         val frames = frames(net)

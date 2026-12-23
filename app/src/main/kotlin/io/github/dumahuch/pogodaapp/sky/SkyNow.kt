@@ -33,7 +33,7 @@ internal data class LiveSky(
     val coverPercent: Double?,
     val layers: CloudLayers?,
     val windKmh: Double?,
-    /** Вид погоды поменяли наблюдения: радар или осадкомер (прогноз говорил другое). */
+    /** Вид погоды поменяли наблюдения: радар, осадкомер или облачность станции (прогноз говорил другое). */
     val observed: Boolean = false,
     /** Сейчас морось: по коду прогноза или по осадкомеру, когда радар осадков не видит. */
     val drizzle: Boolean = false,
@@ -73,6 +73,13 @@ internal object SkyNow {
 
     /** При дожде по радару облачность не меньше. */
     private const val WET_MIN_COVER = 90.0
+
+    /** Облачность (%), с которой небо «переменное» и «пасмурное»: как у кодов погоды прогноза ([Condition.Partly], [Condition.Cloudy]). */
+    private const val PARTLY_FROM = 50.0
+    private const val CLOUDY_FROM = 80.0
+
+    /** Станция меняет слово, только если её облачность дальше этого от ступени прогноза: на самой границе слово не скачет. */
+    private const val COVER_SLACK = 10.0
 
     /** Снег вместо дождя при температуре не выше, °C. */
     private const val SNOW_BELOW_C = 0.5
@@ -152,6 +159,13 @@ internal object SkyNow {
         } else if (radar == RadarNow.Wet && radarMmPerHour != null) {
             // Прогноз и радар согласны: сила по радару (он видит, что идёт сейчас).
             mm = radarMmPerHour
+        } else if (station != null && radar != RadarNow.Wet) {
+            // Фон рисуется по облачности станции, и слово со значком обязаны быть про то же небо (Дима 23.12.2026).
+            val seen = byCover(condition, station)
+            if (seen != condition) {
+                kind = seen
+                observed = true
+            }
         }
         // Мокро по радару или осадкомеру: небо затянуто (дождь и морось идут из сплошных облаков).
         if (radar == RadarNow.Wet || (gauge == GaugeNow.Wet && kind in wetKinds)) {
@@ -159,6 +173,22 @@ internal object SkyNow {
             if (shared != null && shared.thick < WET_MIN_COVER / 100.0) shared = shared.copy(low = maxOf(shared.low, WET_MIN_COVER / 100.0))
         }
         return LiveSky(kind, mm, cover, shared, stationWindKmh ?: windKmh, observed, drizzleNow)
+    }
+
+    /** Слово сухого неба по облачности станции [cover]; без осадков и тумана, остальное остаётся как в прогнозе. */
+    private fun byCover(condition: Condition, cover: Double): Condition {
+        val band = when (condition) {
+            Condition.Clear -> 0.0..PARTLY_FROM
+            Condition.Partly -> PARTLY_FROM..CLOUDY_FROM
+            Condition.Cloudy -> CLOUDY_FROM..100.0
+            else -> return condition
+        }
+        if (cover >= band.start - COVER_SLACK && cover <= band.endInclusive + COVER_SLACK) return condition
+        return when {
+            cover < PARTLY_FROM -> Condition.Clear
+            cover < CLOUDY_FROM -> Condition.Partly
+            else -> Condition.Cloudy
+        }
     }
 
     /**

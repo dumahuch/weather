@@ -38,8 +38,8 @@ import io.github.dumahuch.pogodaapp.forecast.tomorrowOf
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import java.time.Instant
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -54,7 +54,8 @@ internal const val TOMORROW_PAGE = 1
 @Composable
 private fun rememberTomorrow(state: HomeUiState): Tomorrow? {
     val forecast = (state as? HomeUiState.Content)?.forecast
-    return remember(forecast) { forecast?.let { tomorrowOf(it, Instant.now()) } }
+    val clock = LocalScreenClock.current
+    return remember(forecast) { forecast?.let { tomorrowOf(it, clock()) } }
 }
 
 /** Какая страница открыта. Без завтрашних данных страница одна. Приложение ушло с экрана: снова «сегодня». */

@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.layout
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.swipe
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import io.github.dumahuch.pogodaapp.ui.home.HOUR_COLUMN_TAG
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
@@ -53,7 +55,13 @@ class HomeDaysTest : LayoutTestBase() {
         RuntimeEnvironment.setQualifiers(LayoutCase(LayoutWindow(412, 915), 1f, "ru").qualifiers)
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             val state = LayoutFixtures.content()
-            scenario.onActivity { it.setContent { PogodaTheme { HomeScreen(state, false, false, HomeActions({}, {}, {}, {})) } } }
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    CompositionLocalProvider(LocalScreenClock provides { LayoutFixtures.NOON }) {
+                        PogodaTheme { HomeScreen(state, false, false, HomeActions({}, {}, {}, {})) }
+                    }
+                }
+            }
             rule.waitForIdle()
             check(scenario)
         }

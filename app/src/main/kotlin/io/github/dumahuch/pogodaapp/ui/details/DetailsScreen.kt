@@ -45,10 +45,12 @@ import io.github.dumahuch.pogodaapp.forecast.PressureOutlook
 import io.github.dumahuch.pogodaapp.forecast.fitArcHeight
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.components.DetailsSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
@@ -70,7 +72,6 @@ import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.Place
 import io.github.dumahuch.pogodaapp.weather.PollenForecast
 import io.github.dumahuch.pogodaapp.weather.PollenLevel
-import java.time.Instant
 
 /**
  * Вкладка «Подробно»: плитки с воздухом, пыльцой, давлением, УФ-индексом, солнцем и луной (ветер и влажность с 0.8.70
@@ -113,10 +114,11 @@ fun DetailsScreen(
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .scrollEdgeFade(scroll)
                 .verticalScroll(scroll),
         ) {
             Column(Modifier.fillMaxWidth().onSizeChanged { contentPx = it.height }) {
-                val today = (state as? HomeUiState.Content)?.let { Instant.now().atZone(it.forecast.zone).toLocalDate() }
+                val today = (state as? HomeUiState.Content)?.let { LocalScreenClock.current().atZone(it.forecast.zone).toLocalDate() }
                 val dateLine = today?.let { "${dayName(it, dayNames)}, ${fullDate(it, locale)}" }
                 PageTitle(stringResource(R.string.tab_details), dateLine, Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
                 Spacer(Modifier.height(12.dp))
@@ -215,7 +217,8 @@ private fun DetailsContent(
     onOpenPage: (DetailPage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val now = remember(forecast) { Instant.now() }
+    val clock = LocalScreenClock.current
+    val now = remember(forecast) { clock() }
     val today = remember(forecast, now) { now.atZone(forecast.zone).toLocalDate() }
     val details = remember(forecast, now) { forecast.detailsAt(now) }
     val trend = remember(forecast, now) { PressureOutlook.trend(forecast.hourDetails, now) }

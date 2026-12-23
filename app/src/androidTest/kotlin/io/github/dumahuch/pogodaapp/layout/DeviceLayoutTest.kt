@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import io.github.dumahuch.pogodaapp.ui.details.DetailsScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.ForecastScreen
@@ -169,8 +171,10 @@ class DeviceLayoutTest {
                         DeviceConfigurationOverride.FontScale(case.fontScale) then
                         DeviceConfigurationOverride.Locales(LocaleList(case.language)),
                 ) {
-                    PogodaTheme {
-                        Box(Modifier.fillMaxSize().background(Color(0xFF9BC4E8)).testTag(SCREEN)) { content(state) }
+                    CompositionLocalProvider(LocalScreenClock provides { LayoutFixtures.NOON }) {
+                        PogodaTheme {
+                            Box(Modifier.fillMaxSize().background(Color(0xFF9BC4E8)).testTag(SCREEN)) { content(state) }
+                        }
                     }
                 }
             }

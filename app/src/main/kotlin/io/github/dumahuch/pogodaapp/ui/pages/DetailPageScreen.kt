@@ -23,10 +23,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
@@ -65,7 +67,8 @@ internal fun DetailPageScreen(
     modifier: Modifier = Modifier,
 ) {
     val zone = state.forecast.zone
-    val now = remember(state.forecast) { Instant.now() }
+    val clock = LocalScreenClock.current
+    val now = remember(state.forecast) { clock() }
     val today = remember(state.forecast, now) { now.atZone(zone).toLocalDate() }
     var chosen by rememberSaveable(page) { mutableLongStateOf(today.toEpochDay()) }
     val date = LocalDate.ofEpochDay(chosen)
@@ -85,6 +88,7 @@ internal fun DetailPageScreen(
         modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .scrollEdgeFade(scroll)
             .verticalScroll(scroll),
     ) {
         PageTitle(

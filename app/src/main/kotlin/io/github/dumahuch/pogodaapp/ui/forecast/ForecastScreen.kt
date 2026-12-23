@@ -52,6 +52,7 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.DayRowsSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
@@ -59,6 +60,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.NoPermissionTop
@@ -72,7 +74,6 @@ import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
-import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 
@@ -102,9 +103,10 @@ fun ForecastScreen(
         modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .scrollEdgeFade(scroll)
             .verticalScroll(scroll),
     ) {
-        val today = (state as? HomeUiState.Content)?.let { Instant.now().atZone(it.forecast.zone).toLocalDate() }
+        val today = (state as? HomeUiState.Content)?.let { LocalScreenClock.current().atZone(it.forecast.zone).toLocalDate() }
         val dateLine = today?.let { "${dayName(it, dayNames)}, ${fullDate(it, locale)}" }
         PageTitle(stringResource(R.string.tab_forecast), dateLine, Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
         Spacer(Modifier.height(12.dp))

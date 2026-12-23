@@ -66,13 +66,20 @@ class ScreensLayoutTest : LayoutTestBase() {
     fun detailsEnglish() = runScreen("details", "en") { DetailsScreen(it, false, actions) }
 
     @Test
-    fun homeRussian() = runScreen("home", "ru") { HomeScreen(it, false, false, actions) }
+    fun homeRussian() = runHome("ru")
 
     @Test
-    fun homeGerman() = runScreen("home", "de") { HomeScreen(it, false, false, actions) }
+    fun homeGerman() = runHome("de")
 
     @Test
-    fun homeEnglish() = runScreen("home", "en") { HomeScreen(it, false, false, actions) }
+    fun homeEnglish() = runHome("en")
+
+    /** Днём и вечером: подписи «что ожидается» и лента часов у них разные. */
+    private fun runHome(language: String) = runAll(
+        listOf("home" to LayoutFixtures.NOON, "home-evening" to LayoutFixtures.EVENING).map { (name, now) ->
+            { runGrid(name, language, now) { HomeScreen(LayoutFixtures.content(now), false, false, actions) } }
+        },
+    )
 
     @Test
     fun forecastRussian() = runForecast("ru")

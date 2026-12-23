@@ -25,16 +25,17 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.forecast.MetricDays
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
 import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
-import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -54,7 +55,8 @@ fun MetricScreen(
 ) {
     val forecast = state.forecast
     val zone = forecast.zone
-    val now = remember(forecast) { Instant.now() }
+    val clock = LocalScreenClock.current
+    val now = remember(forecast) { clock() }
     val today = remember(forecast, now) { now.atZone(zone).toLocalDate() }
     val dates = remember(forecast, today) { MetricDays.dates(forecast, today) }
     // День хранится числом (дни от 1970 года), как открытый день «Прогноза».
@@ -69,6 +71,7 @@ fun MetricScreen(
         modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .scrollEdgeFade(scroll)
             .verticalScroll(scroll),
     ) {
         val title = stringResource(

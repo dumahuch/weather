@@ -85,6 +85,25 @@ class ModelFrames(
         }
     }
 
+    /**
+     * Кадр с диска, который можно показать, пока [clouds], [field] или [rain] спрашивают сервер: самый поздний прогон на
+     * диске, если он старше [SURE_AGE] (моложе его и так отдадут сразу, без сети). Сжатый кадр дождя или готовый кадр часа.
+     */
+    fun earlier(kind: PreloadKind, time: Instant, now: Instant): ByteArray? {
+        val (prefix, read) = when (kind) {
+            PreloadKind.Rain -> ModelFrameDisk.RAIN to { run: Instant -> disk.read(run, time, MapArea.RAIN_WIDTH, rainHeight) }
+            PreloadKind.Clouds -> ModelFrameDisk.CLOUDS to { run: Instant -> disk.readFrame(ModelFrameDisk.CLOUDS, run, time, cloudLength) }
+            PreloadKind.Temperature -> hourFrame(HourlyField.Temperature, time)
+            PreloadKind.Wind -> hourFrame(HourlyField.Wind, time)
+        }
+        val run = disk.newestRun(prefix, time) ?: return null
+        if (Duration.between(run, now) < SURE_AGE) return null
+        return read(run)?.also { used(run) }
+    }
+
+    private fun hourFrame(field: HourlyField, hour: Instant) =
+        field.diskPrefix to { run: Instant -> disk.readFrame(field.diskPrefix, run, hour, field.length) }
+
     /** Загружает на диск один кадр из списка подгрузки; сбой (нет файла, нет сети) уходит исключением. */
     fun preload(task: PreloadTask, now: Instant) {
         when (task.kind) {
@@ -132,7 +151,7 @@ class ModelFrames(
 
     private fun Exception.isNetwork(): Boolean = this is IOException || this is ForecastException
 
-    private companion object {
+    internal companion object {
         /**
          * Сколько после начала прогона он наверняка ещё последний: DWD выкладывает первые часы нового прогона не раньше чем
          * через полтора часа после его начала, а прогоны идут раз в три часа.

@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.dumahuch.pogodaapp.data.HttpJson
-import io.github.dumahuch.pogodaapp.map.CloudRaster
 import io.github.dumahuch.pogodaapp.map.FrameDiskCache
 import io.github.dumahuch.pogodaapp.map.HourlyField
 import io.github.dumahuch.pogodaapp.map.MapArea
@@ -28,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -147,6 +147,9 @@ class MapViewModel(
     private var playJob: Job? = null
     private var warmJob: Job? = null
 
+    /** Показанный кадр ещё грузится: подгрузка остальных ждёт его, чтобы не делить с ним сеть (с 0.9.2). */
+    private val showing = MutableStateFlow(false)
+
     private fun initialState(now: Instant) = MapUiState(
         now = now,
         time = MapTimeline.anchor(now),
@@ -182,6 +185,7 @@ class MapViewModel(
     fun onHidden() {
         stopPlaying()
         showJob?.cancel()
+        showing.value = false
         stopWarming()
     }
 
@@ -222,6 +226,7 @@ class MapViewModel(
         if (frames.isEmpty()) return
         _state.update { it.copy(playing = true) }
         showJob?.cancel()
+        showing.value = false
         stopWarming()
         playJob = viewModelScope.launch {
             val first = frames.indexOfFirst { !it.isBefore(s.time) }.coerceAtLeast(0)
@@ -269,6 +274,7 @@ class MapViewModel(
         val all = MapTimeline.pieces(PreloadKind.entries.toSet(), now)
         publishProgress()
         warmJob = viewModelScope.launch {
+            withTimeoutOrNull(SHOWN_FIRST_MS) { showing.first { !it } }
             val failed = warmQueue(now).run(synchronized(settled) { all.filter { it !in settled } })
             if (failed.isNotEmpty()) {
                 Log.w(TAG, "Подгрузка карты: не загрузились ${failed.size} кадров")
@@ -334,12 +340,14 @@ class MapViewModel(
      */
     private fun show(settleMs: Long = 0) {
         showJob?.cancel()
+        showing.value = true
         showJob = viewModelScope.launch {
             if (settleMs > 0) delay(settleMs)
             val time = _state.value.time
             var attempt = 0
             while (true) {
                 render(time)
+                showing.value = false
                 publishRun()
                 if (!shownFailed() || _state.value.time != time) break
                 delay(ShowRetries[minOf(attempt, ShowRetries.lastIndex)].toMillis())
@@ -386,7 +394,17 @@ class MapViewModel(
         }
     }
 
+    /** Кадр прежнего прогона с диска ([ModelFrames.earlier]), пока новый спрашивают у сервера; null, если в памяти уже есть свежий. */
+    private suspend fun earlier(kind: PreloadKind, time: Instant, now: Instant, cached: Boolean): ByteArray? =
+        if (cached) null else withContext(Dispatchers.IO) { frames.earlier(kind, time, now) }
+
     private suspend fun showRain(time: Instant, now: Instant) {
+        if (!MapTimeline.fromRadar(time, now)) {
+            earlier(PreloadKind.Rain, time, now, cachedRain(time, now) != null)?.let { packed ->
+                val bitmap = withContext(Dispatchers.Default) { MapBitmaps.levels(packed) }
+                if (_state.value.time == time) _images.update { it.copy(rain = bitmap) }
+            }
+        }
         val frame = rainImage(time, now)
         if (_state.value.time != time) return
         _images.update { it.copy(rain = frame.bitmap) }
@@ -394,6 +412,10 @@ class MapViewModel(
     }
 
     private suspend fun showClouds(time: Instant, now: Instant) {
+        earlier(PreloadKind.Clouds, MapTimeline.cloudHour(time), now, cachedClouds(time) != null)?.let { alpha ->
+            val bitmap = withContext(Dispatchers.Default) { MapBitmaps.clouds(alpha) }
+            if (_state.value.time == time) _images.update { it.copy(clouds = bitmap) }
+        }
         val (status, bitmap) = cloudImage(time, now)
         if (_state.value.time != time) return
         _images.update { it.copy(clouds = bitmap) }
@@ -405,6 +427,9 @@ class MapViewModel(
      * пришёл; нет кадра на это время или он не загрузился: слой очищается и строка состояния говорит почему.
      */
     private suspend fun showField(field: HourlyField, time: Instant, now: Instant) {
+        val hour = MapTimeline.cloudHour(time)
+        val kind = if (field == HourlyField.Temperature) PreloadKind.Temperature else PreloadKind.Wind
+        earlier(kind, hour, now, cachedField(field, hour) != null)?.let { showFieldImages(field, time, it) }
         val (status, frame) = try {
             val loaded = fieldFrame(field, time, now)
             (if (loaded == null) FrameStatus.Missing else FrameStatus.Ready) to loaded
@@ -413,15 +438,20 @@ class MapViewModel(
             Log.w(TAG, "${field.diskPrefix} на карте: ${e.message}")
             FrameStatus.Failed to null
         }
+        if (showFieldImages(field, time, frame)) _state.update { it.copy(field = status) }
+    }
+
+    /** Ставит на карту картинки кадра [frame] (null: слой пуст); ложь, если время или слой уже другие. */
+    private suspend fun showFieldImages(field: HourlyField, time: Instant, frame: ByteArray?): Boolean {
         val shown = if (frame == null) MapImages() else withContext(Dispatchers.Default) { MapBitmaps.fieldImages(field, frame) }
-        if (_state.value.time != time || _state.value.layer.field() != field) return
+        if (_state.value.time != time || _state.value.layer.field() != field) return false
         _images.update {
             when (field) {
                 HourlyField.Temperature -> it.copy(temperature = shown.temperature, numbers = shown.numbers)
                 HourlyField.Wind -> it.copy(wind = shown.wind, windFlow = shown.windFlow)
             }
         }
-        _state.update { it.copy(field = status) }
+        return true
     }
 
     /**
@@ -478,10 +508,7 @@ class MapViewModel(
         if (alpha == null) {
             FrameStatus.Missing to null
         } else {
-            val bitmap = withContext(Dispatchers.Default) {
-                Bitmap.createBitmap(CloudRaster.fromAlpha(alpha), MapArea.CLOUD_WIDTH, cloudHeight, Bitmap.Config.ARGB_8888)
-            }
-            FrameStatus.Ready to bitmap
+            FrameStatus.Ready to withContext(Dispatchers.Default) { MapBitmaps.clouds(alpha) }
         }
     } catch (e: Exception) {
         if (!e.isLoadFailure()) throw e
@@ -610,7 +637,6 @@ class MapViewModel(
     private fun fresh(fetched: Instant, at: Instant, frame: Instant, now: Instant, life: Duration): Boolean =
         frame.isBefore(now.minus(SettledAfter)) || Duration.between(fetched, at) < life
 
-    private val cloudHeight = MapArea.heightFor(MapArea.CLOUD_WIDTH)
     private val cloudPixelCount = frames.cloudLength
 
     /** Начало местных суток, в которые попадает [now]. */
@@ -636,6 +662,9 @@ class MapViewModel(
         /** Часов температуры и ветра в памяти вместе: до 12 часов каждого поля. */
         private const val FIELD_CACHE = 24
         private const val PREFETCH_PARALLEL = 6
+
+        /** Сколько подгрузка остальных кадров ждёт показанный; медленный ответ не должен остановить её совсем. */
+        private const val SHOWN_FIRST_MS = 10_000L
         private const val SCRUB_SETTLE_MS = 250L
         private const val CACHED_SETTLE_MS = 40L
         private const val FRAME_MS = 650L

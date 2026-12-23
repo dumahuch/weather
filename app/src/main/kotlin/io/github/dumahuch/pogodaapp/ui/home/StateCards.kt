@@ -100,9 +100,9 @@ fun OfflinePill(title: String, age: String, modifier: Modifier = Modifier) {
         modifier
             .background(warning.copy(alpha = 0.16f), shape)
             .border(1.dp, warning.copy(alpha = 0.30f), shape)
-            .padding(start = 8.dp, top = 5.dp, end = 10.dp, bottom = 5.dp),
+            .padding(start = 8.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LineIconView(LineIcons.CloudOff, 16.dp, warning)
         Text(

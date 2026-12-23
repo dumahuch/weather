@@ -348,7 +348,7 @@ internal fun HourBars(
         }
         val best = peak?.let { values[it] }
         if (peak != null && best != null) {
-            Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.size(9.dp).background(colorOf(best), PeakMark).border(1.dp, palette.dataEdge(colorOf(best)), PeakMark))
                 Text(
                     stringResource(R.string.pg_peak_line, extremeLabel, brief(best), stringResource(R.string.metric_at, hourClockText(peak))),
@@ -357,7 +357,7 @@ internal fun HourBars(
                 )
             }
         } else if (noneText != null) {
-            Text(noneText, style = pogodaText(11.5f, 500, color = palette.ink2), modifier = Modifier.padding(top = 3.dp), maxLines = 1)
+            Text(noneText, style = pogodaText(11.5f, 500, color = palette.ink2), modifier = Modifier.padding(top = 4.dp), maxLines = 1)
         }
         Canvas(
             Modifier
@@ -441,7 +441,7 @@ internal fun MapLegend(items: List<Triple<Mark, Color, String>>, modifier: Modif
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items.forEach { (mark, color, text) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Canvas(Modifier.size(width = if (mark == Mark.Square || mark == Mark.Tick || mark == Mark.Outline) 9.dp else if (mark == Mark.Arrow) 12.dp else 16.dp, height = 10.dp)) {
                     val y = size.height / 2
                     val edge = palette.dataEdge(color)

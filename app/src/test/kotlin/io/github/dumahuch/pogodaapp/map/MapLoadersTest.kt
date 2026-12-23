@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.time.Instant
+import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -88,7 +89,8 @@ class MapLoadersTest {
         val hour = Instant.parse("2026-11-10T21:00:00Z")
         val frames = IconD2Files.candidates(hour, now)
         val both = frames.last()
-        val downloads = mutableListOf<String>()
+        // Оба файла качаются одновременно, порядок любой.
+        val downloads = Collections.synchronizedList(mutableListOf<String>())
         val grib = Grib2Test.message(columns = 2, rows = 2, raw = intArrayOf(0, 50, 100, 100))
         val loader = FieldLoader(
             listings = FolderListings { url ->
@@ -108,7 +110,7 @@ class MapLoadersTest {
                 IconD2Files.runFolder(both.run, IconD2Files.WIND_U) + IconD2Files.fileName(both),
                 IconD2Files.runFolder(both.run, IconD2Files.WIND_V) + IconD2Files.fileName(both),
             ),
-            downloads,
+            downloads.sorted(),
         )
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import io.github.dumahuch.pogodaapp.ui.components.BottomBarHeight
 import io.github.dumahuch.pogodaapp.ui.home.HOUR_COLUMN_TAG
@@ -24,7 +25,6 @@ import io.github.dumahuch.pogodaapp.weather.AlertKind
 import io.github.dumahuch.pogodaapp.weather.AlertLevel
 import io.github.dumahuch.pogodaapp.weather.AlertSet
 import io.github.dumahuch.pogodaapp.weather.WeatherAlert
-import java.time.Instant
 import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,7 +57,10 @@ class HourPanelTest : LayoutTestBase() {
             scenario.onActivity { activity ->
                 activity.setContent {
                     val base = LocalDensity.current
-                    CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(base.density, fontScale),
+                        LocalScreenClock provides { LayoutFixtures.NOON },
+                    ) {
                         PogodaTheme { HomeScreen(state, false, false, HomeActions({}, {}, {}, {})) }
                     }
                 }
@@ -108,7 +111,7 @@ class HourPanelTest : LayoutTestBase() {
     private fun rainyWithTwoAlerts(): HomeUiState.Content {
         val content = LayoutFixtures.content()
         val strip = content.strip.mapIndexed { i, hour -> if (i in 18..20) hour.copy(precipitationMm = 0.8) else hour }
-        val now = Instant.now()
+        val now = LayoutFixtures.NOON
         val alerts = listOf(AlertKind.Fog, AlertKind.Frost).map { kind ->
             WeatherAlert(
                 kind.name, AlertLevel.Minor, kind, now.minus(1, ChronoUnit.HOURS), now.plus(6, ChronoUnit.HOURS), now,

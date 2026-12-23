@@ -67,6 +67,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
@@ -130,12 +131,14 @@ private fun ListPage(
 ) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
+    val scroll = rememberScrollState()
     Column(
         modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .scrollEdgeFade(scroll, bottom = true)
+            .verticalScroll(scroll)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -432,7 +435,7 @@ private fun SearchField(initial: String, onQuery: (String) -> Unit, modifier: Mo
         modifier
             .height(44.dp)
             .glassButton(CapsuleShape, LocalGlass.current)
-            .padding(start = 15.dp),
+            .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
