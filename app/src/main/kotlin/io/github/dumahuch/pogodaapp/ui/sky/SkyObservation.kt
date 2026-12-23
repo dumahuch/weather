@@ -23,10 +23,13 @@ import io.github.dumahuch.pogodaapp.location.AssetPollenRegionLocator
 import io.github.dumahuch.pogodaapp.sky.SkyNow
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import io.github.dumahuch.pogodaapp.weather.RadarFrame
+import io.github.dumahuch.pogodaapp.widget.WidgetUpdater
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -59,6 +62,9 @@ internal fun rememberSkyObservation(latitude: Double?, longitude: Double?): Stat
                     val got = fetch(context, lat, lon, now)
                     if (got.station != null || got.radar != null) {
                         state.value = got
+                        got.station?.let { station ->
+                            withContext(Dispatchers.IO) { WidgetUpdater(context).keepObservation(lat, lon, station) }
+                        }
                         next = now.plus(REFRESH)
                     } else {
                         next = now.plus(RETRY)
