@@ -122,6 +122,21 @@ object RainPalette {
     private val Radar = Lookup(RadarSteps)
     private val Model = Lookup(ModelSteps)
 
+    /** С этой силы (мм/ч) начинается последняя ступень радара. */
+    const val RADAR_TOP_MM = 150.0
+
+    /**
+     * Цвет радара (ARGB) для силы дождя [mmPerHour] числом: ступени те же, что в картинке DWD, слабее первой прозрачно.
+     * Значения радара идут шагом 0,012 мм/ч; [STEP_SLACK] повторяет округление сервера (0,204 у него ещё первая ступень).
+     */
+    fun radarColor(mmPerHour: Double): Int {
+        val step = RadarFrom.indexOfLast { mmPerHour >= it + STEP_SLACK }
+        return if (step < 0) 0 else Radar.values[step]
+    }
+
+    private val RadarFrom = doubleArrayOf(0.1, 0.2, 0.4, 1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0, 30.0, 45.0, 75.0, 100.0, RADAR_TOP_MM)
+    private const val STEP_SLACK = 0.005
+
     /**
      * Заменяет цвета DWD нашими в списке пикселей ARGB (не предумноженных). Непрозрачный пиксель со цветом ступени
      * получает наш цвет, всё остальное (прозрачное, «нет данных», контуры, сглаженные края) становится прозрачным.

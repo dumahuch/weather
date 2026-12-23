@@ -4,6 +4,7 @@ import io.github.dumahuch.pogodaapp.weather.ForecastException
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -61,11 +62,30 @@ internal object HttpJson {
         maxBytes: Int,
         totalTimeoutMs: Long = TOTAL_TIMEOUT_MS,
     ): Pair<Int, ByteArray> {
+        return request(url, userAgent, source, accept) { connection, status ->
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            if (connection.contentLengthLong > maxBytes) throw ForecastException("$source: response too large")
+            val deadline = System.nanoTime() + totalTimeoutMs * NANOS_PER_MILLI
+            status to (stream?.use { readBounded(it, maxBytes, deadline) } ?: ByteArray(0))
+        }
+    }
+
+    /**
+     * Ответ потоком, без чтения целиком в память: [consume] может остановиться раньше конца (архив радара, из которого
+     * нужен один файл), тогда соединение закрывается. Пределы те же: [maxBytes] и [totalTimeoutMs] на весь ответ.
+     */
+    fun stream(url: String, userAgent: String, source: String, maxBytes: Long, totalTimeoutMs: Long, consume: (InputStream) -> Unit) {
+        request(url, userAgent, source, "application/octet-stream") { connection, status ->
+            if (status !in 200..299) throw ForecastException("$source answered with code $status")
+            consume(BoundedStream(connection.inputStream, maxBytes, System.nanoTime() + totalTimeoutMs * NANOS_PER_MILLI))
+        }
+    }
+
+    private fun <T> request(url: String, userAgent: String, source: String, accept: String, block: (HttpURLConnection, Int) -> T): T {
         val address = URI(url)
         if (!isSecure(address.scheme, address.host)) {
             throw ForecastException("$source: address without a secure connection rejected")
         }
-        val deadline = System.nanoTime() + totalTimeoutMs * NANOS_PER_MILLI
         val connection = address.toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MS
@@ -78,10 +98,7 @@ internal object HttpJson {
             if (!isSecure(finalUrl.protocol, finalUrl.host)) {
                 throw ForecastException("$source: redirect to an address without a secure connection rejected")
             }
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            if (connection.contentLengthLong > maxBytes) throw ForecastException("$source: response too large")
-            val body = stream?.use { readBounded(it, maxBytes, deadline) } ?: ByteArray(0)
-            return status to body
+            return block(connection, status)
         } catch (e: IOException) {
             throw ForecastException("No connection to $source: ${e.message}", e)
         } finally {
@@ -102,6 +119,20 @@ internal object HttpJson {
             if (count < 0) return out.toByteArray()
             if (out.size() + count > maxBytes) throw ForecastException("Response too large")
             out.write(chunk, 0, count)
+        }
+    }
+
+    /** Поток с пределом на число байт и на время: дальше [ForecastException], как в [readBounded]. */
+    private class BoundedStream(stream: InputStream, private var left: Long, private val deadlineNanos: Long) : FilterInputStream(stream) {
+        override fun read(): Int = super.read().also { if (it >= 0) count(1) }
+
+        override fun read(target: ByteArray, offset: Int, length: Int): Int =
+            super.read(target, offset, length).also { if (it > 0) count(it) }
+
+        private fun count(bytes: Int) {
+            left -= bytes
+            if (left < 0) throw ForecastException("Response too large")
+            if (System.nanoTime() - deadlineNanos > 0) throw ForecastException("Response is taking too long")
         }
     }
 

@@ -21,10 +21,10 @@ import java.util.zip.Inflater
  */
 class FrameDiskCache(private val dir: File) {
 
-    /** Кадр дождя (PNG DWD) по имени [name]; null, если его нет или файл испорчен (тогда он удаляется). */
-    fun readRain(name: String): ByteArray? = read(File(dir, name)) { DwdWms.isPng(it) }
+    /** Кадр радара (файл HDF5 или PNG DWD) по имени [name]; null, если его нет или файл испорчен (тогда он удаляется). */
+    fun readRain(name: String): ByteArray? = read(File(dir, name)) { DwdWms.isPng(it) || Hdf5.isHdf5(it) }
 
-    fun writeRain(name: String, png: ByteArray) = write(File(dir, name), png)
+    fun writeRain(name: String, frame: ByteArray) = write(File(dir, name), frame)
 
     /** Облачность часа [hour] (непрозрачность пикселей, [length] байт); null, если нет или испорчена. */
     fun readClouds(hour: Instant, length: Int): ByteArray? = readPacked(File(dir, cloudName(hour)), length)

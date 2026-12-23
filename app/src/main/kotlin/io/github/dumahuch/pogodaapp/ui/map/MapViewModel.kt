@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.dumahuch.pogodaapp.data.HttpJson
 import io.github.dumahuch.pogodaapp.map.FrameDiskCache
 import io.github.dumahuch.pogodaapp.map.HourlyField
 import io.github.dumahuch.pogodaapp.map.MapArea
@@ -12,11 +11,12 @@ import io.github.dumahuch.pogodaapp.map.MapDataException
 import io.github.dumahuch.pogodaapp.map.MapTimeline
 import io.github.dumahuch.pogodaapp.map.PreloadKind
 import io.github.dumahuch.pogodaapp.map.PreloadTask
-import io.github.dumahuch.pogodaapp.map.RainLoader
 import io.github.dumahuch.pogodaapp.map.RainResult
 import io.github.dumahuch.pogodaapp.map.RainSource
 import io.github.dumahuch.pogodaapp.map.WarmQueue
 import io.github.dumahuch.pogodaapp.map.WindFlow
+import io.github.dumahuch.pogodaapp.map.stored
+import io.github.dumahuch.pogodaapp.map.storedRadar
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -106,9 +106,7 @@ class MapViewModel(
 
     private val zone: ZoneId = ZoneId.systemDefault()
 
-    private val rainLoader = RainLoader { url ->
-        HttpJson.bytes(url, userAgent, SOURCE, "image/png", allowClientErrors = true)
-    }
+    private val rainLoader = rainLoader(userAgent) { message -> Log.w(TAG, message) }
 
     /**
      * Кадры модели (дождь ICON-D2, облака, температура, ветер) по прогонам на диске: лежат, пока прогон не сменился, и
@@ -493,6 +491,9 @@ class MapViewModel(
                     ?.let { RainFrame(FrameStatus.Ready, it) }
                     ?: RainFrame(FrameStatus.Failed, null)
             }
+            is RainResult.Radar -> withContext(Dispatchers.Default) { MapBitmaps.radar(result.file) }
+                ?.let { RainFrame(FrameStatus.Ready, it) }
+                ?: RainFrame(FrameStatus.Failed, null)
             is RainResult.Levels -> withContext(Dispatchers.Default) { MapBitmaps.levels(result.packed) }
                 ?.let { RainFrame(FrameStatus.Ready, it) }
                 ?: RainFrame(FrameStatus.Failed, null)
@@ -545,10 +546,10 @@ class MapViewModel(
         return sharedLoad(rainLoads, key) {
             val name = rainDiskName(time, now)
             val disk = todayDisk(now)
-            val result = name?.let { disk.readRain(it) }?.let { RainResult.Image(it) }
+            val result = name?.let { disk.readRain(it) }?.let { storedRadar(it) }
                 ?: modelRain(time, now)?.let { RainResult.Levels(it) }
-                ?: rainLoader.load(time, now).also { loaded ->
-                    if (name != null && loaded is RainResult.Image) disk.writeRain(name, loaded.png)
+                ?: rainLoader.load(time, now, whole = mayPrefetch() || playJob != null).also { loaded ->
+                    if (name != null) loaded.stored()?.let { disk.writeRain(name, it) }
                 }
             synchronized(rainCache) { rainCache[key] = Cached(result, Instant.now()) }
             result
@@ -655,7 +656,6 @@ class MapViewModel(
 
     companion object {
         private const val TAG = "PogodaMap"
-        private const val SOURCE = "DWD"
         private const val RAIN_CACHE = 120
         private const val CLOUD_CACHE = 12
 

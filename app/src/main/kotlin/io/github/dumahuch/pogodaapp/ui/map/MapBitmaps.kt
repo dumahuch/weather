@@ -6,6 +6,8 @@ import io.github.dumahuch.pogodaapp.map.CloudRaster
 import io.github.dumahuch.pogodaapp.map.HourlyField
 import io.github.dumahuch.pogodaapp.map.LevelPacking
 import io.github.dumahuch.pogodaapp.map.MapArea
+import io.github.dumahuch.pogodaapp.map.MapDataException
+import io.github.dumahuch.pogodaapp.map.RadarComposite
 import io.github.dumahuch.pogodaapp.map.RainPalette
 import io.github.dumahuch.pogodaapp.map.RainSource
 import io.github.dumahuch.pogodaapp.map.TemperatureField
@@ -47,6 +49,13 @@ internal object MapBitmaps {
     fun levels(packed: ByteArray): Bitmap? {
         val levels = LevelPacking.unpack(packed, MapArea.RAIN_WIDTH, rainHeight) ?: return null
         return Bitmap.createBitmap(RainPalette.colorize(levels), MapArea.RAIN_WIDTH, rainHeight, Bitmap.Config.ARGB_8888)
+    }
+
+    /** Снимок радара файлом ([RadarComposite]); null, если файл не читается. */
+    fun radar(file: ByteArray): Bitmap? = try {
+        Bitmap.createBitmap(RadarComposite.pixels(file), MapArea.RAIN_WIDTH, rainHeight, Bitmap.Config.ARGB_8888)
+    } catch (_: MapDataException) {
+        null
     }
 
     /** Картинка DWD как Bitmap в наших цветах ([RainPalette.recolor]); null, если размер не тот. */
