@@ -5,6 +5,8 @@ import io.github.dumahuch.pogodaapp.forecast.RangeSpan
 import io.github.dumahuch.pogodaapp.forecast.TemperatureRange
 import io.github.dumahuch.pogodaapp.forecast.precipitationCaption
 import io.github.dumahuch.pogodaapp.home.isStrongWind
+import io.github.dumahuch.pogodaapp.sky.NowObservation
+import io.github.dumahuch.pogodaapp.sky.seenAs
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
@@ -65,12 +67,16 @@ object WidgetModels {
     const val DAYS = 5
 
     /**
-     * Модель по прогнозу из памяти с поправкой на возраст ([ForecastAge.asOf]); null, если данные старше суток или нужных
-     * часов нет: виджет пишет «Нет данных».
+     * Модель по прогнозу из памяти с поправкой на возраст ([ForecastAge.asOf]) и на то, что сейчас видят станция и радар
+     * ([observation]); null, если данные старше суток или нужных часов нет: виджет пишет «Нет данных».
      */
-    fun ofStored(place: Place, forecast: Forecast, now: Instant): WidgetModel? {
+    internal fun ofStored(place: Place, forecast: Forecast, now: Instant, observation: NowObservation? = null): WidgetModel? {
         val adjusted = ForecastAge.asOf(forecast, now) ?: return null
-        return of(place, adjusted, now).copy(dataAge = ForecastAge.of(forecast, now))
+        val live = observation?.live(adjusted, place.latitude, place.longitude, now)
+        val model = of(place, live?.let(adjusted::seenAs) ?: adjusted, now).copy(dataAge = ForecastAge.of(forecast, now))
+        if (live == null) return model
+        // Небо виджета берёт осадки и облачность из часа: по наблюдению они другие.
+        return model.copy(hourPrecipitationMm = live.precipitationMm, cloudCoverPercent = live.coverPercent ?: model.cloudCoverPercent)
     }
 
     fun of(place: Place, forecast: Forecast, now: Instant): WidgetModel {

@@ -19,7 +19,9 @@ import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.LockScreenForm
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
+import io.github.dumahuch.pogodaapp.sky.seenAs
 import io.github.dumahuch.pogodaapp.ui.home.conditionNameRes
+import io.github.dumahuch.pogodaapp.ui.sky.NowStore
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.ForecastAge
 import io.github.dumahuch.pogodaapp.weather.ForecastException
@@ -105,12 +107,15 @@ class WeatherNotifier(private val context: Context) {
     }
 
     /** Выключатели перечитываются здесь: пока шёл запрос в сеть, уведомление могли выключить. */
-    private fun post(place: Place, forecast: Forecast, placeAt: Instant) {
+    private fun post(place: Place, forecasted: Forecast, placeAt: Instant) {
         val prefs = settings().notifications.value
         val channel = WeatherNotice.channelFor(prefs) ?: return
         if (!manager.areNotificationsEnabled()) return
         createChannels()
         val now = Instant.now()
+        // Слово, значок и строка осадков по тому, что сейчас видят станция и радар, как на «Главной».
+        val live = NowStore(context).load()?.live(forecasted, place.latitude, place.longitude, now)
+        val forecast = live?.let(forecasted::seenAs) ?: forecasted
         val current = forecast.current
         val locale = context.resources.configuration.locales[0]
         val condition = context.getString(if (current.drizzle) R.string.wx_drizzle else conditionNameRes(current.condition))
