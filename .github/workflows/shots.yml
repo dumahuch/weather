@@ -23,7 +23,6 @@ jobs:
           $PSVersionTable.PSVersion.ToString()
           Set-Content fake.cmd -Encoding ASCII -Value "@echo off`r`nif `"%1`"==`"devices`" (echo List of devices& echo FAKE`tdevice& exit /b 0)`r`necho %* | findstr /c:`"pidof`" >nul && (echo 4242& exit /b 0)`r`necho %* | findstr /c:`"GpuStress`" >nul && (echo I/GpuStress: mode=x step=1 shots=7 builds=3& exit /b 0)`r`necho %* | findstr /c:`"mCurrentFocus`" >nul && (echo mCurrentFocus=io.github.dumahuch.pogodaapp.debug& exit /b 0)`r`nexit /b 0"
           & .\.github\probe\gpu-stress.ps1 -AdbPath "$PWD\fake.cmd" -SkipBuild -Minutes 0.15 -Modes 'all,soft'
-          Get-ChildItem -Recurse .github\probe\check-results | Select-Object Name, Length
 
   emulator:
     runs-on: ubuntu-24.04
@@ -43,12 +42,15 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+          sudo rm -rf /usr/share/dotnet /opt/ghc; df -h / | tail -1
           SM=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $SM/sdkmanager --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' > sdk.log 2>&1 || tail -20 sdk.log
           echo no | $SM/avdmanager create avd -n t -k 'system-images;android-36;google_apis;x86_64' -d pixel_6
           $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
           ADB=$ANDROID_HOME/platform-tools/adb
-          timeout 400 $ADB wait-for-device
+          sleep 15; tail -30 emu.log
+          timeout 400 $ADB wait-for-device || { cat emu.log; ls -R $ANDROID_AVD_HOME | head; exit 1; }
           for i in $(seq 100); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
           sleep 20
           $ADB install -r app/build/outputs/apk/debug/app-debug.apk
@@ -58,11 +60,15 @@ jobs:
           $ADB shell am start -n $P/io.github.dumahuch.pogodaapp.MainActivity; sleep 45
           $ADB emu geo fix 9.73 52.37
           pwsh .github/probe/gpu-stress.ps1 -AdbPath $ADB -SkipBuild -Minutes 1
-          tail -5 .github/probe/check-results/*/summary.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: stress
-          path: |
-            .github/probe/check-results
-            emu.log
+          pip install -q --break-system-packages pillow
+          python3 - <<'PY'
+          import glob,base64,io
+          from PIL import Image
+          fs=sorted(glob.glob('.github/probe/check-results/*/*.png'))
+          ims=[Image.open(f).convert('RGB').resize((270,600)) for f in fs]
+          s=Image.new('RGB',(270*len(ims),600))
+          for i,m in enumerate(ims): s.paste(m,(270*i,0))
+          b=io.BytesIO(); s.save(b,'JPEG',quality=70); d=base64.b64encode(b.getvalue()).decode()
+          print([f.split('/')[-1] for f in fs])
+          for i in range(0,len(d),4000): print('PIC '+d[i:i+4000])
+          PY
