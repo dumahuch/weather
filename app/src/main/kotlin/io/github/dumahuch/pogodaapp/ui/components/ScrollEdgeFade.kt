@@ -27,7 +27,7 @@ internal fun Modifier.scrollEdgeFade(scroll: ScrollState, bottom: Boolean = fals
     val full = FadeHeight.toPx()
     val above = scroll.value.toFloat().coerceIn(0f, full)
     val below = if (bottom) (scroll.maxValue - scroll.value).toFloat().coerceIn(0f, full) else 0f
-    if (above <= 0f && below <= 0f) {
+    if ((above <= 0f && below <= 0f) || !io.github.dumahuch.pogodaapp.ui.sky.GpuStress.fade) {
         drawContent()
         return@drawWithContent
     }

@@ -366,6 +366,27 @@ fun PogodaApp(
             }
         }
     }
+    val stressView = androidx.compose.ui.platform.LocalView.current
+    val stressTab by rememberUpdatedState<(AppTab) -> Unit>({ selectTab(it) })
+    LaunchedEffect(hasContent) {
+        if (!hasContent) return@LaunchedEffect
+        io.github.dumahuch.pogodaapp.ui.sky.GpuStress.use(
+            stressView,
+            tab = { stressTab(it) },
+            open = { page ->
+                when {
+                    page < 3 -> openMetric = Metric.entries[page]
+                    page < 8 -> openPage = DetailPage.entries[page - 3]
+                    else -> openDay = LocalDate.now().plusDays(1).toEpochDay()
+                }
+            },
+            close = {
+                openMetric = null
+                openPage = null
+                openDay = null
+            },
+        )
+    }
     BackHandler(enabled = !placesOpen && openDay == null && openMetric == null && openPage == null && tab != AppTab.Home) { selectTab(AppTab.Home) }
     // «Завтра» на «Главной»: жест «назад» от края экрана это тот же свайп обратно, приложение не закрывается. С другой
     // вкладки и после смены места снова «сегодня».

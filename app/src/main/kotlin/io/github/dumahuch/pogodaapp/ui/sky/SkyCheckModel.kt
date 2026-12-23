@@ -50,6 +50,7 @@ internal class SkyCheckModel : ViewModel() {
     /** При закрытии небо возвращается к настоящему времени и погоде, размытие включается, примеры пыльцы и предупреждений убираются. */
     fun close() {
         mutableOpen.value = false
+        if (GpuStress.on) return
         mutableOverride.value = SkyOverride()
         mutableGlassBlur.value = true
         mutablePollenSample.value = false

@@ -40,6 +40,7 @@ internal object SkyProbe {
     var blurShared by mutableStateOf(true)
 
     fun reset() {
+        if (GpuStress.on) return
         clouds = true
         ridges = true
         still = true

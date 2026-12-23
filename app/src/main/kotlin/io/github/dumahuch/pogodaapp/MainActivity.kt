@@ -213,7 +213,7 @@ class MainActivity : ComponentActivity() {
             onRefresh = {
                 // Строка в журнале нужна проверке на эмуляторе: по ней видно, что протягивание сработало.
                 Log.i(REFRESH_LOG_TAG, "обновление протягиванием")
-                viewModel.refresh(permissionGranted = hasLocationPermission())
+                if (!GpuStress.on) viewModel.refresh(permissionGranted = hasLocationPermission())
             },
         )
         val placesActions = PlacesActions(
@@ -237,7 +237,11 @@ class MainActivity : ComponentActivity() {
             },
         )
         setContent {
-            LaunchedEffect(Unit) { GpuStress.run(skyCheck::set) }
+            LaunchedEffect(Unit) {
+                if (GpuStress.on) skyCheck.setGlassBlur(GpuStress.blur)
+                GpuStress.panel = { if (it) skyCheck.show() else skyCheck.close() }
+                GpuStress.weather(skyCheck::set)
+            }
             PogodaTheme {
                 val realState by viewModel.state.collectAsStateWithLifecycle()
                 val pollenSample by skyCheck.pollenSample.collectAsStateWithLifecycle()

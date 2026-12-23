@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -396,16 +395,11 @@ internal fun SkyHost(
             if (state != null && colors != null && hostSize.width > 0) {
                 val lift = DiArt.liftOf(parallax.scrollPx.toDouble(), hostSize.height.toDouble())
                 try {
-                    val shot = recordSky(
+                    val image = recordSky(
                         lensLayer, snapshotPainter, state.look(SkyDrift.position(state.pan, phase), lift),
                         density, layoutDirection, hostSize,
                     )
                     GpuStress.shots.incrementAndGet()
-                    val image = if (GpuStress.software) {
-                        shot.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false).asImageBitmap()
-                    } else {
-                        shot
-                    }
                     lensSky.value = LensSky(image, hostTop, hostSize.width)
                 } catch (e: CancellationException) {
                     throw e
@@ -413,7 +407,8 @@ internal fun SkyHost(
                     Log.w(TAG, "Не удалось снять небо для капель", e)
                 }
             }
-            delay(if (GpuStress.fastShots) GpuStress.SHOT_MILLIS else LENS_REPEAT_MILLIS)
+            if (!GpuStress.snapshots && lensSky.value != null) break
+            delay(if (GpuStress.on) 1_000L else LENS_REPEAT_MILLIS)
         }
     }
     // В мороз капли на стекле замерзают: вместо них иней.

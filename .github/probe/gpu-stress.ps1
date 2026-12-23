@@ -1,6 +1,7 @@
-# PogodaApp: forces the rare video crash (VK_ERROR_DEVICE_LOST). Builds the debug app from branch probe-271, then runs six variants by itself.
+# PogodaApp: forces the rare video crash (VK_ERROR_DEVICE_LOST). Builds the debug app from branch probe-271, uses the app by itself until it crashes,
+# then switches parts off one by one to see without which part the crash is gone.
 # ASCII-only on purpose (Windows PowerShell 5). Result: check-results\gpu-stress-<time>, read by Claude. No phone data is erased.
-param([string]$AdbPath = '', [switch]$SkipBuild, [double]$Minutes = 4, [string]$Modes = 'all,rebuild,shots,soft,hidden,plain')
+param([string]$AdbPath = '', [switch]$SkipBuild, [double]$Minutes = 60, [int]$Need = 4, [double]$MaxVariant = 25, [string]$Modes = 'noweather,nofade,noshots,noblur,nostill')
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
@@ -76,54 +77,70 @@ try {
   $script:locked = $false
   if ((Shell 'dumpsys window | grep -m1 mDreamingLockscreen') -match 'mDreamingLockscreen=true') { Say 'WARNING: the phone looks locked. Unlock it now.'; Start-Sleep -Seconds 15 }
   [void](Shell 'logcat -G 16M')
-  $table = @()
-  foreach ($m in ($Modes -split ',')) {
+  # Runs one variant for $limit minutes or until $stop crashes. Returns the crashes and the minutes of use.
+  function Run-Mode([string]$m, [double]$limit, [int]$stop) {
     [void](Shell 'logcat -c')
-    $crashes = 0; $times = @(); $steps = 0; $shots = 0; $builds = 0; $other = 0
+    $crashes = 0; $times = @(); $pages = 0; $shots = 0; $builds = 0; $drags = 0; $other = 0; $n = 0
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $id = Start-Mode $m
     $born = $sw.Elapsed.TotalSeconds
     if (-not $id) { Say "WARNING: $m did not start" }
-    $shotDone = $false
-    $checked = $false
-    while ($sw.Elapsed.TotalMinutes -lt $Minutes) {
+    $shotDone = $false; $checked = $false; $told = 0
+    while ($sw.Elapsed.TotalMinutes -lt $limit -and $crashes -lt $stop) {
       Start-Sleep -Seconds 2
-      if (-not $shotDone -and ($sw.Elapsed.TotalSeconds - $born) -gt 25) {
-        [void](Shell 'screencap -p /sdcard/pogoda_check.png')
-        & $adb -s $phone pull /sdcard/pogoda_check.png (Join-Path $out "$m.png") 2>&1 | Out-Null
+      $age = $sw.Elapsed.TotalSeconds - $born
+      if (-not $shotDone -and $age -gt 25) {
+        foreach ($k in 1, 2, 3) {
+          [void](Shell 'screencap -p /sdcard/pogoda_check.png')
+          & $adb -s $phone pull /sdcard/pogoda_check.png (Join-Path $out "$m-$k.png") 2>&1 | Out-Null
+        }
         $shotDone = $true
       }
-      if (-not $checked -and $crashes -eq 0 -and $m -ne 'plain' -and ($sw.Elapsed.TotalSeconds - $born) -gt 45) {
+      if (-not $checked -and $age -gt 60) {
         $checked = $true
         $beat = Last-Beat
-        if ($beat -notmatch 'shots=[1-9]') { Fail "variant $m draws no sky ($beat). Open PogodaApp debug, check that the weather is shown, then run again." }
+        if ($crashes -eq 0 -and $beat -and $beat -notmatch 'shots=[1-9].*pages=[1-9]') { Fail "variant $m does not work ($beat). Open PogodaApp debug, check that the weather is shown, then run again." }
       }
+      if ([int][math]::Floor($sw.Elapsed.TotalMinutes / 5) -gt $told) { $told = [int][math]::Floor($sw.Elapsed.TotalMinutes / 5); Write-Host "  $m : $([int]$sw.Elapsed.TotalMinutes) min of up to $([int]$limit), crashes $crashes" }
       $now = App-Pid
       if ($now -eq $id -and $now) {
         if ((Shell 'dumpsys window | grep mCurrentFocus') -notmatch [regex]::Escape($pkg)) {
-          # A system window (a crash message, the shade) may cover the app: bring it back without a restart.
-          [void](Shell 'cmd statusbar collapse'); [void](Shell "am start -n $activity"); $other++
+          [void](Shell 'cmd statusbar collapse'); [void](Shell 'input keyevent KEYCODE_WAKEUP'); [void](Shell "am start -n $activity"); $other++
         }
         continue
       }
+      # The phone may have been unplugged: that is not a crash.
+      if (-not (Shell 'getprop ro.product.model').Trim()) { Fail 'The phone is not connected any more. The stages above are saved.' }
       $lived = [int]($sw.Elapsed.TotalSeconds - $born)
       Start-Sleep -Seconds 3
       $beat = Last-Beat
-      if ($beat -match 'shots=(\d+) builds=(\d+)') { $shots += [int]$Matches[1]; $builds += [int]$Matches[2] }
+      if ($beat -match 'shots=(\d+) builds=(\d+) pages=(\d+) drags=(\d+)') { $shots += [int]$Matches[1]; $builds += [int]$Matches[2]; $pages += [int]$Matches[3]; $drags += [int]$Matches[4] }
       $why = Last-Exit
       if ($why -match 'NATIVE') { $crashes++; $times += $lived }
       Say "  $m : the app ended after $lived s ; $beat ; $why"
-      $n = @(Get-ChildItem $out -Filter "$m-end-*.txt").Count + 1
-      & $adb -s $phone logcat -d -v threadtime -t 3000 > (Join-Path $out "$m-end-$n.txt") 2>&1
+      $n++
+      & $adb -s $phone logcat -d -v threadtime -t 4000 > (Join-Path $out "$m-end-$n.txt") 2>&1
+      [void](Shell 'logcat -c')
       $id = Start-Mode $m
       $born = $sw.Elapsed.TotalSeconds
     }
     $beat = Last-Beat
-    if ($beat -match 'shots=(\d+) builds=(\d+)') { $shots += [int]$Matches[1]; $builds += [int]$Matches[2] }
-    if (-not $beat) { Say "WARNING: $m gave no heartbeat, the variant did not run" }
-    elseif ($shots -eq 0 -and $m -ne 'plain') { Say "WARNING: $m made no sky snapshots (no forecast on the phone?), the variant proves nothing" }
-    & $adb -s $phone logcat -d -v threadtime > (Join-Path $out "$m-log.txt") 2>&1
-    Say ("MODE $m : video crashes $crashes, seconds before each: [" + ($times -join ', ') + "], snapshots $shots, glass builds $builds, returned to front $other")
+    if ($beat -match 'shots=(\d+) builds=(\d+) pages=(\d+) drags=(\d+)') { $shots += [int]$Matches[1]; $builds += [int]$Matches[2]; $pages += [int]$Matches[3]; $drags += [int]$Matches[4] }
+    elseif ($crashes -eq 0) { Say "WARNING: $m gave no heartbeat, the variant did not run" }
+    $min = [math]::Round($sw.Elapsed.TotalMinutes, 1)
+    Say ("MODE $m : video crashes $crashes in $min min, seconds before each: [" + ($times -join ', ') + "], pages $pages, drags $drags, snapshots $shots, glass builds $builds, returned to front $other")
+    return [pscustomobject]@{ Crashes = $crashes; Minutes = $min }
+  }
+
+  Say "Stage 1: real use until $Need crashes, at most $Minutes min"
+  $base = Run-Mode 'real' $Minutes $Need
+  if ($base.Crashes -eq 0) {
+    Say 'Stage 2 skipped: the crash did not come back'
+  } else {
+    # Four times the usual wait: without a crash in that time the switched-off part is guilty with about 98 percent.
+    $each = [math]::Min($MaxVariant, [math]::Max(4, 4 * $base.Minutes / $base.Crashes))
+    Say ('Stage 2: each variant up to ' + [math]::Round($each, 1) + ' min')
+    foreach ($m in ($Modes -split ',')) { [void](Run-Mode $m $each 2) }
   }
   Shell "dumpsys activity exit-info $pkg" | Set-Content -Path (Join-Path $out 'exit-info.txt') -Encoding UTF8
   Shell 'dumpsys dropbox --print data_app_native_crash' | Set-Content -Path (Join-Path $out 'native-crashes.txt') -Encoding UTF8
