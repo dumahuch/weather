@@ -115,6 +115,7 @@ try {
     $beat = Last-Beat
     if ($beat -match 'shots=(\d+) builds=(\d+)') { $shots += [int]$Matches[1]; $builds += [int]$Matches[2] }
     if (-not $beat) { Say "WARNING: $m gave no heartbeat, the variant did not run" }
+    elseif ($shots -eq 0 -and $m -ne 'plain') { Say "WARNING: $m made no sky snapshots (no forecast on the phone?), the variant proves nothing" }
     & $adb -s $phone logcat -d -v threadtime > (Join-Path $out "$m-log.txt") 2>&1
     Say ("MODE $m : video crashes $crashes, seconds before each: [" + ($times -join ', ') + "], snapshots $shots, glass builds $builds, returned to front $other")
   }

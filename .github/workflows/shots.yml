@@ -56,9 +56,14 @@ jobs:
           $ADB install -r app/build/outputs/apk/debug/app-debug.apk
           P=io.github.dumahuch.pogodaapp.debug
           for r in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do $ADB shell pm grant $P android.permission.$r; done
-          $ADB emu geo fix 9.73 52.37
-          $ADB shell am start -n $P/io.github.dumahuch.pogodaapp.MainActivity; sleep 45
-          $ADB emu geo fix 9.73 52.37
+          $ADB shell cmd location set-location-enabled true
+          $ADB shell appops set com.android.shell android:mock_location allow
+          for v in gps fused network; do
+            $ADB shell cmd location providers add-test-provider $v || true
+            $ADB shell cmd location providers set-test-provider-enabled $v true || true
+          done
+          (while true; do for v in gps fused network; do $ADB shell cmd location providers set-test-provider-location $v --location 52.37,9.73 --accuracy 10 >/dev/null 2>&1; done; sleep 3; done) &
+          $ADB shell am start -n $P/io.github.dumahuch.pogodaapp.MainActivity; sleep 40
           pwsh .github/probe/gpu-stress.ps1 -AdbPath $ADB -SkipBuild -Minutes 1
           pip install -q --break-system-packages pillow
           python3 - <<'PY'
