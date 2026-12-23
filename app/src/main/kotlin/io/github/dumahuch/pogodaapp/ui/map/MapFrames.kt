@@ -9,6 +9,8 @@ import io.github.dumahuch.pogodaapp.map.IconGrids
 import io.github.dumahuch.pogodaapp.map.ModelFrameDisk
 import io.github.dumahuch.pogodaapp.map.ModelFrames
 import io.github.dumahuch.pogodaapp.map.ModelRainLoader
+import io.github.dumahuch.pogodaapp.map.RadarLoader
+import io.github.dumahuch.pogodaapp.map.RainLoader
 import java.io.File
 import java.time.Instant
 
@@ -36,7 +38,17 @@ fun modelFrames(userAgent: String, root: File, log: (String) -> Unit = {}): Mode
     )
 }
 
+/** Кадры дождя: радар файлами DWD, запасным путём и дождь ICON-EU картинкой ([RainLoader]). */
+internal fun rainLoader(userAgent: String, log: (String) -> Unit): RainLoader {
+    val radar = RadarLoader { url, consume -> HttpJson.stream(url, userAgent, SOURCE, RADAR_BYTES, RADAR_TIMEOUT_MS, consume) }
+    return RainLoader(radar::load, log) { url -> HttpJson.bytes(url, userAgent, SOURCE, "image/png", allowClientErrors = true) }
+}
+
 private const val SOURCE = "DWD"
+
+/** Архив радара 1,6 МБ в сухую погоду и 4,5 МБ в дождь; предел с запасом на дождь по всей стране. */
+private const val RADAR_BYTES = 16L * 1024 * 1024
+private const val RADAR_TIMEOUT_MS = 60_000L
 
 private const val GRID_FOLDER = "map-grid"
 

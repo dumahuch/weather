@@ -1,5 +1,7 @@
 package io.github.dumahuch.pogodaapp.map
 
+import io.github.dumahuch.pogodaapp.weather.ForecastException
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ExecutionException
@@ -7,24 +9,42 @@ import java.util.concurrent.FutureTask
 import kotlin.concurrent.thread
 
 /**
- * Кадр дождя: картинка PNG в стиле DWD (радар и ICON-EU, цвета меняет [RainPalette]), уровни дождя ICON-D2
+ * Кадр дождя: снимок радара файлом, картинка PNG в стиле DWD (ICON-EU и запасной радар, цвета меняет [RainPalette]), уровни дождя ICON-D2
  * ([RainPalette.levelOf], сжатые [LevelPacking]) либо данных на это время нет.
  */
 sealed interface RainResult {
     class Image(val png: ByteArray) : RainResult
+
+    /** Снимок радара файлом HDF5 ([RadarComposite]). */
+    class Radar(val file: ByteArray) : RainResult
 
     class Levels(val packed: ByteArray) : RainResult
 
     data object Missing : RainResult
 }
 
+/** Байты кадра радара для диска (файл или картинка); у дождя модели свой диск, null. */
+internal fun RainResult.stored(): ByteArray? = when (this) {
+    is RainResult.Image -> png
+    is RainResult.Radar -> file
+    is RainResult.Levels, RainResult.Missing -> null
+}
+
+/** Кадр радара из байтов [stored]. */
+internal fun storedRadar(bytes: ByteArray): RainResult = if (DwdWms.isPng(bytes)) RainResult.Image(bytes) else RainResult.Radar(bytes)
+
 /**
- * Загрузка кадра дождя картинкой DWD. До 2 часов вперёд радар, дальше модель ICON-EU по часам ([MapTimeline.fromRadar]);
+ * Загрузка кадра дождя. Радар берётся файлом ([radarFile]: время и можно ли качать весь архив), а если его там нет или он
+ * не прочитался, картинкой DWD, как до 0.9.2; причина идёт в [log]. До 2 часов вперёд радар, дальше модель ICON-EU по часам ([MapTimeline.fromRadar]);
  * она нужна только там, где нет ICON-D2 ([ModelRainLoader]). Ответ без картинки
  * (сервер вернул XML с ошибкой: на это время нет прогона или кадра) значит, что данных нет. Ошибка сети уходит наверх
  * исключением из [fetch]. Загрузки разных кадров идут одновременно, каждая со своим запросом.
  */
-class RainLoader(private val fetch: (url: String) -> ByteArray) {
+class RainLoader(
+    private val radarFile: (time: Instant, whole: Boolean) -> ByteArray? = { _, _ -> null },
+    private val log: (String) -> Unit = {},
+    private val fetch: (url: String) -> ByteArray,
+) {
 
     private class Recent(val fetched: Instant, val result: RainResult)
 
@@ -36,11 +56,11 @@ class RainLoader(private val fetch: (url: String) -> ByteArray) {
     }
     private val locks = HashMap<String, Any>()
 
-    fun load(time: Instant, now: Instant): RainResult {
+    fun load(time: Instant, now: Instant, whole: Boolean = false): RainResult {
         val source = if (MapTimeline.fromRadar(time, now)) RainSource.Radar else RainSource.Model
         val frame = if (source == RainSource.Radar) MapTimeline.radarFrame(time) else MapTimeline.modelRainFrame(time)
         val url = DwdWms.mapUrl(source, frame)
-        if (source == RainSource.Radar) return fetchFrame(url)
+        if (source == RainSource.Radar) return fromFile(frame, whole) ?: fetchFrame(url)
         val lock = synchronized(locks) { locks.getOrPut(url) { Any() } }
         return synchronized(lock) {
             val cached = synchronized(recent) { recent[url] }
@@ -50,6 +70,18 @@ class RainLoader(private val fetch: (url: String) -> ByteArray) {
                 fetchFrame(url).also { result -> synchronized(recent) { recent[url] = Recent(now, result) } }
             }
         }
+    }
+
+    private fun fromFile(frame: Instant, whole: Boolean): RainResult? = try {
+        radarFile(frame, whole)?.let { file ->
+            // Файл не того вида виден сразу, пока ещё есть чем заменить.
+            RadarComposite.check(file)
+            RainResult.Radar(file)
+        }
+    } catch (e: Exception) {
+        if (e !is MapDataException && e !is IOException && e !is ForecastException) throw e
+        log("Радар файлом: ${e.message}")
+        null
     }
 
     private fun fetchFrame(url: String): RainResult {

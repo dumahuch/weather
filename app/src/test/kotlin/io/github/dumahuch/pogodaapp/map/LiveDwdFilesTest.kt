@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.map
 
+import io.github.dumahuch.pogodaapp.data.HttpJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -126,6 +127,22 @@ class LiveDwdFilesTest {
         val gx = (9.73 - celsius.west) / celsius.stepLon
         val gy = (52.37 - celsius.south) / celsius.stepLat
         println("LIVE Ганновер: ${"%.1f".format(CloudRaster.sample(celsius, gx, gy))} °C, ветер u=${"%.1f".format(CloudRaster.sample(wind[0], gx, gy))} v=${"%.1f".format(CloudRaster.sample(wind[1], gx, gy))} м/с")
+    }
+
+    /** Радар файлами: последний архив и снимок часовой давности читаются тем же кодом, что в приложении; печатает время. */
+    @Test
+    fun realRadarArchivesAreUnderstood() {
+        assumeTrue("живая проверка: DWD_LIVE=1", System.getenv("DWD_LIVE") == "1")
+        val loader = RadarLoader { url, consume -> HttpJson.stream(url, "PogodaApp-CI", "DWD", 16L * 1024 * 1024, 60_000L, consume) }
+        val now = MapTimeline.anchor(Instant.now())
+        val started = System.nanoTime()
+        fun seconds() = "%.1f с".format((System.nanoTime() - started) / 1e9)
+        for (minutes in listOf(0L, 60L, 110L, -60L)) {
+            val file = loader.load(now.plus(Duration.ofMinutes(minutes)), whole = true)
+            assertTrue("радар на $minutes мин: снимка нет", file != null)
+            val pixels = RadarComposite.pixels(file!!)
+            println("LIVE радар на $minutes мин: ${file.size / 1024} КБ, готов через ${seconds()}, дождь на ${pixels.count { it != 0 } * 1000L / pixels.size / 10.0} % картинки")
+        }
     }
 
     /**
