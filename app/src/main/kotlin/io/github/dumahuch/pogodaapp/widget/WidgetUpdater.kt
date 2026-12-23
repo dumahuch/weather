@@ -23,6 +23,7 @@ import io.github.dumahuch.pogodaapp.notify.JobForecast
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import io.github.dumahuch.pogodaapp.ui.home.conditionNameRes
+import io.github.dumahuch.pogodaapp.ui.sky.NowStore
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import io.github.dumahuch.pogodaapp.weather.Place
@@ -39,6 +40,7 @@ import kotlinx.coroutines.launch
  * Рисует виджеты погоды и обновляет их данные (0.8.8). Данные берутся из прогноза, который сохранило приложение для
  * места «там, где вы» (тот же файл, что у уведомления). Фоновая задача ([refresh]) приносит свежий прогноз, если сохранённому
  * больше [FRESH]; [renderAll] только перерисовывает по тому, что на диске (смена размера, открытие и закрытие приложения).
+ * Что сейчас за окном, приносят станция и радар ([NowStore]).
  */
 class WidgetUpdater(private val context: Context) {
     private val manager = AppWidgetManager.getInstance(context)
@@ -104,7 +106,7 @@ class WidgetUpdater(private val context: Context) {
         val entry = cache.load()
         val forecast = entry?.let { parse(it.raw) }
         val now = Instant.now()
-        val model = if (entry != null && forecast != null) WidgetModels.ofStored(entry.place, forecast, now) else null
+        val model = if (entry != null && forecast != null) WidgetModels.ofStored(entry.place, forecast, now, NowStore(context).load()) else null
         val withAlert = model?.copy(alertLevel = WidgetAlerts.levelAt(preferences.getString(ALERTS_KEY, null), now))
         for (id in ids) render(id, withAlert)
     }

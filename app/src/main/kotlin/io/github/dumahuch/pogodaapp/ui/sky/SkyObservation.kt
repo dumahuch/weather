@@ -24,9 +24,11 @@ import io.github.dumahuch.pogodaapp.sky.SkyNow
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import io.github.dumahuch.pogodaapp.weather.RadarFrame
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -56,9 +58,10 @@ internal fun rememberSkyObservation(latitude: Double?, longitude: Double?): Stat
                 val now = Instant.now()
                 if (!now.isBefore(next)) {
                     val (lat, lon) = place ?: break
-                    val got = fetch(context, lat, lon, now)
+                    val got = fetchSkyObservation(context, lat, lon, now)
                     if (got.station != null || got.radar != null) {
                         state.value = got
+                        withContext(Dispatchers.IO) { NowStore(context).keep(lat, lon, got) }
                         next = now.plus(REFRESH)
                     } else {
                         next = now.plus(RETRY)
@@ -71,7 +74,8 @@ internal fun rememberSkyObservation(latitude: Double?, longitude: Double?): Stat
     return state
 }
 
-private suspend fun fetch(context: Context, latitude: Double, longitude: Double, now: Instant): SkyObservation = coroutineScope {
+/** Станция и (в Германии) радар одним заходом; что не получилось, остаётся пустым. Этим же спрашивают виджет и уведомление. */
+internal suspend fun fetchSkyObservation(context: Context, latitude: Double, longitude: Double, now: Instant): SkyObservation = coroutineScope {
     val agent = "PogodaApp/${AppVersion.read(context).name}"
     val station = async {
         quietly { StationParser.parse(BrightSkyStationClient(userAgent = agent).fetchRaw(latitude, longitude)) }

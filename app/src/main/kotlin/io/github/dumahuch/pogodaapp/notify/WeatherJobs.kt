@@ -15,6 +15,7 @@ import io.github.dumahuch.pogodaapp.data.OpenMeteoClient
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.NotificationPrefs
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
+import io.github.dumahuch.pogodaapp.ui.sky.NowStore
 import io.github.dumahuch.pogodaapp.ui.sky.SkyBackgroundSnapshot
 import io.github.dumahuch.pogodaapp.widget.WidgetUpdater
 import kotlinx.coroutines.CancellationException
@@ -116,6 +117,8 @@ class WeatherJobService : JobService() {
                 val run = Run()
                 // Без разрешения на уведомления обновляются только виджет и снимок неба: остальное показать некому.
                 val allowed = WeatherJobs.notificationsAllowed(applicationContext)
+                // Станция и радар до виджета и уведомления: по ним у обоих слово «сейчас».
+                guarded(run, "наблюдения не получены") { NowStore(applicationContext).refresh() }
                 guarded(run, "виджет не обновлён") { WidgetUpdater(applicationContext).refresh(forecast, alerts) }
                 if (allowed) guarded(run, "уведомление о погоде не обновлено") { WeatherNotifier(applicationContext).refresh(forecast) }
                 guarded(run, "снимок неба не записан") { SkyBackgroundSnapshot(applicationContext).refresh() }
