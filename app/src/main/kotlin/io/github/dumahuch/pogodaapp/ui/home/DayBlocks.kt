@@ -29,12 +29,12 @@ import io.github.dumahuch.pogodaapp.home.temperatureDigits
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.QuietInk
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
-import java.time.Instant
 import kotlin.math.roundToInt
 
 // Блок погоды «Главной»: общий вид страницы, сегодня и завтра. Листает их [HomeDays].
@@ -143,7 +143,8 @@ internal fun TodayBlock(
 ) {
     val forecast = state.forecast
     val current = forecast.current
-    val now = remember(forecast) { Instant.now() }
+    val clock = LocalScreenClock.current
+    val now = remember(forecast) { clock() }
     val details = remember(forecast, now) { forecast.detailsAt(now) }
     val hourNow = remember(forecast, now) { forecast.strip(now, 1).firstOrNull() }
     // Вид погоды сейчас: радар или осадкомер могли поправить прогноз (тогда и небо такое же).

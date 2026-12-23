@@ -41,6 +41,7 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
 import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
@@ -137,6 +138,7 @@ fun HomeScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .scrollEdgeFade(scroll)
                     .verticalScroll(scroll)
                     .heightIn(min = maxHeight)
                     .onSizeChanged { layout.column = it.height },
@@ -310,7 +312,7 @@ private fun TopRow(
                     Modifier
                         .heightIn(min = 44.dp)
                         .glassButton(CapsuleShape, glass)
-                        .padding(start = 15.dp, end = 12.dp),
+                        .padding(start = 16.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -397,7 +399,7 @@ private fun ExtremeValue(icon: LineIcon, text: String, palette: PogodaPalette, w
     val arrow = ExtremeTints.arrow(palette.ink, palette.smoke, warm, palette.infoBackdrop)
     // Число бледнее основного текста, как остальные второстепенные надписи, но с оттенком; ореола у него нет.
     val number = QuietInk.text(ExtremeTints.text(palette.ink, palette.smoke, warm, palette.infoBackdrop), palette.infoBackdrop)
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         LineIconView(icon, 16.dp * textScale, arrow, strokeWidth = 2f)
         Text(text, style = pogodaText(17f * textScale, 600, color = number, tabular = true), maxLines = 1)
     }

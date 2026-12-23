@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.ui.map
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import io.github.dumahuch.pogodaapp.map.CloudRaster
 import io.github.dumahuch.pogodaapp.map.HourlyField
 import io.github.dumahuch.pogodaapp.map.LevelPacking
 import io.github.dumahuch.pogodaapp.map.MapArea
@@ -33,6 +34,14 @@ internal object MapBitmaps {
             )
         }
     }
+
+    /** Облака часа картинкой из непрозрачности пикселей. */
+    fun clouds(alpha: ByteArray): Bitmap = Bitmap.createBitmap(
+        CloudRaster.fromAlpha(alpha),
+        MapArea.CLOUD_WIDTH,
+        MapArea.heightFor(MapArea.CLOUD_WIDTH),
+        Bitmap.Config.ARGB_8888,
+    )
 
     /** Уровни дождя ICON-D2 картинкой в наших цветах; картинка того же размера, что у радара. */
     fun levels(packed: ByteArray): Bitmap? {

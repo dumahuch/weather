@@ -272,7 +272,7 @@ internal fun ChoiceOption(title: String, hint: String, selected: Boolean, onClic
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (nested) 1.dp else 2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             FitText(title, pogodaText(titleSize, if (selected) (if (nested) 700 else 600) else 500, lineHeight = lineHeight), minScale = FIT_MIN_SCALE_SETTINGS)
             FitText(hint, pogodaText(hintSize, 400, color = palette.ink2, lineHeight = lineHeight), minScale = FIT_MIN_SCALE_SETTINGS)
         }

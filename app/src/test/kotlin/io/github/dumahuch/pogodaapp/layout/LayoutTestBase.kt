@@ -19,8 +19,10 @@ import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import java.io.File
+import java.time.Instant
 import org.junit.Before
 import org.junit.Rule
 import org.robolectric.RuntimeEnvironment
@@ -45,6 +47,7 @@ abstract class LayoutTestBase {
     protected fun runGrid(
         screen: String,
         language: String,
+        now: Instant = LayoutFixtures.NOON,
         extra: (SemanticsNode, LayoutCase) -> List<LayoutFinding> = { _, _ -> emptyList() },
         content: @Composable () -> Unit,
     ) {
@@ -57,7 +60,10 @@ abstract class LayoutTestBase {
                 scenario.onActivity { activity ->
                     activity.setContent {
                         val base = LocalDensity.current
-                        CompositionLocalProvider(LocalDensity provides Density(base.density, case.fontScale)) {
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(base.density, case.fontScale),
+                            LocalScreenClock provides { now },
+                        ) {
                             PogodaTheme {
                                 Box(Modifier.fillMaxSize().background(Color(0xFF9BC4E8))) { content() }
                             }

@@ -22,6 +22,10 @@ import java.time.temporal.ChronoUnit
 object LayoutFixtures {
     private val zone: ZoneId = ZoneId.of("Europe/Berlin")
 
+    /** Время проверки вёрстки: задано, чтобы итог не зависел от часа запуска; два знака в часах самые широкие. */
+    val NOON: Instant = Instant.parse("2026-12-23T11:40:00Z")
+    val EVENING: Instant = Instant.parse("2026-12-23T21:40:00Z")
+
     /**
      * Две недели для «Прогноза» и страницы дня с самыми длинными текстами: осадки отрезком и отдельным днём с
      * сегодняшнего, заметно мокрый день, морозные ночи и сильные порывы.
@@ -45,10 +49,9 @@ object LayoutFixtures {
         return content.copy(forecast = content.forecast.copy(days = days))
     }
 
-    fun content(): HomeUiState.Content {
-        val now = Instant.now()
+    fun content(now: Instant = NOON): HomeUiState.Content {
         val start = now.truncatedTo(ChronoUnit.HOURS)
-        val today = LocalDate.now(zone)
+        val today = LocalDate.ofInstant(now, zone)
         val hours = (0 until 48).map { i ->
             HourPoint(start.plus(i.toLong(), ChronoUnit.HOURS), 8.0 + i % 5, Condition.Partly, true, 0.0)
         }

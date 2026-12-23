@@ -161,7 +161,7 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
                         else -> 0.5
                     }
                     MoonGlyph(lit, litOnRight = (quarter != Moon.Quarter.LastQuarter) == north, modifier = Modifier.size(24.dp))
-                    Text(shortDate(time.atZone(zone).toLocalDate(), locale), style = pogodaText(13f, 700), modifier = Modifier.padding(top = 3.dp), maxLines = 1)
+                    Text(shortDate(time.atZone(zone).toLocalDate(), locale), style = pogodaText(13f, 700), modifier = Modifier.padding(top = 4.dp), maxLines = 1)
                     Text(
                         quarterNames[quarter.ordinal],
                         style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.2f),

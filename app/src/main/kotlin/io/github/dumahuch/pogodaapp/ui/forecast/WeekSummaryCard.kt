@@ -123,7 +123,7 @@ private fun WeekOption(label: String, selected: Boolean, onClick: () -> Unit) {
         }
         // Поле вокруг капсулы: при крупном шрифте она растёт и без него упиралась бы в край карточки.
         Box(
-            Modifier.padding(vertical = 10.dp).heightIn(min = 28.dp).then(pill).padding(horizontal = 11.dp, vertical = 4.dp),
+            Modifier.padding(vertical = 10.dp).heightIn(min = 28.dp).then(pill).padding(horizontal = 12.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(label, style = pogodaText(12.5f, 700, color = if (selected) palette.ink else palette.ink2))

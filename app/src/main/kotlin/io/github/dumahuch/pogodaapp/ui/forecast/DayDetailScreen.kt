@@ -28,8 +28,10 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.home.HourlyFrame
 import io.github.dumahuch.pogodaapp.ui.home.HourlyStrip
 import io.github.dumahuch.pogodaapp.ui.home.SmallWeatherGlyph
@@ -40,7 +42,6 @@ import io.github.dumahuch.pogodaapp.ui.home.conditionName
 import io.github.dumahuch.pogodaapp.ui.pages.SourceNote
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
-import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -66,7 +67,8 @@ fun DayDetailScreen(
     val palette = LocalPogodaPalette.current
     val locale = LocalLocale.current.platformLocale
     val dayNames = stringArrayResource(R.array.days_short).toList()
-    val now = remember(state.forecast) { Instant.now() }
+    val clock = LocalScreenClock.current
+    val now = remember(state.forecast) { clock() }
     val isToday = date == now.atZone(zone).toLocalDate()
     val hours = remember(state.forecast, date) { state.forecast.hoursOf(date) }
     // Сегодняшняя лента сразу прокручена к текущему часу, но предыдущий час остаётся виден слева.
@@ -78,6 +80,7 @@ fun DayDetailScreen(
         modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .scrollEdgeFade(scroll)
             .verticalScroll(scroll),
     ) {
         // Тот же заголовок, что у остальных страниц: день недели словом, справа дата (решение Димы 22.12.2026).

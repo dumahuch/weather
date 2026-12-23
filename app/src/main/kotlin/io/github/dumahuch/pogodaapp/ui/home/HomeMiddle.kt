@@ -28,10 +28,10 @@ import io.github.dumahuch.pogodaapp.home.HeroWidth
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.heroDigitsSize
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.isExpandedWindow
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.usesTwoColumns
-import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -122,7 +122,8 @@ internal fun ColumnScope.ContentMiddle(
     days: PagerState,
 ) {
     val density = LocalDensity.current
-    val now = remember(state) { Instant.now() }
+    val clock = LocalScreenClock.current
+    val now = remember(state) { clock() }
     val alerts = remember(state.alerts, now) { state.alerts?.shownAt(now).orEmpty() }
     val heroBase = remember(density) { density.heroBaseHeight() }
     // Растёт только строка цифр, зазор над ней фиксированный; по ширине рост ограничен (крупный шрифт, узкий экран).

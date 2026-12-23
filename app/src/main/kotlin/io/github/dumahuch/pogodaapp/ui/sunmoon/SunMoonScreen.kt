@@ -37,8 +37,10 @@ import io.github.dumahuch.pogodaapp.forecast.SunLight
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.pages.SourceNote
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
@@ -71,7 +73,8 @@ fun SunMoonScreen(state: HomeUiState.Content, onRetry: () -> Unit, modifier: Mod
     val forecast = state.forecast
     val place = state.place
     val zone = forecast.zone
-    val now = remember(forecast) { Instant.now() }
+    val clock = LocalScreenClock.current
+    val now = remember(forecast) { clock() }
     val today = remember(forecast, now) { now.atZone(zone).toLocalDate() }
     // Свет суток со вчера (разница длины дня) до седьмого дня (ночь последнего дня кончается завтра).
     val days = remember(place, zone, today) {
@@ -92,6 +95,7 @@ fun SunMoonScreen(state: HomeUiState.Content, onRetry: () -> Unit, modifier: Mod
         modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .scrollEdgeFade(scroll)
             .verticalScroll(scroll),
     ) {
         PageTitle(

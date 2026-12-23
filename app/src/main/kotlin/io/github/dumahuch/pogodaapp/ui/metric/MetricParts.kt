@@ -101,7 +101,7 @@ private fun Tile(tile: TileText, modifier: Modifier) {
     Column(
         modifier
             .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
-            .padding(horizontal = 12.dp, vertical = 9.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .semantics(mergeDescendants = true) {},
     ) {
         // Подпись и пояснение не обрезаются: на узкой плитке переносятся («Mäßig hoch über dem Horizont»).
@@ -167,7 +167,7 @@ internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
             drawMarker((step + 0.5f) * segment, palette.ink, filled = true)
             if (gustStep != null && gustStep != step) drawMarker((gustStep + 0.5f) * segment, palette.ink, filled = false)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Text(stringResource(R.string.metric_calm), style = pogodaText(11f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
             Text(stringResource(R.string.metric_hurricane), style = pogodaText(11f, 600, color = palette.ink2))
         }
@@ -228,7 +228,7 @@ internal fun VisibilityScale(level: Int, levels: Int) {
             }
             drawCircle(palette.ink, 6.dp.toPx(), Offset((level + 0.5f) * segment, y))
         }
-        Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Text(stringResource(R.string.metric_vis_fog), style = pogodaText(11f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
             Text(stringResource(R.string.metric_vis_far), style = pogodaText(11f, 600, color = palette.ink2))
         }

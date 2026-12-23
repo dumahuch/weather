@@ -298,7 +298,7 @@ private fun StepRow(step: LightStep, zone: ZoneId) {
     // Название шага цветом текста, а не золотым или синим: цветной заголовок на прозрачном стекле не держал контраст 4,5
     // (замер на снимке 02.12.2026: 4,6 и 4,4). Цвет шага несёт полоска слева и точка в легенде.
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 9.dp).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PhaseSwatch(step.phase, Modifier.width(5.dp).fillMaxHeight())
@@ -367,7 +367,7 @@ private fun LightLegend(modifier: Modifier = Modifier) {
     )
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         items.forEach { (phase, text) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 PhaseSwatch(phase, Modifier.size(9.dp))
                 Text(stringResource(text), style = pogodaText(11f, 600, color = palette.ink2), maxLines = 1)
             }

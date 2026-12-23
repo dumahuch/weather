@@ -40,14 +40,27 @@ class SkyNowTest {
         val shared = live.layers!!
         assertEquals(shared.low, shared.mid, 1e-9)
         assertTrue("ярусы подтянуты к станции: ${shared.total}", shared.total > 0.8)
-        assertEquals(Condition.Partly, live.condition)
-        assertFalse(live.observed)
+        assertEquals("слово про то же небо, что и фон", Condition.Cloudy, live.condition)
+        assertTrue(live.observed)
         val clearForecast = SkyNow.resolve(Condition.Clear, null, 0.0, CloudLayers(0.0, 0.0, 0.0), null, 8.0, stationCoverPercent = 90.0)
         assertEquals("прогноз без облаков: станция видит низкие", 0.9, clearForecast.layers!!.low, 1e-9)
         val noStation = SkyNow.resolve(Condition.Partly, null, 40.0, layers, 10.0, 8.0)
         assertEquals(40.0, noStation.coverPercent!!, 1e-9)
         assertEquals(10.0, noStation.windKmh!!, 1e-9)
         assertEquals(layers, noStation.layers)
+    }
+
+    @Test
+    fun wordFollowsTheStationCoverButDoesNotJumpAtTheBorder() {
+        fun word(forecast: Condition, station: Double?) =
+            SkyNow.resolve(forecast, null, null, null, null, 8.0, stationCoverPercent = station).condition
+        assertEquals("ясно при затянутом небе", Condition.Cloudy, word(Condition.Clear, 100.0))
+        assertEquals(Condition.Partly, word(Condition.Clear, 63.0))
+        assertEquals(Condition.Clear, word(Condition.Cloudy, 12.0))
+        assertEquals("на границе остаётся слово прогноза", Condition.Clear, word(Condition.Clear, 58.0))
+        assertEquals(Condition.Cloudy, word(Condition.Cloudy, 72.0))
+        assertEquals("туман облачность не отменяет", Condition.Fog, word(Condition.Fog, 10.0))
+        assertEquals("без станции как в прогнозе", Condition.Clear, word(Condition.Clear, null))
     }
 
     @Test

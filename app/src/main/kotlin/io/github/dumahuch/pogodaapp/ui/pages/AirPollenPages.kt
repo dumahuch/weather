@@ -187,7 +187,7 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
                     Text(
                         stringResource(R.string.pg_of_norm, (share * 100).roundToInt()),
                         style = pogodaText(11f, 600, color = palette.ink2, tabular = true),
-                        modifier = Modifier.padding(top = 3.dp),
+                        modifier = Modifier.padding(top = 4.dp),
                         maxLines = 1,
                     )
                 }
@@ -262,7 +262,7 @@ internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
             more.isNotEmpty() -> stringResource(R.string.pg_pollen_more, more)
             else -> null
         },
-        symbol = { if (top != null) PollenDots(top.second, levels[top.second.halves], Modifier.padding(top = 13.dp, end = 8.dp)) },
+        symbol = { if (top != null) PollenDots(top.second, levels[top.second.halves], Modifier.padding(top = 12.dp, end = 8.dp)) },
     )
     if (pollen != null && today != null) {
         val dates = (0L until PollenForecast.DAYS_COVERED).map { ctx.today.plusDays(it) }
@@ -296,7 +296,7 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
         CardTitle(stringResource(R.string.pg_days_3))
         Row(Modifier.padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(2, 4, 6).forEach { halves ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     PollenDots(PollenLevel(halves), levels[halves])
                     Text(continuationCase(levels[halves], locale), style = pogodaText(11f, 600, color = palette.ink2), maxLines = 1)
                 }

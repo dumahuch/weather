@@ -78,7 +78,7 @@ internal fun AlertDetails(alert: WeatherAlert, area: String?, now: Instant, zone
 private fun LevelMeter(level: AlertLevel) {
     val palette = LocalPogodaPalette.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AlertLevel.entries.forEach { step ->
                 val color = if (step.number <= level.number) palette.dataTone(levelColor(step)) else palette.button2
                 Box(Modifier.size(width = 20.dp, height = 7.dp).background(color, RoundedCornerShape(4.dp)))
