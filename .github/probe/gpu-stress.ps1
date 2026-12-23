@@ -85,12 +85,18 @@ try {
     $born = $sw.Elapsed.TotalSeconds
     if (-not $id) { Say "WARNING: $m did not start" }
     $shotDone = $false
+    $checked = $false
     while ($sw.Elapsed.TotalMinutes -lt $Minutes) {
       Start-Sleep -Seconds 2
       if (-not $shotDone -and ($sw.Elapsed.TotalSeconds - $born) -gt 25) {
         [void](Shell 'screencap -p /sdcard/pogoda_check.png')
         & $adb -s $phone pull /sdcard/pogoda_check.png (Join-Path $out "$m.png") 2>&1 | Out-Null
         $shotDone = $true
+      }
+      if (-not $checked -and $crashes -eq 0 -and $m -ne 'plain' -and ($sw.Elapsed.TotalSeconds - $born) -gt 45) {
+        $checked = $true
+        $beat = Last-Beat
+        if ($beat -notmatch 'shots=[1-9]') { Fail "variant $m draws no sky ($beat). Open PogodaApp debug, check that the weather is shown, then run again." }
       }
       $now = App-Pid
       if ($now -eq $id -and $now) {

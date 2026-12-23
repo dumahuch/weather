@@ -20,65 +20,11 @@ jobs:
           $e = $null; $t = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\.github\probe\gpu-stress.ps1", [ref]$t, [ref]$e)
           if ($e) { $e | ForEach-Object { Write-Host $_ }; exit 1 }
+          $here = $PWD.Path
           $PSVersionTable.PSVersion.ToString()
           Set-Content fake.cmd -Encoding ASCII -Value "@echo off`r`nif `"%1`"==`"devices`" (echo List of devices& echo FAKE`tdevice& exit /b 0)`r`necho %* | findstr /c:`"pidof`" >nul && (echo 4242& exit /b 0)`r`necho %* | findstr /c:`"GpuStress`" >nul && (echo I/GpuStress: mode=x step=1 shots=7 builds=3& exit /b 0)`r`necho %* | findstr /c:`"mCurrentFocus`" >nul && (echo mCurrentFocus=io.github.dumahuch.pogodaapp.debug& exit /b 0)`r`nexit /b 0"
-          & .\.github\probe\gpu-stress.ps1 -AdbPath "$PWD\fake.cmd" -SkipBuild -Minutes 0.15 -Modes 'all,soft'
-
-  emulator:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-read-only: true
-      - name: Сборка
-        run: ./gradlew --console=plain assembleDebug
-      - name: Эмулятор
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
-          sudo rm -rf /usr/share/dotnet /opt/ghc; df -h / | tail -1
-          SM=$ANDROID_HOME/cmdline-tools/latest/bin
-          yes | $SM/sdkmanager --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' > sdk.log 2>&1 || tail -20 sdk.log
-          echo no | $SM/avdmanager create avd -n t -k 'system-images;android-36;google_apis;x86_64' -d pixel_6
-          sed -i 's/hw.lcd.density=.*/hw.lcd.density=210/; s/hw.lcd.width=.*/hw.lcd.width=540/; s/hw.lcd.height=.*/hw.lcd.height=1200/' $ANDROID_AVD_HOME/t.avd/config.ini
-          $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 -skin 540x1200 > emu.log 2>&1 &
-          ADB=$ANDROID_HOME/platform-tools/adb
-          sleep 15; tail -30 emu.log
-          timeout 400 $ADB wait-for-device || { cat emu.log; ls -R $ANDROID_AVD_HOME | head; exit 1; }
-          for i in $(seq 100); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
-          sleep 20
-          $ADB install -r app/build/outputs/apk/debug/app-debug.apk
-          P=io.github.dumahuch.pogodaapp.debug
-          for r in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do $ADB shell pm grant $P android.permission.$r; done
-          $ADB shell cmd location set-location-enabled true
-          $ADB shell appops set com.android.shell android:mock_location allow
-          for v in gps fused network; do
-            $ADB shell cmd location providers add-test-provider $v || true
-            $ADB shell cmd location providers set-test-provider-enabled $v true || true
-          done
-          (while true; do for v in gps fused network; do $ADB shell cmd location providers set-test-provider-location $v --location 52.37,9.73 --accuracy 10 >/dev/null 2>&1; done; sleep 10; done) >/dev/null 2>&1 &
-          LOOP=$!
-          $ADB shell am start -n $P/io.github.dumahuch.pogodaapp.MainActivity; sleep 40
-          $ADB shell pidof $P; $ADB logcat -d -t 400 | grep -iE "pogoda|FATAL|lowmemory|am_kill" | tail -30
-          timeout 900 pwsh .github/probe/gpu-stress.ps1 -AdbPath $ADB -SkipBuild -Minutes 1 || true
-          $ADB logcat -d -t 3000 | grep -iE "pogoda|FATAL|lowmemory|GpuStress" | tail -40
-          kill $LOOP
-          pip install -q --break-system-packages pillow
-          python3 - <<'PY'
-          import glob,base64,io
-          from PIL import Image
-          fs=sorted(glob.glob('.github/probe/check-results/*/*.png'))
-          ims=[Image.open(f).convert('RGB').resize((270,600)) for f in fs]
-          s=Image.new('RGB',(270*len(ims),600))
-          for i,m in enumerate(ims): s.paste(m,(270*i,0))
-          b=io.BytesIO(); s.save(b,'JPEG',quality=70); d=base64.b64encode(b.getvalue()).decode()
-          print([f.split('/')[-1] for f in fs])
-          for i in range(0,len(d),4000): print('PIC '+d[i:i+4000])
-          PY
+          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake.cmd" -SkipBuild -Minutes 0.9 -Modes 'all,soft'
+          (Get-Content $here\fake.cmd -Raw) -replace 'shots=7','shots=0' | Set-Content $here\fake0.cmd -Encoding ASCII
+          powershell -NoProfile -File $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake0.cmd" -SkipBuild -Minutes 0.9 -Modes 'all'
+          if ($LASTEXITCODE -ne 1) { Write-Host 'the early stop did not work'; exit 1 }
+          exit 0
