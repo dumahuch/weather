@@ -12,6 +12,7 @@ import io.github.dumahuch.pogodaapp.sky.SkyOverride
 import io.github.dumahuch.pogodaapp.ui.components.AppTab
 import io.github.dumahuch.pogodaapp.weather.Condition
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 
 /** Только ветка probe-271, в main не идёт: ускоренная проверка сбоя видеочасти. Вид запускается с ПК: `am start --es stress all`. */
@@ -34,17 +35,17 @@ internal object GpuStress {
     val snapshots get() = mode != "noshots"
     val blur get() = mode != "noblur"
 
+    private val fogDay = SkyOverride(solarHour = 12.0, condition = Condition.Fog)
     private val cycle = listOf(
-        SkyOverride(solarHour = 0.0, condition = Condition.Rain, drizzle = true),
-        SkyOverride(solarHour = 12.0, condition = Condition.Rain),
-        SkyOverride(solarHour = 12.0, condition = Condition.Rain, drizzle = true),
-        SkyOverride(solarHour = 12.0, condition = Condition.Storm, wet = true),
-        SkyOverride(solarHour = 12.0, condition = Condition.Fog),
+        fogDay,
         SkyOverride(solarHour = 12.0, condition = Condition.Snow),
         SkyOverride(solarHour = 0.0, condition = Condition.Fog),
+        SkyOverride(solarHour = 0.0, condition = Condition.Rain, drizzle = true),
+        fogDay,
+        SkyOverride(solarHour = 12.0, condition = Condition.Rain),
     )
 
-    /** Погода меняется раз в [WEATHER_MILLIS], не в такт страницам. */
+    /** Погода меняется раз в 3–5 с, не в такт страницам. */
     suspend fun weather(set: (SkyOverride) -> Unit) {
         val name = mode ?: return
         SkyProbe.glassWeather = name != "noweather"
@@ -52,7 +53,7 @@ internal object GpuStress {
         var step = 0
         while (true) {
             set(cycle[step % cycle.size])
-            repeat((WEATHER_MILLIS / BEAT_MILLIS).toInt()) {
+            repeat(Random.nextInt(3, 6)) {
                 Log.i(
                     "GpuStress",
                     "mode=$name weather=${step % cycle.size} at=$last shots=${shots.get()} builds=${builds.get()} pages=${pages.get()} drags=${drags.get()}",
@@ -69,19 +70,16 @@ internal object GpuStress {
         delay(START_MILLIS)
         var round = 0
         while (true) {
-            for (page in 0 until PAGES) {
-                val home = when { page < METRICS -> AppTab.Home; page < PAGES - 1 -> AppTab.Details; else -> AppTab.Forecast }
+            for (page in PAGES) {
+                val home = when { page < METRICS -> AppTab.Home; page < LAST -> AppTab.Details; else -> AppTab.Forecast }
                 step("tab-$home") { tab(home) }
-                delay(TAB_MILLIS)
-                drag(view, up = true)
+                delay(PAGE_FAST_MILLIS)
                 step("open-$page") { open(page) }
                 pages.incrementAndGet()
                 delay(if (round % 2 == 0) PAGE_FAST_MILLIS else PAGE_SLOW_MILLIS)
-                repeat(3) { drag(view, up = true) }
-                drag(view, up = false)
+                repeat(if (page == POLLEN) 1 else 2) { drag(view, up = true) }
                 step("close-$page") { close() }
                 delay(PAGE_FAST_MILLIS)
-                drag(view, up = false)
             }
             step("tab-Home") { tab(AppTab.Home) }
             delay(TAB_MILLIS)
@@ -121,10 +119,12 @@ internal object GpuStress {
         delay(DRAG_REST_MILLIS)
     }
 
-    const val PAGES = 9
-    const val METRICS = 3
+    /** Номера страниц: 0–2 показатели «Главной», 3–7 плитки «Подробно» (7 пыльца), 8 день. Пыльца через раз: на ней сбой случался. */
+    private const val POLLEN = 7
+    private const val LAST = 8
+    private const val METRICS = 3
+    private val PAGES = listOf(POLLEN, 5, POLLEN, 3, POLLEN, 4, POLLEN, 6, POLLEN, 1)
     private const val START_MILLIS = 4_000L
-    private const val WEATHER_MILLIS = 5_000L
     private const val BEAT_MILLIS = 1_000L
     private const val TAB_MILLIS = 700L
     private const val PAGE_FAST_MILLIS = 350L

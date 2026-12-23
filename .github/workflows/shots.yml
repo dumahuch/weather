@@ -24,18 +24,18 @@ jobs:
           $PSVersionTable.PSVersion.ToString()
           Set-Content fake.cmd -Encoding ASCII -Value "@echo off`r`nif `"%1`"==`"devices`" (echo List of devices& echo FAKE`tdevice& exit /b 0)`r`necho %* | findstr /c:`"pidof`" >nul && (echo 4242& exit /b 0)`r`necho %* | findstr /c:`"GpuStress`" >nul && (echo I/GpuStress: mode=x step=1 shots=7 builds=3 pages=5 drags=9& exit /b 0)`r`necho %* | findstr /c:`"mCurrentFocus`" >nul && (echo mCurrentFocus=io.github.dumahuch.pogodaapp.debug& exit /b 0)`r`nexit /b 0"
           (Get-Content $here\fake.cmd -Raw) -replace 'exit /b 0\)\r\necho %\* \| findstr /c:"GpuStress"', "exit /b 0)`r`necho %* | findstr /c:`"ro.product.model`" >nul && (echo Fake& exit /b 0)`r`necho %* | findstr /c:`"reason=`" >nul && (echo reason=5 APP CRASH NATIVE& exit /b 0)`r`necho %* | findstr /c:`"GpuStress`"" | Set-Content $here\fake.cmd -Encoding ASCII
-          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake.cmd" -SkipBuild -Minutes 1.2 -Modes 'nofade'
+          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake.cmd" -SkipBuild -Hours 0.01 -Slice 0.3 -Modes 'real,nostill,noblur'
           # Every pid answer is new: each check looks like a crash, so stage 2 must start and stop by itself.
           (Get-Content $here\fake.cmd -Raw) -replace 'echo 4242&', 'call echo %%random%%&' | Set-Content $here\fakec.cmd -Encoding ASCII
-          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fakec.cmd" -SkipBuild -Minutes 3 -Need 2 -Modes 'nofade,noblur'
+          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fakec.cmd" -SkipBuild -Hours 1 -Slice 0.4 -Need 2 -Modes 'real,nostill'
           (Get-Content $here\fake.cmd -Raw) -replace 'pages=5','pages=0' | Set-Content $here\fake0.cmd -Encoding ASCII
-          powershell -NoProfile -File $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake0.cmd" -SkipBuild -Minutes 1.3
+          powershell -NoProfile -File $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake0.cmd" -SkipBuild -Hours 1 -Slice 1.4
           if ($LASTEXITCODE -ne 1) { Write-Host 'the early stop did not work'; exit 1 }
           exit 0
 
-  emulator:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -47,47 +47,3 @@ jobs:
           cache-read-only: true
       - name: Сборка
         run: ./gradlew --console=plain assembleDebug
-      - name: Эмулятор
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
-          sudo rm -rf /usr/share/dotnet /opt/ghc
-          SM=$ANDROID_HOME/cmdline-tools/latest/bin
-          yes | $SM/sdkmanager --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' > sdk.log 2>&1 || tail -20 sdk.log
-          echo no | $SM/avdmanager create avd -n t -k 'system-images;android-36;google_apis;x86_64' -d pixel_6
-          sed -i 's/hw.lcd.density=.*/hw.lcd.density=210/; s/hw.lcd.width=.*/hw.lcd.width=540/; s/hw.lcd.height=.*/hw.lcd.height=1200/' $ANDROID_AVD_HOME/t.avd/config.ini
-          $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 > emu.log 2>&1 &
-          ADB=$ANDROID_HOME/platform-tools/adb
-          set +e; set -x
-          timeout 300 $ADB wait-for-device || { cat emu.log; exit 1; }
-          for i in $(seq 100); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
-          sleep 15
-          # Интерфейс через OpenGL: через Vulkan сам эмулятор падал, как только приложение рисовало небо.
-          timeout 60 $ADB root; sleep 8; timeout 90 $ADB wait-for-device; timeout 20 $ADB shell getprop debug.hwui.renderer; timeout 20 $ADB shell setprop debug.hwui.renderer skiagl
-          timeout 240 $ADB install -r app/build/outputs/apk/debug/app-debug.apk
-          P=io.github.dumahuch.pogodaapp.debug
-          for r in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do $ADB shell pm grant $P android.permission.$r; done
-          $ADB shell cmd location set-location-enabled true
-          $ADB shell appops set com.android.shell android:mock_location allow
-          for v in gps fused network; do $ADB shell cmd location providers add-test-provider $v; $ADB shell cmd location providers set-test-provider-enabled $v true; done
-          (for q in $(seq 60); do for v in gps fused network; do timeout 5 $ADB shell cmd location providers set-test-provider-location $v --location 52.37,9.73 --accuracy 10; done; sleep 8; done) >/dev/null 2>&1 &
-          timeout 30 $ADB shell am start -n $P/io.github.dumahuch.pogodaapp.MainActivity; sleep 40
-          timeout 30 $ADB shell am force-stop $P; timeout 30 $ADB shell am start -n $P/io.github.dumahuch.pogodaapp.MainActivity --es stress real
-          mkdir pics
-          for i in $(seq 14); do sleep 5; timeout 25 $ADB shell screencap -p /sdcard/a.png && timeout 20 $ADB pull /sdcard/a.png pics/$(printf %02d $i).png >/dev/null; done
-          timeout 20 $ADB logcat -d -s GpuStress:I | awk 'NR%6==0' | tail -30
-          timeout 20 $ADB logcat -d -b crash | tail -30
-          pip install -q --break-system-packages pillow
-          tail -5 emu.log
-          set +x
-          python3 - <<'PY'
-          import glob,base64,io
-          from PIL import Image
-          fs=sorted(glob.glob('pics/*.png')); ims=[Image.open(f).convert('RGB').resize((216,480)) for f in fs]
-          s=Image.new('RGB',(216*7,960))
-          for i,m in enumerate(ims[:14]): s.paste(m,(216*(i%7),480*(i//7)))
-          b=io.BytesIO(); s.save(b,'JPEG',quality=70); d=base64.b64encode(b.getvalue()).decode()
-          for i in range(0,len(d),4000): print('PIC '+d[i:i+4000])
-          PY
-          timeout 20 $ADB emu kill || true

@@ -1,7 +1,7 @@
-# PogodaApp: forces the rare video crash (VK_ERROR_DEVICE_LOST). Builds the debug app from branch probe-271, uses the app by itself until it crashes,
-# then switches parts off one by one to see without which part the crash is gone.
+# PogodaApp: looks for the part that makes the video driver fail (VK_ERROR_DEVICE_LOST). Night run: builds the debug app from branch
+# probe-271, the app uses itself, four variants take turns with equal time, crashes are counted for each.
 # ASCII-only on purpose (Windows PowerShell 5). Result: check-results\gpu-stress-<time>, read by Claude. No phone data is erased.
-param([string]$AdbPath = '', [switch]$SkipBuild, [double]$Minutes = 60, [int]$Need = 4, [double]$MaxVariant = 25, [string]$Modes = 'noweather,nofade,noshots,noblur,nostill')
+param([string]$AdbPath = '', [switch]$SkipBuild, [double]$Hours = 8, [double]$Slice = 10, [int]$Need = 12, [string]$Modes = 'real,nostill,noshots,noblur')
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
@@ -33,6 +33,11 @@ if ($phones.Count -eq 0 -and $AdbPath) { $phones = $all }
 if ($phones.Count -eq 0) { Fail 'No phone. Connect it by USB, unlock it and allow USB debugging.' }
 $phone = $phones[0]
 $env:ANDROID_SERIAL = $phone
+# The computer must not fall asleep while this window is open (ends with the window).
+if ($env:OS -eq 'Windows_NT') {
+  Add-Type -Namespace Pogoda -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);'
+  [void][Pogoda.Power]::SetThreadExecutionState([uint32]2147483649)
+}
 function Shell([string]$cmd) { return ((& $adb -s $phone shell $cmd 2>$null) -join "`n") }
 Say ('Started: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
 Say ('Device: ' + (Shell 'getprop ro.product.model').Trim() + ', ' + (Shell 'getprop ro.build.fingerprint').Trim())
@@ -80,12 +85,12 @@ try {
   # Runs one variant for $limit minutes or until $stop crashes. Returns the crashes and the minutes of use.
   function Run-Mode([string]$m, [double]$limit, [int]$stop) {
     [void](Shell 'logcat -c')
-    $crashes = 0; $times = @(); $pages = 0; $shots = 0; $builds = 0; $drags = 0; $other = 0; $n = 0
+    $crashes = 0; $times = @(); $pages = 0; $shots = 0; $builds = 0; $drags = 0; $other = 0
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $id = Start-Mode $m
     $born = $sw.Elapsed.TotalSeconds
     if (-not $id) { Say "WARNING: $m did not start" }
-    $shotDone = $false; $checked = $false; $told = 0
+    $shotDone = (Test-Path (Join-Path $out "$m-1.png")); $checked = $false; $told = 0
     while ($sw.Elapsed.TotalMinutes -lt $limit -and $crashes -lt $stop) {
       Start-Sleep -Seconds 2
       $age = $sw.Elapsed.TotalSeconds - $born
@@ -118,7 +123,7 @@ try {
       $why = Last-Exit
       if ($why -match 'NATIVE') { $crashes++; $times += $lived }
       Say "  $m : the app ended after $lived s ; $beat ; $why"
-      $n++
+      $n = @(Get-ChildItem $out -Filter "$m-end-*.txt").Count + 1
       & $adb -s $phone logcat -d -v threadtime -t 4000 > (Join-Path $out "$m-end-$n.txt") 2>&1
       [void](Shell 'logcat -c')
       $id = Start-Mode $m
@@ -132,15 +137,20 @@ try {
     return [pscustomobject]@{ Crashes = $crashes; Minutes = $min }
   }
 
-  Say "Stage 1: real use until $Need crashes, at most $Minutes min"
-  $base = Run-Mode 'real' $Minutes $Need
-  if ($base.Crashes -eq 0) {
-    Say 'Stage 2 skipped: the crash did not come back'
-  } else {
-    # Four times the usual wait: without a crash in that time the switched-off part is guilty with about 98 percent.
-    $each = [math]::Min($MaxVariant, [math]::Max(4, 4 * $base.Minutes / $base.Crashes))
-    Say ('Stage 2: each variant up to ' + [math]::Round($each, 1) + ' min')
-    foreach ($m in ($Modes -split ',')) { [void](Run-Mode $m $each 2) }
+  $list = @($Modes -split ',')
+  $sum = @{}; foreach ($m in $list) { $sum[$m] = @{ Crashes = 0; Minutes = 0.0 } }
+  Say "Night run: up to $Hours h, turns of $Slice min, variants: $($list -join ', ')"
+  $total = [System.Diagnostics.Stopwatch]::StartNew()
+  $round = 0
+  while ($total.Elapsed.TotalHours -lt $Hours) {
+    $round++
+    for ($q = 0; $q -lt $list.Count; $q++) {
+      $m = $list[($q + $round - 1) % $list.Count]
+      $res = Run-Mode $m $Slice 999
+      $sum[$m].Crashes += $res.Crashes; $sum[$m].Minutes += $res.Minutes
+    }
+    Say ("AFTER ROUND $round : " + (($list | ForEach-Object { "$_ $($sum[$_].Crashes) in $([math]::Round($sum[$_].Minutes)) min" }) -join '; '))
+    if ($sum[$list[0]].Crashes -ge $Need -and $round -ge 2) { Say 'Enough crashes, finished early'; break }
   }
   Shell "dumpsys activity exit-info $pkg" | Set-Content -Path (Join-Path $out 'exit-info.txt') -Encoding UTF8
   Shell 'dumpsys dropbox --print data_app_native_crash' | Set-Content -Path (Join-Path $out 'native-crashes.txt') -Encoding UTF8
