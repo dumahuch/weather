@@ -480,25 +480,28 @@ private class RasterShadowNode(
     }
 
     /**
-     * Готовый растр выводится по размеру карточки: пока карточка раскрывается и её размер меняется каждый кадр, растр
-     * прежнего размера растягивается на новый, и тень идёт за краем, а не отстаёт и не догоняет скачком.
+     * Готовый растр выводится по размеру карточки: пока карточка раскрывается и её размер меняется каждый кадр, тень идёт
+     * за краем, а не отстаёт и не догоняет скачком. Растр прежнего размера выводится девятью частями ([sliceAxis]): углы и
+     * толщина кромки остаются своими, тянутся только прямые участки. Растянутый целиком растр свёрнутой карточки давал на
+     * раскрывающейся косые светлые полосы (Дима 23.12.2026).
      */
     private fun ContentDrawScope.drawShadowImage() {
         val ready = image ?: return
-        val from = imageKey?.size
-        val scaleX = if (from != null && from.width > 0f) size.width / from.width else 1f
-        val scaleY = if (from != null && from.height > 0f) size.height / from.height else 1f
-        if (scaleX == 1f && scaleY == 1f) {
-            drawImage(ready, topLeft = Offset(-margin.toFloat(), -margin.toFloat()), colorFilter = tint)
-        } else {
-            drawImage(
-                ready,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(ready.width, ready.height),
-                dstOffset = IntOffset((-margin * scaleX).roundToInt(), (-margin * scaleY).roundToInt()),
-                dstSize = IntSize((ready.width * scaleX).roundToInt().coerceAtLeast(1), (ready.height * scaleY).roundToInt().coerceAtLeast(1)),
-                colorFilter = tint,
-            )
+        val from = imageKey?.size ?: return
+        val width = ready.width + ceil(size.width).toInt() - ceil(from.width).toInt()
+        val height = ready.height + ceil(size.height).toInt() - ceil(from.height).toInt()
+        val rows = sliceAxis(ready.height, height)
+        sliceAxis(ready.width, width).forEach { x ->
+            rows.forEach { y ->
+                drawImage(
+                    ready,
+                    srcOffset = IntOffset(x.from, y.from),
+                    srcSize = IntSize(x.fromSize, y.fromSize),
+                    dstOffset = IntOffset(x.to - margin, y.to - margin),
+                    dstSize = IntSize(x.toSize, y.toSize),
+                    colorFilter = tint,
+                )
+            }
         }
     }
 
@@ -535,6 +538,24 @@ private class RasterShadowNode(
             invalidateDraw()
         }
     }
+}
+
+/** Кусок растра по одной оси: откуда берётся и куда ложится, пиксели. */
+internal data class SlicePiece(val from: Int, val fromSize: Int, val to: Int, val toSize: Int)
+
+/**
+ * Как вывести растр длиной [source] на длину [target] по одной оси: оба края остаются своей длины, тянется (или
+ * сжимается) только середина. Одинаковые длины дают один кусок. Край не больше половины новой длины и оставляет в
+ * середине растра хотя бы пиксель, чтобы было что тянуть.
+ */
+internal fun sliceAxis(source: Int, target: Int): List<SlicePiece> {
+    if (source == target) return listOf(SlicePiece(0, source, 0, target))
+    val edge = minOf((source - 1) / 2, target / 2).coerceAtLeast(0)
+    return listOf(
+        SlicePiece(0, edge, 0, edge),
+        SlicePiece(edge, source - 2 * edge, edge, target - 2 * edge),
+        SlicePiece(source - edge, edge, target - edge, edge),
+    ).filter { it.fromSize > 0 && it.toSize > 0 }
 }
 
 /** Насколько слой выходит за форму (dp): хвост размытия (три сигмы), расширение и сдвиг. */

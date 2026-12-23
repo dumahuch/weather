@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
@@ -151,11 +152,22 @@ internal fun ColumnScope.ContentMiddle(
         ?.let { it + (rowBase - heroBase).roundToInt() }
     val expandedIndex = alerts.indexOfFirst { it.id == expandedAlert }
     val open = if (expandedIndex >= 0) layout.open.toFloat() else 0f
-    val plan = free?.let {
+    // Пока открыт час, предупреждений на странице нет: вместе с ними панель часа уходила под нижнюю панель (Дима
+    // 23.12.2026). Если предупреждение открыли уже при открытом часе (нажатием на уведомление), список остаётся.
+    val hourOpen = layout.panelTarget > 0
+    val alertsAtHourOpen = remember(hourOpen) { expandedAlert to alertsAll }
+    val alertsHidden = hourOpen && alertsAtHourOpen == expandedAlert to alertsAll
+    // Спрятанный список не пересчитывается: сколько в нём строк, считается по месту без панели часа.
+    val listPlan = free?.let {
         HeroFit.plan(
-            it.toFloat(), alerts.size, rows, edge.toFloat(), digitsBase, maxScale,
-            open = open, all = alertsAll, expanded = expandedIndex,
+            (it + if (alertsHidden) layout.panelTarget else 0).toFloat(), alerts.size, rows, edge.toFloat(), digitsBase,
+            maxScale, open = open, all = alertsAll, expanded = expandedIndex,
         )
+    }
+    val plan = if (alertsHidden) {
+        free?.let { HeroFit.plan(it.toFloat(), 0, rows, edge.toFloat(), digitsBase, maxScale) }
+    } else {
+        listPlan
     }
 
     DisposableEffect(layout) { onDispose { layout.forgetMiddle() } }
@@ -198,7 +210,7 @@ internal fun ColumnScope.ContentMiddle(
     Spacer(Modifier.height(with(density) { mid.value.toDp() }).onSizeChanged { layout.middle = it.height })
     // Крупный шрифт: страница прокручивается, плашек столько же, сколько при обычном шрифте (а не одна, как давал расчёт).
     val large = largeFont()
-    val shown = if (large) minOf(alerts.size, HeroFit.MAX_SHOWN) else plan?.shown ?: alerts.size
+    val shown = if (large) minOf(alerts.size, HeroFit.MAX_SHOWN) else listPlan?.shown ?: alerts.size
     Column(
         Modifier
             .fillMaxWidth()
@@ -206,24 +218,28 @@ internal fun ColumnScope.ContentMiddle(
             .onSizeChanged { layout.alerts = it.height },
     ) {
         if (alerts.isNotEmpty()) {
-            Spacer(Modifier.height(ALERTS_LEAD))
-            AlertsList(
-                alerts = alerts,
-                shown = shown,
-                more = if (large) alerts.size > HeroFit.MAX_SHOWN else plan?.more ?: false,
-                expandedId = expandedAlert,
-                all = alertsAll,
-                area = state.alerts?.area,
-                now = now,
-                zone = state.forecast.zone,
-                onToggle = actions.onOpenAlert,
-                onAll = actions.onOpenAlerts,
-                onCollapse = actions.onCollapseAlerts,
-                onRowHeight = { layout.row = it },
-                onMoreHeight = { layout.more = it },
-                onOpenHeight = { layout.open = it },
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
+            AnimatedVisibility(!alertsHidden, enter = ExpandIn, exit = ExpandOut) {
+                Column {
+                    Spacer(Modifier.height(ALERTS_LEAD))
+                AlertsList(
+                    alerts = alerts,
+                    shown = shown,
+                    more = if (large) alerts.size > HeroFit.MAX_SHOWN else listPlan?.more ?: false,
+                    expandedId = expandedAlert,
+                    all = alertsAll,
+                    area = state.alerts?.area,
+                    now = now,
+                    zone = state.forecast.zone,
+                    onToggle = actions.onOpenAlert,
+                    onAll = actions.onOpenAlerts,
+                    onCollapse = actions.onCollapseAlerts,
+                    onRowHeight = { layout.row = it },
+                    onMoreHeight = { layout.more = it },
+                    onOpenHeight = { layout.open = it },
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                }
+            }
         }
     }
     // Под плашками остаётся всё, что не взяли верх и середина, и наименьший промежуток над лентой «По часам».

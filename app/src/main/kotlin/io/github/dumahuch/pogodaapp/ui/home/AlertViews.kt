@@ -292,12 +292,15 @@ internal fun AlertsList(
             }
         }
         val count = alerts.size - shown
+        // Пока строка «Ещё N» уезжает, число в ней прежнее: раньше мелькало «Ещё 0 предупреждений» (23.12.2026).
+        val hiddenCount = remember { LastCount() }
+        if (count > 0) hiddenCount.value = count
         AnimatedVisibility(everything && count > 0, enter = ExpandIn, exit = ExpandOut) {
             AlertMoreRow(stringResource(R.string.alerts_collapse), onCollapse, Modifier.padding(top = AlertGap))
         }
         AnimatedVisibility(!everything && more && count > 0, enter = ExpandIn, exit = ExpandOut) {
             AlertMoreRow(
-                pluralStringResource(R.plurals.alerts_more, count, count),
+                pluralStringResource(R.plurals.alerts_more, hiddenCount.value, hiddenCount.value),
                 onAll,
                 Modifier.padding(top = AlertGap).onSizeChanged { onMoreHeight(it.height) },
             )
@@ -305,11 +308,14 @@ internal fun AlertsList(
     }
 }
 
+/** Последнее ненулевое число скрытых предупреждений (не состояние: читается в той же сборке, где пишется). */
+private class LastCount(var value: Int = 0)
+
 /** Высоту этой плашки никто не меряет. */
 private val NoMeasure: (Int) -> Unit = {}
 
 /** Сколько длится раскрытие и сворачивание. */
 private const val EXPAND_MS = 300
 
-private val ExpandIn = fadeIn(tween(EXPAND_MS)) + expandVertically(tween(EXPAND_MS))
-private val ExpandOut = fadeOut(tween(EXPAND_MS)) + shrinkVertically(tween(EXPAND_MS))
+internal val ExpandIn = fadeIn(tween(EXPAND_MS)) + expandVertically(tween(EXPAND_MS))
+internal val ExpandOut = fadeOut(tween(EXPAND_MS)) + shrinkVertically(tween(EXPAND_MS))
