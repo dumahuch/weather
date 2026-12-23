@@ -59,12 +59,13 @@ jobs:
           sed -i 's/hw.lcd.density=.*/hw.lcd.density=210/; s/hw.lcd.width=.*/hw.lcd.width=540/; s/hw.lcd.height=.*/hw.lcd.height=1200/' $ANDROID_AVD_HOME/t.avd/config.ini
           $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 > emu.log 2>&1 &
           ADB=$ANDROID_HOME/platform-tools/adb
+          set +e; set -x
           timeout 300 $ADB wait-for-device || { cat emu.log; exit 1; }
           for i in $(seq 100); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
           sleep 15
           # Интерфейс через OpenGL: через Vulkan сам эмулятор падал, как только приложение рисовало небо.
-          timeout 30 $ADB root; sleep 4; timeout 60 $ADB wait-for-device; timeout 20 $ADB shell setprop debug.hwui.renderer skiagl
-          timeout 90 $ADB install -r app/build/outputs/apk/debug/app-debug.apk
+          timeout 60 $ADB root; sleep 8; timeout 90 $ADB wait-for-device; timeout 20 $ADB shell getprop debug.hwui.renderer; timeout 20 $ADB shell setprop debug.hwui.renderer skiagl
+          timeout 240 $ADB install -r app/build/outputs/apk/debug/app-debug.apk
           P=io.github.dumahuch.pogodaapp.debug
           for r in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do $ADB shell pm grant $P android.permission.$r; done
           $ADB shell cmd location set-location-enabled true
@@ -78,6 +79,8 @@ jobs:
           timeout 20 $ADB logcat -d -s GpuStress:I | awk 'NR%6==0' | tail -30
           timeout 20 $ADB logcat -d -b crash | tail -30
           pip install -q --break-system-packages pillow
+          tail -5 emu.log
+          set +x
           python3 - <<'PY'
           import glob,base64,io
           from PIL import Image
