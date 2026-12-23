@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +65,7 @@ import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourSnow
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
+import kotlinx.coroutines.delay
 
 /**
  * Действия экрана: что делать по нажатиям кнопок и по протягиванию вниз. [onOpenPlaces] открывает список мест (плашка
@@ -119,6 +122,7 @@ fun HomeScreen(
     )
     val layout = remember { HomeLayout() }
     val scroll = rememberScrollState()
+    FollowHourPanel(layout, scroll)
     // Прокрутка и протягивание вниз двигают гряды фона «Ди».
     ReportSkyScroll(scroll) { pull.offset }
     Box(modifier.fillMaxSize()) {
@@ -230,6 +234,32 @@ fun HomeScreen(
         )
     }
 }
+
+/**
+ * Панель часа не помещается даже без предупреждений (маленький экран, крупный шрифт): после раскрытия страница сама
+ * прокручивается вниз, чтобы низ панели не прятался под нижней панелью, а после закрытия возвращается (Дима 23.12.2026).
+ */
+@Composable
+private fun FollowHourPanel(layout: HomeLayout, scroll: ScrollState) {
+    val from = remember { ScrolledFrom() }
+    val panel = layout.panelTarget
+    LaunchedEffect(panel) {
+        if (panel > 0) {
+            delay(PANEL_MS.toLong())
+            if (scroll.maxValue > scroll.value) {
+                from.value = from.value ?: scroll.value
+                scroll.animateScrollTo(scroll.maxValue)
+            }
+        } else {
+            val back = from.value ?: return@LaunchedEffect
+            from.value = null
+            scroll.animateScrollTo(back)
+        }
+    }
+}
+
+/** Где стояла страница до того, как сама прокрутилась к панели часа; пусто, пока не прокручивалась. */
+private class ScrolledFrom(var value: Int? = null)
 
 @Composable
 internal fun placeName(state: HomeUiState, pinnedName: String? = null): String = when (state) {
