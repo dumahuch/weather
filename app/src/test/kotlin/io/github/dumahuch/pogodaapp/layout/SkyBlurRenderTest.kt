@@ -85,6 +85,7 @@ class SkyBlurRenderTest {
         val outside = (160..220).map { light(90, it) }
         assertTrue("небо рядом с карточкой осталось чётким: $outside", outside.max() - outside.min() > 200)
         assertTrue("под карточкой небо размыто: $inside", inside.max() - inside.min() < 40)
+        assertEquals("чёрное и белое смешались поровну", 128, inside.average().toInt(), 15)
         assertEquals("под правой карточкой свой кусок неба", GREY, light(310, 250), 3)
     }
 
