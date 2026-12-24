@@ -3,7 +3,7 @@ name: Shots
 # Только ветка probe-271, в main не идёт: сборка проверочной версии и пробный запуск скрипта на эмуляторе и в Windows PowerShell 5.
 on:
   push:
-    branches: [probe-271]
+    branches: [probe-271, probe-271-old]
 
 permissions:
   contents: read
@@ -47,3 +47,13 @@ jobs:
           cache-read-only: true
       - name: Сборка
         run: ./gradlew --console=plain assembleDebug
+      - name: Сравнение размытия
+        if: github.ref_name == 'probe-271-old'
+        run: |
+          ./gradlew --console=plain --info testDebugUnitTest --tests '*BlurCompareTest*' > t.log 2>&1 || (tail -60 t.log; exit 1)
+          grep BLURCMP t.log
+      - uses: actions/upload-artifact@v4
+        if: github.ref_name == 'probe-271-old'
+        with:
+          name: blur
+          path: app/build/layout/blur-*.png

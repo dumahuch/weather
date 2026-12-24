@@ -35,6 +35,16 @@ internal object GpuStress {
     val snapshots get() = mode != "noshots"
     val blur get() = mode != "noblur"
 
+    /** Вид look: стоящий экран «Подробно» в четырёх погодах, для снимков «было и стало». */
+    private val LOOKS = listOf(
+        SkyOverride(solarHour = 12.0, condition = Condition.Clear),
+        SkyOverride(solarHour = 12.0, condition = Condition.Cloudy),
+        SkyOverride(solarHour = 0.0, condition = Condition.Clear),
+        SkyOverride(solarHour = 12.0, condition = Condition.Fog),
+    )
+    private const val LOOK_SETTLE_MILLIS = 9_000L
+    private const val LOOK_MILLIS = 9_000L
+
     private val fogDay = SkyOverride(solarHour = 12.0, condition = Condition.Fog)
     private val cycle = listOf(
         fogDay,
@@ -48,6 +58,16 @@ internal object GpuStress {
     /** Погода меняется раз в 3–5 с, не в такт страницам. */
     suspend fun weather(set: (SkyOverride) -> Unit) {
         val name = mode ?: return
+        if (name == "look") {
+            for (index in LOOKS.indices) {
+                set(LOOKS[index])
+                delay(LOOK_SETTLE_MILLIS)
+                Log.i("GpuStress", "look=$index shots=1 builds=1 pages=1 drags=1")
+                delay(LOOK_MILLIS)
+            }
+            Log.i("GpuStress", "look=end")
+            return
+        }
         SkyProbe.glassWeather = name != "noweather"
         SkyProbe.still = name != "nostill"
         var step = 0
@@ -67,6 +87,10 @@ internal object GpuStress {
     /** Одно и то же по кругу: вкладка, прокрутка, страница, прокрутка, закрыть. */
     suspend fun use(view: View, tab: (AppTab) -> Unit, open: (Int) -> Unit, close: () -> Unit) {
         if (!on || mode == "idle") return
+        if (mode == "look") {
+            tab(AppTab.Details)
+            return
+        }
         delay(START_MILLIS)
         var round = 0
         while (true) {
