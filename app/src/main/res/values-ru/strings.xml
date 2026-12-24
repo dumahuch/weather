@@ -583,7 +583,7 @@
     <string name="about_updates_title">Обновления</string>
     <string name="about_updates_text">Проверка выпуска на GitHub (api.github.com, github.com): раз в сутки и по кнопке. Место в запросе не передаётся.</string>
     <string name="about_licenses_title">Лицензии</string>
-    <string name="about_licenses_text">Шрифты Manrope и Bai Jamjuree: SIL Open Font License 1.1. Значки Lucide: ISC. Карта: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX, Kotlin и Haze: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
+    <string name="about_licenses_text">Шрифты Manrope и Bai Jamjuree: SIL Open Font License 1.1. Значки Lucide: ISC. Карта: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX и Kotlin: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
     <string name="about_licenses_show">Показать полные тексты</string>
     <string name="about_licenses_close">Закрыть</string>
 
