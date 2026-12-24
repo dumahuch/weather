@@ -62,7 +62,7 @@ function Build-App([string]$branch, [string]$name) {
   Say "Building and installing the $name app (a few minutes)..."
   $buildLog = Join-Path $out "build-$name.log"
   & "$root\gradlew.bat" installDebug --console=plain --dependency-verification=lenient *> $buildLog
-  if ($LASTEXITCODE -ne 0) { Get-Content $buildLog -Tail 30 | ForEach-Object { Say $_ }; Fail 'Build failed, see build-$name.log' }
+  if ($LASTEXITCODE -ne 0) { Get-Content $buildLog -Tail 30 | ForEach-Object { Say $_ }; Fail "Build failed, see build-$name.log" }
   Say 'Build and install: OK'
 }
 
