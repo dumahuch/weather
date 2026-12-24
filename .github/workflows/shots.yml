@@ -22,14 +22,14 @@ jobs:
           if ($e) { $e | ForEach-Object { Write-Host $_ }; exit 1 }
           $here = $PWD.Path
           $PSVersionTable.PSVersion.ToString()
-          Set-Content fake.cmd -Encoding ASCII -Value "@echo off`r`nif `"%1`"==`"devices`" (echo List of devices& echo FAKE`tdevice& exit /b 0)`r`necho %* | findstr /c:`"pidof`" >nul && (echo 4242& exit /b 0)`r`necho %* | findstr /c:`"GpuStress`" >nul && (echo I/GpuStress: mode=x step=1 shots=7 builds=3 pages=5 drags=9& exit /b 0)`r`necho %* | findstr /c:`"mCurrentFocus`" >nul && (echo mCurrentFocus=io.github.dumahuch.pogodaapp.debug& exit /b 0)`r`nexit /b 0"
+          Set-Content fake.cmd -Encoding ASCII -Value "@echo off`r`nif `"%1`"==`"devices`" (echo List of devices& echo FAKE`tdevice& exit /b 0)`r`necho %* | findstr /c:`"pidof`" >nul && (echo 4242& exit /b 0)`r`necho %* | findstr /c:`"GpuStress`" >nul && (echo I/GpuStress: look=0 mode=x step=1 shots=7 builds=3 pages=5 drags=9& exit /b 0)`r`necho %* | findstr /c:`"mCurrentFocus`" >nul && (echo mCurrentFocus=io.github.dumahuch.pogodaapp.debug& exit /b 0)`r`nexit /b 0"
           (Get-Content $here\fake.cmd -Raw) -replace 'exit /b 0\)\r\necho %\* \| findstr /c:"GpuStress"', "exit /b 0)`r`necho %* | findstr /c:`"ro.product.model`" >nul && (echo Fake& exit /b 0)`r`necho %* | findstr /c:`"reason=`" >nul && (echo reason=5 APP CRASH NATIVE& exit /b 0)`r`necho %* | findstr /c:`"GpuStress`"" | Set-Content $here\fake.cmd -Encoding ASCII
-          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake.cmd" -SkipBuild -Hours 0.01 -Slice 0.3 -Modes 'real,nostill,noblur'
-          # Every pid answer is new: each check looks like a crash, so stage 2 must start and stop by itself.
+          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake.cmd" -SkipBuild -Hours 0.01 -Slice 0.3 -OldMinutes 0.3 -LookSeconds 4
+          # Every pid answer is new: each check looks like a crash, so the long run must stop early.
           (Get-Content $here\fake.cmd -Raw) -replace 'echo 4242&', 'call echo %%random%%&' | Set-Content $here\fakec.cmd -Encoding ASCII
-          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fakec.cmd" -SkipBuild -Hours 1 -Slice 0.4 -Need 2 -Modes 'real,nostill'
+          & $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fakec.cmd" -SkipBuild -Hours 1 -Slice 0.4 -OldMinutes 0.3 -LookSeconds 4 -Need 2
           (Get-Content $here\fake.cmd -Raw) -replace 'pages=5','pages=0' | Set-Content $here\fake0.cmd -Encoding ASCII
-          powershell -NoProfile -File $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake0.cmd" -SkipBuild -Hours 1 -Slice 1.4
+          powershell -NoProfile -File $here\.github\probe\gpu-stress.ps1 -AdbPath "$here\fake0.cmd" -SkipBuild -Hours 1 -OldMinutes 1.4 -LookSeconds 4
           if ($LASTEXITCODE -ne 1) { Write-Host 'the early stop did not work'; exit 1 }
           exit 0
 
