@@ -44,13 +44,6 @@ import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
-import dev.chrisbanes.haze.ExperimentalHazeApi
-import dev.chrisbanes.haze.HazeInputSharing
-import dev.chrisbanes.haze.HazePerformanceMode
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.LocalHazePerformanceMode
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.settings.CardShadow
@@ -80,9 +73,12 @@ import io.github.dumahuch.pogodaapp.ui.components.LensSky
 import io.github.dumahuch.pogodaapp.ui.components.RainLedges
 import io.github.dumahuch.pogodaapp.ui.components.RainOnGlass
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.SkyBlur
 import io.github.dumahuch.pogodaapp.ui.components.floors
 import io.github.dumahuch.pogodaapp.ui.components.forCards
 import io.github.dumahuch.pogodaapp.ui.components.rememberGlass
+import io.github.dumahuch.pogodaapp.ui.components.rememberSkyBlurStyle
+import io.github.dumahuch.pogodaapp.ui.components.skyBlurSource
 import io.github.dumahuch.pogodaapp.ui.mixWith
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourSnow
@@ -427,14 +423,19 @@ internal fun SkyHost(
     val fogOnGlass = remember(fog, animationsOn) { fog?.let { FogOnGlass(it, lensSky, animationsOn) } }
 
     // Стекло размывает то, что нарисовано на небе (вместе с начальным градиентом, пока неба ещё нет).
-    val hazeState = rememberHazeState()
+    val skyBlur = remember(graphicsContext) { SkyBlur(graphicsContext) }
+    val blurred = glassBlur && cardFill.isGlass
+    // Пока приложения нет на экране, размытое небо не держит видеопамять.
+    DisposableEffect(skyBlur, blurred, started) { onDispose { skyBlur.release() } }
     // Без размытия (выключатель на экране проверки) нет ни источника размытия, ни самого размытия: кадры сравниваются честно.
     // Погоду на стекле можно выключить на экране проверки ([SkyProbe]), чтобы замерить, сколько она стоит.
     val glassWeather = SkyProbe.glassWeather
     // Непрозрачная плита (настройка «Заливка карточек»): свои цвета у карточек и кнопок, размытия нет.
+    val cardPalette = palette.forCards(cardFill)
+    val blurStyle = rememberSkyBlurStyle(cardPalette, cardFill)
     val glass = rememberGlass(
-        palette.forCards(cardFill),
-        if (glassBlur && cardFill.isGlass) hazeState else null,
+        cardPalette,
+        skyBlur.takeIf { blurred },
         fill = cardFill,
         lifted = cardShadow == CardShadow.Strong,
         snow = snowOnCards.takeIf { glassWeather },
@@ -449,9 +450,6 @@ internal fun SkyHost(
         LocalGlass provides glass,
         LocalContentColor provides palette.ink,
         LocalSkyParallax provides parallax,
-        // Размытие стекла на 79 % разрешения (по умолчанию Haze): замер 18.11.2026 показал, что 50 % ничего не даёт
-        // (кадр 31,2 и 32,7 мс), а зерно крупнее. На экране проверки можно сравнить ([SkyProbe.fullBlur]).
-        LocalHazePerformanceMode provides if (SkyProbe.fullBlur) HazePerformanceMode.Balanced else HazePerformanceMode.Performance,
     ) {
         Box(
             modifier
@@ -474,7 +472,7 @@ internal fun SkyHost(
                 lightSky = palette.darkInk,
                 fogMotion = animationsOn && running && !SkyPause.active,
                 reveal = { reveal },
-                modifier = Modifier.matchParentSize().then(if (glassBlur) Modifier.skySource(hazeState) else Modifier),
+                modifier = Modifier.matchParentSize().then(if (blurred) Modifier.skyBlurSource(skyBlur, blurStyle) else Modifier),
             )
             content()
         }
@@ -679,13 +677,3 @@ private fun rememberNow(started: Boolean): State<Instant> = produceState(Instant
 }
 
 private const val MILLIS_PER_MINUTE = 60_000L
-
-/**
- * Небо как источник размытия стекла. Общий источник (Haze 2.1, `HazeInputSharing.Auto`): небо рисуется в отдельный слой
- * один раз на кадр, и все карточки размывают его, а не рисуют небо каждая заново. Замер 22.11.2026 (сборка как выпуск):
- * без размытия кадры прокрутки и переходов в 2–3 раза дешевле, значит, вся цена в стекле. Цена общего источника: около
- * 25–33 МБ видеопамяти. Выключатель на экране проверки ([SkyProbe.blurShared]) для сравнения на стенде.
- */
-@OptIn(ExperimentalHazeApi::class)
-private fun Modifier.skySource(state: HazeState): Modifier =
-    hazeSource(state, inputSharing = if (SkyProbe.blurShared) HazeInputSharing.Auto else HazeInputSharing.Never)
