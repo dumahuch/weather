@@ -37,8 +37,6 @@
     "androidx.compose:compose-bom",
     "androidx.lifecycle:lifecycle-runtime-compose",
     "androidx.lifecycle:lifecycle-viewmodel-compose",
-    "dev.chrisbanes.haze:haze",
-    "dev.chrisbanes.haze:haze-blur",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android",
     "org.maplibre.gl:android-sdk"
   ],
@@ -62,8 +60,6 @@
     "androidx.compose:compose-bom": "Apache-2.0",
     "androidx.lifecycle:lifecycle-runtime-compose": "Apache-2.0",
     "androidx.lifecycle:lifecycle-viewmodel-compose": "Apache-2.0",
-    "dev.chrisbanes.haze:haze": "Apache-2.0",
-    "dev.chrisbanes.haze:haze-blur": "Apache-2.0",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android": "Apache-2.0",
     "org.maplibre.gl:android-sdk": "BSD-2-Clause"
   },

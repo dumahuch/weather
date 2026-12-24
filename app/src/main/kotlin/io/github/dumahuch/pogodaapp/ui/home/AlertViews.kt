@@ -50,7 +50,7 @@ import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherInside
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherOutside
-import io.github.dumahuch.pogodaapp.ui.components.hazeCardBlur
+import io.github.dumahuch.pogodaapp.ui.components.cardBlur
 import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
@@ -140,7 +140,7 @@ private fun Modifier.alertGlass(shape: Shape, glass: Glass, tint: Color): Modifi
         .glassWeatherOutside(shape, glass)
         .clip(shape)
         .border(1.dp, tint.copy(alpha = TINT_LINE), shape)
-        .hazeCardBlur(glass)
+        .cardBlur(glass)
         .background(fill, shape)
         .glassWeatherInside(glass)
 }

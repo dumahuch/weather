@@ -38,20 +38,13 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
 import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.sky.SkyProbe
@@ -65,14 +58,13 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * Всё, что нужно стеклу: цвета интерфейса и (когда есть небо) состояние размытия. Стекло не создаёт своё
- * размытие, а берёт то, что ему отдаёт хозяин неба ([LocalGlass]).
+ * Всё, что нужно стеклу: цвета интерфейса и (когда есть небо) размытое небо. Стекло ничего не размывает само, а берёт
+ * свой кусок готового, которое ему отдаёт хозяин неба ([LocalGlass], [SkyBlur]).
  */
 @Stable
 class Glass internal constructor(
     val palette: PogodaPalette,
-    internal val haze: HazeState?,
-    internal val cardBlur: HazeBlurStyle,
+    internal val blur: SkyBlur?,
     /** Тень карточек «Выраженная» (настройка): вторая тень и светлая кромка у всех стеклянных карточек, см. [CardLift]. */
     internal val lifted: Boolean = false,
     /** Снег на верхней кромке карточек (высота сугроба, ветер), пусто у стекла без неба; см. [snowDrift]. */
@@ -90,7 +82,7 @@ class Glass internal constructor(
 ) {
     companion object {
         /** Стекло без размытия: пока неба нет и в проверках. */
-        fun flat(palette: PogodaPalette): Glass = Glass(palette, null, GlassBlur.card(0f))
+        fun flat(palette: PogodaPalette): Glass = Glass(palette, null)
     }
 }
 
@@ -99,11 +91,11 @@ val LocalGlass = compositionLocalOf { Glass.flat(PogodaPalette.Neutral) }
 /** Шаги, на которые делится «дымчатость» стекла, чтобы не пересоздавать стиль размытия при каждом сдвиге цвета. */
 private const val SMOKE_STEPS = 20
 
-/** Стекло для палитры [palette] и состояния размытия [haze] (пустое, пока размывать нечего). */
+/** Стекло для палитры [palette] и размытого неба [blur] (пустое, если размытия нет). */
 @Composable
 fun rememberGlass(
     palette: PogodaPalette,
-    haze: HazeState?,
+    blur: SkyBlur?,
     lifted: Boolean = false,
     snow: SnowOnCards? = null,
     rain: RainOnGlass? = null,
@@ -111,15 +103,18 @@ fun rememberGlass(
     frost: State<Float>? = null,
     flash: State<Float>? = null,
     fill: CardFill = CardFill.Glass,
-): Glass {
+): Glass = remember(palette, blur, lifted, snow, rain, fog, frost, flash, fill) {
+    Glass(palette, blur, lifted, snow, rain, fog, frost, flash, fill)
+}
+
+/** Как размывать небо под стеклом палитры [palette] с заливкой [fill]; яркость с насыщением и зерно выключаются для замера ([SkyProbe]). */
+@Composable
+internal fun rememberSkyBlurStyle(palette: PogodaPalette, fill: CardFill): SkyBlurStyle {
     val step = (palette.smoke.coerceIn(0f, 1f) * SMOKE_STEPS).roundToInt()
     val color = SkyProbe.blurColor
     val grain = SkyProbe.blurNoise
     val vivid = fill == CardFill.Glass
-    val cardBlur = remember(step, color, grain, vivid) { GlassBlur.card(step / SMOKE_STEPS.toFloat(), color, grain, vivid) }
-    return remember(palette, haze, cardBlur, lifted, snow, rain, fog, frost, flash, fill) {
-        Glass(palette, haze, cardBlur, lifted, snow, rain, fog, frost, flash, fill)
-    }
+    return remember(step, color, grain, vivid) { GlassBlur.style(step / SMOKE_STEPS.toFloat(), color, grain, vivid) }
 }
 
 /** Доля, на которую тень стекла днём легче макетной: чёрная тень под прозрачным стеклом на жёлтом небе выглядит грязной. */
@@ -144,7 +139,7 @@ internal fun Glass.veilColor(): Color? =
     if (fill == CardFill.Glass && !solid && palette.smoke > 0f) Color.Black.copy(alpha = SMOKY_VEIL_ALPHA * palette.smoke.coerceIn(0f, 1f)) else null
 
 /**
- * Размытие под стеклом (Haze). С 0.8.148 размытие 6 dp и зерно 0,03 (Дима 02.12.2026 выбрал по макету «Структура стекла»:
+ * Размытие под стеклом (рисует его [SkyBlur]). С 0.8.148 размытие 6 dp и зерно 0,03 (Дима 02.12.2026 выбрал по макету «Структура стекла»:
  * при 12 dp и зерне 0,10–0,16 стекло было матовым). У карточек яркость и насыщенность фона зависят от того, насколько
  * стекло дымчатое («Авто»: днём лёгкое, при светлом тексте дымчатое); у «Стекла: цвет сохранён» насыщенность выше на
  * [VIVID_EXTRA]. У кнопок и нижней панели насыщенность 1,6.
@@ -174,20 +169,14 @@ internal object GlassBlur {
         return matrix
     }
 
-    /** Стиль размытия карточки; [color] и [grain] выключают яркость с насыщением и зерно только для замера на экране проверки. */
-    fun card(smoke: Float, color: Boolean = true, grain: Boolean = true, vivid: Boolean = false): HazeBlurStyle = HazeBlurStyle {
-        blurRadius(Radius)
-        noiseFactor(if (grain) NOISE else 0f)
-        if (color) {
-            val saturation = saturation(smoke) + if (vivid) VIVID_EXTRA else 0f
-            colorEffects(listOf(HazeColorEffect.colorFilter(ColorFilter.colorMatrix(colorMatrix(saturation, brightness(smoke))))))
-        }
-    }
-
-    val Button: HazeBlurStyle = HazeBlurStyle {
-        blurRadius(Radius)
-        noiseFactor(NOISE)
-        colorEffects(listOf(HazeColorEffect.colorFilter(ColorFilter.colorMatrix(colorMatrix(1.6f, 1f)))))
+    /** Чем красить и зернить размытое небо; [color] и [grain] выключают яркость с насыщением и зерно только для замера на экране проверки. */
+    fun style(smoke: Float, color: Boolean = true, grain: Boolean = true, vivid: Boolean = false): SkyBlurStyle {
+        val saturation = saturation(smoke) + if (vivid) VIVID_EXTRA else 0f
+        return SkyBlurStyle(
+            card = if (color) ColorFilter.colorMatrix(colorMatrix(saturation, brightness(smoke))) else null,
+            button = ColorFilter.colorMatrix(colorMatrix(1.6f, 1f)),
+            noise = if (grain) NOISE else 0f,
+        )
     }
 }
 
@@ -246,7 +235,7 @@ internal val ButtonShadow = listOf(ShadowLayer(0f, 8f, 20f, -10f, 1f))
  * тень и светлая кромка ([CardLift]). При густом инее под содержимым мягкая тень ([frostInk]).
  */
 fun Modifier.glassCard(shape: Shape, glass: Glass): Modifier =
-    glassFrame(shape, glass).glassFill(shape, glass, blur = true).frostInk(glass.frost, glass.palette.smoke)
+    glassFrame(shape, glass).glassFill(shape, glass).frostInk(glass.frost, glass.palette.smoke)
 
 /** Снаружи карточки: тени, кромка, линия. Заливка и размытие отдельно ([glassFill]). */
 private fun Modifier.glassFrame(shape: Shape, glass: Glass): Modifier {
@@ -263,14 +252,14 @@ private fun Modifier.glassFrame(shape: Shape, glass: Glass): Modifier {
 }
 
 /**
- * Внутри карточки: размытый фон (если [blur]), заливка цвета неба, тёмная вуаль ночью ([veilColor]), блик и светлая кромка, туман
+ * Внутри карточки: размытый фон, заливка цвета неба, тёмная вуаль ночью ([veilColor]), блик и светлая кромка, туман
  * и капли. С [fogPatch] и [frostPatch] палец для тумана и инея ловит внешняя коробка ([GlassCardBox]).
  */
-private fun Modifier.glassFill(shape: Shape, glass: Glass, blur: Boolean, fogPatch: FogPatch? = null, frostPatch: FogPatch? = null): Modifier {
+private fun Modifier.glassFill(shape: Shape, glass: Glass, fogPatch: FogPatch? = null, frostPatch: FogPatch? = null): Modifier {
     val palette = glass.palette
     val lifted = glass.lifted
     return this
-        .then(if (blur) Modifier.hazeGlass(glass, glass.cardBlur) else Modifier)
+        .skyBehind(glass, BlurTint.Card)
         .background(palette.glass, shape)
         .then(glass.veilColor()?.let { Modifier.background(it, shape) } ?: Modifier)
         .background(
@@ -286,48 +275,16 @@ private fun Modifier.glassFill(shape: Shape, glass: Glass, blur: Boolean, fogPat
 }
 
 /**
- * Высокая стеклянная карточка (раскрытый раздел настроек выше экрана). Haze обрезает слой размытия по границам экрана,
- * поэтому у карточки выше экрана ниже обрыва стекло оставалось без размытия (0.7.12). Здесь размытие делится на куски не выше
- * [BlurChunk] и лежит под содержимым; заливка, вуаль, блик, тень и линия остаются у всей карточки, вид тот же.
+ * Высокая стеклянная карточка (раскрытый раздел настроек выше экрана): стекло лежит отдельным слоем под содержимым, палец
+ * для тумана и инея ловит вся коробка. Вид тот же, что у [glassCard].
  */
 @Composable
 fun GlassCardBox(shape: Shape, glass: Glass, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val fogPatch = remember { FogPatch() }
     val frostPatch = remember { FogPatch() }
     Box(modifier.glassFrame(shape, glass).fogWiping(glass.fog, fogPatch).frostWiping(glass.frost, frostPatch)) {
-        ChunkedBlur(glass, Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().glassFill(shape, glass, blur = false, fogPatch = fogPatch, frostPatch = frostPatch))
+        Box(Modifier.matchParentSize().glassFill(shape, glass, fogPatch = fogPatch, frostPatch = frostPatch))
         Box(Modifier.frostInk(glass.frost, glass.palette.smoke)) { content() }
-    }
-}
-
-/** Наибольшая высота одного куска размытия: заведомо ниже экрана любого из Pixel. */
-private val BlurChunk = 360.dp
-
-/**
- * Границы кусков размытия для высоты [height] px: поровну, каждый не выше [maxChunk] px, всегда хотя бы один. Первая
- * граница 0, последняя [height].
- */
-internal fun chunkEdges(height: Int, maxChunk: Int): List<Int> {
-    val count = ((height + maxChunk - 1) / maxChunk).coerceAtLeast(1)
-    return (0..count).map { index -> (height.toLong() * index / count).toInt() }
-}
-
-/** Куски размытия на всю высоту родителя, поровну; число кусков считается на каждом размере заново. */
-@Composable
-private fun ChunkedBlur(glass: Glass, modifier: Modifier) {
-    if (glass.haze == null) return
-    SubcomposeLayout(modifier) { constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val edges = if (SkyProbe.blurChunks) chunkEdges(height, BlurChunk.roundToPx()) else listOf(0, height)
-        val placed = (0 until edges.size - 1).map { index ->
-            val top = edges[index]
-            val bottom = edges[index + 1]
-            val measurable = subcompose(index) { Box(Modifier.hazeGlass(glass, glass.cardBlur)) }.first()
-            top to measurable.measure(Constraints.fixed(width, bottom - top))
-        }
-        layout(width, height) { placed.forEach { (top, placeable) -> placeable.place(0, top) } }
     }
 }
 
@@ -348,7 +305,7 @@ fun Modifier.glassButton(shape: Shape, glass: Glass, catchRain: Boolean = true, 
         .clip(shape)
         .topHighlight(shape, palette.buttonHighlight)
         .border(1.dp, glass.edgeColor(), shape)
-        .hazeGlass(glass, GlassBlur.Button)
+        .skyBehind(glass, BlurTint.Button)
         .background(palette.buttonBackground, shape)
         .glassFlash(glass.flash)
         .glassFog(glass.fog, palette.glass, rain = glass.rain)
@@ -386,12 +343,9 @@ fun Modifier.glassWeatherInside(glass: Glass): Modifier =
         .frostInk(glass.frost, glass.palette.smoke)
 
 /** Только размытый фон карточек, без заливки, тени и кромки: у плоского стекла плашек предупреждений. */
-fun Modifier.hazeCardBlur(glass: Glass): Modifier = hazeGlass(glass, glass.cardBlur)
+fun Modifier.cardBlur(glass: Glass): Modifier = skyBehind(glass, BlurTint.Card)
 
-private fun Modifier.hazeGlass(glass: Glass, style: HazeBlurStyle): Modifier {
-    val haze = glass.haze ?: return this
-    return hazeBlur(input = HazeInput.Sources(haze), style = style)
-}
+private fun Modifier.skyBehind(glass: Glass, tint: BlurTint): Modifier = glass.blur?.let { skyBlurBehind(it, tint) } ?: this
 
 /** Радиус маски размытия Android (`BlurMaskFilter`) для размытия с сигмой [sigma] пикселей (Skia: сигма = 0,57735 · радиус + 0,5). */
 internal fun maskRadiusForSigma(sigma: Float): Float = if (sigma <= 0.5f) 0f else (sigma - 0.5f) / 0.57735f

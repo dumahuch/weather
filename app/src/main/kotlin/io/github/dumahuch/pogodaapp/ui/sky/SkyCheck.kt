@@ -587,27 +587,17 @@ private fun ProbeSection(onChange: () -> Unit) {
         Probe(stringResource(R.string.check_probe_clouds, state(SkyProbe.clouds)), SkyProbe.clouds) { SkyProbe.clouds = !SkyProbe.clouds },
         Probe(stringResource(R.string.check_probe_ridges, state(SkyProbe.ridges)), SkyProbe.ridges) { SkyProbe.ridges = !SkyProbe.ridges },
         Probe(stringResource(R.string.check_probe_still, state(SkyProbe.still)), SkyProbe.still) { SkyProbe.still = !SkyProbe.still },
-        Probe(
-            stringResource(if (SkyProbe.fullBlur) R.string.check_probe_blur_full else R.string.check_probe_blur_half),
-            SkyProbe.fullBlur,
-        ) { SkyProbe.fullBlur = !SkyProbe.fullBlur },
         Probe(stringResource(R.string.check_probe_glass_weather, state(SkyProbe.glassWeather)), SkyProbe.glassWeather) {
             SkyProbe.glassWeather = !SkyProbe.glassWeather
         },
         Probe(stringResource(R.string.check_probe_sky_weather, state(SkyProbe.skyWeather)), SkyProbe.skyWeather) {
             SkyProbe.skyWeather = !SkyProbe.skyWeather
         },
-        Probe(stringResource(R.string.check_probe_chunks, state(SkyProbe.blurChunks)), SkyProbe.blurChunks) {
-            SkyProbe.blurChunks = !SkyProbe.blurChunks
-        },
         Probe(stringResource(R.string.check_probe_blur_color, state(SkyProbe.blurColor)), SkyProbe.blurColor) {
             SkyProbe.blurColor = !SkyProbe.blurColor
         },
         Probe(stringResource(R.string.check_probe_blur_grain, state(SkyProbe.blurNoise)), SkyProbe.blurNoise) {
             SkyProbe.blurNoise = !SkyProbe.blurNoise
-        },
-        Probe(stringResource(R.string.check_probe_blur_shared, state(SkyProbe.blurShared)), SkyProbe.blurShared) {
-            SkyProbe.blurShared = !SkyProbe.blurShared
         },
         Probe(stringResource(R.string.check_probe_reset), false) { SkyProbe.reset() },
     )

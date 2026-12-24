@@ -4,7 +4,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.unit.IntSize
 import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import org.junit.Assert.assertEquals
@@ -20,20 +22,20 @@ import kotlin.math.roundToInt
 class GlassTest {
 
     @Test
-    fun blurChunksCoverTheWholeHeightAndStayUnderTheLimit() {
-        listOf(0, 1, 359, 360, 361, 1000, 3120, 4725, 12000).forEach { height ->
-            val edges = chunkEdges(height, 360)
-            assertEquals("начало, высота $height", 0, edges.first())
-            assertEquals("конец, высота $height", height, edges.last())
-            edges.zipWithNext().forEach { (top, bottom) ->
-                assertTrue("кусок $top..$bottom выше предела, высота $height", bottom - top <= 360)
-                assertTrue("кусок $top..$bottom отрицательный, высота $height", bottom >= top)
-            }
-        }
-        assertEquals(listOf(0, 0), chunkEdges(0, 360))
-        assertEquals(listOf(0, 360), chunkEdges(360, 360))
-        assertEquals(listOf(0, 180, 361), chunkEdges(361, 360))
-        assertEquals(6, chunkEdges(1700, 360).size)
+    fun oneBlurredSkyKeepsTheOldSharpness() {
+        assertEquals(0.79f, BLUR_SCALE, 0f)
+        assertEquals(IntSize(1138, 2465), blurSize(IntSize(1440, 3120)))
+        assertEquals(IntSize(1, 1), blurSize(IntSize(1, 1)))
+    }
+
+    @Test
+    fun cardAndButtonColourTheSameSkyDifferently() {
+        val style = GlassBlur.style(1f, vivid = true)
+        assertEquals(ColorFilter.colorMatrix(GlassBlur.colorMatrix(2.25f, 0.85f)), style.colour(BlurTint.Card))
+        assertEquals(ColorFilter.colorMatrix(GlassBlur.colorMatrix(1.6f, 1f)), style.colour(BlurTint.Button))
+        assertEquals(GlassBlur.NOISE, style.noise, 0f)
+        assertNull(GlassBlur.style(1f, color = false).card)
+        assertEquals(0f, GlassBlur.style(1f, grain = false).noise, 0f)
     }
 
     @Test
@@ -176,11 +178,11 @@ class GlassTest {
     fun darkVeilOnlyOnColourKeptGlassWithLightText() {
         val dayPalette = PogodaPalette.Neutral.copy(smoke = 0f)
         val nightPalette = PogodaPalette.Neutral.copy(smoke = 1f)
-        assertNull(Glass(dayPalette, null, GlassBlur.card(0f), fill = CardFill.Glass).veilColor())
-        val veil = Glass(nightPalette, null, GlassBlur.card(1f), fill = CardFill.Glass).veilColor()
+        assertNull(Glass(dayPalette, null, fill = CardFill.Glass).veilColor())
+        val veil = Glass(nightPalette, null, fill = CardFill.Glass).veilColor()
         assertEquals(0f, veil!!.red, 0.005f)
         assertEquals(SMOKY_VEIL_ALPHA, veil.alpha, 0.005f)
-        assertNull(Glass(nightPalette, null, GlassBlur.card(1f), fill = CardFill.GlassThin).veilColor())
+        assertNull(Glass(nightPalette, null, fill = CardFill.GlassThin).veilColor())
     }
 
     @Test

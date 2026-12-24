@@ -18,17 +18,11 @@ internal object SkyProbe {
     /** Неподвижная часть неба готовой картинкой ([SkyStill]); выключено: всё рисуется заново каждый кадр. */
     var still by mutableStateOf(true)
 
-    /** Размытие стекла на 79 % разрешения (по умолчанию Haze); выключено: на 50 % (замер 18.11.2026: разницы нет). */
-    var fullBlur by mutableStateOf(true)
-
     /** Погода на стекле: сугроб, капли, запотевание, иней, отблеск грозы. */
     var glassWeather by mutableStateOf(true)
 
     /** Туман, дождь и снег на самом небе. */
     var skyWeather by mutableStateOf(true)
-
-    /** Размытие карточек кусками по 360 dp ([io.github.dumahuch.pogodaapp.ui.components.chunkEdges]); выключено: одним куском на карточку. */
-    var blurChunks by mutableStateOf(true)
 
     /** Яркость и насыщенность фона под карточками; выключено: размытый фон как есть. */
     var blurColor by mutableStateOf(true)
@@ -36,19 +30,13 @@ internal object SkyProbe {
     /** Зерно на размытии карточек; выключено: без зерна. */
     var blurNoise by mutableStateOf(true)
 
-    /** Небо под стеклом рисуется один раз на кадр для всех карточек (Haze `HazeInputSharing.Auto`); выключено: каждой карточке заново. */
-    var blurShared by mutableStateOf(true)
-
     fun reset() {
         clouds = true
         ridges = true
         still = true
-        fullBlur = true
         glassWeather = true
         skyWeather = true
-        blurChunks = true
         blurColor = true
         blurNoise = true
-        blurShared = true
     }
 }
