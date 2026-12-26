@@ -58,6 +58,7 @@ import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
+import io.github.dumahuch.pogodaapp.ui.components.breakableAtHyphens
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
@@ -193,7 +194,7 @@ private fun EndTime(label: String, time: String, side: String?, alignment: Align
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = alignment) {
         Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
         Text(time, style = pogodaText(20f, 600, tabular = true), maxLines = 1)
-        side?.let { FitText(it, pogodaText(12f, 500, color = palette.ink2).copy(textAlign = if (alignment == Alignment.End) TextAlign.End else TextAlign.Start), maxLines = 2) }
+        side?.let { FitText(it.breakableAtHyphens(), pogodaText(12f, 500, color = palette.ink2).copy(textAlign = if (alignment == Alignment.End) TextAlign.End else TextAlign.Start)) }
     }
 }
 

@@ -66,6 +66,7 @@ import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
+import io.github.dumahuch.pogodaapp.ui.components.breakableAtHyphens
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.dataEdge
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
@@ -134,7 +135,7 @@ internal fun NowCard(
                         FitText(it, style = pogodaText(18f, 600, lineHeight = 1.2f))
                     }
                 }
-                note?.let { Text(it, style = pogodaText(12.5f, 500, color = palette.ink2, lineHeight = 1.3f), modifier = Modifier.padding(top = 2.dp)) }
+                note?.let { FitText(it, pogodaText(12.5f, 500, color = palette.ink2, lineHeight = 1.3f), Modifier.padding(top = 2.dp)) }
             }
         }
         Column(content = below)
@@ -364,13 +365,20 @@ internal fun HourBars(
     val chosen = values.getOrNull(selected)
     val noData = stringResource(R.string.air_no_data)
     Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val hour: @Composable () -> Unit = {
             Text(hourClockText(selected), style = pogodaText(12f, 600, color = palette.ink2, tabular = true), maxLines = 1)
-            FitText(
-                chosen?.let { describe(it, selected) } ?: stringResource(R.string.air_no_data),
-                pogodaText(14f, 700, tabular = true),
-                Modifier.weight(1f),
-            )
+        }
+        val value = chosen?.let { describe(it, selected) } ?: stringResource(R.string.air_no_data)
+        val valueStyle = pogodaText(14f, 700, tabular = true)
+        // При крупном шрифте значение со словом ступени получает всю ширину: рядом с часом «экстремальный» рвалось.
+        if (largeFont()) {
+            hour()
+            FitText(value.breakableAtHyphens(), valueStyle, Modifier.fillMaxWidth())
+        } else {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                hour()
+                FitText(value.breakableAtHyphens(), valueStyle, Modifier.weight(1f))
+            }
         }
         val best = peak?.let { values[it] }
         if (peak != null && best != null) {

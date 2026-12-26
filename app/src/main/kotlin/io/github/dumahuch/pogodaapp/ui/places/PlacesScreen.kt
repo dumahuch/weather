@@ -66,6 +66,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
+import io.github.dumahuch.pogodaapp.ui.components.breakableAtHyphens
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
@@ -351,9 +352,9 @@ private fun PlaceRow(
             LineIconView(icon, 22.dp, if (selected) palette.accent else palette.ink2)
             Column(Modifier.weight(1f)) {
                 // «Villingen-Schwenningen», «Ленинградская»: длинное слово чуть сжимается, а не рвётся.
-                FitText(title, pogodaText(16f, 600, lineHeight = 1.3f))
+                FitText(title.breakableAtHyphens(), pogodaText(16f, 600, lineHeight = 1.3f))
                 if (subtitle != null) {
-                    FitText(subtitle, pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f))
+                    FitText(subtitle.breakableAtHyphens(), pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f))
                 }
             }
             if (selected) LineIconView(LineIcons.Check, 20.dp, palette.accent)

@@ -115,7 +115,7 @@ internal fun DaysCard(
             .padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp),
     ) {
         val below = dayColumn + middleMin + endWidth + CELL_GAP * 4 > maxWidth
-        val apart = dayColumn + endWidth + CELL_GAP * 3 > maxWidth
+        val apart = dayColumn + endWidth + CELL_GAP * 4 > maxWidth
         Column(Modifier.fillMaxWidth()) {
             CardTitle(title ?: stringResource(R.string.forecast_7_days), Modifier.padding(horizontal = 8.dp))
             Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) { legend(below) }

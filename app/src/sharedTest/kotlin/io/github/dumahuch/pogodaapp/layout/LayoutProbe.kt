@@ -149,7 +149,8 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
      */
     @Suppress("DEPRECATION") // Замена требует список локалей; здесь он берётся из самого стиля, и замер тот же.
     private fun asShown(layout: TextLayoutResult, width: Int): TextLayoutResult {
-        if (width <= 0 || layout.size.width == width) return layout
+        val inside = (0 until layout.lineCount).all { layout.getLineRight(it) <= width + 1f }
+        if (width <= 0 || (layout.size.width == width && inside)) return layout
         val input = layout.layoutInput
         return TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection, cacheSize = 0).measure(
             text = input.text,

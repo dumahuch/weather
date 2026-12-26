@@ -181,12 +181,13 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
             // Подпись переносится по словам, дата («Dec 24») стоит одной строкой.
             val words = quarters.flatMap { quarterNames[it.first.ordinal].split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
             val longest = maxOf(words, quarters.maxOfOrNull { measurer.measure(shortDate(it.second.atZone(zone).toLocalDate(), locale), dateStyle).size.width } ?: 0)
-            val perRow = if (longest * QUARTERS <= constraints.maxWidth) QUARTERS else QUARTERS / 2
+            val side = with(LocalDensity.current) { QUARTER_SIDE.roundToPx() }
+            val perRow = if ((longest + side * 2) * QUARTERS <= constraints.maxWidth) QUARTERS else QUARTERS / 2
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 quarters.chunked(perRow).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
                         row.forEach { (quarter, time) ->
-                            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.weight(1f).padding(horizontal = QUARTER_SIDE).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                                 val lit = when (quarter) {
                                     Moon.Quarter.New -> 0.0
                                     Moon.Quarter.Full -> 1.0
@@ -194,10 +195,9 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
                                 }
                                 MoonGlyph(lit, litOnRight = (quarter != Moon.Quarter.LastQuarter) == north, modifier = Modifier.size(24.dp))
                                 Text(shortDate(time.atZone(zone).toLocalDate(), locale), style = dateStyle, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
-                                Text(
+                                FitText(
                                     quarterNames[quarter.ordinal],
-                                    style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.2f),
-                                    textAlign = TextAlign.Center,
+                                    pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.2f).copy(textAlign = TextAlign.Center),
                                     maxLines = 2,
                                 )
                             }
@@ -212,6 +212,9 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
 private const val QUARTERS = 4
 
 private val MOON_SIZE = 72.dp
+
+/** Поле по бокам фазы: соседние «New moon» и «First quarter» стояли вплотную. */
+private val QUARTER_SIDE = 2.dp
 
 /** Высота луны словами: от 45° высоко, от 20° невысоко, выше горизонта низко, иначе под горизонтом весь день. */
 private fun heightWord(elevation: Double): Int = when {
