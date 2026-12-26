@@ -60,6 +60,7 @@ import io.github.dumahuch.pogodaapp.places.placeRegionLine
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
@@ -349,12 +350,10 @@ private fun PlaceRow(
         ) {
             LineIconView(icon, 22.dp, if (selected) palette.accent else palette.ink2)
             Column(Modifier.weight(1f)) {
-                Text(title, style = pogodaText(16f, 600, lineHeight = 1.3f))
+                // «Villingen-Schwenningen», «Ленинградская»: длинное слово чуть сжимается, а не рвётся.
+                FitText(title, pogodaText(16f, 600, lineHeight = 1.3f))
                 if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f),
-                    )
+                    FitText(subtitle, pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f))
                 }
             }
             if (selected) LineIconView(LineIcons.Check, 20.dp, palette.accent)

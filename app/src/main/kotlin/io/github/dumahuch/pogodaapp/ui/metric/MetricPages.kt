@@ -3,6 +3,7 @@ package io.github.dumahuch.pogodaapp.ui.metric
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -201,16 +202,35 @@ internal fun WindPage(ctx: PageContext) {
     if (compassFrom != null) {
         Card {
             CardTitle(stringResource(R.string.pg_wind_direction))
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                WindCompass(compassFrom, DIRECTION_COMPASS_DP.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    moments.forEach { (label, details) ->
-                        val from = details?.windDirection ?: return@forEach
-                        Column(Modifier.semantics(mergeDescendants = true) {}) {
-                            Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
-                            FitText(directions[CompassPoint.of(from).ordinal], style = pogodaText(14f, 700), maxLines = 1)
-                            Text("${Math.floorMod(from, 360)}°", style = pogodaText(11.5f, 500, color = palette.ink2, tabular = true), maxLines = 1)
+            // Список моментов справа от компаса, пока направление («Западный») помещается целым; иначе под ним.
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                val names = moments.mapNotNull { it.second?.windDirection?.let { from -> directions[CompassPoint.of(from).ordinal] } }
+                val words = maxOf(
+                    longestWord(names, pogodaText(14f, 700)),
+                    widestText(moments.map { it.first }, pogodaText(11.5f, 600)),
+                )
+                val beside = words <= maxWidth - DIRECTION_COMPASS_DP.dp - 12.dp
+                val list: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        moments.forEach { (label, details) ->
+                            val from = details?.windDirection ?: return@forEach
+                            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                                Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
+                                FitText(directions[CompassPoint.of(from).ordinal], style = pogodaText(14f, 700), maxLines = 1)
+                                Text("${Math.floorMod(from, 360)}°", style = pogodaText(11.5f, 500, color = palette.ink2, tabular = true), maxLines = 1)
+                            }
                         }
+                    }
+                }
+                if (beside) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        WindCompass(compassFrom, DIRECTION_COMPASS_DP.dp)
+                        list(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WindCompass(compassFrom, DIRECTION_COMPASS_DP.dp)
+                        list(Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -324,7 +344,7 @@ internal fun RainPage(ctx: PageContext) {
     val spellText = spell?.let {
         val start = it.start.atZone(zone).toLocalDate()
         val prefix = if (start == ctx.date) "" else dayName(start, dayNames) + ", "
-        "$prefix${clockText(it.start, zone)}–${clockText(it.end, zone)}, ${intensityWords[rainLevel(it.peakMm)]}"
+        "$prefix${clockText(it.start, zone)}\u2060–\u2060${clockText(it.end, zone)}, ${intensityWords[rainLevel(it.peakMm)]}"
     }
     val amounts = remember(points) { byHour(points, zone, { it.time }) { p -> p.precipitationMm.takeIf { it >= MIN_NOTICEABLE_MM } ?: 0.0 } }
     val chances = remember(points) { byHour(points, zone, { it.time }) { p -> p.precipitationProbability?.toDouble() } }

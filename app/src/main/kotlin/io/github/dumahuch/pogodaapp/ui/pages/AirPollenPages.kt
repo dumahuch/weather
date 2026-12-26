@@ -47,6 +47,7 @@ import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
 import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
+import io.github.dumahuch.pogodaapp.ui.metric.longestWord
 import io.github.dumahuch.pogodaapp.ui.metric.pillWidth
 import io.github.dumahuch.pogodaapp.ui.metric.widestText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -201,7 +202,10 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
                 }.maxOfOrNull { it }?.toDp() ?: 0.dp
             }
             val nameColumn = maxOf(NAME_COLUMN, longest)
-            val inOneRow = nameColumn + VALUE_COLUMN + BAR_MIN + 16.dp <= maxWidth
+            // Под полосой стоит «587 % des WHO-Richtwerts»: уже самого длинного слова этой строки колонка не бывает.
+            val shares = daily.map { (pollutant, value) -> stringResource(R.string.pg_of_norm, (value / pollutant.guideline * 100).roundToInt()) }
+            val barMin = maxOf(BAR_MIN, longestWord(shares, wordStyle))
+            val inOneRow = nameColumn + VALUE_COLUMN + barMin + 16.dp <= maxWidth
             Column(Modifier.fillMaxWidth()) {
                 daily.forEach { (pollutant, value) ->
                     val share = value / pollutant.guideline
@@ -368,12 +372,20 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
             }
             val dayMin = maxOf(POLLEN_DAY_MIN, head)
             val inOneRow = name + dayMin * heads.size <= maxWidth
-            val dayColumn = if (inOneRow) minOf(maxOf(POLLEN_DAY_COLUMN, dayMin), (maxWidth - name) / heads.size) else maxWidth / heads.size
+            val dayColumns = if (inOneRow) {
+                val each = minOf(maxOf(POLLEN_DAY_COLUMN, dayMin), (maxWidth - name) / heads.size)
+                List(heads.size) { each }
+            } else {
+                // Название своей строкой: дни делят всю ширину, и «Tomorrow» получает больше, чем «Fri».
+                val needed = heads.map { maxOf(POLLEN_DAY_MIN, widestText(listOf(it), headStyle)) }
+                val spare = (maxWidth - needed.fold(0.dp) { sum, width -> sum + width }) / heads.size
+                needed.map { (it + spare).coerceAtLeast(0.dp) }
+            }
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (inOneRow) Box(Modifier.weight(1f))
-                    heads.forEach {
-                        FitText(it, headStyle.copy(textAlign = TextAlign.Center), Modifier.width(dayColumn), maxLines = 1)
+                    heads.forEachIndexed { i, head ->
+                        FitText(head, headStyle.copy(textAlign = TextAlign.Center), Modifier.width(dayColumns[i]), maxLines = 1)
                     }
                 }
                 order.forEach { kind ->
@@ -389,8 +401,8 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
                         }
                     }
                     val cells: @Composable RowScope.() -> Unit = {
-                        days.forEach { day ->
-                            Box(Modifier.width(dayColumn), contentAlignment = Alignment.Center) {
+                        days.forEachIndexed { i, day ->
+                            Box(Modifier.width(dayColumns[i]), contentAlignment = Alignment.Center) {
                                 val level = day?.get(kind)
                                 if (level != null) {
                                     PollenDots(level, levels[level.halves])

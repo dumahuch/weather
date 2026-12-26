@@ -51,7 +51,8 @@ import java.time.LocalDate
 /*
  * Список «7 дней» страниц подробностей. Ширины столбцов считаются по самим значениям и словам подписей, а не задаются
  * числом: при крупном шрифте и на узком окне от «100 %» оставалось «100», а плашка и слово тренда сжимались до букв.
- * Когда середине строки не хватает места, она встаёт под днём и числами во всю ширину (26.12.2026).
+ * Когда середине строки не хватает места, она встаёт под днём и числами во всю ширину; когда и числам тесно рядом с
+ * днём (крупный шрифт на узком окне), они тоже уходят своей строкой (26.12.2026).
  */
 
 /** Ширина самого широкого из текстов в одну строку. */
@@ -114,6 +115,7 @@ internal fun DaysCard(
             .padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp),
     ) {
         val below = dayColumn + middleMin + endWidth + CELL_GAP * 4 > maxWidth
+        val apart = dayColumn + endWidth + CELL_GAP * 3 > maxWidth
         Column(Modifier.fillMaxWidth()) {
             CardTitle(title ?: stringResource(R.string.forecast_7_days), Modifier.padding(horizontal = 8.dp))
             Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) { legend(below) }
@@ -144,9 +146,12 @@ internal fun DaysCard(
                     }
                     if (below) {
                         Column(row.padding(vertical = CELL_GAP)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
-                                day()
-                                Spacer(Modifier.weight(1f))
+                            if (apart) day()
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CELL_GAP, Alignment.End)) {
+                                if (!apart) {
+                                    day()
+                                    Spacer(Modifier.weight(1f))
+                                }
                                 end(index)
                             }
                             middle(index, Modifier.fillMaxWidth().padding(top = 4.dp))

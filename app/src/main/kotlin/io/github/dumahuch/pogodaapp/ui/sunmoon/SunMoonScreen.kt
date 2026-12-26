@@ -206,9 +206,11 @@ private fun WeekCard(ctx: SunMoonContext, dates: List<LocalDate>, onSelect: (Loc
         middleMin = maxOf(widestText(rows.map { it.sun }, sunStyle), longestWord(listOf(sunHead), header)),
         endWidth = goldenColumn + 8.dp + moonColumn,
         legend = { below ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                Spacer(Modifier.width(weekDayColumn()))
-                if (below) Spacer(Modifier.weight(1f)) else FitText(sunHead, header, Modifier.weight(1f), maxLines = 2)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.Bottom) {
+                if (!below) {
+                    Spacer(Modifier.width(weekDayColumn()))
+                    FitText(sunHead, header, Modifier.weight(1f), maxLines = 2)
+                }
                 FitText(goldenHead, header.copy(textAlign = TextAlign.End), Modifier.width(goldenColumn), maxLines = 2)
                 FitText(moonHead, header.copy(textAlign = TextAlign.Center), Modifier.width(moonColumn), maxLines = 2)
             }

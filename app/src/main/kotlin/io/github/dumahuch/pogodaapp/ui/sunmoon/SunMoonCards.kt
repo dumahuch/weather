@@ -55,6 +55,7 @@ import io.github.dumahuch.pogodaapp.forecast.compassPoint
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -132,7 +133,8 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
     Card(padded = false) {
         Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp).semantics(mergeDescendants = true) {}) {
             CardTitle(title)
-            Text(big, style = pogodaText(28f, 300, lineHeight = 1.15f), modifier = Modifier.padding(top = 2.dp))
+            // «Sonnenuntergang» на узком окне при крупном шрифте не влезает и в строку: шрифт сжимается, слово целое.
+            FitText(big, pogodaText(28f, 300, lineHeight = 1.15f), Modifier.padding(top = 2.dp), minScale = HEADLINE_MIN_SCALE)
         }
         if (!polar && run != null) {
             val lineColor = rgb(ArcColors.at(night == null, 0.5f))
@@ -183,13 +185,15 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
     }
 }
 
+private const val HEADLINE_MIN_SCALE = 0.55f
+
 @Composable
 private fun EndTime(label: String, time: String, side: String?, alignment: Alignment.Horizontal, modifier: Modifier) {
     val palette = LocalPogodaPalette.current
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = alignment) {
         Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
         Text(time, style = pogodaText(20f, 600, tabular = true), maxLines = 1)
-        side?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2), textAlign = if (alignment == Alignment.End) TextAlign.End else TextAlign.Start, maxLines = 2) }
+        side?.let { FitText(it, pogodaText(12f, 500, color = palette.ink2).copy(textAlign = if (alignment == Alignment.End) TextAlign.End else TextAlign.Start), maxLines = 2) }
     }
 }
 
@@ -317,7 +321,7 @@ private fun StepRow(step: LightStep, zone: ZoneId) = BoxWithConstraints(Modifier
     ) {
         PhaseSwatch(step.phase, Modifier.width(SWATCH_WIDTH).fillMaxHeight())
         Column(Modifier.weight(1f)) {
-            Text(step.name, style = nameStyle)
+            FitText(step.name, nameStyle)
             step.note?.let { Text(it, style = noteStyle) }
             if (below) {
                 Text(span, style = timeStyle, modifier = Modifier.padding(top = 2.dp))

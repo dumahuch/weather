@@ -58,7 +58,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
                 val down = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
                 if (down <= minOf(a.height, b.height) / 2) continue
                 val gap = b.left - a.right
-                if (gap < TIGHT_GAP_DP * density && gap > -OVERLAP_PX) findings += LayoutFinding("GLUED", "${first.first} / ${second.first} ${gap.toInt()}px")
+                if (gap < TIGHT_GAP_DP * density && gap > -OVERLAP_PX) findings += LayoutFinding("GLUED", "${first.first} / ${second.first} ${gap.toInt()}px @${a.right.toInt()},${a.top.toInt()}")
             }
         }
     }

@@ -366,9 +366,10 @@ internal fun HourBars(
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(hourClockText(selected), style = pogodaText(12f, 600, color = palette.ink2, tabular = true), maxLines = 1)
-            Text(
+            FitText(
                 chosen?.let { describe(it, selected) } ?: stringResource(R.string.air_no_data),
-                style = pogodaText(14f, 700, tabular = true),
+                pogodaText(14f, 700, tabular = true),
+                Modifier.weight(1f),
             )
         }
         val best = peak?.let { values[it] }
@@ -533,8 +534,9 @@ internal fun SourceNote(text: String, modifier: Modifier = Modifier) {
 internal fun WeekHeader(middle: String, right: String, extra: String?, rightWidth: Dp, extraWidth: Dp, beforeRight: Dp? = null) {
     val style = pogodaText(11.5f, 600, color = LocalPogodaPalette.current.ink2)
     // Длинная подпись переносится по словам на вторую строку, соседние стоят по нижнему краю (24.12.2026).
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-        IndentedText(middle, style, weekDayColumn() + 8.dp, Modifier.weight(1f))
+    // Без средней подписи (она ушла под строку) столбцы просто прижаты вправо и получают всю ширину шапки.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.Bottom) {
+        if (middle.isNotEmpty()) IndentedText(middle, style, weekDayColumn() + 8.dp, Modifier.weight(1f))
         if (beforeRight != null) Spacer(Modifier.width(beforeRight))
         FitText(right, style.copy(textAlign = TextAlign.End), Modifier.width(rightWidth), maxLines = 2)
         if (extra != null) FitText(extra, style.copy(textAlign = TextAlign.Center), Modifier.width(extraWidth), maxLines = 2)
