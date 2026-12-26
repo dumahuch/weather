@@ -147,6 +147,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
      * Разметка той ширины, что на экране. Дерево доступности отдаёт её собранной заново и с ограничениями последнего замера:
      * после замера по самому длинному слову (ряды плиток, карточка «Сейчас») она уже настоящей и даёт ложные находки.
      */
+    @Suppress("DEPRECATION") // Замена требует список локалей; здесь он берётся из самого стиля, и замер тот же.
     private fun asShown(layout: TextLayoutResult, width: Int): TextLayoutResult {
         if (width <= 0 || layout.size.width == width) return layout
         val input = layout.layoutInput
