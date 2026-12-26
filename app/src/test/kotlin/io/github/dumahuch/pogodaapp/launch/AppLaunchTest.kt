@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.crash.CrashKeeper
+import io.github.dumahuch.pogodaapp.data.ForecastCache
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
@@ -15,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * Приложение запускается целиком, настоящим окном со своим небом, стеклом, сохранением и загрузкой (Robolectric, без
@@ -35,7 +37,7 @@ class AppLaunchTest {
         FakeWeb.install()
         FakeWeb.asked.clear()
         FakeWeb.online = true
-        FakeWeb.weatherCode = PARTLY
+        FakeWeb.weatherCode = RAIN
         // Разрешение на уведомления не выдаётся: их окно система покажет сама, приложение работает и так.
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         places.setLocationEnabled(true)
@@ -54,10 +56,9 @@ class AppLaunchTest {
     @Test
     fun everyPageOpensAndCloses() = AppRobot().use { robot ->
         robot.waitFor(text(R.string.hourly_title))
-        robot.draw("home")
-        for (metric in listOf(R.string.tile_humidity, R.string.tile_wind_now, R.string.tile_precipitation)) {
-            robot.page(open = text(metric), title = text(metric))
-        }
+        robot.page(open = text(R.string.tile_humidity), title = text(R.string.tile_humidity))
+        robot.page(open = text(R.string.tile_wind_now), title = text(R.string.tile_wind_now))
+        robot.page(open = "${text(R.string.wx_rain)}:", title = text(R.string.tile_precipitation))
         robot.click(text(R.string.tab_details))
         robot.waitForHeading(text(R.string.tab_details))
         for (tile in listOf(R.string.tile_air, R.string.tile_pollen, R.string.tile_pressure, R.string.tile_uv, R.string.tile_sun_moon)) {
@@ -103,6 +104,7 @@ class AppLaunchTest {
             FakeWeb.online = true
             robot.click(text(R.string.retry))
             robot.waitFor(text(R.string.hourly_title))
+            robot.waitUntil("прогноз сохранён") { File(app.filesDir, ForecastCache.CURRENT_PLACE_FILE).exists() }
         }
         // Прогноз сохранён: следующий запуск без сети показывает его, а не пустой экран.
         FakeWeb.online = false
@@ -148,6 +150,7 @@ class AppLaunchTest {
             robot.waitFor(text(R.string.crash_title))
             robot.click(text(R.string.crash_show_report))
             robot.waitFor("IllegalStateException")
+            robot.draw("crash-report")
             robot.click(text(R.string.crash_later))
             robot.waitGone(text(R.string.crash_title))
         }
@@ -159,12 +162,12 @@ class AppLaunchTest {
     }
 
     private companion object {
-        const val PARTLY = 2
+        const val RAIN = 63
         const val PAGE_FRAMES = 40
         const val WEATHER_FRAMES = 60
 
         val WEATHERS = mapOf(
-            "clear" to 0, "partly" to PARTLY, "cloudy" to 3, "fog" to 45, "drizzle" to 53, "rain" to 63, "snow" to 73, "storm" to 95,
+            "clear" to 0, "partly" to 2, "cloudy" to 3, "fog" to 45, "drizzle" to 53, "rain" to RAIN, "snow" to 73, "storm" to 95,
         )
     }
 }

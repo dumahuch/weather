@@ -125,7 +125,7 @@ class CrashKeeper(private val context: Context) {
 
         internal fun parseStack(text: String): Crash? {
             val at = text.substringBefore('\n').toLongOrNull() ?: return null
-            return Crash(Instant.ofEpochMilli(at), CrashKind.Java, onScreen = false, details = text.substringAfter('\n', ""))
+            return Crash(Instant.ofEpochMilli(at), CrashKind.Java, onScreen = null, details = text.substringAfter('\n', ""))
         }
 
         /**

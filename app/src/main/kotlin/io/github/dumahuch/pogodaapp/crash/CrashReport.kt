@@ -11,8 +11,8 @@ enum class CrashKind(val label: String) {
     Freeze("not responding"),
 }
 
-/** Одно падение: когда, какое, на виду ли было приложение, и что о нём известно (стек, место в машинном коде, главный поток). */
-class Crash(val at: Instant, val kind: CrashKind, val onScreen: Boolean, val details: String)
+/** Одно падение: когда, какое, на виду ли было приложение (null: неизвестно), и что о нём известно (стек, место в машинном коде, главный поток). */
+class Crash(val at: Instant, val kind: CrashKind, val onScreen: Boolean?, val details: String)
 
 /** Приложение и телефон для отчёта. Ни места, ни названий городов, ни номеров телефона или аккаунта здесь нет. */
 class ReportDevice(val app: String, val android: String, val phone: String, val language: String)
@@ -54,7 +54,10 @@ object CrashReport {
     }
 
     private fun describe(crash: Crash, zone: ZoneId): String =
-        "${TIME.format(crash.at.atZone(zone))} ${crash.kind.label}, ${if (crash.onScreen) "on screen" else "in background"}"
+        listOfNotNull(
+            "${TIME.format(crash.at.atZone(zone))} ${crash.kind.label}",
+            crash.onScreen?.let { if (it) "on screen" else "in background" },
+        ).joinToString(", ")
 
     /**
      * Убирает то, по чему видно место человека: в сообщениях об ошибках бывает полный адрес запроса (в нём координаты).

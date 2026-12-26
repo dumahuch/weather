@@ -13,7 +13,7 @@ class CrashReportTest {
     private val at = Instant.parse("2026-12-26T12:42:35Z")
     private val device = ReportDevice("0.9.3 (9003)", "17 (CP1A)", "Google Pixel 6 Pro", "ru-RU")
 
-    private fun crash(seconds: Long = 0, kind: CrashKind = CrashKind.Java, details: String = "", onScreen: Boolean = true) =
+    private fun crash(seconds: Long = 0, kind: CrashKind = CrashKind.Java, details: String = "", onScreen: Boolean? = true) =
         Crash(at.plusSeconds(seconds), kind, onScreen, details)
 
     @Test
@@ -79,10 +79,10 @@ class CrashReportTest {
 
     @Test
     fun ownStackJoinsTheSystemRecordOfTheSameCrash() {
-        val written = crash(0, details = "стек", onScreen = false)
+        val written = crash(0, details = "стек", onScreen = null)
         val joined = CrashKeeper.join(listOf(crash(2, details = "crash"), crash(-500, CrashKind.Native, "gpu")), written)
         assertEquals(listOf("стек", "gpu"), joined.map { it.details })
-        assertTrue(joined.first().onScreen)
+        assertEquals(true, joined.first().onScreen)
     }
 
     @Test
@@ -99,5 +99,7 @@ class CrashReportTest {
         val read = checkNotNull(CrashKeeper.parseStack("${at.toEpochMilli()}\nthread main\nстек"))
         assertEquals(at, read.at)
         assertEquals("thread main\nстек", read.details)
+        // Система о падении не рассказала: на виду ли было приложение, неизвестно, и отчёт об этом не говорит.
+        assertTrue(CrashReport.text(device, listOf(read), zone).contains("+01:00 crash\n"))
     }
 }

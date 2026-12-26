@@ -126,13 +126,15 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/PogodaApp-$VERSION.apk"
+          # Имена классов в выпуске сокращены: по этому файлу стек из отчёта об ошибке переводится обратно (retrace).
+          gzip -9 -c app/build/outputs/mapping/release/mapping.txt > "dist/PogodaApp-$VERSION-mapping.txt.gz"
           {
             if [ -f "release-notes/$VERSION.md" ]; then cat "release-notes/$VERSION.md"; else echo "PogodaApp $VERSION"; fi
             echo
             echo "Отпечаток ключа подписи (SHA-256): \`$CERT_SHA256\`"
           } > release-body.md
           # Метку создаёт сам релиз на собранном коммите.
-          gh release create "$TAG" "dist/PogodaApp-$VERSION.apk" \
+          gh release create "$TAG" "dist/PogodaApp-$VERSION.apk" "dist/PogodaApp-$VERSION-mapping.txt.gz" \
             --title "PogodaApp $VERSION" --notes-file release-body.md --target "$GITHUB_SHA"
 
       - name: Причина падения
