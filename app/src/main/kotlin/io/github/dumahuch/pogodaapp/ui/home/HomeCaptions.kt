@@ -17,10 +17,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +40,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
@@ -161,19 +166,72 @@ internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onO
     val text = QuietInk.text(palette.ink, palette.infoBackdrop)
     val divider = text.copy(alpha = 0.3f)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Значок рядом с цифрой, только если в трети ширины помещаются и значок, и цифра целиком, и самое длинное слово
-        // об осадках; иначе (узкое окно, крупный шрифт, длинные слова) раскладка столбиками (17.12.2026: «14 км/» и
-        // «Keine / r» на окне 320 dp).
+        // Значок рядом с цифрой в одну строку, пока в ней помещаются все значки, цифры и самые длинные слова об осадках:
+        // сначала равными третями, длинному слову колонка шире (S25 Ultra, 360 dp, «Ganztägig», 24.12.2026), в тесноте
+        // с меньшими полями. Не вошло и так (или крупный шрифт): столбиками (17.12.2026: «14 км/» на окне 320 dp).
         val measurer = rememberTextMeasurer()
-        val third = with(LocalDensity.current) { ((maxWidth - 2.dp) / 3).roundToPx() }
-        val side = !largeFont() && items.all { captionSideWidth(it, measurer, text) <= third }
-        CaptionLayout(items, text, divider, side, onOpen)
+        val available = with(LocalDensity.current) { (maxWidth - 2.dp).roundToPx() }
+        var padding = CAPTION_SIDE_PADDING
+        var columns: List<Int>? = null
+        if (!largeFont()) {
+            columns = captionColumns(items.map { captionSideWidth(it, measurer, text, padding) }, available)
+            if (columns == null) {
+                padding = CAPTION_TIGHT_PADDING
+                columns = captionColumns(items.map { captionSideWidth(it, measurer, text, padding) }, available)
+            }
+        }
+        CaptionLayout(items, text, divider, columns.takeUnless { sharedStacked(columns == null) }, padding, onOpen)
     }
+}
+
+/**
+ * Ширины колонок (px) для показателей, которым нужно [needs]: равные, пока все помещаются; тому, кому нужно больше,
+ * ровно столько, остальные делят остаток поровну. Пусто, если нужное вместе шире [available].
+ */
+internal fun captionColumns(needs: List<Int>, available: Int): List<Int>? {
+    if (needs.isEmpty() || needs.sum() > available) return null
+    val widths = IntArray(needs.size)
+    var rest = available
+    var open = needs.indices.toList()
+    while (open.isNotEmpty()) {
+        val level = rest / open.size
+        val over = open.filter { needs[it] > level }
+        if (over.isEmpty()) {
+            open.forEach { widths[it] = level }
+            break
+        }
+        over.forEach {
+            widths[it] = needs[it]
+            rest -= needs[it]
+        }
+        open = open - over.toSet()
+    }
+    return widths.toList()
+}
+
+/** Общий вид строк показателей на соседних страницах («сегодня» и «завтра»): какие из них не вошли в одну строку. */
+internal class CaptionsShare {
+    val stacked = mutableStateMapOf<Any, Boolean>()
+}
+
+internal val LocalCaptionsShare = staticCompositionLocalOf<CaptionsShare?> { null }
+
+/**
+ * Столбиками ли эта строка: сама не вошла ([own]) или не вошла строка соседней страницы. Иначе страницы были бы разной
+ * высоты и под низкой оставалась бы дыра (S25 Ultra, 24.12.2026).
+ */
+@Composable
+private fun sharedStacked(own: Boolean): Boolean {
+    val share = LocalCaptionsShare.current ?: return own
+    val key = remember { Any() }
+    SideEffect { share.stacked[key] = own }
+    DisposableEffect(share) { onDispose { share.stacked.remove(key) } }
+    return own || share.stacked.any { it.value }
 }
 
 /** Сколько места (px) нужно показателю со значком слева: отступы, значок, промежуток и текст (у слов самое длинное слово). */
 @Composable
-private fun captionSideWidth(item: Caption, measurer: TextMeasurer, color: Color): Int {
+private fun captionSideWidth(item: Caption, measurer: TextMeasurer, color: Color, padding: Dp): Int {
     val style = captionStyle(item, color, large = false)
     val textPx = if (item.wide) {
         item.text.split(' ').maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
@@ -181,13 +239,20 @@ private fun captionSideWidth(item: Caption, measurer: TextMeasurer, color: Color
         measurer.measure(item.text, style, softWrap = false, maxLines = 1).size.width
     }
     // Запас 2 dp: на самой границе дробная ширина текста давала перенос «14 / км/ч» (окно 380 dp, шрифт 1,3).
-    return with(LocalDensity.current) { (CAPTION_SIDE_PADDING * 2 + CAPTION_ICON_SIZE + CAPTION_ICON_GAP + 2.dp).roundToPx() } + textPx
+    return with(LocalDensity.current) { (padding * 2 + CAPTION_ICON_SIZE + CAPTION_ICON_GAP + 2.dp).roundToPx() } + textPx
 }
 
-/** Показатели строкой по третям ([side]) или столбиками: цифры со значком сверху, слова об осадках строкой ниже. */
+/** Показатели строкой в колонках [columns] или, без них, столбиками: цифры со значком сверху, слова об осадках строкой ниже. */
 @Composable
-private fun CaptionLayout(items: List<Caption>, text: Color, divider: Color, side: Boolean, onOpen: (Metric) -> Unit) {
-    if (!side) {
+private fun CaptionLayout(
+    items: List<Caption>,
+    text: Color,
+    divider: Color,
+    columns: List<Int>?,
+    padding: Dp,
+    onOpen: (Metric) -> Unit,
+) {
+    if (columns == null) {
         // Столбиками (крупный шрифт или тесно): цифры колонками, значок над значением; слова об осадках строкой ниже во всю ширину,
         // в трети ширины «Tagsüber» рвалось посреди слова, а «Днём и после обеда» обрезалось (стенд 12.12.2026).
         val (wide, narrow) = items.partition { it.wide }
@@ -195,26 +260,26 @@ private fun CaptionLayout(items: List<Caption>, text: Color, divider: Color, sid
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 narrow.forEachIndexed { index, item ->
                     if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
-                    CaptionItem(item, text, stacked = true, Modifier.weight(1f), onOpen)
+                    CaptionItem(item, text, stacked = true, CAPTION_SIDE_PADDING, Modifier.weight(1f), onOpen)
                 }
             }
-            wide.forEach { CaptionItem(it, text, stacked = false, Modifier.fillMaxWidth(), onOpen) }
+            wide.forEach { CaptionItem(it, text, stacked = false, CAPTION_SIDE_PADDING, Modifier.fillMaxWidth(), onOpen) }
         }
         return
     }
-    // Обычный шрифт: три равные трети (решение Димы 13.12.2026). Значки всех трёх стоят слева от текста на одной оси
+    // Обычный шрифт: три равные трети (решение Димы 13.12.2026), пока помещаются. Значки всех трёх стоят слева от текста на одной оси
     // по центру высоты (Дима 16.12.2026); слова об осадках переносятся на 2–3 строки, значок остаётся посередине.
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))
-            CaptionItem(item, text, stacked = false, Modifier.weight(1f), onOpen)
+            CaptionItem(item, text, stacked = false, padding, Modifier.weight(columns[index].toFloat()), onOpen)
         }
     }
 }
 
 /** Один показатель: значок и цифра (или слова) рядом, при [stacked] значок над значением. Нажатие открывает его страницу. */
 @Composable
-private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: Modifier, onOpen: (Metric) -> Unit) {
+private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, padding: Dp, modifier: Modifier, onOpen: (Metric) -> Unit) {
     val openLabel = stringResource(R.string.hour_show_details)
     val metric = item.metric
     val itemModifier = modifier
@@ -227,7 +292,7 @@ private fun CaptionItem(item: Caption, text: Color, stacked: Boolean, modifier: 
                 Modifier
             },
         )
-        .padding(horizontal = if (stacked) 4.dp else CAPTION_SIDE_PADDING, vertical = 6.dp)
+        .padding(horizontal = if (stacked) CAPTION_TIGHT_PADDING else padding, vertical = 6.dp)
         .clearAndSetSemantics { contentDescription = item.description }
     if (stacked) {
         Column(itemModifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -298,6 +363,9 @@ private fun captionStyle(item: Caption, color: Color, large: Boolean) = if (item
 
 /** Отступ показателя слева и справа, когда значок стоит рядом с цифрой. */
 private val CAPTION_SIDE_PADDING = 6.dp
+
+/** То же в тесной строке и при столбиках. */
+private val CAPTION_TIGHT_PADDING = 4.dp
 
 /** Промежуток между значком и цифрой. */
 private val CAPTION_ICON_GAP = 5.dp

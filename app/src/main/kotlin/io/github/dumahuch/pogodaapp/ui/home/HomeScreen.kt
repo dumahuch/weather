@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.home
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -29,25 +29,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
-import io.github.dumahuch.pogodaapp.ui.CapsuleShape
-import io.github.dumahuch.pogodaapp.ui.components.OnGlass
-import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
-import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
-import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
-import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.temperatureText
+import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.ExtremeTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
@@ -58,14 +52,21 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
-import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.PullRefreshIndicator
-import io.github.dumahuch.pogodaapp.ui.components.rememberPullRefreshState
+import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
+import io.github.dumahuch.pogodaapp.ui.components.rememberPullRefreshState
+import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
+import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
+import io.github.dumahuch.pogodaapp.ui.focusRing
+import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
+import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
+import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
 import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourSnow
-import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import kotlinx.coroutines.delay
 
 /**
@@ -138,7 +139,7 @@ fun HomeScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .scrollEdgeFade(scroll)
+                    .scrollEdgeFade(scroll, under = systemButtonsHeight())
                     .verticalScroll(scroll)
                     .heightIn(min = maxHeight)
                     .onSizeChanged { layout.column = it.height },

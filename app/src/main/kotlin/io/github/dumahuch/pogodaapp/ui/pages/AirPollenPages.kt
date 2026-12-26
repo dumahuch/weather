@@ -231,7 +231,7 @@ internal fun strongest(day: Map<PollenKind, PollenLevel>?): Pair<PollenKind, Pol
         .maxByOrNull { it.second }
 
 private const val POLLEN_MORE = 2
-private val POLLEN_DAY_COLUMN = 64.dp
+private val POLLEN_DAY_COLUMN = 56.dp
 
 @Composable
 internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
@@ -325,9 +325,9 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(kinds[kind.ordinal], style = pogodaText(14f, 600), maxLines = 1)
+                    Text(kinds[kind.ordinal], style = pogodaText(14f, 600), maxLines = 2)
                     if (kind in alertKinds) {
-                        Text(stringResource(R.string.pg_in_alerts), style = pogodaText(11f, 500, color = palette.ink2), maxLines = 1)
+                        Text(stringResource(R.string.pg_in_alerts), style = pogodaText(11f, 500, color = palette.ink2), maxLines = 2)
                     }
                 }
                 days.forEach { day ->

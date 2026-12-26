@@ -138,8 +138,10 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         }
         if ((0 until layout.lineCount).any { layout.isLineEllipsized(it) }) findings += LayoutFinding("ELLIPSIS", full)
         // Видимая часть последней строки короче текста: конец съеден без многоточия.
-        // То же без переноса строк: буквы шире коробки.
-        if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length || layout.didOverflowWidth) {
+        // То же без переноса строк: буквы шире коробки. `didOverflowWidth` здесь не годится: разметка, которую отдаёт дерево
+        // доступности, собрана заново, и он срабатывает на целом тексте.
+        val wide = (0 until layout.lineCount).any { layout.getLineRight(it) - layout.getLineLeft(it) > node.size.width + OVERLAP_PX }
+        if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length || wide) {
             findings += LayoutFinding("TRUNC", full)
         }
     }

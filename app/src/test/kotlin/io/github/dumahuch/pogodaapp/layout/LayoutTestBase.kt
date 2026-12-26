@@ -2,6 +2,9 @@ package io.github.dumahuch.pogodaapp.layout
 
 import android.app.Application
 import android.content.ComponentName
+import android.graphics.Insets
+import android.view.View
+import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -49,6 +52,8 @@ abstract class LayoutTestBase {
         language: String,
         now: Instant = LayoutFixtures.NOON,
         extra: (SemanticsNode, LayoutCase) -> List<LayoutFinding> = { _, _ -> emptyList() },
+        /** С системными панелями телефона с тремя кнопками: строка состояния 32 dp и кнопки 48 dp. */
+        buttons: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         val out = File("build/layout").apply { mkdirs() }
@@ -71,6 +76,10 @@ abstract class LayoutTestBase {
                     }
                 }
                 rule.waitForIdle()
+                if (buttons) {
+                    scenario.onActivity { it.findViewById<View>(android.R.id.content).dispatchApplyWindowInsets(phoneBars()) }
+                    rule.waitForIdle()
+                }
                 val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
                 val probe = LayoutProbe().run(root)
                 probe.findings += extra(root, case)
@@ -82,5 +91,19 @@ abstract class LayoutTestBase {
         }
         File(out, "summary-$screen-$language.txt").writeText(lines.joinToString("\n") + "\n")
         check(failed.isEmpty()) { "Раскладка «$screen» ($language): находок в ${failed.size} из ${lines.size} окон:\n" + failed.joinToString("\n") }
+    }
+
+    private fun phoneBars(): WindowInsets {
+        fun px(dp: Int) = (dp * LayoutCase.DENSITY).toInt()
+        return WindowInsets.Builder()
+            .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, px(STATUS_BAR_DP), 0, 0))
+            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, px(BUTTONS_DP)))
+            .setInsets(WindowInsets.Type.tappableElement(), Insets.of(0, px(STATUS_BAR_DP), 0, px(BUTTONS_DP)))
+            .build()
+    }
+
+    private companion object {
+        const val STATUS_BAR_DP = 32
+        const val BUTTONS_DP = 48
     }
 }

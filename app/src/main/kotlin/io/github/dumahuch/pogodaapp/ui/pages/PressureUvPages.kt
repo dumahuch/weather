@@ -178,9 +178,10 @@ internal fun PressurePage(ctx: PageState) {
             val trend = PressureDay.trend(hours)
             Text(
                 trend?.let { stringResource(trendLabel(it)) } ?: "–",
-                style = pogodaText(14f, 600),
+                style = pogodaText(14f, 600, lineHeight = 1.2f),
                 modifier = Modifier.weight(1f),
-                maxLines = 1,
+                // «Stark fallend», «Быстро падает» на узком окне в две строки: в одной терялся смысл (24.12.2026).
+                maxLines = 2,
             )
             Text(
                 PressureDay.noon(hours, ctx.zone)?.let { shown(it).roundToInt().toString() } ?: "–",
@@ -199,7 +200,7 @@ internal fun PressurePage(ctx: PageState) {
 }
 
 private val NOON_COLUMN = 56.dp
-private val SPARK_COLUMN = 74.dp
+private val SPARK_COLUMN = 64.dp
 
 /** Наименьший размах шкалы линии дня (мм или гПа), как у большого графика: ровный день остаётся ровным. */
 private const val MIN_DAY_SPAN = 6.0

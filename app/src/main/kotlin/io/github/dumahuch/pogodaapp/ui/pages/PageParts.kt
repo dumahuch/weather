@@ -508,12 +508,13 @@ internal fun SourceNote(text: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun WeekHeader(middle: String, right: String, extra: String?, rightWidth: Dp, extraWidth: Dp, beforeRight: Dp? = null) {
     val style = pogodaText(11.5f, 600, color = LocalPogodaPalette.current.ink2)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Длинная подпись переносится по словам на вторую строку, соседние стоят по нижнему краю (24.12.2026).
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
         Spacer(Modifier.width(62.dp))
-        Text(middle, style = style, modifier = Modifier.weight(1f), maxLines = 1)
+        Text(middle, style = style, modifier = Modifier.weight(1f), maxLines = 2)
         if (beforeRight != null) Spacer(Modifier.width(beforeRight))
-        Text(right, style = style, modifier = Modifier.width(rightWidth), textAlign = TextAlign.End, maxLines = 1)
-        if (extra != null) Text(extra, style = style, modifier = Modifier.width(extraWidth), textAlign = TextAlign.Center, maxLines = 1)
+        Text(right, style = style, modifier = Modifier.width(rightWidth), textAlign = TextAlign.End, maxLines = 2)
+        if (extra != null) Text(extra, style = style, modifier = Modifier.width(extraWidth), textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 

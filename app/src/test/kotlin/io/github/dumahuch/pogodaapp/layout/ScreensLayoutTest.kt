@@ -131,6 +131,19 @@ class ScreensLayoutTest : LayoutTestBase() {
 
     private fun textOf(node: SemanticsNode): String? = node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
 
+    /** Телефон с тремя кнопками: места меньше на системные панели, страница заходит под кнопки. */
+    @Test
+    fun buttonsGerman() = runAll(
+        listOf(
+            {
+                runGrid("home-buttons", "de", extra = ::homeFindings, buttons = true) {
+                    HomeScreen(LayoutFixtures.content(), false, false, actions)
+                }
+            },
+            { runGrid("sun-moon-buttons", "de", buttons = true) { SunMoonScreen(LayoutFixtures.pages(), {}) } },
+        ),
+    )
+
     @Test
     fun forecastRussian() = runForecast("ru")
 
