@@ -44,6 +44,7 @@ import io.github.dumahuch.pogodaapp.forecast.visibilityText
 import io.github.dumahuch.pogodaapp.home.precipitationText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LevelPill
 import io.github.dumahuch.pogodaapp.ui.forecast.axisClockText
 import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
@@ -207,7 +208,7 @@ internal fun WindPage(ctx: PageContext) {
                         val from = details?.windDirection ?: return@forEach
                         Column(Modifier.semantics(mergeDescendants = true) {}) {
                             Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
-                            Text(directions[CompassPoint.of(from).ordinal], style = pogodaText(14f, 700), maxLines = 1)
+                            FitText(directions[CompassPoint.of(from).ordinal], style = pogodaText(14f, 700), maxLines = 1)
                             Text("${Math.floorMod(from, 360)}°", style = pogodaText(11.5f, 500, color = palette.ink2, tabular = true), maxLines = 1)
                         }
                     }
@@ -468,7 +469,7 @@ internal fun HumidityPage(ctx: PageContext) {
             CardTitle(stringResource(R.string.metric_visibility))
             Row(Modifier.padding(top = 4.dp, bottom = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${visibilityText(sight, locale)} $km", style = pogodaText(20f, 600, tabular = true), maxLines = 1)
-                Text(continuationCase(visibilityLevels[level.ordinal], locale), style = pogodaText(14f, 600, color = palette.ink2), modifier = Modifier.padding(bottom = 2.dp), maxLines = 1)
+                Text(continuationCase(visibilityLevels[level.ordinal], locale), style = pogodaText(14f, 600, color = palette.ink2), modifier = Modifier.padding(bottom = 2.dp))
             }
             VisibilityScale(level.ordinal, VisibilityLevel.entries.size)
         }

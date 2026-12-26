@@ -71,7 +71,6 @@ import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
-import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlinx.coroutines.flow.drop
 
@@ -306,12 +305,12 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(item.name, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
+        Text(item.name, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (region.isNotEmpty()) {
             Text(
                 region,
                 style = pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f),
-                maxLines = if (largeFont()) 2 else 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -352,12 +351,12 @@ private fun PlaceRow(
         ) {
             LineIconView(icon, 22.dp, if (selected) palette.accent else palette.ink2)
             Column(Modifier.weight(1f)) {
-                Text(title, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) {
                     Text(
                         subtitle,
                         style = pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f),
-                        maxLines = if (largeFont()) 2 else 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

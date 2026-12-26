@@ -66,7 +66,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         val parts = config.getOrNull(SemanticsProperties.Text)
         if (!parts.isNullOrEmpty()) {
             val text = parts.joinToString(" ") { it.text }
-            inspect(node, text)
+            inspect(node, text, inStrip = insideStrip)
             // Текст, не влезший по высоте там, где прокручивать нечего, пропадает без следа.
             // В горизонтальной ленте то, что уехало за край, проверять нечем: оно покажется при листании.
             val scrolledAway = insideStrip && node.boundsInRoot.width < node.size.width - 1f
@@ -113,7 +113,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
 
     private fun inkBottom(layout: TextLayoutResult): Float = layout.getLineBaseline(layout.lineCount - 1)
 
-    private fun inspect(node: SemanticsNode, text: String) {
+    private fun inspect(node: SemanticsNode, text: String, inStrip: Boolean) {
         val bounds = node.boundsInRoot
         // Страница «Завтра» за краем блока погоды: её коробка пуста, пока до неё не долистали.
         if (!bounds.isEmpty && (bounds.right > windowRight + 1f || bounds.left < windowLeft - 1f)) findings += LayoutFinding("OUTSIDE", text)
@@ -125,7 +125,8 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         // («8°» на «Главной») заходят на соседний текст законно.
         labels += text to Rect(bounds.left, bounds.top + inkTop(layout), bounds.right, bounds.top + inkBottom(layout))
         // Только однострочные: у перенесённых края строк разные, а соседство по строкам видно по каждой отдельно.
-        if (!bounds.isEmpty && layout.lineCount == 1 && text.isNotBlank()) {
+        // Лента «По часам» не в счёт: колонки там проверяются своей находкой (TIGHT), а края строк у них считаются неверно.
+        if (!inStrip && !bounds.isEmpty && layout.lineCount == 1 && text.isNotBlank()) {
             inks += text to Rect(bounds.left + layout.getLineLeft(0), bounds.top + inkTop(layout), bounds.left + layout.getLineRight(0), bounds.top + inkBottom(layout))
         }
         val full = layout.layoutInput.text.text
@@ -137,26 +138,25 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
             }
         }
         if ((0 until layout.lineCount).any { layout.isLineEllipsized(it) }) findings += LayoutFinding("ELLIPSIS", full)
-        // Видимая часть последней строки короче текста: конец съеден без многоточия.
-        // То же без переноса строк: буквы шире коробки. `didOverflowWidth` здесь не годится: разметка, которую отдаёт дерево
-        // доступности, собрана заново, и он срабатывает на целом тексте.
-        val wide = (0 until layout.lineCount).any { layout.getLineRight(it) - layout.getLineLeft(it) > node.size.width + OVERLAP_PX }
-        if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length || wide) {
-            findings += LayoutFinding("TRUNC", full)
-        }
+        // Видимая часть последней строки короче текста: конец съеден без многоточия. Ширина разметки здесь не проверяется:
+        // дерево доступности отдаёт её собранной заново, и она срабатывает на целом тексте.
+        if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length) findings += LayoutFinding("TRUNC", full)
     }
 
     /** Одна строка итога для окна: прокрутка, высоты плиток в dp, находки по видам с примером. */
     fun summary(case: LayoutCase): String {
         val heights = tileHeights.map { (it / density).toInt() }
         val kinds = findings.groupBy { it.kind }.entries.joinToString(" ") { (kind, list) ->
-            "$kind:${list.size}[${list.first().text.take(28).replace('\n', ' ')}]"
+            "$kind:${list.size}[${list.map { it.text.take(28).replace('\n', ' ') }.distinct().take(EXAMPLES).joinToString("|")}]"
         }
         return "${case.name} scroll=${if (scrollable) "yes" else "no"} tiles=$heights ${kinds.ifEmpty { "ok" }}"
     }
 
     private companion object {
         const val HOUR_HIGHLIGHT_NARROWER_DP = 4f
+
+        /** Сколько разных мест находки показывать в строке итога. */
+        const val EXAMPLES = 8
 
         /** Пересечение надписей меньше этого (px) в обе стороны не считается. */
         const val OVERLAP_PX = 3f

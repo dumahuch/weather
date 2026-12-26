@@ -52,18 +52,18 @@ import io.github.dumahuch.pogodaapp.forecast.compassPoint
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
-import io.github.dumahuch.pogodaapp.ui.components.OnGlass
-import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
-import io.github.dumahuch.pogodaapp.ui.pages.Mark
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
 import io.github.dumahuch.pogodaapp.ui.metric.CardShape
 import io.github.dumahuch.pogodaapp.ui.metric.TileText
 import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
+import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
+import io.github.dumahuch.pogodaapp.ui.pages.Mark
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
@@ -95,7 +95,7 @@ internal fun Card(modifier: Modifier = Modifier, padded: Boolean = true, content
 
 @Composable
 internal fun CardTitle(title: String, modifier: Modifier = Modifier) {
-    Text(title, style = pogodaText(12.5f, 700, color = LocalPogodaPalette.current.ink2), modifier = modifier.semantics { heading() }, maxLines = 1)
+    Text(title, style = pogodaText(12.5f, 700, color = LocalPogodaPalette.current.ink2), modifier = modifier.semantics { heading() })
 }
 
 /**
@@ -148,7 +148,7 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
             val sides = stringArrayResource(R.array.compass_in)
             val riseSide = sideOf(day.riseAzimuth, sides)
             val setSide = sideOf(day.setAzimuth, sides)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EndTime(stringResource(if (night == null) R.string.sunrise else R.string.sunset), left?.let { clockText(it, zone) } ?: "–", if (night == null) riseSide else setSide, Alignment.Start, Modifier.weight(1f))
                 EndTime(stringResource(if (night == null) R.string.sunset else R.string.sunrise), right?.let { clockText(it, zone) } ?: "–", if (night == null) setSide else riseSide, Alignment.End, Modifier.weight(1f))
             }
@@ -184,7 +184,7 @@ private fun EndTime(label: String, time: String, side: String?, alignment: Align
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = alignment) {
         Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
         Text(time, style = pogodaText(20f, 600, tabular = true), maxLines = 1)
-        side?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2), maxLines = 1) }
+        side?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2), textAlign = if (alignment == Alignment.End) TextAlign.End else TextAlign.Start, maxLines = 2) }
     }
 }
 

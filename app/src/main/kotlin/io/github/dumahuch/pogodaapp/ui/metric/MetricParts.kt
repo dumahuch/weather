@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -54,8 +55,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
+import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -64,6 +66,7 @@ import io.github.dumahuch.pogodaapp.ui.details.SubText
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
 import io.github.dumahuch.pogodaapp.ui.surfaceNested
@@ -86,9 +89,15 @@ internal class TileText(val label: String, val value: String, val note: String?)
 @Composable
 internal fun TwoTiles(left: TileText, right: TileText, modifier: Modifier = Modifier) = TileRow(listOf(left, right), modifier)
 
-/** Ряд плиток одной ширины. */
+/** Ряд плиток одной ширины; при крупном шрифте плитки друг под другом: в половине ширины слова рвались («Sonnenmittag»). */
 @Composable
 internal fun TileRow(tiles: List<TileText>, modifier: Modifier = Modifier) {
+    if (largeFont()) {
+        Column(modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            tiles.forEach { Tile(it, Modifier.fillMaxWidth()) }
+        }
+        return
+    }
     // Плитки ряда одной высоты: у соседней пояснение может занять вторую строку.
     Row(modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.forEach { Tile(it, Modifier.weight(1f).fillMaxHeight()) }
@@ -105,9 +114,9 @@ private fun Tile(tile: TileText, modifier: Modifier) {
             .semantics(mergeDescendants = true) {},
     ) {
         // Подпись и пояснение не обрезаются: на узкой плитке переносятся («Mäßig hoch über dem Horizont»).
-        Text(tile.label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 2)
-        Text(tile.value, style = pogodaText(18f, 600, tabular = true), maxLines = 1)
-        tile.note?.let { Text(it, style = pogodaText(11.5f, 500, color = palette.ink2), maxLines = 2) }
+        Text(tile.label, style = pogodaText(11.5f, 600, color = palette.ink2))
+        FitText(tile.value, style = pogodaText(18f, 600, tabular = true), maxLines = 1)
+        tile.note?.let { Text(it, style = pogodaText(11.5f, 500, color = palette.ink2)) }
     }
 }
 
@@ -255,6 +264,7 @@ internal fun DaysCard(
     val locale = LocalLocale.current.platformLocale
     val dayNames = stringArrayResource(R.array.days_short).toList()
     val todayName = stringResource(R.string.today)
+    val dayColumn = weekDayColumn()
     Column(
         modifier
             .fillMaxWidth()
@@ -281,7 +291,7 @@ internal fun DaysCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column(Modifier.width(DayColumnWidth)) {
+                    Column(Modifier.width(dayColumn)) {
                         Text(
                             if (date == today) todayName else dayName(date, dayNames),
                             style = pogodaText(15f, 700, lineHeight = 1.15f),
@@ -301,6 +311,16 @@ internal fun DaysCard(
 private val ROW_GAP = 8.dp
 
 private val DayColumnWidth = 62.dp
+
+/** Ширина столбца дня в списках «7 дней»: не уже 62 dp и по самому слову «Сегодня» (при крупном шрифте оно шире). */
+@Composable
+internal fun weekDayColumn(): Dp {
+    val today = stringResource(R.string.today)
+    val style = pogodaText(15f, 700)
+    val measurer = rememberTextMeasurer()
+    val word = with(LocalDensity.current) { measurer.measure(today, style).size.width.toDp() }
+    return maxOf(DayColumnWidth, word)
+}
 
 /** Правая колонка строки дня: крупное значение и мелкая подпись под ним. */
 @Composable

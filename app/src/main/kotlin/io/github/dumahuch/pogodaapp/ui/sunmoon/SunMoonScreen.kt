@@ -38,6 +38,7 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
@@ -51,6 +52,7 @@ import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
+import io.github.dumahuch.pogodaapp.ui.metric.weekDayColumn
 import io.github.dumahuch.pogodaapp.ui.pages.SourceNote
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
@@ -177,10 +179,10 @@ private fun WeekCard(ctx: SunMoonContext, dates: List<LocalDate>, onSelect: (Loc
         onSelect = onSelect,
         legend = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                Spacer(Modifier.width(DAY_COLUMN))
-                Text(stringResource(R.string.week_sun), style = header, modifier = Modifier.weight(1f), maxLines = 2)
-                Text(stringResource(R.string.golden_hour), style = header, modifier = Modifier.width(GOLDEN_COLUMN), textAlign = TextAlign.End, maxLines = 2)
-                Text(stringResource(R.string.moon_title), style = header, modifier = Modifier.width(MOON_COLUMN), textAlign = TextAlign.Center, maxLines = 2)
+                Spacer(Modifier.width(weekDayColumn()))
+                FitText(stringResource(R.string.week_sun), header, Modifier.weight(1f), maxLines = 2)
+                FitText(stringResource(R.string.golden_hour), header.copy(textAlign = TextAlign.End), Modifier.width(GOLDEN_COLUMN), maxLines = 2)
+                FitText(stringResource(R.string.moon_title), header.copy(textAlign = TextAlign.Center), Modifier.width(MOON_COLUMN), maxLines = 2)
             }
         },
     ) { index ->
@@ -211,7 +213,6 @@ private fun WeekCard(ctx: SunMoonContext, dates: List<LocalDate>, onSelect: (Loc
     }
 }
 
-/** Ширины столбцов «7 дней»: колонка дня как в [DaysCard], золотой час и луна. */
-private val DAY_COLUMN = 62.dp
+/** Ширины столбцов «7 дней»: золотой час и луна (колонка дня как в [DaysCard]). */
 private val GOLDEN_COLUMN = 78.dp
 private val MOON_COLUMN = 44.dp

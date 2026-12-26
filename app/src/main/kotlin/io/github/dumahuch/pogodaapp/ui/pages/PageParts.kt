@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,6 +74,7 @@ import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.metric.drawWindArrow
+import io.github.dumahuch.pogodaapp.ui.metric.weekDayColumn
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
@@ -117,27 +120,50 @@ internal fun NowCard(
     val palette = LocalPogodaPalette.current
     Card {
         CardTitle(title)
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
+        SymbolBeside(symbol, Modifier.fillMaxWidth().padding(top = 2.dp).semantics(mergeDescendants = true) {}) {
+            Column {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(value, style = pogodaText(30f, 300, lineHeight = 1.1f, letterSpacing = (-0.5f).sp, tabular = true), maxLines = 1)
                     if (unit != null) {
-                        Text(unit, style = pogodaText(13f, 600, color = palette.ink2), modifier = Modifier.padding(start = 8.dp, bottom = 8.dp), maxLines = 1)
+                        Text(unit.replace(' ', '\u00A0'), style = pogodaText(13f, 600, color = palette.ink2), modifier = Modifier.padding(start = 8.dp, bottom = 8.dp), maxLines = 1)
                     }
                 }
                 word?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         wordDot?.let { dot -> Box(Modifier.padding(end = 8.dp).size(10.dp).background(dot, CircleShape)) }
-                        Text(it, style = pogodaText(18f, 600, lineHeight = 1.2f))
+                        FitText(it, style = pogodaText(18f, 600, lineHeight = 1.2f))
                     }
                 }
                 note?.let { Text(it, style = pogodaText(12.5f, 500, color = palette.ink2, lineHeight = 1.3f), modifier = Modifier.padding(top = 2.dp)) }
             }
-            Box(Modifier.padding(start = 8.dp)) { symbol() }
         }
         Column(content = below)
     }
 }
+
+/**
+ * Текст [text] слева и [symbol] справа, пока самое длинное слово помещается рядом с символом; иначе символ уходит под
+ * текст, а тексту достаётся вся ширина («Экстремальный», «tagsüber» на узком окне и при крупном шрифте, 24.12.2026).
+ */
+@Composable
+private fun SymbolBeside(symbol: @Composable () -> Unit, modifier: Modifier, text: @Composable () -> Unit) {
+    Layout(listOf(text, { Box { symbol() } }), modifier) { (texts, symbols), constraints ->
+        val free = constraints.copy(minWidth = 0, minHeight = 0)
+        val picture = symbols.first().measure(free)
+        val width = constraints.maxWidth
+        val room = if (picture.width == 0) width else width - picture.width - SymbolGap.roundToPx()
+        val words = texts.first()
+        val beside = words.minIntrinsicWidth(Constraints.Infinity) <= room
+        val column = words.measure(free.copy(maxWidth = if (beside) room else width))
+        val height = if (beside) maxOf(column.height, picture.height) else column.height + picture.height
+        layout(width, height) {
+            column.placeRelative(0, 0)
+            picture.placeRelative(width - picture.width, if (beside) 0 else column.height)
+        }
+    }
+}
+
+private val SymbolGap = 8.dp
 
 /**
  * Полукруг ступеней: дуга цветами ступеней (границы [bands] в долях шкалы, последняя 1), метка белым кругом с цветом
@@ -343,7 +369,6 @@ internal fun HourBars(
             Text(
                 chosen?.let { describe(it, selected) } ?: stringResource(R.string.air_no_data),
                 style = pogodaText(14f, 700, tabular = true),
-                maxLines = 1,
             )
         }
         val best = peak?.let { values[it] }
@@ -353,11 +378,10 @@ internal fun HourBars(
                 Text(
                     stringResource(R.string.pg_peak_line, extremeLabel, brief(best), stringResource(R.string.metric_at, hourClockText(peak))),
                     style = pogodaText(11.5f, 500, color = palette.ink2, tabular = true),
-                    maxLines = 1,
                 )
             }
         } else if (noneText != null) {
-            Text(noneText, style = pogodaText(11.5f, 500, color = palette.ink2), modifier = Modifier.padding(top = 4.dp), maxLines = 1)
+            Text(noneText, style = pogodaText(11.5f, 500, color = palette.ink2), modifier = Modifier.padding(top = 4.dp))
         }
         Canvas(
             Modifier
@@ -510,11 +534,10 @@ internal fun WeekHeader(middle: String, right: String, extra: String?, rightWidt
     val style = pogodaText(11.5f, 600, color = LocalPogodaPalette.current.ink2)
     // Длинная подпись переносится по словам на вторую строку, соседние стоят по нижнему краю (24.12.2026).
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-        Spacer(Modifier.width(62.dp))
-        Text(middle, style = style, modifier = Modifier.weight(1f), maxLines = 2)
+        IndentedText(middle, style, weekDayColumn() + 8.dp, Modifier.weight(1f))
         if (beforeRight != null) Spacer(Modifier.width(beforeRight))
-        Text(right, style = style, modifier = Modifier.width(rightWidth), textAlign = TextAlign.End, maxLines = 2)
-        if (extra != null) Text(extra, style = style, modifier = Modifier.width(extraWidth), textAlign = TextAlign.Center, maxLines = 2)
+        FitText(right, style.copy(textAlign = TextAlign.End), Modifier.width(rightWidth), maxLines = 2)
+        if (extra != null) FitText(extra, style.copy(textAlign = TextAlign.Center), Modifier.width(extraWidth), maxLines = 2)
     }
 }
 
@@ -578,4 +601,16 @@ internal val LocalWideTiles = staticCompositionLocalOf { false }
 internal fun NoData() {
     BigValue("–")
     Text(stringResource(R.string.air_no_data), style = pogodaText(12.5f, 500, color = LocalPogodaPalette.current.ink2))
+}
+
+/** Подпись с отступом [indent]; когда самое длинное слово в остаток не входит, заходит левее, над пустым местом столбца дней. */
+@Composable
+private fun IndentedText(text: String, style: TextStyle, indent: Dp, modifier: Modifier) {
+    Layout({ Text(text, style = style, maxLines = 2) }, modifier) { measurables, constraints ->
+        val words = measurables.first()
+        val width = constraints.maxWidth
+        val x = minOf(indent.roundToPx(), width - words.minIntrinsicWidth(Constraints.Infinity)).coerceAtLeast(0)
+        val placed = words.measure(constraints.copy(minWidth = 0, maxWidth = width - x))
+        layout(width, placed.height) { placed.placeRelative(x, 0) }
+    }
 }

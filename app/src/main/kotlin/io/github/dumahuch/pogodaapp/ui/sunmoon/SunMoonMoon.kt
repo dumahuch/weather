@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -152,27 +154,40 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
                 fullNote(ctx.date, fullDate, fullRise, zone),
             ),
         )
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            quarters.forEach { (quarter, time) ->
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                    val lit = when (quarter) {
-                        Moon.Quarter.New -> 0.0
-                        Moon.Quarter.Full -> 1.0
-                        else -> 0.5
+        // Четыре фазы в ряд, пока названия помещаются целыми словами («Полнолуние» на окне 320 dp рвалось), иначе по две.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            val measurer = rememberTextMeasurer()
+            val style = pogodaText(11f, 500)
+            val longest = quarters.flatMap { quarterNames[it.first.ordinal].split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
+            val perRow = if (longest * QUARTERS <= constraints.maxWidth) QUARTERS else QUARTERS / 2
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                quarters.chunked(perRow).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { (quarter, time) ->
+                            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                                val lit = when (quarter) {
+                                    Moon.Quarter.New -> 0.0
+                                    Moon.Quarter.Full -> 1.0
+                                    else -> 0.5
+                                }
+                                MoonGlyph(lit, litOnRight = (quarter != Moon.Quarter.LastQuarter) == north, modifier = Modifier.size(24.dp))
+                                Text(shortDate(time.atZone(zone).toLocalDate(), locale), style = pogodaText(13f, 700), modifier = Modifier.padding(top = 4.dp), maxLines = 1)
+                                Text(
+                                    quarterNames[quarter.ordinal],
+                                    style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.2f),
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                )
+                            }
+                        }
                     }
-                    MoonGlyph(lit, litOnRight = (quarter != Moon.Quarter.LastQuarter) == north, modifier = Modifier.size(24.dp))
-                    Text(shortDate(time.atZone(zone).toLocalDate(), locale), style = pogodaText(13f, 700), modifier = Modifier.padding(top = 4.dp), maxLines = 1)
-                    Text(
-                        quarterNames[quarter.ordinal],
-                        style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.2f),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                    )
                 }
             }
         }
     }
 }
+
+private const val QUARTERS = 4
 
 /** Высота луны словами: от 45° высоко, от 20° невысоко, выше горизонта низко, иначе под горизонтом весь день. */
 private fun heightWord(elevation: Double): Int = when {

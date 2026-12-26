@@ -370,4 +370,4 @@ internal fun UvPage(ctx: PageState) {
 }
 
 private val UV_COLUMN = 40.dp
-private val PROTECT_COLUMN = 64.dp
+private val PROTECT_COLUMN = 56.dp

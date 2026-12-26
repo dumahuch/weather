@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -180,7 +182,7 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
             ) {
                 Column(Modifier.width(92.dp)) {
                     Text(names[pollutant.ordinal], style = pogodaText(14f, 700), maxLines = 1)
-                    Text(words[pollutant.ordinal], style = pogodaText(11f, 500, color = palette.ink2), maxLines = 1)
+                    Text(words[pollutant.ordinal], style = pogodaText(11f, 500, color = palette.ink2), maxLines = 2)
                 }
                 Column(Modifier.weight(1f)) {
                     ShareBar(share)
@@ -188,7 +190,6 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
                         stringResource(R.string.pg_of_norm, (share * 100).roundToInt()),
                         style = pogodaText(11f, 600, color = palette.ink2, tabular = true),
                         modifier = Modifier.padding(top = 4.dp),
-                        maxLines = 1,
                     )
                 }
                 Column(Modifier.width(58.dp), horizontalAlignment = Alignment.End) {
@@ -231,7 +232,7 @@ internal fun strongest(day: Map<PollenKind, PollenLevel>?): Pair<PollenKind, Pol
         .maxByOrNull { it.second }
 
 private const val POLLEN_MORE = 2
-private val POLLEN_DAY_COLUMN = 56.dp
+private val POLLEN_DAY_COLUMN = 64.dp
 
 @Composable
 internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
@@ -275,6 +276,7 @@ internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
     SourceNote(stringResource(R.string.pg_pollen_note))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: List<PollenKind>, alertKinds: Set<PollenKind>) {
     val palette = LocalPogodaPalette.current
@@ -294,7 +296,7 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
     val noDataText = stringResource(R.string.air_no_data)
     Card {
         CardTitle(stringResource(R.string.pg_days_3))
-        Row(Modifier.padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(Modifier.padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(2, 4, 6).forEach { halves ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     PollenDots(PollenLevel(halves), levels[halves])
@@ -305,7 +307,7 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f))
             heads.forEach {
-                Text(it, style = pogodaText(11.5f, 600, color = palette.ink2), modifier = Modifier.width(POLLEN_DAY_COLUMN), textAlign = TextAlign.Center, maxLines = 1)
+                Text(it, style = pogodaText(11.5f, 600, color = palette.ink2), modifier = Modifier.width(POLLEN_DAY_COLUMN), textAlign = TextAlign.Center)
             }
         }
         order.forEach { kind ->
@@ -320,25 +322,30 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
                     append(head).append(' ').append(if (level != null) continuationCase(levels[level.halves], locale) else noDataText)
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) { contentDescription = rowSpoken },
-                verticalAlignment = Alignment.CenterVertically,
+            // Пометка «в уведомлениях» идёт под всей строкой: в столбце названия она не помещалась (24.12.2026).
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .padding(vertical = 4.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = rowSpoken },
+                verticalArrangement = Arrangement.Center,
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(kinds[kind.ordinal], style = pogodaText(14f, 600), maxLines = 2)
-                    if (kind in alertKinds) {
-                        Text(stringResource(R.string.pg_in_alerts), style = pogodaText(11f, 500, color = palette.ink2), maxLines = 2)
-                    }
-                }
-                days.forEach { day ->
-                    Box(Modifier.width(POLLEN_DAY_COLUMN), contentAlignment = Alignment.Center) {
-                        val level = day?.get(kind)
-                        if (level != null) {
-                            PollenDots(level, levels[level.halves])
-                        } else {
-                            Text("–", style = pogodaText(13f, 600, color = palette.ink2))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(kinds[kind.ordinal], style = pogodaText(14f, 600), modifier = Modifier.weight(1f), maxLines = 2)
+                    days.forEach { day ->
+                        Box(Modifier.width(POLLEN_DAY_COLUMN), contentAlignment = Alignment.Center) {
+                            val level = day?.get(kind)
+                            if (level != null) {
+                                PollenDots(level, levels[level.halves])
+                            } else {
+                                Text("–", style = pogodaText(13f, 600, color = palette.ink2))
+                            }
                         }
                     }
+                }
+                if (kind in alertKinds) {
+                    Text(stringResource(R.string.pg_in_alerts), style = pogodaText(11f, 500, color = palette.ink2))
                 }
             }
         }
