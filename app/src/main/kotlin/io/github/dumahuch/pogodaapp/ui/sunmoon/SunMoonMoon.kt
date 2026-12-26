@@ -174,7 +174,7 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
                 fullNote(ctx.date, fullDate, fullRise, zone),
             ),
         )
-        // Четыре фазы в ряд, пока названия помещаются целыми словами («Полнолуние» на окне 320 dp рвалось), иначе по две.
+        // Четыре фазы в ряд, пока названия помещаются целыми словами («Полнолуние» на окне 320 dp рвалось), иначе по две или по одной.
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             val measurer = rememberTextMeasurer()
             val style = pogodaText(11f, 500)
@@ -183,7 +183,7 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
             val words = quarters.flatMap { quarterNames[it.first.ordinal].split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
             val longest = maxOf(words, quarters.maxOfOrNull { measurer.measure(shortDate(it.second.atZone(zone).toLocalDate(), locale), dateStyle).size.width } ?: 0)
             val side = with(LocalDensity.current) { QUARTER_SIDE.roundToPx() }
-            val perRow = if ((longest + side * 2) * QUARTERS <= constraints.maxWidth) QUARTERS else QUARTERS / 2
+            val perRow = listOf(QUARTERS, QUARTERS / 2).firstOrNull { (longest + side * 2) * it <= constraints.maxWidth } ?: 1
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 quarters.chunked(perRow).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {

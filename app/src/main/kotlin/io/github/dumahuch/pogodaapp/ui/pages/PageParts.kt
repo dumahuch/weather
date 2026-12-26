@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -75,6 +76,7 @@ import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.metric.drawWindArrow
+import io.github.dumahuch.pogodaapp.ui.metric.longestWord
 import io.github.dumahuch.pogodaapp.ui.metric.weekDayColumn
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
@@ -539,15 +541,25 @@ internal fun SourceNote(text: String, modifier: Modifier = Modifier) {
 
 /** Шапка «7 дней»: подписи над своими столбцами (колонка дня 62 dp и зазоры 8 dp, как в строках [io.github.dumahuch.pogodaapp.ui.metric.DaysCard]). */
 @Composable
-internal fun WeekHeader(middle: String, right: String, extra: String?, rightWidth: Dp, extraWidth: Dp, beforeRight: Dp? = null) {
+internal fun WeekHeader(
+    middle: String,
+    right: String,
+    extra: String?,
+    rightWidth: Dp,
+    extraWidth: Dp,
+    beforeRight: Dp? = null,
+    extraShort: String? = null,
+) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val style = pogodaText(11.5f, 600, color = LocalPogodaPalette.current.ink2)
+    // Подписи последнего столбца достаётся остаток после соседнего: если слово в него не входит, берётся короткое.
+    val tight = extraShort != null && extra != null && longestWord(listOf(extra), style) > maxWidth - rightWidth - 8.dp
     // Длинная подпись переносится по словам на вторую строку, соседние стоят по нижнему краю (24.12.2026).
     // Без средней подписи (она ушла под строку) столбцы просто прижаты вправо и получают всю ширину шапки.
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.Bottom) {
         if (middle.isNotEmpty()) IndentedText(middle, style, weekDayColumn() + 8.dp, Modifier.weight(1f))
         if (beforeRight != null) Spacer(Modifier.width(beforeRight))
         FitText(right, style.copy(textAlign = TextAlign.End), Modifier.width(rightWidth), maxLines = 2)
-        if (extra != null) FitText(extra, style.copy(textAlign = TextAlign.Center), Modifier.width(extraWidth), maxLines = 2)
+        if (extra != null) FitText(if (tight) extraShort else extra, style.copy(textAlign = TextAlign.Center), Modifier.width(extraWidth), maxLines = 2)
     }
 }
 

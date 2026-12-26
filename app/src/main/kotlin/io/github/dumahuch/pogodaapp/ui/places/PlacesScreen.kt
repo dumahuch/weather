@@ -317,6 +317,9 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
     }
 }
 
+/** «Schwenningen» при двойном шрифте на окне 320 dp входит только сжатым сильнее обычного. */
+private const val PLACE_MIN_SCALE = 0.7f
+
 /**
  * Строка списка мест. Нажатие по основной части выбирает место, отдельная кнопка с крестиком (область нажатия 48 dp)
  * открепляет закреплённое, а у города, открытого для просмотра, вместо неё кнопка с меткой закрепляет его ([onPin]).
@@ -352,7 +355,7 @@ private fun PlaceRow(
             LineIconView(icon, 22.dp, if (selected) palette.accent else palette.ink2)
             Column(Modifier.weight(1f)) {
                 // «Villingen-Schwenningen», «Ленинградская»: длинное слово чуть сжимается, а не рвётся.
-                FitText(title.breakableAtHyphens(), pogodaText(16f, 600, lineHeight = 1.3f))
+                FitText(title.breakableAtHyphens(), pogodaText(16f, 600, lineHeight = 1.3f), minScale = PLACE_MIN_SCALE)
                 if (subtitle != null) {
                     FitText(subtitle.breakableAtHyphens(), pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f))
                 }
