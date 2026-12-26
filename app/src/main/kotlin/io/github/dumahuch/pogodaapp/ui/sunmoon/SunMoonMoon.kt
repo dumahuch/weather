@@ -150,6 +150,8 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
                 }
             }
         }
+        val riseSide = moon.rise?.let { sideOf(Moon.positionAt(it, lat, lon).azimuth, sides) }
+        val setSide = moon.set?.let { sideOf(Moon.positionAt(it, lat, lon).azimuth, sides) }
         TwoTiles(
             TileText(stringResource(R.string.moonrise), moon.rise?.let { clockText(it, zone) } ?: "–", riseSide),
             // «Завтра» стоит в подписи: вместе со стороной в пояснении не помещалось («Завтра, на…», 22.12.2026).
