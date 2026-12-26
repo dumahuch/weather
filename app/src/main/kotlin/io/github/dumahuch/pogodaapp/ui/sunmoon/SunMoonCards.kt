@@ -4,7 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,6 +65,8 @@ import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
 import io.github.dumahuch.pogodaapp.ui.metric.CardShape
 import io.github.dumahuch.pogodaapp.ui.metric.TileText
 import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
+import io.github.dumahuch.pogodaapp.ui.metric.longestWord
+import io.github.dumahuch.pogodaapp.ui.metric.widestText
 import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
 import io.github.dumahuch.pogodaapp.ui.pages.Mark
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -293,25 +298,43 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
 }
 
 @Composable
-private fun StepRow(step: LightStep, zone: ZoneId) {
+private fun StepRow(step: LightStep, zone: ZoneId) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val palette = LocalPogodaPalette.current
+    val nameStyle = pogodaText(15f, 600)
+    val noteStyle = pogodaText(12f, 500, color = palette.ink2)
+    val span = "${clockText(step.span.from, zone)}–${clockText(step.span.to, zone)}"
+    val length = durationText(Duration.between(step.span.from, step.span.to))
+    val timeStyle = pogodaText(15f, 600, tabular = true)
+    val words = maxOf(longestWord(listOf(step.name), nameStyle), longestWord(listOfNotNull(step.note), noteStyle))
+    val times = maxOf(widestText(listOf(span), timeStyle), widestText(listOf(length), noteStyle))
+    // Когда слова названия не помещаются рядом со временем, время уходит под них: раньше обрезались и то и другое.
+    val below = words + times + SWATCH_WIDTH + STEP_GAP * 2 > maxWidth
     // Название шага цветом текста, а не золотым или синим: цветной заголовок на прозрачном стекле не держал контраст 4,5
     // (замер на снимке 02.12.2026: 4,6 и 4,4). Цвет шага несёт полоска слева и точка в легенде.
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
     ) {
-        PhaseSwatch(step.phase, Modifier.width(5.dp).fillMaxHeight())
+        PhaseSwatch(step.phase, Modifier.width(SWATCH_WIDTH).fillMaxHeight())
         Column(Modifier.weight(1f)) {
-            Text(step.name, style = pogodaText(15f, 600), maxLines = 1)
-            step.note?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2), maxLines = 1) }
+            Text(step.name, style = nameStyle)
+            step.note?.let { Text(it, style = noteStyle) }
+            if (below) {
+                Text(span, style = timeStyle, modifier = Modifier.padding(top = 2.dp))
+                Text(length, style = noteStyle)
+            }
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text("${clockText(step.span.from, zone)}–${clockText(step.span.to, zone)}", style = pogodaText(15f, 600, tabular = true), maxLines = 1)
-            Text(durationText(Duration.between(step.span.from, step.span.to)), style = pogodaText(12f, 500, color = palette.ink2), maxLines = 1)
+        if (!below) {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(span, style = timeStyle, maxLines = 1)
+                Text(length, style = noteStyle, maxLines = 1)
+            }
         }
     }
 }
+
+private val SWATCH_WIDTH = 5.dp
+private val STEP_GAP = 12.dp
 
 /**
  * Переключатель из двух частей: выбранная светлее и обведена. Общей подложки под обеими частями с 0.8.148 нет: третий
@@ -355,6 +378,7 @@ private fun cloudNote(clouds: SpanClouds): String? = when {
 }
 
 /** Легенда полосы: образцы как в ленте событий (цветные плашки без свечения). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LightLegend(modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
@@ -365,7 +389,8 @@ private fun LightLegend(modifier: Modifier = Modifier) {
         LightPhase.Nautical to R.string.light_twilight,
         LightPhase.Night to R.string.light_night,
     )
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Что не поместилось в строку, переносится целиком: на узком окне «Ночь» уезжала за край.
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEach { (phase, text) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 PhaseSwatch(phase, Modifier.size(9.dp))

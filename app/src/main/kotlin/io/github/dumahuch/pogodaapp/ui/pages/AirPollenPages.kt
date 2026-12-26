@@ -46,6 +46,9 @@ import io.github.dumahuch.pogodaapp.ui.details.PollenDots
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
+import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
+import io.github.dumahuch.pogodaapp.ui.metric.pillWidth
+import io.github.dumahuch.pogodaapp.ui.metric.widestText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
@@ -118,34 +121,41 @@ internal fun AirPage(ctx: PageState) {
             }
         }
         if (dates.size >= 2) {
+            val worst = dates.map { AirDay.worstHour(hours, it, ctx.zone) }
+            val worstTexts = worst.map { it?.eaqi?.toString() ?: "–" }
+            val timeTexts = worst.map { hour -> hour?.let { clockText(it.time, ctx.zone) } ?: "" }
+            val unitHead = stringResource(R.string.air_unit)
+            val timeColumn = maxOf(TIME_COLUMN, widestText(timeTexts, pogodaText(12.5f, 600, tabular = true)))
+            val worstColumn = columnWidth(worstTexts, pogodaText(15f, 700, tabular = true), unitHead, WORST_COLUMN)
             DaysCard(
                 dates = dates,
                 today = ctx.today,
                 selected = date,
                 onSelect = ctx.onSelect,
+                middleMin = pillWidth(worst.mapNotNull { hour -> hour?.eaqi?.let { levels[AirLevel.of(it).ordinal] } }),
+                endWidth = timeColumn + 8.dp + worstColumn,
                 title = stringResource(R.string.pg_days_worst),
-                legend = {
-                    // «Худший час» это название блока, а не подпись столбца (Дима 26.11): над столбцами только единица числа.
-                    WeekHeader("", stringResource(R.string.air_unit), null, WORST_COLUMN, 0.dp, beforeRight = TIME_COLUMN)
+                // «Худший час» это название блока, а не подпись столбца (Дима 26.11): над столбцами только единица числа.
+                legend = { WeekHeader("", unitHead, null, worstColumn, 0.dp, beforeRight = timeColumn) },
+                // Одна строка, как слева: плашка, время худшего часа, число (Дима 26.11: время под плашкой и под числом
+                // выглядело неряшливо; таблица из колонок). На тесном окне плашка уходит под строку целиком.
+                middle = { index, modifier ->
+                    val value = worst[index]?.eaqi
+                    if (value != null) {
+                        LevelPill(levels[AirLevel.of(value).ordinal], airColor(value), modifier)
+                    } else {
+                        Text("–", style = pogodaText(14f, 700), modifier = modifier, maxLines = 1)
+                    }
                 },
             ) { index ->
-                val hour = AirDay.worstHour(hours, dates[index], ctx.zone)
-                val worst = hour?.eaqi
-                // Одна строка, как слева: плашка, время худшего часа, число (Дима 26.11: время под плашкой и под числом
-                // выглядело неряшливо; таблица из колонок).
-                if (worst != null) {
-                    LevelPill(levels[AirLevel.of(worst).ordinal], airColor(worst), Modifier.weight(1f))
-                } else {
-                    Text("–", style = pogodaText(14f, 700), modifier = Modifier.weight(1f), maxLines = 1)
-                }
                 Text(
-                    hour?.let { clockText(it.time, ctx.zone) } ?: "",
+                    timeTexts[index],
                     style = pogodaText(12.5f, 600, color = LocalPogodaPalette.current.ink2, tabular = true),
-                    modifier = Modifier.width(TIME_COLUMN),
+                    modifier = Modifier.width(timeColumn),
                     textAlign = TextAlign.End,
                     maxLines = 1,
                 )
-                Text(worst?.toString() ?: "–", style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(WORST_COLUMN), textAlign = TextAlign.End, maxLines = 1)
+                Text(worstTexts[index], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(worstColumn), textAlign = TextAlign.End, maxLines = 1)
             }
             // Время часа берётся из модели: точность около двух часов (Дима 27.11), поэтому оговорка неяркой строкой под карточкой.
             SourceNote(stringResource(R.string.pg_air_time_note))
@@ -156,7 +166,7 @@ internal fun AirPage(ctx: PageState) {
 
 /** Наименьший верх шкалы штрихов EAQI: до «удовлетворительного» хороший воздух не выглядит плохим. */
 private const val AIR_SCALE = 40.0
-private val WORST_COLUMN = 36.dp
+private val WORST_COLUMN = 32.dp
 
 /** Колонка времени худшего часа левее числа. */
 private val TIME_COLUMN = 44.dp

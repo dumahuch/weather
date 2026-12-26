@@ -52,7 +52,11 @@ import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
+import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
+import io.github.dumahuch.pogodaapp.ui.metric.longestWord
 import io.github.dumahuch.pogodaapp.ui.metric.weekDayColumn
+import io.github.dumahuch.pogodaapp.ui.metric.weekHeadStyle
+import io.github.dumahuch.pogodaapp.ui.metric.widestText
 import io.github.dumahuch.pogodaapp.ui.pages.SourceNote
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
@@ -171,48 +175,63 @@ internal fun durationText(duration: Duration): String {
 @Composable
 private fun WeekCard(ctx: SunMoonContext, dates: List<LocalDate>, onSelect: (LocalDate) -> Unit) {
     val palette = LocalPogodaPalette.current
-    val header = pogodaText(11.5f, 600, color = palette.ink2)
+    val header = weekHeadStyle()
+    val rows = dates.map { date ->
+        val day = ctx.days[date]
+        val golden = day?.eveningGolden
+        val clouds = golden?.let { spanClouds(ctx.forecast, it) }
+        val phase = remember(date, ctx.zone) { Moon.phaseAt(date.atTime(21, 0).atZone(ctx.zone).toInstant()) }
+        WeekRow(
+            sun = "${day?.sunrise?.let { clockText(it, ctx.zone) } ?: "–"} – ${day?.sunset?.let { clockText(it, ctx.zone) } ?: "–"}",
+            daylight = day?.daylight?.let { durationText(it) },
+            golden = golden?.let { clockText(it.from, ctx.zone) } ?: "–",
+            clouds = clouds?.let { stringResource(R.string.sun_moon_days_clouds, percentText(it.percent)) },
+            moon = percentText(phase.percent),
+        )
+    }
+    val sunHead = stringResource(R.string.week_sun)
+    val goldenHead = stringResource(R.string.golden_hour)
+    val moonHead = stringResource(R.string.moon_title)
+    val sunStyle = pogodaText(14.5f, 600, tabular = true)
+    val goldenColumn = maxOf(
+        columnWidth(rows.map { it.golden }, pogodaText(15f, 700, tabular = true), goldenHead, GOLDEN_COLUMN),
+        widestText(rows.mapNotNull { it.clouds }, pogodaText(11f, 500, tabular = true)),
+    )
+    val moonColumn = columnWidth(rows.map { it.moon }, pogodaText(12.5f, 600, tabular = true), moonHead, MOON_COLUMN)
     DaysCard(
         dates = dates,
         today = ctx.today,
         selected = ctx.date,
         onSelect = onSelect,
-        legend = {
+        middleMin = maxOf(widestText(rows.map { it.sun }, sunStyle), longestWord(listOf(sunHead), header)),
+        endWidth = goldenColumn + 8.dp + moonColumn,
+        legend = { below ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 Spacer(Modifier.width(weekDayColumn()))
-                FitText(stringResource(R.string.week_sun), header, Modifier.weight(1f), maxLines = 2)
-                FitText(stringResource(R.string.golden_hour), header.copy(textAlign = TextAlign.End), Modifier.width(GOLDEN_COLUMN), maxLines = 2)
-                FitText(stringResource(R.string.moon_title), header.copy(textAlign = TextAlign.Center), Modifier.width(MOON_COLUMN), maxLines = 2)
+                if (below) Spacer(Modifier.weight(1f)) else FitText(sunHead, header, Modifier.weight(1f), maxLines = 2)
+                FitText(goldenHead, header.copy(textAlign = TextAlign.End), Modifier.width(goldenColumn), maxLines = 2)
+                FitText(moonHead, header.copy(textAlign = TextAlign.Center), Modifier.width(moonColumn), maxLines = 2)
+            }
+        },
+        middle = { index, modifier ->
+            Column(modifier) {
+                Text(rows[index].sun, style = sunStyle, maxLines = 1)
+                rows[index].daylight?.let { Text(it, style = pogodaText(11f, 500, color = palette.ink2)) }
             }
         },
     ) { index ->
-        val date = dates[index]
-        val day = ctx.days[date]
-        val rise = day?.sunrise?.let { clockText(it, ctx.zone) } ?: "–"
-        val set = day?.sunset?.let { clockText(it, ctx.zone) } ?: "–"
-        Column(Modifier.weight(1f)) {
-            Text("$rise – $set", style = pogodaText(14.5f, 600, tabular = true), maxLines = 1)
-            day?.daylight?.let { Text(durationText(it), style = pogodaText(11f, 500, color = palette.ink2), maxLines = 1) }
+        val row = rows[index]
+        Column(Modifier.width(goldenColumn), horizontalAlignment = Alignment.End) {
+            Text(row.golden, style = pogodaText(15f, 700, tabular = true), maxLines = 1)
+            row.clouds?.let { Text(it, style = pogodaText(11f, 500, color = palette.ink2, tabular = true), maxLines = 1) }
         }
-        val golden = day?.eveningGolden
-        val clouds = golden?.let { spanClouds(ctx.forecast, it) }
-        Column(Modifier.width(GOLDEN_COLUMN), horizontalAlignment = Alignment.End) {
-            Text(golden?.let { clockText(it.from, ctx.zone) } ?: "–", style = pogodaText(15f, 700, tabular = true), maxLines = 1)
-            clouds?.let {
-                Text(stringResource(R.string.sun_moon_days_clouds, percentText(it.percent)), style = pogodaText(11f, 500, color = palette.ink2, tabular = true), maxLines = 1)
-            }
-        }
-        val phase = remember(date, ctx.zone) { Moon.phaseAt(date.atTime(21, 0).atZone(ctx.zone).toInstant()) }
-        Text(
-            percentText(phase.percent),
-            style = pogodaText(12.5f, 600, color = palette.ink2, tabular = true),
-            modifier = Modifier.width(MOON_COLUMN),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
+        Text(row.moon, style = pogodaText(12.5f, 600, color = palette.ink2, tabular = true), modifier = Modifier.width(moonColumn), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
+/** Тексты строки дня: заранее, чтобы ширины столбцов считались по ним же. */
+private class WeekRow(val sun: String, val daylight: String?, val golden: String, val clouds: String?, val moon: String)
+
 /** Ширины столбцов «7 дней»: золотой час и луна (колонка дня как в [DaysCard]). */
-private val GOLDEN_COLUMN = 78.dp
-private val MOON_COLUMN = 44.dp
+private val GOLDEN_COLUMN = 56.dp
+private val MOON_COLUMN = 36.dp
