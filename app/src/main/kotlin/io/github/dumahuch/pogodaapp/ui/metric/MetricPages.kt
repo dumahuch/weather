@@ -42,6 +42,7 @@ import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.forecast.dayPrecipitationText
 import io.github.dumahuch.pogodaapp.forecast.traceText
 import io.github.dumahuch.pogodaapp.forecast.visibilityText
+import io.github.dumahuch.pogodaapp.home.RadarView
 import io.github.dumahuch.pogodaapp.home.precipitationText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
@@ -88,6 +89,7 @@ internal class PageContext(
     val now: Instant,
     val dates: List<LocalDate>,
     val place: Place,
+    val radar: RadarView,
     val onSelect: (LocalDate) -> Unit,
 ) {
     val zone: ZoneId get() = forecast.zone
@@ -386,7 +388,7 @@ internal fun RainPage(ctx: PageContext) {
             )
         }
     }
-    if (ctx.isToday) RadarCard(ctx.place, zone, drizzleNow = forecast.current.drizzle)
+    if (ctx.isToday) RadarCard(ctx.radar, ctx.now, zone, drizzleNow = forecast.current.drizzle)
 
     val perDay = remember(forecast, ctx.dates) {
         ctx.dates.map { d -> byHour(forecast.hoursOf(d), zone, { it.time }) { p -> p.precipitationMm.takeIf { it >= MIN_NOTICEABLE_MM } ?: 0.0 } }

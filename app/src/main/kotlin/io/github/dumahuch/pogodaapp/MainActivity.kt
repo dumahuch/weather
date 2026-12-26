@@ -60,11 +60,9 @@ import io.github.dumahuch.pogodaapp.ui.PogodaApp
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import io.github.dumahuch.pogodaapp.ui.SplashThemes
 import io.github.dumahuch.pogodaapp.ui.crash.CrashPrompt
-import io.github.dumahuch.pogodaapp.ui.home.HeroLive
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroConditionOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroDrizzleOverride
-import io.github.dumahuch.pogodaapp.ui.home.LocalHeroLive
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroSolarHourOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWetOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWindOverride
@@ -75,6 +73,7 @@ import io.github.dumahuch.pogodaapp.ui.places.PlacesUiState
 import io.github.dumahuch.pogodaapp.ui.rememberScreenClock
 import io.github.dumahuch.pogodaapp.ui.settings.UpdateActions
 import io.github.dumahuch.pogodaapp.ui.settings.VersionEntry
+import io.github.dumahuch.pogodaapp.ui.sky.NowStore
 import io.github.dumahuch.pogodaapp.ui.sky.PollenCheck
 import io.github.dumahuch.pogodaapp.ui.sky.SAMPLE_ALERTS
 import io.github.dumahuch.pogodaapp.ui.sky.SkyCheckModel
@@ -82,8 +81,6 @@ import io.github.dumahuch.pogodaapp.ui.sky.SkyCheckPanel
 import io.github.dumahuch.pogodaapp.ui.sky.SkyDiagnostics
 import io.github.dumahuch.pogodaapp.ui.sky.SkyHost
 import io.github.dumahuch.pogodaapp.ui.sky.TapSequence
-import io.github.dumahuch.pogodaapp.ui.sky.live
-import io.github.dumahuch.pogodaapp.ui.sky.rememberSkyObservation
 import io.github.dumahuch.pogodaapp.ui.sky.sampleAlerts
 import io.github.dumahuch.pogodaapp.ui.sky.samplePollen
 import io.github.dumahuch.pogodaapp.ui.sky.skyInput
@@ -115,6 +112,9 @@ class MainActivity : ComponentActivity() {
                     air = OpenMeteoAirQualityClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
                     pollenSource = DwdPollenClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
                     pollenRegions = AssetPollenRegionLocator(context),
+                    observer = NowStore.client(context),
+                    savedObservation = { NowStore(context).load() },
+                    keepObservation = { NowStore(context).keep(it) },
                     alerts = BrightSkyAlertsClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
                     pinnedStorage = FilePinnedPlacesStorage(File(context.filesDir, "pinned_places.json")),
                     pinnedCaches = PinnedForecastCaches(context.filesDir),
@@ -312,11 +312,8 @@ class MainActivity : ComponentActivity() {
                 val versionEntry = remember(taps) {
                     VersionEntry(versionLabel) { if (taps.tap(SystemClock.uptimeMillis())) skyCheck.show() }
                 }
-                val forecastSky = remember(state) { state.skyInput() }
-                // Небо как за окном: облачность и ветер ближайшей станции, дождь по радару (решение Димы 02.12.2026).
-                val observation by rememberSkyObservation(forecastSky?.latitude, forecastSky?.longitude)
                 val now = screenClock()
-                val input = remember(forecastSky, observation, now) { forecastSky?.live(observation, now) }
+                val input = remember(state, now) { state.skyInput(now) }
                 SkyHost(
                     input = input,
                     override = override,
@@ -332,7 +329,6 @@ class MainActivity : ComponentActivity() {
                             LocalScreenClock provides screenClock,
                             LocalWeatherIconStyle provides iconStyle,
                             LocalHeroConditionOverride provides override.condition,
-                            LocalHeroLive provides input?.takeIf { it.observed }?.let { HeroLive(it.condition, it.drizzle) },
                             LocalHeroSolarHourOverride provides override.solarHour,
                             LocalHeroWindOverride provides override.windy,
                             LocalHeroWetOverride provides override.wet,
@@ -388,6 +384,7 @@ class MainActivity : ComponentActivity() {
                         if (checkOpen) {
                             SkyCheckPanel(
                                 placeInfo = placeInfo,
+                                trace = (state as? HomeUiState.Content)?.trace,
                                 input = input,
                                 override = override,
                                 diagnostics = diagnostics,

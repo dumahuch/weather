@@ -6,18 +6,16 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import io.github.dumahuch.pogodaapp.AppVersion
 import io.github.dumahuch.pogodaapp.MainActivity
 import io.github.dumahuch.pogodaapp.R
-import io.github.dumahuch.pogodaapp.data.BrightSkyRadarClient
 import io.github.dumahuch.pogodaapp.data.ForecastCache
-import io.github.dumahuch.pogodaapp.data.RadarParser
 import io.github.dumahuch.pogodaapp.location.AssetPollenRegionLocator
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
-import io.github.dumahuch.pogodaapp.weather.ForecastException
+import io.github.dumahuch.pogodaapp.ui.sky.NowStore
 import io.github.dumahuch.pogodaapp.weather.RainSoon
 import java.io.File
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -45,12 +43,9 @@ class RainNotifier(private val context: Context) {
             return
         }
         val now = Instant.now()
-        val client = BrightSkyRadarClient(userAgent = "PogodaApp/${AppVersion.read(context).name}")
-        val frames = try {
-            RadarParser.parse(client.fetchRaw(place.latitude, place.longitude, now))
-        } catch (e: ForecastException) {
-            null
-        } ?: return
+        // Кадры только что принесла та же фоновая задача ([NowStore.refresh]); старые (сеть пропала) ничего не меняют.
+        val seen = NowStore(context).load()?.takeIf { it.isAbout(place.latitude, place.longitude) && Duration.between(it.at, now) <= FRESH }
+        val frames = seen?.radar ?: return
         val decision = RainSoon.decide(RainSoon.outlook(frames, now), settings.rainSoonNotified())
         if (decision.cancel) InfoSlot.cancel(manager, InfoSlot.Kind.Rain)
         var notified = decision.notified
@@ -121,5 +116,6 @@ class RainNotifier(private val context: Context) {
         const val OLD_CHANNEL_ID = "weather_rain"
         const val REQUEST_CODE = 300
         const val SAMPLE_MINUTES = 25
+        val FRESH: Duration = Duration.ofMinutes(5)
     }
 }

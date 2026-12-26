@@ -29,6 +29,7 @@ Die App ist für Deutschland gedacht, läuft auf offenen Daten und wird vom Auto
 | Vorhersage, Luftqualität | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), nur für nicht-kommerzielle Nutzung kostenlos |
 | Pollen, Radar, Kartenebenen | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
 | Warnungen, aktuelle Beobachtungen | DWD, geliefert über [Bright Sky](https://brightsky.dev/) | Für die Daten gelten die DWD-Bedingungen; Bright-Sky-Code unter MIT |
+| Aktuelles Wetter außerhalb Deutschlands | Flughafenmeldungen (METAR), [Aviation Weather Center, NOAA](https://aviationweather.gov/) | Daten der US-Regierung, gemeinfrei |
 | Ortssuche | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), Daten von [GeoNames](https://www.geonames.org/) | CC BY 4.0 |
 | Grundkarte | [basemap.de](https://basemap.de/) | © GeoBasis-DE / BKG, CC BY 4.0 |
 

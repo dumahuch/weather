@@ -384,7 +384,9 @@
     <string name="settings_about_summary">Источники данных и лицензии</string>
     <string name="about_forecast_title">Прогноз и воздух</string>
     <string name="about_forecast_text">Open-Meteo.com, лицензия CC BY 4.0. Воздух по модели CAMS.</string>
-    <string name="about_dwd_title">Предупреждения, пыльца, радар дождя</string>
+    <string name="about_dwd_title">Предупреждения, пыльца, радар, станции</string>
+    <string name="about_airports_title">Погода сейчас вне Германии</string>
+    <string name="about_airports_text">Сводки аэропортов (METAR), Aviation Weather Center, NOAA (aviationweather.gov), в свободном доступе.</string>
     <string name="about_places_title">Поиск места</string>
     <string name="about_places_text">GeoNames (geonames.org), лицензия CC BY 4.0, через сервис геокодирования Open-Meteo.</string>
     <string name="about_dwd_text">Deutscher Wetterdienst (DWD). Указание источника, которого требует лицензия: «Datenbasis: Deutscher Wetterdienst».</string>
@@ -799,7 +801,7 @@
     <string name="radar_title">Ближайшие 2 часа</string>
     <string name="radar_source">Радар DWD</string>
     <string name="radar_raining">Сейчас идёт дождь</string>
-    <string name="radar_dry_drizzle">Радар дождя не видит, по прогнозу морось</string>
+    <string name="radar_dry_drizzle">Радар дождя не видит, но идёт морось</string>
     <string name="radar_until">До %1$s · около %2$s мм</string>
     <string name="radar_loading">Радар загружается…</string>
     <string name="radar_failed">Радар сейчас недоступен</string>

@@ -5,6 +5,7 @@ import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.HourPoint
+import io.github.dumahuch.pogodaapp.weather.RainRules
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
@@ -85,7 +86,7 @@ fun dayPrecipitationKind(totalMm: Double, points: List<HourPoint>, dayCondition:
 }
 
 /** Осадки меньше этого за остаток дня не в счёт: тот же порог, что у строки дня (ниже округляются до «0,0»). */
-const val MIN_NOTICEABLE_MM = 0.05
+const val MIN_NOTICEABLE_MM = RainRules.WET_HOUR_MM
 
 /** Часть суток для подписи осадков: границы по местному времени места, час начала входит, час конца нет. */
 enum class DayPart(val from: Int, val until: Int) {

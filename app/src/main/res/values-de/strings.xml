@@ -382,7 +382,9 @@
     <string name="settings_about_summary">Datenquellen und Lizenzen</string>
     <string name="about_forecast_title">Vorhersage und Luftqualität</string>
     <string name="about_forecast_text">Open-Meteo.com, Lizenz CC BY 4.0. Luftqualität aus dem CAMS-Modell.</string>
-    <string name="about_dwd_title">Warnungen, Pollen, Regenradar</string>
+    <string name="about_dwd_title">Warnungen, Pollen, Radar, Stationen</string>
+    <string name="about_airports_title">Wetter jetzt außerhalb Deutschlands</string>
+    <string name="about_airports_text">Flughafenmeldungen (METAR), Aviation Weather Center, NOAA (aviationweather.gov), gemeinfrei.</string>
     <string name="about_places_title">Ortssuche</string>
     <string name="about_places_text">GeoNames (geonames.org), Lizenz CC BY 4.0, über den Geocoding-Dienst von Open-Meteo.</string>
     <string name="about_dwd_text">Datenbasis: Deutscher Wetterdienst</string>
@@ -793,7 +795,7 @@
     <string name="radar_title">Nächste 2 Stunden</string>
     <string name="radar_source">DWD-Radar</string>
     <string name="radar_raining">Es regnet gerade</string>
-    <string name="radar_dry_drizzle">Radar sieht keinen Regen, laut Vorhersage Nieselregen</string>
+    <string name="radar_dry_drizzle">Radar sieht keinen Regen, aber es nieselt</string>
     <string name="radar_until">Bis %1$s · etwa %2$s mm</string>
     <string name="radar_loading">Radar wird geladen…</string>
     <string name="radar_failed">Radar gerade nicht verfügbar</string>

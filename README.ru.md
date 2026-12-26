@@ -29,6 +29,7 @@
 | Прогноз, качество воздуха | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), бесплатно только для некоммерческого использования |
 | Пыльца, радар, слои карты | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
 | Предупреждения, наблюдения | DWD через [Bright Sky](https://brightsky.dev/) | к данным применяются условия DWD; код Bright Sky под MIT |
+| Погода сейчас вне Германии | Сводки аэропортов (METAR), [Aviation Weather Center, NOAA](https://aviationweather.gov/) | данные правительства США, свободный доступ |
 | Поиск места | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), данные [GeoNames](https://www.geonames.org/) | CC BY 4.0 |
 | Подложка карты | [basemap.de](https://basemap.de/) | © GeoBasis-DE / BKG, CC BY 4.0 |
 

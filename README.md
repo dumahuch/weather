@@ -29,6 +29,7 @@ It is meant for Germany, runs on open data, and is used by the author and his fr
 | Forecast, air quality | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), free for non-commercial use only |
 | Pollen, radar, map layers | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
 | Warnings, current observations | DWD, delivered through [Bright Sky](https://brightsky.dev/) | DWD terms apply to the data; Bright Sky code is MIT |
+| Current weather outside Germany | Airport reports (METAR), [Aviation Weather Center, NOAA](https://aviationweather.gov/) | US government data, public domain |
 | Place search | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), data from [GeoNames](https://www.geonames.org/) | CC BY 4.0 |
 | Base map | [basemap.de](https://basemap.de/) | © GeoBasis-DE / BKG, CC BY 4.0 |
 

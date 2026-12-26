@@ -25,13 +25,13 @@ class RadarStripTest {
 
     @Test
     fun spellIsTheFirstRunAboveTheThresholdWithItsEndAndTotal() {
-        // Кадры с 13:55, текущий 14:05 (0,2, ниже порога); дождь в кадрах 14:10–14:20 по 1,2 мм/ч (три по пять минут = 0,3 мм),
+        // Кадры с 13:55, текущий 14:05 (0,05, ниже порога); дождь в кадрах 14:10–14:20 по 1,2 мм/ч (три по пять минут = 0,3 мм),
         // потом сухо и снова дождь (второй дождь в сумму не идёт).
-        val strip = RadarStrip.of(frames(0.0, 0.0, 0.2, 1.2, 1.2, 1.2, 0.1, 3.0), now)
+        val strip = RadarStrip.of(frames(0.0, 0.0, 0.05, 1.2, 1.2, 1.2, 0.05, 3.0), now)
         val spell = RadarStrip.spell(strip)!!
         assertEquals(Instant.parse("2026-11-22T14:20:00Z"), spell.end)
         assertEquals(0.3, spell.totalMm, 1e-9)
-        assertNull(RadarStrip.spell(RadarStrip.of(frames(0.0, 0.1, 0.3, 0.0), now)))
+        assertNull(RadarStrip.spell(RadarStrip.of(frames(0.0, 0.05, 0.09, 0.0), now)))
     }
 
     @Test
@@ -46,8 +46,8 @@ class RadarStripTest {
 
     @Test
     fun windowWithoutRainIsDryAndOneStrongFrameIsNot() {
-        assertTrue(RadarStrip.isDry(frames(0.0, 0.1, 0.49)))
+        assertTrue(RadarStrip.isDry(frames(0.0, 0.05, 0.09)))
         assertTrue(RadarStrip.isDry(emptyList()))
-        assertEquals(false, RadarStrip.isDry(frames(0.0, 0.5, 0.0)))
+        assertEquals(false, RadarStrip.isDry(frames(0.0, 0.12, 0.0)))
     }
 }

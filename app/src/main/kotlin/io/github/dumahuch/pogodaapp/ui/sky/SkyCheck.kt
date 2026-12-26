@@ -51,6 +51,7 @@ import io.github.dumahuch.pogodaapp.sky.SkyScene
 import io.github.dumahuch.pogodaapp.sky.SkyState
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
+import io.github.dumahuch.pogodaapp.weather.NowTrace
 import io.github.dumahuch.pogodaapp.weather.PollenLevel
 import io.github.dumahuch.pogodaapp.widget.WidgetSizes
 import io.github.dumahuch.pogodaapp.widget.WidgetStyleStore
@@ -127,6 +128,7 @@ internal fun SkyCheckPanel(
     pollenSample: Boolean,
     alertSample: Int,
     placeInfo: String?,
+    trace: NowTrace?,
     onOverride: (SkyOverride) -> Unit,
     onGlassBlur: (Boolean) -> Unit,
     onPollenSample: (Boolean) -> Unit,
@@ -155,6 +157,7 @@ internal fun SkyCheckPanel(
             pollenSample = pollenSample,
             alertSample = alertSample,
             placeInfo = placeInfo,
+            trace = trace,
             onOverride = onOverride,
             onGlassBlur = onGlassBlur,
             onPollenSample = onPollenSample,
@@ -214,6 +217,7 @@ private fun ExpandedPanel(
     pollenSample: Boolean,
     alertSample: Int,
     placeInfo: String?,
+    trace: NowTrace?,
     onOverride: (SkyOverride) -> Unit,
     onGlassBlur: (Boolean) -> Unit,
     onPollenSample: (Boolean) -> Unit,
@@ -253,6 +257,7 @@ private fun ExpandedPanel(
         if (input == null) {
             Text(stringResource(R.string.check_no_forecast), style = pogodaText(13f, 500, color = PanelTextDim))
         }
+        NowSourcesSection(trace)
         // Сразу под шапкой: так ряд виден без прокрутки панели (на медленном эмуляторе прокрутка ненадёжна).
         AlertSection(
             count = alertSample,
@@ -400,21 +405,6 @@ private fun ExpandedPanel(
         WidgetSizeSection()
         StartSection()
     }
-}
-
-/** Скорость запуска по записям системы ([StartTimes]): снимок этой строки заменяет замер с компьютера. */
-@Composable
-private fun StartSection() {
-    val context = LocalContext.current
-    val starts = remember { StartTimes.cold(context) }
-    Caption(stringResource(R.string.check_start_title))
-    Info(
-        if (starts.isEmpty()) {
-            stringResource(R.string.check_start_none)
-        } else {
-            stringResource(R.string.check_start_times, starts.size, StartTimes.median(starts), starts.min(), starts.max())
-        },
-    )
 }
 
 /** Раскладка и размеры каждого виджета (08.12.2026): по ним видно, верно ли оценены клетки рабочего стола. */
@@ -657,12 +647,12 @@ private fun Context.findActivity(): Activity? {
 }
 
 @Composable
-private fun Caption(text: String, modifier: Modifier = Modifier) {
+internal fun Caption(text: String, modifier: Modifier = Modifier) {
     Text(text, style = pogodaText(12f, 700, color = PanelTextDim), modifier = modifier.padding(top = 4.dp))
 }
 
 @Composable
-private fun Info(text: String) {
+internal fun Info(text: String) {
     Text(text, style = pogodaText(12f, 500, color = PanelText, tabular = true))
 }
 

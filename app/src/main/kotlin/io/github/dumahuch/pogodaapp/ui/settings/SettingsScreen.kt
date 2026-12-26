@@ -406,6 +406,7 @@ fun SettingsScreen(
             SourceLine(stringResource(R.string.about_forecast_title), stringResource(R.string.about_forecast_text))
             // Слово в слово по условию лицензии DWD (подпись нужна при любом использовании данных): не переводится.
             SourceLine(stringResource(R.string.about_dwd_title), stringResource(R.string.about_dwd_text))
+            SourceLine(stringResource(R.string.about_airports_title), stringResource(R.string.about_airports_text))
             SourceLine(stringResource(R.string.about_places_title), stringResource(R.string.about_places_text))
             SourceLine(stringResource(R.string.about_updates_title), stringResource(R.string.about_updates_text))
             // Подложка BKG и пометка DWD о переработке (облака пересчитаны и перекрашены): по условиям, не переводится.
