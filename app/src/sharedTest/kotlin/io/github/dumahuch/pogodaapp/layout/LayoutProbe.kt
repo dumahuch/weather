@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Constraints
 import io.github.dumahuch.pogodaapp.ui.home.HOUR_COLUMN_TAG
 
 /** Одна находка в окне: вид («слово разорвано», «обрезано…») и текст, где это случилось. */
@@ -66,7 +68,7 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         val parts = config.getOrNull(SemanticsProperties.Text)
         if (!parts.isNullOrEmpty()) {
             val text = parts.joinToString(" ") { it.text }
-            inspect(node, text, inStrip = insideStrip)
+            inspect(node, text)
             // Текст, не влезший по высоте там, где прокручивать нечего, пропадает без следа.
             // В горизонтальной ленте то, что уехало за край, проверять нечем: оно покажется при листании.
             val scrolledAway = insideStrip && node.boundsInRoot.width < node.size.width - 1f
@@ -113,20 +115,19 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
 
     private fun inkBottom(layout: TextLayoutResult): Float = layout.getLineBaseline(layout.lineCount - 1)
 
-    private fun inspect(node: SemanticsNode, text: String, inStrip: Boolean) {
+    private fun inspect(node: SemanticsNode, text: String) {
         val bounds = node.boundsInRoot
         // Страница «Завтра» за краем блока погоды: её коробка пуста, пока до неё не долистали.
         if (!bounds.isEmpty && (bounds.right > windowRight + 1f || bounds.left < windowLeft - 1f)) findings += LayoutFinding("OUTSIDE", text)
         val results = mutableListOf<TextLayoutResult>()
         val getter = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return
         if (!getter(results) || results.isEmpty()) return
-        val layout = results[0]
+        val layout = asShown(results[0], node.size.width)
         // Для наезда берём буквы, а не коробку строки: запас строки над буквами и хвосты под линией у крупных цифр
         // («8°» на «Главной») заходят на соседний текст законно.
         labels += text to Rect(bounds.left, bounds.top + inkTop(layout), bounds.right, bounds.top + inkBottom(layout))
         // Только однострочные: у перенесённых края строк разные, а соседство по строкам видно по каждой отдельно.
-        // Лента «По часам» не в счёт: колонки там проверяются своей находкой (TIGHT), а края строк у них считаются неверно.
-        if (!inStrip && !bounds.isEmpty && layout.lineCount == 1 && text.isNotBlank()) {
+        if (!bounds.isEmpty && layout.lineCount == 1 && text.isNotBlank()) {
             inks += text to Rect(bounds.left + layout.getLineLeft(0), bounds.top + inkTop(layout), bounds.left + layout.getLineRight(0), bounds.top + inkBottom(layout))
         }
         val full = layout.layoutInput.text.text
@@ -138,9 +139,26 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
             }
         }
         if ((0 until layout.lineCount).any { layout.isLineEllipsized(it) }) findings += LayoutFinding("ELLIPSIS", full)
-        // Видимая часть последней строки короче текста: конец съеден без многоточия. Ширина разметки здесь не проверяется:
-        // дерево доступности отдаёт её собранной заново, и она срабатывает на целом тексте.
+        // Видимая часть последней строки короче текста: конец съеден без многоточия.
         if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length) findings += LayoutFinding("TRUNC", full)
+    }
+
+    /**
+     * Разметка той ширины, что на экране. Дерево доступности отдаёт её собранной заново и с ограничениями последнего замера:
+     * после замера по самому длинному слову (ряды плиток, карточка «Сейчас») она уже настоящей и даёт ложные находки.
+     */
+    private fun asShown(layout: TextLayoutResult, width: Int): TextLayoutResult {
+        if (width <= 0 || layout.size.width == width) return layout
+        val input = layout.layoutInput
+        return TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection, cacheSize = 0).measure(
+            text = input.text,
+            style = input.style,
+            overflow = input.overflow,
+            softWrap = input.softWrap,
+            maxLines = input.maxLines,
+            placeholders = input.placeholders,
+            constraints = Constraints(minWidth = width, maxWidth = width),
+        )
     }
 
     /** Одна строка итога для окна: прокрутка, высоты плиток в dp, находки по видам с примером. */

@@ -101,7 +101,7 @@ class ScreensLayoutTest : LayoutTestBase() {
     )
 
     /**
-     * То, что не видно по тексту (S25 Ultra, 24.12.2026): при обычном шрифте на окне от 360 dp показатели не должны
+     * То, что не видно по тексту (S25 Ultra, 24.12.2026): при обычном шрифте на телефоне от 360 dp показатели не должны
      * уходить столбиком, а на высоком окне цифры температуры не должны сжиматься без предупреждений.
      */
     private fun homeFindings(root: SemanticsNode, case: LayoutCase): List<LayoutFinding> {
@@ -121,7 +121,8 @@ class ScreensLayoutTest : LayoutTestBase() {
     }
 
     private fun captionsStacked(root: SemanticsNode, case: LayoutCase): List<LayoutFinding> {
-        if (case.fontScale != 1.0f || case.window.widthDp < 360) return emptyList()
+        // В две колонки (от 600 dp) боковой столбец бывает уже телефона: там столбики законны.
+        if (case.fontScale != 1.0f || case.window.widthDp !in 360..599) return emptyList()
         val stacked = all(root).count { it.config.getOrNull(SemanticsProperties.TestTag) == CAPTIONS_STACKED_TAG }
         return if (stacked > 0) listOf(LayoutFinding("STACKED", "$stacked")) else emptyList()
     }
