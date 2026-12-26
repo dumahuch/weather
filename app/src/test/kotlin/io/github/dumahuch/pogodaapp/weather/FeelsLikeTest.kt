@@ -49,9 +49,7 @@ class FeelsLikeTest {
     }
 
     @Test
-    fun moistureFormulasAgreeWithTables() {
-        assertEquals(9.3, Moisture.dewPoint(20.0, 50.0), 0.2)
-        assertEquals(50.0, Moisture.humidity(20.0, 9.3), 1.0)
+    fun wetBulbAgreesWithTheArticle() {
         // Пример из статьи Стулла: 20° и 50 % дают 13,7°.
         assertEquals(13.7, Moisture.wetBulb(20.0, 50.0), 0.05)
         assertEquals("в насыщенном воздухе почти сама температура", 1.0, Moisture.wetBulb(1.0, 99.0), 0.3)

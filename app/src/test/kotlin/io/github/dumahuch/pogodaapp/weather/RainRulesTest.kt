@@ -12,13 +12,12 @@ class RainRulesTest {
 
     private fun frames(vararg mm: Double) = mm.mapIndexed { i, v -> RadarFrame(now.minusSeconds(300L * (mm.size - 1 - i)), v) }
 
-    private fun <T> near(value: T, km: Double = 5.0) = Reading(value, km * 1000, 50.0)
+    private fun <T> near(value: T, km: Double = 5.0) = Reading(value, km * 1000)
 
     private fun station(
         weather: StationWeather? = StationWeather.Dry,
         rain10: Double? = 0.0,
         rain60: Double? = 0.0,
-        visibility: Double? = 8_000.0,
         km: Double = 5.0,
         minutes: Long = 15,
         airport: Boolean = false,
@@ -28,11 +27,10 @@ class RainRulesTest {
         weather = weather?.let { near(it, km) },
         rain10Mm = rain10?.let { near(it, km) },
         rain60Mm = rain60?.let { near(it, km) },
-        visibilityM = visibility?.let { near(it, km) },
     )
 
-    private fun says(model: Condition, radar: List<RadarFrame>? = null, station: StationNow? = null, wetBulb: Double? = 6.0, drizzle: Boolean = false, mm: Double? = null) =
-        RainRules.now(model, drizzle, mm, radar, station, wetBulb, now)
+    private fun says(model: Condition, radar: List<RadarFrame>? = null, station: StationNow? = null, wetBulb: Double? = 6.0, drizzle: Boolean = false, mm: Double? = null, near: Boolean = false) =
+        RainRules.now(model, drizzle, mm, near, radar, station, wetBulb, now)
 
     @Test
     fun weakestRadarSignalInTwoFramesIsRain() {
@@ -52,47 +50,56 @@ class RainRulesTest {
     }
 
     @Test
-    fun stationSeesDrizzleThatTheGaugeMisses() {
-        assertEquals(Wet.Yes, RainRules.station(station(StationWeather.Rain), now))
-        assertEquals(Wet.Yes, RainRules.station(station(weather = null, rain10 = 0.03), now))
-        assertEquals("видно на 46 км: ошибка датчика", Wet.Unknown, RainRules.station(station(StationWeather.Rain, visibility = 46_000.0), now))
+    fun stationIsWetOnlyWhenItsGaugeMeasuredSomething() {
+        assertEquals(Wet.Yes, RainRules.station(station(StationWeather.Rain, rain10 = 0.03), now))
+        assertEquals("один датчик: у места мокро лишь в 15–21 % случаев", Wet.Unknown, RainRules.station(station(StationWeather.Rain), now))
         assertEquals(Wet.No, RainRules.station(station(), now))
         assertEquals(Wet.No, RainRules.station(station(StationWeather.Fog), now))
         assertEquals("дождь был, но час назад", Wet.No, RainRules.station(station(StationWeather.Dry, rain60 = 0.4), now))
-        assertEquals("без датчика и осадкомера неизвестно", Wet.Unknown, RainRules.station(station(weather = null, rain10 = null, rain60 = null), now))
+        assertEquals("без датчика решает осадкомер", Wet.No, RainRules.station(station(weather = null), now))
+        assertEquals("нет ни датчика, ни осадкомера", Wet.Unknown, RainRules.station(station(weather = null, rain10 = null, rain60 = null), now))
     }
 
     @Test
     fun oldAndDistantStationsSayNothing() {
-        assertEquals(Wet.Unknown, RainRules.station(station(StationWeather.Rain, minutes = 46), now))
-        assertEquals(Wet.Unknown, RainRules.station(station(StationWeather.Rain, km = 21.0), now))
-        assertEquals("аэропорты пишут реже", Wet.Yes, RainRules.station(station(StationWeather.Rain, minutes = 60, airport = true, rain10 = null, rain60 = null, visibility = null), now))
+        assertEquals(Wet.Unknown, RainRules.station(station(minutes = 46), now))
+        assertEquals(Wet.Unknown, RainRules.station(station(km = 21.0), now))
+        assertEquals("аэропорты пишут реже", Wet.No, RainRules.station(station(minutes = 60, airport = true, rain10 = null, rain60 = null), now))
         assertEquals(Wet.Unknown, RainRules.station(null, now))
     }
 
     @Test
-    fun drizzleOutsideIsNotCalledDry() {
-        val seen = says(Condition.Cloudy, frames(0.0, 0.0), station(StationWeather.Rain))
+    fun measuredRainCountsWhenTheForecastExpectsRainAroundNow() {
+        val gauge = station(StationWeather.Rain, rain10 = 0.05, rain60 = 0.1)
+        val seen = says(Condition.Cloudy, frames(0.0, 0.0), gauge, near = true)
         assertEquals(Condition.Rain, seen.condition)
-        assertTrue(seen.drizzle)
-        assertTrue(seen.mmPerHour!! > 0)
-        assertFalse(seen.confirmedDry)
+        assertTrue("радар не видит: морось", seen.drizzle)
+        assertEquals(0.3, seen.mmPerHour!!, 1e-9)
+        assertEquals("прогноз сух весь день", Condition.Cloudy, says(Condition.Cloudy, frames(0.0, 0.0), gauge).condition)
+        assertEquals("ливень прошёл у станции", Condition.Partly, says(Condition.Partly, frames(0.0, 0.0), station(StationWeather.Rain, rain10 = 1.5), near = true).condition)
     }
 
     @Test
-    fun showerAtTheStationIsNotDrizzleHere() {
-        val seen = says(Condition.Partly, frames(0.0, 0.0), station(StationWeather.Rain, rain10 = 1.5, rain60 = 1.5))
-        assertEquals(Condition.Partly, seen.condition)
+    fun stationSensorAloneKeepsTheForecastEitherWay() {
+        val sensor = station(StationWeather.Rain)
+        assertEquals(Condition.Cloudy, says(Condition.Cloudy, frames(0.0, 0.0), sensor, near = true).condition)
+        val rain = says(Condition.Rain, frames(0.0, 0.0), sensor, drizzle = true, mm = 0.1)
+        assertEquals("морось прогноза не отменяется", Condition.Rain, rain.condition)
+        assertTrue(rain.drizzle)
     }
 
     @Test
-    fun forecastRainIsCancelledOnlyByRadarTogetherWithTheStation() {
-        assertEquals("нули пропавшего радара", Condition.Rain, says(Condition.Rain, frames(0.0, 0.0), mm = 0.8).condition)
-        assertEquals("станция не видит соседнюю тучу", Condition.Rain, says(Condition.Rain, null, station(), mm = 0.8).condition)
+    fun dryStationCancelsForecastRainUnlessRadarSeesIt() {
+        val radarLess = says(Condition.Rain, null, station(), mm = 0.8)
+        assertEquals("так и было в 77 % случаев", Condition.Cloudy, radarLess.condition)
+        assertFalse(radarLess.confirmedDry)
         val both = says(Condition.Rain, frames(0.0, 0.0), station(), mm = 0.8)
         assertEquals(Condition.Cloudy, both.condition)
         assertTrue(both.confirmedDry)
+        assertEquals("радар видит дождь", Condition.Rain, says(Condition.Rain, frames(0.4, 0.4), station(), mm = 0.8).condition)
+        assertEquals("нули пропавшего радара без станции", Condition.Rain, says(Condition.Rain, frames(0.0, 0.0), mm = 0.8).condition)
         assertEquals("гроза остаётся грозой", Condition.Storm, says(Condition.Storm, frames(0.0, 0.0), station()).condition)
+        assertEquals("аэропорт за границей", Condition.Cloudy, says(Condition.Rain, null, station(airport = true, rain10 = null, rain60 = null)).condition)
     }
 
     @Test
@@ -102,15 +109,6 @@ class RainRulesTest {
         assertFalse(seen.drizzle)
         assertEquals(1.2, seen.mmPerHour!!, 1e-9)
         assertTrue("морось прогноза и радара", says(Condition.Rain, frames(0.12, 0.12), drizzle = true).drizzle)
-    }
-
-    @Test
-    fun airportNamesDrizzleItself() {
-        fun airport(weather: StationWeather) = station(weather, rain10 = null, rain60 = null, visibility = null, airport = true)
-        assertTrue(says(Condition.Cloudy, null, airport(StationWeather.Drizzle)).drizzle)
-        val rain = says(Condition.Cloudy, null, airport(StationWeather.Rain))
-        assertEquals(Condition.Rain, rain.condition)
-        assertFalse(rain.drizzle)
     }
 
     @Test

@@ -35,13 +35,12 @@ class BrightSkyStationClient(
 }
 
 /**
- * Разбор ответа `/current_weather`: `{"weather":{…,"fallback_source_ids":{поле:id}},"sources":[{"id","distance","height"},…]}`.
+ * Разбор ответа `/current_weather`: `{"weather":{…,"fallback_source_ids":{поле:id}},"sources":[{"id","distance"},…]}`.
  * Чего нет у ближайшей станции, сервис берёт у следующей, поэтому у каждого показания своё расстояние (в Ганновере осадкомер в
  * 5,4 км, а температура и облачность в 11,1). Повреждённый ответ даёт null.
  */
 object StationParser {
     private const val KELVIN = 273.15
-    private const val PA_IN_HPA = 100.0
 
     fun parse(json: String): StationNow? = if (JsonGuard.tooDeep(json)) null else try {
         val root = JSONObject(json)
@@ -58,7 +57,7 @@ object StationParser {
         fun sourceOf(key: String) = sources[fallback?.opt(key) ?: weather.opt("source_id")]
         fun <T> from(key: String, value: T): Reading<T> {
             val source = sourceOf(key)
-            return Reading(value, source?.let { number(it, "distance") }, source?.let { number(it, "height") })
+            return Reading(value, source?.let { number(it, "distance") })
         }
         fun reading(key: String, convert: (Double) -> Double? = { it }): Reading<Double>? =
             number(weather, key)?.let(convert)?.let { from(key, it) }
@@ -68,8 +67,6 @@ object StationParser {
             name = (sourceOf("temperature")?.opt("station_name") as? String)?.take(MAX_NAME),
             weather = weatherOf(weather.opt("condition"))?.let { from("condition", it) },
             temperatureC = reading("temperature") { it - KELVIN },
-            humidity = reading("relative_humidity") { it.coerceIn(0.0, 100.0) },
-            pressureHpa = reading("pressure_msl") { it / PA_IN_HPA },
             coverPercent = reading("cloud_cover") { it.coerceIn(0.0, 100.0) },
             visibilityM = amount("visibility"),
             rain10Mm = amount("precipitation_10"),

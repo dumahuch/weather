@@ -38,7 +38,7 @@ class AppLaunchTest {
         FakeWeb.asked.clear()
         FakeWeb.online = true
         FakeWeb.weatherCode = RAIN
-        FakeWeb.drizzleOutside = false
+        FakeWeb.weakRainOutside = false
         // Разрешение на уведомления не выдаётся: их окно система покажет сама, приложение работает и так.
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         places.setLocationEnabled(true)
@@ -96,21 +96,20 @@ class AppLaunchTest {
         }
     }
 
-    /** На улице морось, а прогноз и радар сухие (Дима 23.12.2026): станция должна дойти до шапки, страниц и карточки радара. */
+    /** Прогноз сух, а радар видит слабый дождь (Дима 23.12.2026: «показывает сухо, а на улице морось»): шапка, страница и карточка согласны. */
     @Test
-    fun drizzleOutsideIsShownEverywhere() {
+    fun weakRainOutsideIsShownEverywhere() {
         FakeWeb.weatherCode = CLOUDY
-        FakeWeb.drizzleOutside = true
+        FakeWeb.weakRainOutside = true
         AppRobot().use { robot ->
-            robot.waitFor(text(R.string.wx_drizzle))
-            robot.waitFor("11°")
+            robot.waitFor("${text(R.string.wx_rain)}:")
             robot.frames(WEATHER_FRAMES)
-            robot.draw("now-drizzle")
-            robot.click("${text(R.string.wx_drizzle)}:")
+            robot.draw("now-weak-rain")
+            robot.click("${text(R.string.wx_rain)}:")
             robot.waitForHeading(text(R.string.tile_precipitation))
-            robot.waitFor(text(R.string.radar_dry_drizzle))
+            robot.waitFor(text(R.string.radar_raining))
             robot.frames(PAGE_FRAMES)
-            robot.draw("now-drizzle-page")
+            robot.draw("now-weak-rain-page")
         }
     }
 

@@ -9,6 +9,7 @@ import io.github.dumahuch.pogodaapp.location.LocationSource
 import io.github.dumahuch.pogodaapp.location.PlaceNamer
 import io.github.dumahuch.pogodaapp.location.PollenRegionLocator
 import io.github.dumahuch.pogodaapp.places.PlaceSuggestion
+import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import io.github.dumahuch.pogodaapp.weather.Observation
 import io.github.dumahuch.pogodaapp.weather.Reading
@@ -112,7 +113,7 @@ class HomeViewModelAlertsTest {
         worker = dispatcher,
     )
 
-    /** Станция теплее прогноза, адрес спрошенного места запоминается. */
+    /** Станция видит сплошные облака при ясном прогнозе, адрес спрошенного места запоминается. */
     private class Observer(private val now: Instant) : ObservationSource {
         val asked = ArrayList<GeoPoint>()
 
@@ -121,7 +122,7 @@ class HomeViewModelAlertsTest {
         override suspend fun observe(latitude: Double, longitude: Double, now: Instant): Observation {
             asked += GeoPoint(latitude, longitude)
             if (silentAt?.latitude == latitude) awaitCancellation()
-            val station = StationNow(this.now, weather = Reading(StationWeather.Dry, 5_000.0, null), temperatureC = Reading(14.7, 5_000.0, null))
+            val station = StationNow(this.now, weather = Reading(StationWeather.Dry, 5_000.0), coverPercent = Reading(100.0, 5_000.0))
             return Observation(latitude, longitude, now, station, null)
         }
     }
@@ -138,10 +139,10 @@ class HomeViewModelAlertsTest {
         model.onResumed(permissionGranted = true)
         assertEquals(1, observer.asked.size)
         val content = model.content()
-        assertTrue("${content.forecast.current.temperature}", content.forecast.current.temperature > 14.0)
-        assertEquals(content.forecast.current.temperature, content.strip.first().temperature, 0.0)
+        assertEquals(Condition.Cloudy, content.forecast.current.condition)
+        assertEquals(Condition.Cloudy, content.strip.first().condition)
         assertEquals(RadarView.Failed, content.radar)
-        assertNotNull(content.trace!!.temperatureShift)
+        assertNotNull(content.trace!!.station)
         assertEquals(1, kept.size)
         model.onMinute(permissionGranted = true)
         assertEquals("раньше пяти минут не спрашивает", 1, observer.asked.size)
@@ -161,7 +162,7 @@ class HomeViewModelAlertsTest {
         assertEquals(RadarView.Loading, model.content().radar)
         model.preview(PlaceSuggestion("Berlin", null, null, "DE", 52.52, 13.4))
         assertEquals(listOf(hannover.latitude, 52.52), observer.asked.map { it.latitude })
-        assertNotNull(model.content().trace!!.temperatureShift)
+        assertNotNull(model.content().trace!!.station)
     }
 
     private fun HomeViewModel.content(): HomeUiState.Content {

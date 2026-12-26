@@ -9,11 +9,8 @@ import io.github.dumahuch.pogodaapp.weather.HourDetails
 import io.github.dumahuch.pogodaapp.weather.HourPoint
 import io.github.dumahuch.pogodaapp.weather.Observation
 import io.github.dumahuch.pogodaapp.weather.Place
-import io.github.dumahuch.pogodaapp.weather.Reading
-import io.github.dumahuch.pogodaapp.weather.StationNow
-import io.github.dumahuch.pogodaapp.weather.StationWeather
+import io.github.dumahuch.pogodaapp.weather.RadarFrame
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -170,11 +167,11 @@ class WidgetModelTest {
     }
 
     @Test
-    fun widgetShowsWhatTheStationSeesOnlyForItsOwnPlace() {
+    fun widgetShowsWhatTheRadarSeesOnlyForItsOwnPlace() {
         val dry = forecast(listOf(day(0, 9.0, 3.0)))
-        val rain = StationNow(now.minusSeconds(600), weather = Reading(StationWeather.Rain, 5_000.0, null))
-        val seen = Observation(place.latitude, place.longitude, now, rain, null)
-        assertTrue(WidgetModels.ofStored(place, dry, now, seen)!!.drizzle)
-        assertFalse(WidgetModels.ofStored(place, dry, now, seen.copy(latitude = place.latitude + 0.2))!!.drizzle)
+        val frames = listOf(RadarFrame(now.minusSeconds(300), 0.4), RadarFrame(now, 0.4))
+        val seen = Observation(place.latitude, place.longitude, now, null, frames)
+        assertEquals(Condition.Rain, WidgetModels.ofStored(place, dry, now, seen)!!.condition)
+        assertEquals(WidgetModels.ofStored(place, dry, now), WidgetModels.ofStored(place, dry, now, seen.copy(latitude = place.latitude + 0.2)))
     }
 }

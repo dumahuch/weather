@@ -2,7 +2,6 @@ package io.github.dumahuch.pogodaapp.data
 
 import io.github.dumahuch.pogodaapp.location.GeoPoint
 import io.github.dumahuch.pogodaapp.location.distanceKm
-import io.github.dumahuch.pogodaapp.weather.Moisture
 import io.github.dumahuch.pogodaapp.weather.Reading
 import io.github.dumahuch.pogodaapp.weather.StationNow
 import io.github.dumahuch.pogodaapp.weather.StationWeather
@@ -76,16 +75,13 @@ object AirportParser {
     private fun read(report: JSONObject, distanceM: Double): StationNow? {
         val at = number(report, "obsTime")?.toLong()?.let(Instant::ofEpochSecond) ?: return null
         val temperature = number(report, "temp") ?: return null
-        val height = number(report, "elev")
-        fun <T : Any> reading(value: T?): Reading<T>? = value?.let { Reading(it, distanceM, height) }
+        fun <T : Any> reading(value: T?): Reading<T>? = value?.let { Reading(it, distanceM) }
         return StationNow(
             at = at,
             name = (report.opt("icaoId") as? String)?.take(4),
             airport = true,
             weather = reading(weatherOf(report.opt("wxString") as? String, report)),
             temperatureC = reading(temperature),
-            humidity = reading(number(report, "dewp")?.let { Moisture.humidity(temperature, it) }),
-            pressureHpa = reading(number(report, "slp") ?: number(report, "altim")),
             coverPercent = reading(COVER[report.opt("cover")]),
         )
     }

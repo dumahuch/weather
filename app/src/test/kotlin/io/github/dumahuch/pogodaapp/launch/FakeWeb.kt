@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 /**
  * Интернет для запуска приложения в проверке: все адреса https отвечает эта заглушка, наружу ничего не уходит, итог не
  * зависит от сети и настоящей погоды. Отвечает только прогноз, остальные источники «недоступны»: приложение должно
- * работать и так; [drizzleOutside] добавляет станцию и радар. [online] ложь: сети нет совсем.
+ * работать и так; [weakRainOutside] добавляет станцию и радар. [online] ложь: сети нет совсем.
  */
 internal object FakeWeb {
     @Volatile
@@ -25,9 +25,9 @@ internal object FakeWeb {
     @Volatile
     var weatherCode = 3
 
-    /** Станция и радар DWD отвечают: на улице морось, которой нет ни в прогнозе, ни на радаре. */
+    /** Станция и радар DWD отвечают: идёт самый слабый дождь, который радар умеет показать, а в прогнозе его нет. */
     @Volatile
-    var drizzleOutside = false
+    var weakRainOutside = false
 
     /** Какие адреса спросили. */
     val asked = ConcurrentLinkedQueue<String>()
@@ -51,8 +51,8 @@ internal object FakeWeb {
             if (!online) throw IOException("no network")
             when {
                 url.host == "api.open-meteo.com" -> forecast(Instant.now(), weatherCode)
-                drizzleOutside && url.path == "/current_weather" -> drizzlingStation(Instant.now())
-                drizzleOutside && url.path == "/radar" -> dryRadar(Instant.now())
+                weakRainOutside && url.path == "/current_weather" -> wetStation(Instant.now())
+                weakRainOutside && url.path == "/radar" -> weakRadar(Instant.now())
                 else -> throw IOException("this source is down")
             }.toByteArray()
         }
@@ -65,15 +65,15 @@ internal object FakeWeb {
         override fun getContentLengthLong(): Long = body.size.toLong()
     }
 
-    private fun drizzlingStation(now: Instant) = """{"weather":{"source_id":1,"timestamp":"${now.minusSeconds(600)}","condition":"rain",""" +
-        """"precipitation_10":0.0,"precipitation_60":0.0,"visibility":4300,"cloud_cover":100,"temperature":284.15,"relative_humidity":97,""" +
-        """"pressure_msl":101500},"sources":[{"id":1,"station_name":"Hannover","distance":5400.0,"height":55.0}]}"""
+    private fun wetStation(now: Instant) = """{"weather":{"source_id":1,"timestamp":"${now.minusSeconds(600)}","condition":"rain",""" +
+        """"precipitation_10":0.0,"precipitation_60":0.0,"visibility":4300,"cloud_cover":100,"temperature":281.35},""" +
+        """"sources":[{"id":1,"station_name":"Hannover","distance":5400.0}]}"""
 
-    private fun dryRadar(now: Instant): String {
+    private fun weakRadar(now: Instant): String {
         val first = now.epochSecond / 300 * 300 - 900
-        val dry = "[[0,0,0],[0,0,0],[0,0,0]]"
+        val weak = "[[1,1,1],[1,1,1],[1,1,1]]"
         return (0..27).joinToString(",", """{"radar":[""", "]}") {
-            """{"timestamp":"${Instant.ofEpochSecond(first + it * 300)}","precipitation_5":$dry}"""
+            """{"timestamp":"${Instant.ofEpochSecond(first + it * 300)}","precipitation_5":$weak}"""
         }
     }
 
@@ -126,7 +126,7 @@ internal object FakeWeb {
         )
         val current = """"time":${now.epochSecond / 900 * 900},"interval":900,"temperature_2m":$temperature,""" +
             """"precipitation":${if (wet) 0.35 else 0.0},"relative_humidity_2m":80,"wind_speed_10m":18.0,"weather_code":$code,"is_day":1,"cloud_cover":80"""
-        return """{"timezone":"Europe/Berlin","elevation":55.0,"utc_offset_seconds":3600,"current":{$current},""" +
+        return """{"timezone":"Europe/Berlin","utc_offset_seconds":3600,"current":{$current},""" +
             """"hourly":{${hourFields.entries.joinToString(",") { (k, v) -> "\"$k\":${hourly(v)}" }}},""" +
             """"daily":{${dayFields.entries.joinToString(",") { (k, v) -> "\"$k\":${daily(v)}" }}}}"""
     }

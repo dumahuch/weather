@@ -7,8 +7,8 @@ import kotlin.math.abs
 /** Что видит датчик погоды станции. Морось отдельно называют только аэропорты: у станций DWD она приходит как [Rain]. */
 enum class StationWeather { Dry, Fog, Drizzle, Rain, Sleet, Snow, Hail, Storm }
 
-/** Одно показание и откуда оно: у ответа о погоде сейчас разные поля приходят от разных станций. */
-data class Reading<out T>(val value: T, val distanceM: Double?, val heightM: Double?)
+/** Одно показание и как далеко его станция: у ответа о погоде сейчас разные поля приходят от разных станций. */
+data class Reading<out T>(val value: T, val distanceM: Double?)
 
 /** Ближайшие станции прямо сейчас: DWD в Германии, [airport] аэропорт за её пределами. Любого показания может не быть. */
 data class StationNow(
@@ -16,9 +16,8 @@ data class StationNow(
     val name: String? = null,
     val airport: Boolean = false,
     val weather: Reading<StationWeather>? = null,
+    /** Только для сравнения с прогнозом на экране проверки ([NowForecast]: почему не для показа). */
     val temperatureC: Reading<Double>? = null,
-    val humidity: Reading<Double>? = null,
-    val pressureHpa: Reading<Double>? = null,
     val coverPercent: Reading<Double>? = null,
     val visibilityM: Reading<Double>? = null,
     val rain10Mm: Reading<Double>? = null,

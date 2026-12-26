@@ -111,8 +111,6 @@ data class Forecast(
     val days: List<DayForecast> = emptyList(),
     /** Часовые значения для «Подробно». Пусто у прогноза в старом формате (до 0.4.0), пока он не обновится. */
     val hourDetails: List<HourDetails> = emptyList(),
-    /** Высота места над морем, м, для которой посчитаны температуры: станция бывает выше или ниже. */
-    val elevationM: Double? = null,
 ) {
     /** Значения часа, в который попадает [now]; если [now] раньше всех данных, первого часа. */
     fun detailsAt(now: Instant): HourDetails? {

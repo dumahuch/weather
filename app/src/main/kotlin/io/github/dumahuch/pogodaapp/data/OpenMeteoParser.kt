@@ -39,7 +39,6 @@ object OpenMeteoParser {
                 hours = parseHours(root.getJSONObject("hourly")),
                 days = parseDays(root.getJSONObject("daily"), zone),
                 hourDetails = parseHourDetails(root.getJSONObject("hourly")),
-                elevationM = if (root.isNull("elevation")) null else root.getDouble("elevation"),
             )
         } catch (e: JSONException) {
             throw ForecastException("Open-Meteo response not parsed: ${e.message}", e)

@@ -29,7 +29,7 @@ class AirportClientTest {
     }
 
     @Test
-    fun nearestAirportWithItsDistanceAndHeight() {
+    fun nearestAirportWithItsDistance() {
         val list = "[${report(id = "LTFJ", lat = 40.9, lon = 29.31)},${report()}]"
         val now = AirportParser.parse(list, 41.2, 28.8)!!
         assertEquals("LTFM", now.name)
@@ -37,9 +37,6 @@ class AirportClientTest {
         assertEquals(Instant.parse("2026-12-26T15:20:00Z"), now.at)
         assertEquals(7.0, now.temperatureC!!.value, 0.0)
         assertEquals(8_300.0, now.temperatureC.distanceM!!, 300.0)
-        assertEquals(99.0, now.temperatureC.heightM!!, 0.0)
-        assertEquals(87.0, now.humidity!!.value, 1.0)
-        assertEquals(1022.0, now.pressureHpa!!.value, 0.0)
         assertEquals(75.0, now.coverPercent!!.value, 0.0)
         assertEquals(StationWeather.Rain, now.weather!!.value)
         assertNull("осадкомера в сводке нет", now.rain10Mm)

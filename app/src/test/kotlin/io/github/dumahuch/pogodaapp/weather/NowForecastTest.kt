@@ -16,7 +16,7 @@ class NowForecastTest {
     private val now = Instant.parse("2026-12-26T09:20:00Z")
     private val start = Instant.parse("2026-12-26T00:00:00Z")
 
-    private fun forecast(condition: Condition = Condition.Cloudy, drizzle: Boolean = false, mm: Double = 0.0, elevation: Double? = 50.0): Forecast {
+    private fun forecast(condition: Condition = Condition.Cloudy, drizzle: Boolean = false, mm: Double = 0.0): Forecast {
         val hours = (0 until 72).map {
             HourPoint(start.plusSeconds(it * 3600L), 5.0, condition, isDay = true, precipitationMm = mm, cloudCover = 85, precipitationProbability = 40, drizzle = drizzle)
         }
@@ -29,20 +29,17 @@ class NowForecastTest {
                 DayForecast(LocalDate.of(2026, 12, 26).plusDays(it), condition, 6.0, 3.0, mm * 24, 40, 12.0, 20.0, 0.5, null, null)
             },
             hourDetails = hours.map { HourDetails(it.time, 80, 1010.0, 20_000.0, 10.0, 200, 18.0, 0.0, 2.8, 1.8, 40, 40, 20) },
-            elevationM = elevation,
         )
     }
 
-    private fun <T> read(value: T, km: Double = 5.0, height: Double? = 50.0) = Reading(value, km * 1000, height)
+    private fun <T> read(value: T, km: Double = 5.0) = Reading(value, km * 1000)
 
     private fun seen(station: StationNow? = null, radar: List<RadarFrame>? = null) = Observation(52.37, 9.73, now, station, radar)
 
-    private fun dry(temperature: Reading<Double>? = null, minutes: Long = 0, cover: Double? = null, humidity: Double? = null, pressure: Double? = null) = StationNow(
-        at = now.minusSeconds(minutes * 60),
+    private fun dry(cover: Double? = null) = StationNow(
+        at = now.minusSeconds(600),
         weather = read(StationWeather.Dry),
-        temperatureC = temperature,
-        humidity = humidity?.let { read(it) },
-        pressureHpa = pressure?.let { read(it) },
+        temperatureC = read(9.0),
         coverPercent = cover?.let { read(it) },
         rain10Mm = read(0.0),
         rain60Mm = read(0.0),
@@ -64,43 +61,21 @@ class NowForecastTest {
     }
 
     @Test
-    fun stationTemperatureFadesOverSixHours() {
-        val live = at(forecast(), seen(dry(read(8.0))))
-        assertEquals(8.0, live.current.temperature, 1e-9)
-        val strip = live.strip(now)
-        assertEquals(8.0, strip[0].temperature, 1e-9)
-        assertTrue(strip.zipWithNext().take(7).all { (a, b) -> a.temperature >= b.temperature })
-        assertTrue(strip[3].temperature in 5.5..7.5)
-        assertEquals("через шесть часов только прогноз", 5.0, strip[7].temperature, 1e-9)
-        assertTrue("на улице теплее «максимума» не бывает", live.today.max >= 8.0 && live.days[0].max >= 8.0)
+    fun stationDoesNotTouchTemperatureHumidityAndPressure() {
+        // Замер 26.12.2026: модель для места точнее соседней станции (0,49° против 0,58°).
+        val live = at(forecast(), seen(dry()))
+        assertEquals(5.0, live.current.temperature, 0.0)
+        assertEquals(80, live.detailsAt(now)!!.humidity)
+        assertEquals(1010.0, live.detailsAt(now)!!.pressureHpa!!, 0.0)
+    }
+
+    @Test
+    fun nowIsNeverOutsideTheDayRange() {
+        val live = at(forecast().let { it.copy(current = it.current.copy(temperature = 8.0)) }, null)
+        assertEquals(DayRange(8.0, 3.0), live.today)
+        assertEquals(8.0, live.days[0].max, 0.0)
         assertEquals("завтра не тронуто", 6.0, live.days[1].max, 0.0)
-        assertTrue("ощущается от поправленной", live.current.feelsLike > 5.0)
-    }
-
-    @Test
-    fun stationHeightIsTakenIntoAccount() {
-        val live = at(forecast(elevation = 50.0), seen(dry(read(8.0, height = 150.0))))
-        assertEquals("станция на 100 м выше: у места теплее", 8.65, live.current.temperature, 1e-9)
-    }
-
-    @Test
-    fun unfitStationsDoNotTouchTheTemperature() {
-        fun temperature(station: StationNow) = at(forecast(), seen(station)).current.temperature
-        assertEquals("далеко", 5.0, temperature(dry(read(8.0, km = 21.0))), 1e-9)
-        assertEquals("на горе", 5.0, temperature(dry(read(8.0, height = 1_140.0))), 1e-9)
-        assertEquals("старая запись", 5.0, temperature(dry(read(8.0), minutes = 50)), 1e-9)
-        assertEquals("сбой датчика", 5.0, temperature(dry(read(25.0))), 1e-9)
-    }
-
-    @Test
-    fun humidityAndPressureOnPagesComeFromTheStation() {
-        val live = at(forecast(), seen(dry(humidity = 95.0, pressure = 1013.0)))
-        val details = live.detailsAt(now)!!
-        assertEquals(95, details.humidity)
-        assertEquals(1013.0, details.pressureHpa!!, 1e-9)
-        assertEquals(4.3, details.dewPointC!!, 0.1)
-        assertEquals("ветер соседней станции месту не подходит", 10.0, details.windKmh!!, 0.0)
-        assertEquals(80, live.detailsAt(now.plusSeconds(8 * 3600))!!.humidity)
+        assertEquals("ощущается по ветру и влажности сейчас", FeelsLike.of(8.0, 10.0, 80.0), live.current.feelsLike, 0.0)
     }
 
     @Test
@@ -115,18 +90,28 @@ class NowForecastTest {
     }
 
     @Test
-    fun drizzleSeenByTheStationReachesEveryScreen() {
-        val before = forecast()
-        val station = dry().copy(weather = read(StationWeather.Rain), visibilityM = read(6_000.0))
-        val live = at(before, seen(station, radar { 0.0 }))
+    fun drizzleMeasuredByTheStationReachesEveryScreen() {
+        // Прогноз сух сейчас, но через час обещает дождь: осадкомер станции решает, что он уже начался.
+        val before = forecast().let { f -> f.copy(hours = f.hours.mapIndexed { i, h -> if (i == 10) h.copy(condition = Condition.Rain, precipitationMm = 0.4) else h }) }
+        val live = at(before, seen(dry().copy(weather = read(StationWeather.Rain), rain10Mm = read(0.05)), radar { 0.0 }))
         assertEquals(Condition.Rain, live.current.condition)
         assertTrue(live.current.drizzle && live.strip(now).first().drizzle)
         assertTrue(live.current.cloudCover!! >= 90)
-        assertEquals(PrecipitationCaption.None, precipitationCaption(before, now))
-        assertNotEquals("под словом «Морось» не стоит «Без осадков»", PrecipitationCaption.None, precipitationCaption(live, now))
         assertNull("«морось» и рядом «40 %»", live.strip(now).first().precipitationProbability)
         assertEquals(100, live.days[0].precipitationProbability)
         assertEquals(40, live.days[1].precipitationProbability)
+    }
+
+    @Test
+    fun weakRainOnRadarIsRainEverywhere() {
+        // 0,12 мм/ч, наименьшее, что отдаёт радар: до 0.9.3 приложение писало «Пасмурно».
+        val before = forecast()
+        val live = at(before, seen(null, radar { 0.12 }))
+        assertEquals(Condition.Rain, live.current.condition)
+        assertEquals(0.12, live.current.precipitationMm!!, 1e-9)
+        assertTrue(live.strip(now).take(2).all { it.condition == Condition.Rain && it.precipitationMm > 0.1 })
+        assertEquals(PrecipitationCaption.None, precipitationCaption(before, now))
+        assertNotEquals("под словом «Дождь» не стоит «Без осадков»", PrecipitationCaption.None, precipitationCaption(live, now))
     }
 
     @Test
@@ -154,7 +139,9 @@ class NowForecastTest {
         assertEquals(0.0, sure.strip(now)[1].precipitationMm, 0.0)
         assertEquals("дальше двух часов прогноз", 1.0, sure.strip(now)[4].precipitationMm, 0.0)
         val drizzly = at(forecast(Condition.Rain, drizzle = true, mm = 0.1), seen(dry(), radar { 0.0 }))
-        assertTrue("морось радар не видит и не отменяет", drizzly.strip(now)[1].drizzle)
+        assertEquals("сейчас станция рядом сухая", Condition.Cloudy, drizzly.current.condition)
+        assertEquals("отменённый дождь не оставляет миллиметров", 0.0, drizzly.strip(now)[0].precipitationMm, 0.0)
+        assertTrue("дальше морось прогноза радар не отменяет", drizzly.strip(now)[1].drizzle)
     }
 
     @Test
@@ -174,11 +161,11 @@ class NowForecastTest {
 
     @Test
     fun traceNamesTheSources() {
-        val (_, trace) = NowForecast.traced(forecast(), seen(dry(read(8.0)), radar { 0.0 }), now)!!
-        assertEquals(3.0, trace.temperatureShift!!, 1e-9)
+        val (_, trace) = NowForecast.traced(forecast(), seen(dry(), radar { 0.0 }), now)!!
+        assertEquals(9.0, trace.station!!.temperatureC!!.value, 0.0)
         assertEquals(5.0, trace.model.temperature, 0.0)
         assertEquals(Wet.No, trace.radarSays)
         assertEquals(Wet.No, trace.stationSays)
-        assertNull(NowForecast.traced(forecast(), null, now)!!.second.temperatureShift)
+        assertNull(NowForecast.traced(forecast(), null, now)!!.second.station)
     }
 }

@@ -112,7 +112,7 @@
     <string name="check_now_model" translatable="false">Модель: %1$s, %2$s, %3$s мм/ч</string>
     <string name="check_now_station" translatable="false">Станция %1$s, %2$s км, %3$d мин назад: %4$s°, %5$s, осадки за 10 и 60 мин %6$s и %7$s мм, облачность %8$s %%</string>
     <string name="check_now_no_station" translatable="false">Станции рядом нет или она не ответила</string>
-    <string name="check_now_verdict" translatable="false">Поправка температуры %1$s°, о дожде станция говорит: %2$s</string>
+    <string name="check_now_verdict" translatable="false">О дожде станция говорит: %1$s</string>
     <string name="check_now_radar" translatable="false">Радар, мм/ч: %1$s; говорит: %2$s</string>
     <string name="check_now_wet" translatable="false">мокро</string>
     <string name="check_now_dry" translatable="false">сухо</string>

@@ -30,11 +30,10 @@ object ObservationJson {
     }
 
     private fun fields(s: StationNow) = listOf(
-        "t" to s.temperatureC, "rh" to s.humidity, "p" to s.pressureHpa, "cover" to s.coverPercent, "vis" to s.visibilityM,
-        "r10" to s.rain10Mm, "r60" to s.rain60Mm,
+        "t" to s.temperatureC, "cover" to s.coverPercent, "vis" to s.visibilityM, "r10" to s.rain10Mm, "r60" to s.rain60Mm,
     )
 
-    private fun reading(reading: Reading<*>, value: Any) = JSONObject().put("v", value).putOpt("d", reading.distanceM).putOpt("h", reading.heightM)
+    private fun reading(reading: Reading<*>, value: Any) = JSONObject().put("v", value).putOpt("d", reading.distanceM)
 
     /** Запись [encode]; null, если её нет, она испорчена или прежнего вида (до 0.9.3): она живёт минуты, переводить незачем. */
     fun decode(text: String?): Observation? = try {
@@ -54,17 +53,15 @@ object ObservationJson {
     }
 
     private fun stationOf(json: JSONObject): StationNow {
-        fun number(key: String): Reading<Double>? = json.optJSONObject(key)?.let { Reading(it.getDouble("v"), it.numberOrNull("d"), it.numberOrNull("h")) }
+        fun number(key: String): Reading<Double>? = json.optJSONObject(key)?.let { Reading(it.getDouble("v"), it.numberOrNull("d")) }
         return StationNow(
             at = Instant.ofEpochSecond(json.getLong("at")),
             name = json.opt("name") as? String,
             airport = json.optBoolean("airport"),
             weather = json.optJSONObject("weather")?.let { seen ->
-                StationWeather.entries.firstOrNull { it.name == seen.opt("v") }?.let { Reading(it, seen.numberOrNull("d"), seen.numberOrNull("h")) }
+                StationWeather.entries.firstOrNull { it.name == seen.opt("v") }?.let { Reading(it, seen.numberOrNull("d")) }
             },
             temperatureC = number("t"),
-            humidity = number("rh"),
-            pressureHpa = number("p"),
             coverPercent = number("cover"),
             visibilityM = number("vis"),
             rain10Mm = number("r10"),

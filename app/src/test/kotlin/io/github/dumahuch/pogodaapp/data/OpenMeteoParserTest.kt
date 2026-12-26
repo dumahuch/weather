@@ -341,16 +341,14 @@ class OpenMeteoParserTest {
     }
 
     @Test
-    fun currentRainIsPerHourAndElevationIsRead() {
-        val json = small(extra = ",\"elevation\":56.0").replace(
+    fun currentRainIsPerHour() {
+        val json = small().replace(
             "\"is_day\":1}",
             "\"is_day\":1,\"interval\":900,\"precipitation\":0.3,\"relative_humidity_2m\":81,\"wind_speed_10m\":15.0}",
         )
         val forecast = OpenMeteoParser.parse(json)
         assertEquals("0,3 мм за 15 минут", 1.2, forecast.current.precipitationMm!!, 1e-9)
         assertEquals(FeelsLike.of(1.0, 15.0, 81.0), forecast.current.feelsLike, 0.0)
-        assertEquals(56.0, forecast.elevationM!!, 0.0)
-        assertEquals(null, OpenMeteoParser.parse(small()).elevationM)
         assertEquals(null, OpenMeteoParser.parse(small()).current.precipitationMm)
     }
 

@@ -2,8 +2,6 @@ package io.github.dumahuch.pogodaapp.weather
 
 import kotlin.math.abs
 import kotlin.math.atan
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -57,21 +55,7 @@ object FeelsLike {
     private fun toCelsius(fahrenheit: Double) = (fahrenheit - 32) * 5 / 9
 }
 
-/** Влажность воздуха: точка росы и температура смоченного термометра. */
 object Moisture {
-    private const val A = 17.625
-    private const val B = 243.04
-
-    /** Точка росы, °C (формула Магнуса, коэффициенты Алдухова и Эскриджа). */
-    fun dewPoint(temperatureC: Double, humidityPercent: Double): Double {
-        val g = ln(humidityPercent.coerceIn(1.0, 100.0) / 100) + A * temperatureC / (B + temperatureC)
-        return B * g / (A - g)
-    }
-
-    /** Относительная влажность, %, по точке росы. */
-    fun humidity(temperatureC: Double, dewPointC: Double): Double =
-        (100 * exp(A * dewPointC / (B + dewPointC) - A * temperatureC / (B + temperatureC))).coerceIn(0.0, 100.0)
-
     /**
      * Температура смоченного термометра, °C (Stull, 2011, https://doi.org/10.1175/JAMC-D-11-0143.1; годится от 5 до 99 %):
      * до неё остывает капля или снежинка, испаряясь, поэтому снег от дождя она отличает лучше, чем температура воздуха.
