@@ -402,14 +402,13 @@ internal fun RainPage(ctx: PageContext) {
     val hourlyHead = stringResource(R.string.hourly_title)
     val totalHead = stringResource(R.string.pg_week_day_total)
     val chanceHead = stringResource(R.string.metric_chance)
-    val chanceShort = stringResource(R.string.pg_week_chance_short)
     val totalColumn = columnWidth(totalTexts, pogodaText(15f, 700, tabular = true), totalHead, TOTAL_COLUMN)
     val chanceColumn = columnWidth(chanceTexts, pogodaText(14f, 600, tabular = true), chanceHead, CHANCE_COLUMN)
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
         middleMin = maxOf(BARS_MIN, longestWord(listOf(hourlyHead), weekHeadStyle())),
         endWidth = totalColumn + 8.dp + chanceColumn,
-        legend = { below -> WeekHeader(if (below) "" else hourlyHead, totalHead, chanceHead, totalColumn, chanceColumn, extraShort = chanceShort) },
+        legend = { below -> WeekHeader(if (below) "" else hourlyHead, totalHead, chanceHead, totalColumn, chanceColumn) },
         middle = { i, modifier -> DayBars(perDay[i], modifier) },
     ) { i ->
         Text(totalTexts[i], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(totalColumn), textAlign = TextAlign.End, maxLines = 1)

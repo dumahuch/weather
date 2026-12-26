@@ -600,8 +600,6 @@
     <string name="metric_at">at %1$s</string>
     <string name="metric_gusts_upto">Gusts up to</string>
     <string name="metric_chance">Chance</string>
-    <!-- Шапка таблицы, когда полное слово не помещается (двойной шрифт на окне 320 dp). -->
-    <string name="pg_week_chance_short">Chance</string>
     <string name="metric_visibility">Visibility</string>
     <string name="metric_legend_wind">wind, km/h</string>
     <string name="metric_legend_gusts">gusts, km/h</string>
