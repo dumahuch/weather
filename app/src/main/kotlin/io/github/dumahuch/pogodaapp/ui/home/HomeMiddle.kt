@@ -122,8 +122,7 @@ internal fun ColumnScope.ContentMiddle(
     days: PagerState,
 ) {
     val density = LocalDensity.current
-    val clock = LocalScreenClock.current
-    val now = remember(state) { clock() }
+    val now = LocalScreenClock.current()
     val alerts = remember(state.alerts, now) { state.alerts?.shownAt(now).orEmpty() }
     val heroBase = remember(density) { density.heroBaseHeight() }
     // Растёт только строка цифр, зазор над ней фиксированный; по ширине рост ограничен (крупный шрифт, узкий экран).

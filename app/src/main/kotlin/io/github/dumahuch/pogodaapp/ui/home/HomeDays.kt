@@ -55,8 +55,8 @@ internal const val TOMORROW_PAGE = 1
 @Composable
 private fun rememberTomorrow(state: HomeUiState): Tomorrow? {
     val forecast = (state as? HomeUiState.Content)?.forecast
-    val clock = LocalScreenClock.current
-    return remember(forecast) { forecast?.let { tomorrowOf(it, clock()) } }
+    val now = LocalScreenClock.current()
+    return remember(forecast, now) { forecast?.let { tomorrowOf(it, now) } }
 }
 
 /** Какая страница открыта. Без завтрашних данных страница одна. Приложение ушло с экрана: снова «сегодня». */

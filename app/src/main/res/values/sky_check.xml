@@ -101,6 +101,9 @@
     <string name="check_place_wait" translatable="false">Запрашиваю службу адресов…</string>
     <string name="check_widgets_title" translatable="false">Виджеты: раскладка · размер · размеры от системы</string>
     <string name="check_widgets_none" translatable="false">Виджетов нет или они ещё не перерисовывались</string>
+    <string name="check_start_title" translatable="false">Запуск с нуля, до первого кадра</string>
+    <string name="check_start_none" translatable="false">Система ещё не записала ни одного запуска</string>
+    <string name="check_start_times" translatable="false">Запусков %1$d: обычно %2$d мс, самый быстрый %3$d, самый долгий %4$d</string>
     <string name="check_place_unknown" translatable="false">Место неизвестно</string>
     <string name="check_place_error" translatable="false">Ошибка: %1$s</string>
     <string name="check_place_none" translatable="false">Язык запроса %1$s, ответа нет (служба адресов есть: %2$s)</string>

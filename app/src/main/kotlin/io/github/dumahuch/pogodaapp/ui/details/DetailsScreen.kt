@@ -218,8 +218,7 @@ private fun DetailsContent(
     onOpenPage: (DetailPage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val clock = LocalScreenClock.current
-    val now = remember(forecast) { clock() }
+    val now = LocalScreenClock.current()
     val today = remember(forecast, now) { now.atZone(forecast.zone).toLocalDate() }
     val details = remember(forecast, now) { forecast.detailsAt(now) }
     val trend = remember(forecast, now) { PressureOutlook.trend(forecast.hourDetails, now) }

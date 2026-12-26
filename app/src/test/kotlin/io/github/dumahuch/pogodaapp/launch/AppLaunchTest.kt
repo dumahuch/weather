@@ -1,0 +1,170 @@
+package io.github.dumahuch.pogodaapp.launch
+
+import android.Manifest
+import android.app.Application
+import android.location.Location
+import android.location.LocationManager
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.dumahuch.pogodaapp.R
+import io.github.dumahuch.pogodaapp.crash.CrashKeeper
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Приложение запускается целиком, настоящим окном со своим небом, стеклом, сохранением и загрузкой (Robolectric, без
+ * телефона): все страницы, восемь погод, без сети, без доступа к месту. До 26.12.2026 собранное приложение до выпуска
+ * сам никто не запускал. Не входит «Карта»: её машинного кода (MapLibre) для компьютера нет.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "ru-w412dp-h915dp-420dpi")
+class AppLaunchTest {
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val places = shadowOf(app.getSystemService(LocationManager::class.java))
+
+    private fun text(id: Int) = app.getString(id)
+
+    @Before
+    fun prepare() {
+        FakeWeb.install()
+        FakeWeb.asked.clear()
+        FakeWeb.online = true
+        FakeWeb.weatherCode = PARTLY
+        // Разрешение на уведомления не выдаётся: их окно система покажет сама, приложение работает и так.
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        places.setLocationEnabled(true)
+        places.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
+        places.simulateLocation(
+            Location(LocationManager.NETWORK_PROVIDER).apply {
+                latitude = 52.37
+                longitude = 9.73
+                accuracy = 100f
+                time = System.currentTimeMillis()
+                elapsedRealtimeNanos = 1
+            },
+        )
+    }
+
+    @Test
+    fun everyPageOpensAndCloses() = AppRobot().use { robot ->
+        robot.waitFor(text(R.string.hourly_title))
+        robot.draw("home")
+        for (metric in listOf(R.string.tile_humidity, R.string.tile_wind_now, R.string.tile_precipitation)) {
+            robot.page(open = text(metric), title = text(metric))
+        }
+        robot.click(text(R.string.tab_details))
+        robot.waitForHeading(text(R.string.tab_details))
+        for (tile in listOf(R.string.tile_air, R.string.tile_pollen, R.string.tile_pressure, R.string.tile_uv, R.string.tile_sun_moon)) {
+            robot.page(open = text(tile), title = text(tile))
+        }
+        robot.click(text(R.string.tab_forecast))
+        robot.waitForHeading(text(R.string.tab_forecast))
+        robot.page(open = text(R.string.today), title = text(R.string.today))
+        robot.click(text(R.string.tab_home))
+        robot.page(open = text(R.string.settings_title), title = text(R.string.settings_title))
+        robot.page(open = text(R.string.place_current), title = text(R.string.places_title))
+        robot.leaveAndReturn()
+        robot.waitFor(text(R.string.hourly_title))
+    }
+
+    private fun AppRobot.page(open: String, title: String) {
+        click(open)
+        waitForHeading(title)
+        frames(PAGE_FRAMES)
+        draw("page-$title")
+        back()
+        frames(PAGE_FRAMES)
+    }
+
+    @Test
+    fun everyWeatherIsDrawn() {
+        for ((name, code) in WEATHERS) {
+            FakeWeb.weatherCode = code
+            AppRobot().use { robot ->
+                robot.waitFor(text(R.string.hourly_title))
+                robot.frames(WEATHER_FRAMES)
+                robot.draw("weather-$name")
+            }
+        }
+    }
+
+    @Test
+    fun withoutNetworkItSaysSoAndRecovers() {
+        FakeWeb.online = false
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.nodata_text))
+            robot.draw("no-network")
+            FakeWeb.online = true
+            robot.click(text(R.string.retry))
+            robot.waitFor(text(R.string.hourly_title))
+        }
+        // Прогноз сохранён: следующий запуск без сети показывает его, а не пустой экран.
+        FakeWeb.online = false
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.offline_title))
+            robot.waitFor(text(R.string.hourly_title))
+            robot.draw("saved-forecast")
+        }
+    }
+
+    @Test
+    fun withoutPermissionItAsksForIt() {
+        shadowOf(app).denyPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.noloc_allow))
+            robot.draw("no-permission")
+            for (tab in listOf(R.string.tab_details, R.string.tab_forecast)) {
+                robot.click(text(tab))
+                robot.waitForHeading(text(tab))
+                robot.frames(PAGE_FRAMES)
+            }
+        }
+    }
+
+    @Test
+    fun withoutPlaceItOffersToFindACity() {
+        places.setLocationEnabled(false)
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.locfail_text))
+            robot.draw("no-place")
+            robot.click(text(R.string.places_find))
+            robot.waitFor(text(R.string.places_search_hint))
+            robot.frames(PAGE_FRAMES)
+        }
+    }
+
+    @Test
+    fun afterACrashItAsksOnceAboutTheReport() {
+        val keeper = CrashKeeper(app)
+        Thread.sleep(2)
+        keeper.record("main", IllegalStateException("пробное падение"))
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.crash_title))
+            robot.click(text(R.string.crash_show_report))
+            robot.waitFor("IllegalStateException")
+            robot.click(text(R.string.crash_later))
+            robot.waitGone(text(R.string.crash_title))
+        }
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.hourly_title))
+            robot.frames(WEATHER_FRAMES)
+            assertFalse(robot.has(text(R.string.crash_title)))
+        }
+    }
+
+    private companion object {
+        const val PARTLY = 2
+        const val PAGE_FRAMES = 40
+        const val WEATHER_FRAMES = 60
+
+        val WEATHERS = mapOf(
+            "clear" to 0, "partly" to PARTLY, "cloudy" to 3, "fog" to 45, "drizzle" to 53, "rain" to 63, "snow" to 73, "storm" to 95,
+        )
+    }
+}

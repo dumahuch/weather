@@ -506,6 +506,7 @@
     <string name="about_map_text">Base map: basemap.de, “© GeoBasis-DE / BKG %1$d CC BY 4.0”. Rain and clouds: “Datenbasis: Deutscher Wetterdienst”; the raster data is shown as an image (clouds recalculated from the model grid and recoloured).</string>
     <!-- Виджет погоды (0.8.8) -->
     <string name="widget_description">Weather: one widget that resizes. The larger it is, the more it shows.</string>
+    <string name="widget_cover_description">Weather for the Galaxy Z Flip cover screen: the same widget, sized to fit it.</string>
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>
     <string name="widget_no_data">No data</string>
     <string name="widget_config_title">Weather widget</string>
@@ -588,7 +589,7 @@
     <string name="about_updates_title">Updates</string>
     <string name="about_updates_text">Release check on GitHub (api.github.com, github.com): once a day and on request. The request carries no location.</string>
     <string name="about_licenses_title">Licences</string>
-    <string name="about_licenses_text">Fonts Manrope and Bai Jamjuree: SIL Open Font License 1.1. Icons Lucide: ISC. Map: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX, Kotlin and Haze: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
+    <string name="about_licenses_text">Fonts Manrope, Bai Jamjuree and Google Sans Flex: SIL Open Font License 1.1. Icons Lucide: ISC. Map: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX, Kotlin and Haze: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
     <string name="about_licenses_show">Show full texts</string>
     <string name="about_licenses_close">Close</string>
 
@@ -814,4 +815,18 @@
     <string name="a11y_rain_none">No rain this day</string>
     <string name="a11y_line_range">Over the day: from %1$s to %2$s</string>
     <string name="a11y_scale_step">Level %1$d of %2$d</string>
+
+    <!-- Отчёт о падении и письмо разработчику (0.9.3). -->
+    <!-- Виден всем: сюда приходят отчёты и письма. Пусто: писать некуда, остаётся «Поделиться». -->
+    <string name="developer_email" translatable="false"></string>
+    <string name="about_write_title">Write to the developer</string>
+    <string name="about_write_text">A question, a bug or a wish. Your mail app opens with the version and phone model already filled in.</string>
+    <string name="crash_title">The app closed because of an error</string>
+    <string name="crash_text">It happened on %1$s. Send the developer the report: it helps to find and fix the error.</string>
+    <string name="crash_privacy">The report contains the app version, phone model, Android version and the place in the program where it failed. Your location and place names are not in it. Nothing is sent by itself.</string>
+    <string name="crash_show_report">Show the report</string>
+    <string name="crash_hide_report">Hide the report</string>
+    <string name="crash_later">Don\'t send</string>
+    <string name="crash_share">Share</string>
+    <string name="crash_mail">By mail</string>
 </resources>

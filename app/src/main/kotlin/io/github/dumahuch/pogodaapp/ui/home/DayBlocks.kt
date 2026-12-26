@@ -143,8 +143,7 @@ internal fun TodayBlock(
 ) {
     val forecast = state.forecast
     val current = forecast.current
-    val clock = LocalScreenClock.current
-    val now = remember(forecast) { clock() }
+    val now = LocalScreenClock.current()
     val details = remember(forecast, now) { forecast.detailsAt(now) }
     val hourNow = remember(forecast, now) { forecast.strip(now, 1).firstOrNull() }
     // Вид погоды сейчас: радар или осадкомер могли поправить прогноз (тогда и небо такое же).

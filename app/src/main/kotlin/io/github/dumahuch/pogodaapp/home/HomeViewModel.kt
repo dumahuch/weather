@@ -9,7 +9,6 @@ import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.ForecastSource
 import io.github.dumahuch.pogodaapp.data.GeocodingSource
 import io.github.dumahuch.pogodaapp.data.OpenMeteoParser
-import io.github.dumahuch.pogodaapp.data.PollenParser
 import io.github.dumahuch.pogodaapp.data.PollenSource
 import io.github.dumahuch.pogodaapp.location.GeoPoint
 import io.github.dumahuch.pogodaapp.location.LocationSource
@@ -30,9 +29,9 @@ import io.github.dumahuch.pogodaapp.places.lookup
 import io.github.dumahuch.pogodaapp.places.PlacesMessage
 import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.Forecast
+import io.github.dumahuch.pogodaapp.weather.ForecastAge
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import io.github.dumahuch.pogodaapp.weather.Place
-import io.github.dumahuch.pogodaapp.weather.PollenForecast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -52,7 +51,6 @@ import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
 import java.util.Locale
 
 /**
@@ -67,8 +65,7 @@ import java.util.Locale
  *  6. обновление удалось: свежие данные; не удалось: сохранённые с пометкой «нет сети», а если их нет, «нет данных».
  * Качество воздуха для вкладки «Подробно» запрашивается отдельно от прогноза, после него и без ожидания: его сбой или
  * отсутствие (нет сети, не Европа) ничего не ломает, плитка показывает прочерк. Так же отдельно и без ожидания
- * загружается пыльца DWD: сначала по месту определяется район ([PollenRegionLocator]), потом берётся его строка из файла
- * DWD для всей Германии; вне Германии, без сети и без файла границ плитка показывает «Нет данных».
+ * загружается пыльца DWD ([PollenFeed]); вне Германии, без сети и без файла границ плитка показывает «Нет данных».
  * Официальные предупреждения DWD (с версии 0.6.0) приходят тем же путём, отдельно от прогноза и без ожидания ([AlertFeed]).
  * Обновление протягиванием ([refresh]) делает то же самое сразу, без оглядки на 15 минут, и поднимает флаг [refreshing],
  * по которому экран показывает индикатор.
@@ -128,25 +125,25 @@ class HomeViewModel(
     private var locateJob: Job? = null
     private var lastSuccess: Instant? = null
 
+    /** Когда начата последняя загрузка: по ней отсчитываются повторы, пока приложение открыто ([onMinute]). */
+    private var lastStart: Instant? = null
+
     /** То, что сейчас показано свежим: нужно, чтобы дописать название места. */
     private class Snapshot(val place: Place, val forecast: Forecast, val raw: String, val savedAt: Instant)
 
     private var snapshot: Snapshot? = null
+
+    /** Из чего собрано то, что на экране: по этим же данным [onMinute] пересобирает его на новую минуту. */
+    private class Shown(val place: Place, val forecast: Forecast, val savedAt: Instant, val offline: Boolean)
+
+    private var basis: Shown? = null
 
     /** Последнее полученное качество воздуха: для какой точки, когда и что. Живёт [AIR_VALID_FOR], дальше не показывается. */
     private class AirEntry(val point: GeoPoint, val at: Instant, val quality: AirQuality)
 
     private var airEntry: AirEntry? = null
 
-    /** Последний полученный индекс пыльцы: для какой точки, когда и что. Живёт [POLLEN_VALID_FOR]. */
-    private class PollenEntry(val point: GeoPoint, val at: Instant, val forecast: PollenForecast)
-
-    private var pollenEntry: PollenEntry? = null
-
-    /** Чем кончилась последняя попытка получить пыльцу и для какой точки: по этому экран проверки объясняет пустую плитку. */
-    private class PollenOutcome(val point: GeoPoint, val status: PollenStatus)
-
-    private var pollenOutcome: PollenOutcome? = null
+    private val pollenFeed = PollenFeed(pollenSource, pollenRegions, clock, worker)
 
     private val alertFeed = AlertFeed(alerts, pollenRegions, worker)
 
@@ -158,6 +155,27 @@ class HomeViewModel(
         val fresh = lastSuccess?.let { Duration.between(it, clock.instant()) < REFRESH_AFTER } == true
         if (current is HomeUiState.Content && !current.offline && fresh) return
         if (job?.isActive == true) return
+        start()
+    }
+
+    /**
+     * Раз в минуту, пока приложение на виду (раньше прогноз обновлялся только при возвращении). Лента часов, возраст
+     * данных и «сейчас» сдвигаются вместе с часами телефона, прогноз запрашивается заново: удачный через [REFRESH_AFTER],
+     * неудачный (нет сети) через [RETRY_AFTER]. Без доступа к месту и пока место не определено ждёт человека.
+     */
+    fun onMinute(permissionGranted: Boolean) {
+        if (job?.isActive == true) return
+        val state = mutableState.value
+        val wait = when {
+            state is HomeUiState.Content && !state.offline -> REFRESH_AFTER
+            state is HomeUiState.Content || state == HomeUiState.NoData -> RETRY_AFTER
+            else -> return
+        }
+        basis?.takeIf { state is HomeUiState.Content }?.let {
+            mutableState.value = content(it.place, it.forecast, it.savedAt, it.offline)
+        }
+        if (lastStart?.let { Duration.between(it, clock.instant()) < wait } == true) return
+        if (blockedByPermission(permissionGranted)) return
         start()
     }
 
@@ -345,6 +363,7 @@ class HomeViewModel(
 
     private fun start(manual: Boolean = false) {
         val choice = mutableSelection.value
+        lastStart = clock.instant()
         // Запуск отложен: нужно сначала записать задачу в [job], чтобы в `finally` отличить её от более новой.
         val started = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
@@ -574,43 +593,14 @@ class HomeViewModel(
         }
     }
 
-    /**
-     * Запрашивает пыльцу вне области задач загрузки. Если для этого места данные ещё свежие, повторно не качает
-     * (файл DWD выходит раз в сутки). Район в файле находится по границам, без них или вне Германии пыльцы нет.
-     * Чем кончилась попытка, записывается в [PollenStatus] (для экрана проверки).
-     */
+    /** Запрашивает пыльцу вне области задач загрузки: индикатор обновления её не ждёт. */
     private fun fetchPollen(point: GeoPoint) {
-        val source = pollenSource ?: return
-        val locator = pollenRegions ?: return
-        if (pollenFor(Place(point.latitude, point.longitude, null)) != null) return
         viewModelScope.launch {
-            val key: Int? = try {
-                withContext(worker) { locator.keyOf(point.latitude, point.longitude) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                reportPollen(point, PollenStatus.Unavailable, null)
-                return@launch
+            if (!pollenFeed.fetch(point)) return@launch
+            val shown = mutableState.value
+            if (shown is HomeUiState.Content && nearby(shown.place, point)) {
+                mutableState.value = shown.copy(pollen = pollenFeed.forecastFor(point) ?: shown.pollen, pollenStatus = pollenFeed.statusFor(point))
             }
-            if (key == null) {
-                reportPollen(point, PollenStatus.OutsideGermany, null)
-                return@launch
-            }
-            val now = clock.instant()
-            val forecast: PollenForecast? = try {
-                val raw = source.fetchRaw()
-                withContext(worker) { PollenParser.parse(raw, key, now.atZone(PollenZone).toLocalDate()) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
-            if (forecast == null) {
-                reportPollen(point, PollenStatus.Unavailable, null)
-                return@launch
-            }
-            pollenEntry = PollenEntry(point, now, forecast)
-            reportPollen(point, PollenStatus.Loaded, forecast)
         }
     }
 
@@ -623,26 +613,6 @@ class HomeViewModel(
         }
     }
 
-    private fun reportPollen(point: GeoPoint, status: PollenStatus, forecast: PollenForecast?) {
-        pollenOutcome = PollenOutcome(point, status)
-        val shown = mutableState.value
-        if (shown is HomeUiState.Content && nearby(shown.place, point)) {
-            mutableState.value = shown.copy(pollen = forecast ?: shown.pollen, pollenStatus = status)
-        }
-    }
-
-    private fun pollenFor(place: Place): PollenForecast? {
-        val entry = pollenEntry ?: return null
-        val fresh = Duration.between(entry.at, clock.instant()) < POLLEN_VALID_FOR
-        return if (fresh && nearby(place, entry.point)) entry.forecast else null
-    }
-
-    private fun pollenStatusFor(place: Place): PollenStatus {
-        if (pollenFor(place) != null) return PollenStatus.Loaded
-        val outcome = pollenOutcome ?: return PollenStatus.Pending
-        return if (outcome.status != PollenStatus.Loaded && nearby(place, outcome.point)) outcome.status else PollenStatus.Pending
-    }
-
     private fun airFor(place: Place): AirQuality? {
         val entry = airEntry ?: return null
         val fresh = Duration.between(entry.at, clock.instant()) < AIR_VALID_FOR
@@ -650,17 +620,20 @@ class HomeViewModel(
     }
 
     private fun content(place: Place, forecast: Forecast, savedAt: Instant, offline: Boolean): HomeUiState.Content {
+        basis = Shown(place, forecast, savedAt, offline)
         val now = clock.instant()
+        val point = GeoPoint(place.latitude, place.longitude)
         return HomeUiState.Content(
             place = place,
-            forecast = forecast,
+            // Без сети «сейчас» берётся из нынешнего часа прогноза, а не остаётся таким, каким было при загрузке.
+            forecast = ForecastAge.asOf(forecast, now) ?: forecast,
             strip = forecast.strip(now),
             offline = offline,
             staleHours = Duration.between(savedAt, now).toHours().toInt().coerceAtLeast(0),
             airQuality = airFor(place),
-            pollen = pollenFor(place),
-            pollenStatus = pollenStatusFor(place),
-            alerts = alertFeed.setFor(GeoPoint(place.latitude, place.longitude)),
+            pollen = pollenFeed.forecastFor(point),
+            pollenStatus = pollenFeed.statusFor(point),
+            alerts = alertFeed.setFor(point),
         )
     }
 
@@ -678,16 +651,13 @@ class HomeViewModel(
         /** Не дёргать сеть при каждом возвращении на экран. */
         val REFRESH_AFTER: Duration = Duration.ofMinutes(15)
 
+        /** Через сколько спросить снова, если не вышло (нет сети), а приложение открыто. */
+        val RETRY_AFTER: Duration = Duration.ofMinutes(2)
+
         /** Сколько миллисекунд индикатор обновления остаётся на экране минимум. */
         const val MIN_REFRESH_SHOWN_MS = 700L
 
         /** Качество воздуха старше этого срока не показывается: индекс меняется по часам. */
         val AIR_VALID_FOR: Duration = Duration.ofHours(3)
-
-        /** Файл DWD выходит раз в сутки, поэтому пыльцу перезапрашиваем не чаще чем раз в шесть часов. */
-        val POLLEN_VALID_FOR: Duration = Duration.ofHours(6)
-
-        /** День выпуска файла DWD считается по немецкому времени. */
-        val PollenZone: ZoneId = ZoneId.of("Europe/Berlin")
     }
 }

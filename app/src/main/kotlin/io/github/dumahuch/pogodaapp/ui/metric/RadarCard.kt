@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.metric
 
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -26,6 +27,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.dumahuch.pogodaapp.AppVersion
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.data.BrightSkyRadarClient
@@ -46,6 +50,7 @@ import io.github.dumahuch.pogodaapp.weather.RadarFrame
 import io.github.dumahuch.pogodaapp.weather.RadarStrip
 import io.github.dumahuch.pogodaapp.weather.RainOutlook
 import io.github.dumahuch.pogodaapp.weather.RainSoon
+import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -58,6 +63,20 @@ private sealed interface RadarState {
     class Ready(val frames: List<RadarFrame>, val at: Instant) : RadarState
 }
 
+/** DWD выпускает кадр радара раз в пять минут. */
+private const val RADAR_REFRESH_MILLIS = 5 * 60_000L
+
+/** Сеть, сервис, разбор не удались: карточка честно говорит, что радара сейчас нет; остальная страница не страдает. */
+private suspend fun loadRadar(context: Context, place: Place): RadarState {
+    val now = Instant.now()
+    return try {
+        val client = BrightSkyRadarClient(userAgent = "PogodaApp/${AppVersion.read(context).name}", ahead = BrightSkyRadarClient.FULL_AHEAD)
+        RadarParser.parse(client.fetchRaw(place.latitude, place.longitude, now))?.let { RadarState.Ready(it, now) } ?: RadarState.Failed
+    } catch (e: ForecastException) {
+        RadarState.Failed
+    }
+}
+
 /**
  * «Ближайшие 2 часа» (решение Димы 22.11.2026): радар DWD над местом, кадры по пять минут столбиками цвета силы и фраза
  * «Дождь начнётся примерно через N мин». Только сегодня и только в Германии (радар DWD); вне Германии карточки нет.
@@ -68,17 +87,17 @@ private sealed interface RadarState {
 @Composable
 internal fun RadarCard(place: Place, zone: ZoneId, drizzleNow: Boolean = false) {
     val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by produceState<RadarState>(RadarState.Loading, place.latitude, place.longitude) {
-        value = if (AssetPollenRegionLocator(context).keyOf(place.latitude, place.longitude) == null) {
-            RadarState.Outside
-        } else {
-            val now = Instant.now()
-            try {
-                val client = BrightSkyRadarClient(userAgent = "PogodaApp/${AppVersion.read(context).name}", ahead = BrightSkyRadarClient.FULL_AHEAD)
-                RadarParser.parse(client.fetchRaw(place.latitude, place.longitude, now))?.let { RadarState.Ready(it, now) } ?: RadarState.Failed
-            } catch (e: ForecastException) {
-                // Сеть, сервис, разбор: карточка честно говорит, что радара сейчас нет; остальная страница не страдает.
-                RadarState.Failed
+        if (AssetPollenRegionLocator(context).keyOf(place.latitude, place.longitude) == null) {
+            value = RadarState.Outside
+            return@produceState
+        }
+        // Пока страница на виду, картина идёт за радаром: иначе «через 20 минут» стояло бы на экране и через полчаса.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = loadRadar(context, place)
+                delay(RADAR_REFRESH_MILLIS)
             }
         }
     }

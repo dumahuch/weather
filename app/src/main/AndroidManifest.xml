@@ -25,6 +25,7 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
 
     <application
+        android:name=".PogodaApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -53,6 +54,25 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/weather_widget_info" />
+        </receiver>
+
+        <!-- Виджет для внешнего экрана раскладушки Samsung Galaxy Z Flip (шаг 250): тот же рисунок, отдельный приёмник; в списке
+             виджетов рабочего стола его нет (категория keyguard), система Samsung берёт его по метке com.samsung.android.appwidget.provider.
+             Не экспортируется: события приходят от системы. Выключен, включает его приложение на телефонах Samsung: на прочих
+             он встал бы в список виджетов заблокированного экрана вторым, с непонятной подписью. -->
+        <receiver
+            android:name=".widget.CoverWidgetProvider"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_cover_widget_info" />
+            <meta-data
+                android:name="com.samsung.android.appwidget.provider"
+                android:resource="@xml/samsung_cover_widget_info" />
         </receiver>
 
         <!-- Окно настройки виджета открывает лаунчер, поэтому доступно снаружи, но только по действию настройки виджета. -->
@@ -101,6 +121,18 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Отдаёт приложению, которое человек выбрал в «Поделиться», файл отчёта об ошибке; доступ только на этот файл
+             и только этому приложению. Наружу не открыт. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.reports"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/report_paths" />
+        </provider>
 
     </application>
 

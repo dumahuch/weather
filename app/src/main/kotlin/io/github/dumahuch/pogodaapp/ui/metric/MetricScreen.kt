@@ -56,8 +56,7 @@ fun MetricScreen(
 ) {
     val forecast = state.forecast
     val zone = forecast.zone
-    val clock = LocalScreenClock.current
-    val now = remember(forecast) { clock() }
+    val now = LocalScreenClock.current()
     val today = remember(forecast, now) { now.atZone(zone).toLocalDate() }
     val dates = remember(forecast, today) { MetricDays.dates(forecast, today) }
     // День хранится числом (дни от 1970 года), как открытый день «Прогноза».

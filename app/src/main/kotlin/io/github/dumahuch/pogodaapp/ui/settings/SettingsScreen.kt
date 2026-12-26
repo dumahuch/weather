@@ -402,6 +402,7 @@ fun SettingsScreen(
             expanded = open == SECTION_ABOUT,
             onToggle = { toggleSection(SECTION_ABOUT) },
         ) {
+            WriteLine()
             SourceLine(stringResource(R.string.about_forecast_title), stringResource(R.string.about_forecast_text))
             // Слово в слово по условию лицензии DWD (подпись нужна при любом использовании данных): не переводится.
             SourceLine(stringResource(R.string.about_dwd_title), stringResource(R.string.about_dwd_text))
