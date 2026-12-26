@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 /**
  * Интернет для запуска приложения в проверке: все адреса https отвечает эта заглушка, наружу ничего не уходит, итог не
  * зависит от сети и настоящей погоды. Отвечает только прогноз, остальные источники «недоступны»: приложение должно
- * работать и так. [online] ложь: сети нет совсем.
+ * работать и так; [drizzleOutside] добавляет станцию и радар. [online] ложь: сети нет совсем.
  */
 internal object FakeWeb {
     @Volatile
@@ -24,6 +24,10 @@ internal object FakeWeb {
     /** Код погоды ВМО на все часы и дни. */
     @Volatile
     var weatherCode = 3
+
+    /** Станция и радар DWD отвечают: на улице морось, которой нет ни в прогнозе, ни на радаре. */
+    @Volatile
+    var drizzleOutside = false
 
     /** Какие адреса спросили. */
     val asked = ConcurrentLinkedQueue<String>()
@@ -45,8 +49,12 @@ internal object FakeWeb {
         private val body: ByteArray by lazy {
             asked += url.host + url.path
             if (!online) throw IOException("no network")
-            if (url.host != "api.open-meteo.com") throw IOException("this source is down")
-            forecast(Instant.now(), weatherCode).toByteArray()
+            when {
+                url.host == "api.open-meteo.com" -> forecast(Instant.now(), weatherCode)
+                drizzleOutside && url.path == "/current_weather" -> drizzlingStation(Instant.now())
+                drizzleOutside && url.path == "/radar" -> dryRadar(Instant.now())
+                else -> throw IOException("this source is down")
+            }.toByteArray()
         }
 
         override fun connect() = Unit
@@ -55,6 +63,18 @@ internal object FakeWeb {
         override fun getResponseCode(): Int = if (body.isNotEmpty()) 200 else 500
         override fun getInputStream(): InputStream = ByteArrayInputStream(body)
         override fun getContentLengthLong(): Long = body.size.toLong()
+    }
+
+    private fun drizzlingStation(now: Instant) = """{"weather":{"source_id":1,"timestamp":"${now.minusSeconds(600)}","condition":"rain",""" +
+        """"precipitation_10":0.0,"precipitation_60":0.0,"visibility":4300,"cloud_cover":100,"temperature":284.15,"relative_humidity":97,""" +
+        """"pressure_msl":101500},"sources":[{"id":1,"station_name":"Hannover","distance":5400.0,"height":55.0}]}"""
+
+    private fun dryRadar(now: Instant): String {
+        val first = now.epochSecond / 300 * 300 - 900
+        val dry = "[[0,0,0],[0,0,0],[0,0,0]]"
+        return (0..27).joinToString(",", """{"radar":[""", "]}") {
+            """{"timestamp":"${Instant.ofEpochSecond(first + it * 300)}","precipitation_5":$dry}"""
+        }
     }
 
     /** Ответ Open-Meteo на 15 суток с нынешнего дня: погода [code] всё время, у осадков есть вода, у снега сугроб. */
@@ -82,7 +102,6 @@ internal object FakeWeb {
             "wind_direction_10m" to { 250 },
             "wind_gusts_10m" to { 42.0 },
             "uv_index" to { if (it % 24 in 10..14) 1.2 else 0.0 },
-            "apparent_temperature" to { temperature - 3 },
             "dew_point_2m" to { temperature - 2 },
             "cloud_cover_low" to { if (code == 0) 0 else 70 },
             "cloud_cover_mid" to { if (code == 0) 0 else 40 },
@@ -106,8 +125,8 @@ internal object FakeWeb {
             "sunset" to { day.plusDays(it.toLong()).atTime(16, 10).atZone(zone).toEpochSecond() },
         )
         val current = """"time":${now.epochSecond / 900 * 900},"interval":900,"temperature_2m":$temperature,""" +
-            """"apparent_temperature":${temperature - 3},"weather_code":$code,"is_day":1,"cloud_cover":80"""
-        return """{"timezone":"Europe/Berlin","utc_offset_seconds":3600,"current":{$current},""" +
+            """"precipitation":${if (wet) 0.35 else 0.0},"relative_humidity_2m":80,"wind_speed_10m":18.0,"weather_code":$code,"is_day":1,"cloud_cover":80"""
+        return """{"timezone":"Europe/Berlin","elevation":55.0,"utc_offset_seconds":3600,"current":{$current},""" +
             """"hourly":{${hourFields.entries.joinToString(",") { (k, v) -> "\"$k\":${hourly(v)}" }}},""" +
             """"daily":{${dayFields.entries.joinToString(",") { (k, v) -> "\"$k\":${daily(v)}" }}}}"""
     }

@@ -145,11 +145,8 @@ internal fun TodayBlock(
     val current = forecast.current
     val now = LocalScreenClock.current()
     val details = remember(forecast, now) { forecast.detailsAt(now) }
-    val hourNow = remember(forecast, now) { forecast.strip(now, 1).firstOrNull() }
-    // Вид погоды сейчас: радар или осадкомер могли поправить прогноз (тогда и небо такое же).
-    val live = LocalHeroLive.current
-    val condition = live?.condition ?: current.condition
-    val drizzleNow = condition == Condition.Rain && (live?.drizzle ?: current.drizzle)
+    val condition = current.condition
+    val drizzleNow = condition == Condition.Rain && current.drizzle
     // На экране проверки значок «что ожидается» следует за подставленной погодой, как и большой.
     val shown = LocalHeroConditionOverride.current ?: condition
     // Что ещё ожидается сегодня; идущий дождь, виденный радаром, не теряется, даже если в часах его нет.
@@ -188,7 +185,7 @@ internal fun TodayBlock(
                 shown,
                 isDay = heroDay,
                 windy = LocalHeroWindOverride.current ?: isStrongWind(details?.windKmh),
-                wet = LocalHeroWetOverride.current ?: isStormWet(hourNow?.precipitationMm),
+                wet = LocalHeroWetOverride.current ?: isStormWet(current.precipitationMm),
                 // Экран проверки подставляет вид без мороси (если не нажата «Морось»): тогда значок по подставленному виду.
                 drizzle = LocalHeroDrizzleOverride.current || (LocalHeroConditionOverride.current == null && drizzleNow),
             ),

@@ -5,7 +5,7 @@ import java.time.Instant
 
 /**
  * Карточка «Ближайшие 2 часа» на странице осадков (решение Димы 22.11.2026): кадры радара DWD с шагом пять минут от
- * текущего и первый дождь в них. Чистая логика; сеть в `ui/metric/RadarCard.kt`, порог и «сейчас» как у «Скоро дождь».
+ * текущего и первый дождь в них. Чистая логика; кадры из [Observation], порог общий ([RainRules]).
  */
 object RadarStrip {
 
@@ -23,14 +23,14 @@ object RadarStrip {
         frames.filter { !it.time.isBefore(now) }.sortedBy { it.time }.take(FRAMES)
 
     /** В окне нет ни одного кадра не слабее порога: столбикам нечего показывать, шкалу «мм/ч» и легенду убирают. */
-    fun isDry(strip: List<RadarFrame>): Boolean = strip.none { it.mmPerHour >= RainSoon.THRESHOLD_MM_PER_HOUR }
+    fun isDry(strip: List<RadarFrame>): Boolean = strip.none { it.mmPerHour >= RainRules.RADAR_WET_MM }
 
     /** Первый дождь в [strip] (кадры подряд не слабее порога): конец и сумма; пусто, если в окне сухо. */
     fun spell(strip: List<RadarFrame>): Spell? {
-        val first = strip.indexOfFirst { it.mmPerHour >= RainSoon.THRESHOLD_MM_PER_HOUR }
+        val first = strip.indexOfFirst { it.mmPerHour >= RainRules.RADAR_WET_MM }
         if (first < 0) return null
         var last = first
-        while (last + 1 < strip.size && strip[last + 1].mmPerHour >= RainSoon.THRESHOLD_MM_PER_HOUR) last++
+        while (last + 1 < strip.size && strip[last + 1].mmPerHour >= RainRules.RADAR_WET_MM) last++
         val hoursPerFrame = RainSoon.STEP.toMinutes() / 60.0
         val total = (first..last).sumOf { strip[it].mmPerHour * hoursPerFrame }
         return Spell(strip[last].time, total)

@@ -8,6 +8,7 @@ import io.github.dumahuch.pogodaapp.data.AlertsSource
 import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.ForecastSource
 import io.github.dumahuch.pogodaapp.data.GeocodingSource
+import io.github.dumahuch.pogodaapp.data.ObservationSource
 import io.github.dumahuch.pogodaapp.data.OpenMeteoParser
 import io.github.dumahuch.pogodaapp.data.PollenSource
 import io.github.dumahuch.pogodaapp.location.GeoPoint
@@ -29,8 +30,9 @@ import io.github.dumahuch.pogodaapp.places.lookup
 import io.github.dumahuch.pogodaapp.places.PlacesMessage
 import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.Forecast
-import io.github.dumahuch.pogodaapp.weather.ForecastAge
 import io.github.dumahuch.pogodaapp.weather.ForecastException
+import io.github.dumahuch.pogodaapp.weather.NowForecast
+import io.github.dumahuch.pogodaapp.weather.Observation
 import io.github.dumahuch.pogodaapp.weather.Place
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -91,6 +93,9 @@ class HomeViewModel(
     private val geocoding: GeocodingSource? = null,
     private val language: () -> String = { "en" },
     alerts: AlertsSource? = null,
+    private val observer: ObservationSource? = null,
+    savedObservation: () -> Observation? = { null },
+    keepObservation: (Observation) -> Unit = {},
     /** Где читаются файлы и разбирается JSON: главный поток для этого не годится (в тестах подставляется тестовый). */
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -122,6 +127,7 @@ class HomeViewModel(
     val refreshing: StateFlow<Boolean> = mutableRefreshing.asStateFlow()
 
     private var job: Job? = null
+    private var observing: Pair<GeoPoint, Job>? = null
     private var locateJob: Job? = null
     private var lastSuccess: Instant? = null
 
@@ -147,10 +153,13 @@ class HomeViewModel(
 
     private val alertFeed = AlertFeed(alerts, pollenRegions, worker)
 
+    private val observations = ObservationFeed(observer, pollenRegions, clock, worker, savedObservation, keepObservation)
+
     /** Вызывается при каждом открытии экрана. Обновляет, если данные не свежие или были ошибки. */
     fun onResumed(permissionGranted: Boolean) {
         relocalizePinned()
         if (blockedByPermission(permissionGranted)) return
+        basis?.takeIf { mutableState.value is HomeUiState.Content }?.let { observe(it.place.point, onlyIfDue = true) }
         val current = mutableState.value
         val fresh = lastSuccess?.let { Duration.between(it, clock.instant()) < REFRESH_AFTER } == true
         if (current is HomeUiState.Content && !current.offline && fresh) return
@@ -173,6 +182,7 @@ class HomeViewModel(
         }
         basis?.takeIf { state is HomeUiState.Content }?.let {
             mutableState.value = content(it.place, it.forecast, it.savedAt, it.offline)
+            observe(it.place.point, onlyIfDue = true)
         }
         if (lastStart?.let { Duration.between(it, clock.instant()) < wait } == true) return
         if (blockedByPermission(permissionGranted)) return
@@ -399,6 +409,8 @@ class HomeViewModel(
 
     /** [persist] false у просмотра: ни сохранённой копии прогноза, ни чтения её, место ещё не закреплено. */
     private suspend fun loadPinned(place: PinnedPlace, persist: Boolean) = coroutineScope {
+        observations.restore(place.point)
+        observe(place.point)
         val store = if (persist) pinnedCaches?.cacheFor(place.id) else null
         val (cached, cachedForecast) = withContext(worker) { loadStored(store) }
         if (mutableState.value !is HomeUiState.Content) {
@@ -431,6 +443,7 @@ class HomeViewModel(
 
     private suspend fun loadCurrent() = coroutineScope {
         val (cached, cachedForecast) = withContext(worker) { loadStored(cache) }
+        cached?.let { observations.restore(it.place.point) }
         if (mutableState.value !is HomeUiState.Content) {
             mutableState.value = if (cached != null && cachedForecast != null) {
                 content(cached.place, cachedForecast, cached.savedAt, offline = false)
@@ -463,6 +476,7 @@ class HomeViewModel(
         cachedForecast: Forecast?,
         alreadyPublished: Boolean,
     ): Boolean {
+        observe(point)
         // Сохранённое название годится, только если записано на нынешнем языке: после смены языка (и у старых файлов) оно спрашивается заново.
         val knownName = cached?.takeIf { it.place.name != null && it.nameLanguage == language() && nearby(it.place, point) }?.place?.name
         val lookup: Deferred<String?>? = if (knownName == null) async { nameOrNull(point) } else null
@@ -613,6 +627,23 @@ class HomeViewModel(
         }
     }
 
+    /** Станция и радар, тоже отдельно от прогноза: ответ пересобирает то, что на экране ([NowForecast]). */
+    private fun observe(point: GeoPoint, onlyIfDue: Boolean = false) {
+        if (observer == null || (onlyIfDue && !observations.isDue(point))) return
+        observing?.let { (place, job) ->
+            if (job.isActive && nearby(place, point)) return
+            // Место сменили, пока спрашивали о прежнем.
+            job.cancel()
+        }
+        observing = point to viewModelScope.launch {
+            observations.fetch(point)
+            val shown = basis?.takeIf { mutableState.value is HomeUiState.Content && nearby(it.place, point) } ?: return@launch
+            mutableState.value = content(shown.place, shown.forecast, shown.savedAt, shown.offline)
+        }
+    }
+
+    private val Place.point: GeoPoint get() = GeoPoint(latitude, longitude)
+
     private fun airFor(place: Place): AirQuality? {
         val entry = airEntry ?: return null
         val fresh = Duration.between(entry.at, clock.instant()) < AIR_VALID_FOR
@@ -622,18 +653,21 @@ class HomeViewModel(
     private fun content(place: Place, forecast: Forecast, savedAt: Instant, offline: Boolean): HomeUiState.Content {
         basis = Shown(place, forecast, savedAt, offline)
         val now = clock.instant()
-        val point = GeoPoint(place.latitude, place.longitude)
+        val point = place.point
+        val seen = NowForecast.traced(forecast, observations.seenFor(point), now)
+        val live = seen?.first ?: forecast
         return HomeUiState.Content(
             place = place,
-            // Без сети «сейчас» берётся из нынешнего часа прогноза, а не остаётся таким, каким было при загрузке.
-            forecast = ForecastAge.asOf(forecast, now) ?: forecast,
-            strip = forecast.strip(now),
+            forecast = live,
+            strip = live.strip(now),
             offline = offline,
             staleHours = Duration.between(savedAt, now).toHours().toInt().coerceAtLeast(0),
             airQuality = airFor(place),
             pollen = pollenFeed.forecastFor(point),
             pollenStatus = pollenFeed.statusFor(point),
             alerts = alertFeed.setFor(point),
+            radar = observations.radarFor(point),
+            trace = seen?.second,
         )
     }
 
@@ -643,7 +677,7 @@ class HomeViewModel(
         null
     }
 
-    private fun nearby(place: Place, point: GeoPoint): Boolean = nearby(GeoPoint(place.latitude, place.longitude), point)
+    private fun nearby(place: Place, point: GeoPoint): Boolean = nearby(place.point, point)
 
     private fun nearby(a: GeoPoint, b: GeoPoint): Boolean = distanceKm(a, b) < PlacesLogic.SAME_PLACE_KM
 

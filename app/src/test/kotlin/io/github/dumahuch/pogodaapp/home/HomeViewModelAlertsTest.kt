@@ -3,12 +3,19 @@ package io.github.dumahuch.pogodaapp.home
 import io.github.dumahuch.pogodaapp.data.AlertsSource
 import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.ForecastSource
+import io.github.dumahuch.pogodaapp.data.ObservationSource
 import io.github.dumahuch.pogodaapp.location.GeoPoint
 import io.github.dumahuch.pogodaapp.location.LocationSource
 import io.github.dumahuch.pogodaapp.location.PlaceNamer
 import io.github.dumahuch.pogodaapp.location.PollenRegionLocator
+import io.github.dumahuch.pogodaapp.places.PlaceSuggestion
 import io.github.dumahuch.pogodaapp.weather.ForecastException
+import io.github.dumahuch.pogodaapp.weather.Observation
+import io.github.dumahuch.pogodaapp.weather.Reading
+import io.github.dumahuch.pogodaapp.weather.StationNow
+import io.github.dumahuch.pogodaapp.weather.StationWeather
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -104,6 +111,58 @@ class HomeViewModelAlertsTest {
         alerts = alerts,
         worker = dispatcher,
     )
+
+    /** Станция теплее прогноза, адрес спрошенного места запоминается. */
+    private class Observer(private val now: Instant) : ObservationSource {
+        val asked = ArrayList<GeoPoint>()
+
+        /** Ответ для этого места не приходит. */
+        var silentAt: GeoPoint? = null
+        override suspend fun observe(latitude: Double, longitude: Double, now: Instant): Observation {
+            asked += GeoPoint(latitude, longitude)
+            if (silentAt?.latitude == latitude) awaitCancellation()
+            val station = StationNow(this.now, weather = Reading(StationWeather.Dry, 5_000.0, null), temperatureC = Reading(14.7, 5_000.0, null))
+            return Observation(latitude, longitude, now, station, null)
+        }
+    }
+
+    @Test
+    fun observationCorrectsWhatIsOnScreenAndIsHandedToTheWidget() {
+        val observer = Observer(now)
+        val kept = ArrayList<Observation>()
+        val clock = FixedClock(now)
+        val model = HomeViewModel(
+            locations, Namer(), forecasts, ForecastCache(File(folder.root, "cache.json")), clock, pollenRegions = germany,
+            observer = observer, keepObservation = { kept += it }, worker = dispatcher,
+        )
+        model.onResumed(permissionGranted = true)
+        assertEquals(1, observer.asked.size)
+        val content = model.content()
+        assertTrue("${content.forecast.current.temperature}", content.forecast.current.temperature > 14.0)
+        assertEquals(content.forecast.current.temperature, content.strip.first().temperature, 0.0)
+        assertEquals(RadarView.Failed, content.radar)
+        assertNotNull(content.trace!!.temperatureShift)
+        assertEquals(1, kept.size)
+        model.onMinute(permissionGranted = true)
+        assertEquals("раньше пяти минут не спрашивает", 1, observer.asked.size)
+        clock.now = now.plusSeconds(301)
+        model.onMinute(permissionGranted = true)
+        assertEquals(2, observer.asked.size)
+    }
+
+    @Test
+    fun anotherPlaceIsAskedEvenWhileTheFirstOneIsSilent() {
+        val observer = Observer(now).apply { silentAt = hannover }
+        val model = HomeViewModel(
+            locations, Namer(), forecasts, ForecastCache(File(folder.root, "cache.json")), FixedClock(now), pollenRegions = germany,
+            observer = observer, worker = dispatcher,
+        )
+        model.onResumed(permissionGranted = true)
+        assertEquals(RadarView.Loading, model.content().radar)
+        model.preview(PlaceSuggestion("Berlin", null, null, "DE", 52.52, 13.4))
+        assertEquals(listOf(hannover.latitude, 52.52), observer.asked.map { it.latitude })
+        assertNotNull(model.content().trace!!.temperatureShift)
+    }
 
     private fun HomeViewModel.content(): HomeUiState.Content {
         val current = state.value

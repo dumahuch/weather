@@ -1,6 +1,7 @@
 package io.github.dumahuch.pogodaapp.data
 
 import io.github.dumahuch.pogodaapp.weather.Condition
+import io.github.dumahuch.pogodaapp.weather.FeelsLike
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import org.junit.Assert.assertEquals
@@ -35,7 +36,7 @@ class OpenMeteoParserTest {
         assertEquals(ZoneId.of("Europe/Berlin"), forecast.zone)
         assertEquals(Instant.ofEpochSecond(1793186100), forecast.current.time)
         assertEquals(12.7, forecast.current.temperature, 0.0)
-        assertEquals(10.8, forecast.current.feelsLike, 0.0)
+        assertEquals("ветра в старом ответе нет", 12.7, forecast.current.feelsLike, 0.0)
         assertEquals(Condition.Clear, forecast.current.condition)
         assertTrue(forecast.current.isDay)
     }
@@ -96,8 +97,9 @@ class OpenMeteoParserTest {
     fun drizzleCodesAreMarkedOnHours() {
         val json = small().replace("\"weather_code\":[0,3,61,95]", "\"weather_code\":[51,57,61,3]")
         val hours = OpenMeteoParser.parse(json).hours
-        assertEquals(listOf(true, true, false), hours.map { it.drizzle })
-        assertEquals(Condition.Rain, hours[0].condition)
+        // Код осадков в записи про прошедший час: дождь записи 2:00 (61) это час 1:00–2:00, а час 2:00–3:00 уже сухой.
+        assertEquals(listOf(true, false, false), hours.map { it.drizzle })
+        assertEquals(listOf(Condition.Rain, Condition.Rain, Condition.Cloudy), hours.map { it.condition })
     }
 
     @Test
@@ -142,7 +144,8 @@ class OpenMeteoParserTest {
         val forecast = OpenMeteoParser.parse(small())
         assertEquals(3, forecast.hours.size)
         assertEquals(listOf(0L, 3600L, 7200L), forecast.hours.map { it.time.epochSecond })
-        assertEquals(listOf(Condition.Clear, Condition.Cloudy, Condition.Rain), forecast.hours.map { it.condition })
+        // Облака на начало часа, дождь и гроза из записи конца часа, как и их миллиметры.
+        assertEquals(listOf(Condition.Clear, Condition.Rain, Condition.Storm), forecast.hours.map { it.condition })
     }
 
     @Test
@@ -311,21 +314,44 @@ class OpenMeteoParserTest {
         assertEquals(null, details[1].windKmh)
     }
     @Test
-    fun feelsLikeAndDewPointAreReadPerHourAndStayEmptyInOldAnswers() {
-        val old = OpenMeteoParser.parse(fixture("hannover-15d.json")).hourDetails
-        assertEquals(null, old.first().feelsLikeC)
-        assertEquals(null, old.first().dewPointC)
-
+    fun feelsLikeIsCountedFromWindAndDewPointIsRead() {
         val json = small(extra = "").replace(
             """"precipitation":[9.0,0.4,0.0,2.5]""",
-            """"precipitation":[9.0,0.4,0.0,2.5],"relative_humidity_2m":[50,60,70,80],""" +
-                """"apparent_temperature":[11.5,null,9.0,8.1],"dew_point_2m":[4.0,5.0,null,6.5]""",
+            """"precipitation":[9.0,0.4,0.0,2.5],"relative_humidity_2m":[50,60,70,80],"wind_speed_10m":[20.0,null,0.0,5.0],""" +
+                """"dew_point_2m":[4.0,5.0,null,6.5]""",
         )
         val details = OpenMeteoParser.parse(json).hourDetails
-        assertEquals(11.5, details[0].feelsLikeC!!, 0.0)
-        assertEquals(null, details[1].feelsLikeC)
+        assertEquals(FeelsLike.of(1.0, 20.0, 50.0), details[0].feelsLikeC!!, 0.0)
+        assertTrue(details[0].feelsLikeC!! < -3.0)
+        assertEquals("без ветра сама температура", 2.0, details[1].feelsLikeC!!, 0.0)
         assertEquals(5.0, details[1].dewPointC!!, 0.0)
         assertEquals(null, details[2].dewPointC)
+    }
+
+    @Test
+    fun gustsAndUvOfAnHourComeFromTheNextRecord() {
+        val json = small(extra = "").replace(
+            """"precipitation":[9.0,0.4,0.0,2.5]""",
+            """"precipitation":[9.0,0.4,0.0,2.5],"wind_gusts_10m":[10.0,20.0,30.0,40.0],"uv_index":[0.0,1.0,2.0,3.0],"wind_speed_10m":[1.0,2.0,3.0,4.0]""",
+        )
+        val details = OpenMeteoParser.parse(json).hourDetails
+        assertEquals(listOf<Double?>(20.0, 30.0, 40.0, null), details.map { it.gustKmh })
+        assertEquals(listOf<Double?>(1.0, 2.0, 3.0, null), details.map { it.uvIndex })
+        assertEquals("ветер на начало часа", listOf<Double?>(1.0, 2.0, 3.0, 4.0), details.map { it.windKmh })
+    }
+
+    @Test
+    fun currentRainIsPerHourAndElevationIsRead() {
+        val json = small(extra = ",\"elevation\":56.0").replace(
+            "\"is_day\":1}",
+            "\"is_day\":1,\"interval\":900,\"precipitation\":0.3,\"relative_humidity_2m\":81,\"wind_speed_10m\":15.0}",
+        )
+        val forecast = OpenMeteoParser.parse(json)
+        assertEquals("0,3 мм за 15 минут", 1.2, forecast.current.precipitationMm!!, 1e-9)
+        assertEquals(FeelsLike.of(1.0, 15.0, 81.0), forecast.current.feelsLike, 0.0)
+        assertEquals(56.0, forecast.elevationM!!, 0.0)
+        assertEquals(null, OpenMeteoParser.parse(small()).elevationM)
+        assertEquals(null, OpenMeteoParser.parse(small()).current.precipitationMm)
     }
 
     @Test

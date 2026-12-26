@@ -16,10 +16,14 @@ class ForecastStripTest {
 
     private fun at(text: String): Instant = Instant.parse(text)
 
+    /** Лента экранов всегда из [NowForecast]. */
+    private fun live(forecast: Forecast, now: Instant) = checkNotNull(NowForecast.at(forecast, null, now))
+
     @Test
     fun freshDataStartsWithTheCurrentValues() {
         val forecast = hannover()
-        val strip = forecast.strip(at("2026-10-28T11:20:00Z"))
+        val now = at("2026-10-28T11:20:00Z")
+        val strip = live(forecast, now).strip(now)
         assertEquals(48, strip.size)
         // Первая точка берёт температуру из блока «сейчас» (12,7), а не из почасового ряда (12,5), чтобы числа не расходились.
         assertEquals(12.7, strip.first().temperature, 0.0)
@@ -67,7 +71,8 @@ class ForecastStripTest {
         }
         val current = CurrentWeather(at("2026-10-28T06:45:00Z"), 25.0, 24.0, Condition.Clear, true)
         val forecast = Forecast(zone, current, DayRange(30.0, 20.0), hours)
-        val strip = forecast.strip(at("2026-10-28T06:50:00Z"))
+        val now = at("2026-10-28T06:50:00Z")
+        val strip = live(forecast, now).strip(now)
         assertEquals(25.0, strip.first().temperature, 0.0)
         assertEquals(Condition.Clear, strip.first().condition)
         assertEquals(4, strip.size)
@@ -81,11 +86,11 @@ class ForecastStripTest {
         val current = CurrentWeather(at("2026-10-28T06:10:00Z"), 11.0, 10.0, Condition.Cloudy, true, cloudCover = 95)
         val withCover = Forecast(zone, current, DayRange(12.0, 8.0), hours)
         val now = at("2026-10-28T06:20:00Z")
-        assertEquals(95, withCover.strip(now).first().cloudCover)
-        assertEquals(41, withCover.strip(now)[1].cloudCover)
+        assertEquals(95, live(withCover, now).strip(now).first().cloudCover)
+        assertEquals(41, live(withCover, now).strip(now)[1].cloudCover)
         // Сохранённый прогноз без облачности в current: первая точка оставляет облачность часа.
         val oldCurrent = withCover.copy(current = current.copy(cloudCover = null))
-        assertEquals(40, oldCurrent.strip(now).first().cloudCover)
+        assertEquals(40, live(oldCurrent, now).strip(now).first().cloudCover)
     }
 
     @Test

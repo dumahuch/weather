@@ -32,7 +32,7 @@ class RadarClientTest {
         val url = BrightSkyRadarClient().buildUrl(52.3746, 9.7386, Instant.parse("2026-11-08T12:02:30.900Z"))
         assertEquals(
             "https://api.brightsky.dev/radar?lat=52.375&lon=9.739&distance=2000&format=plain&tz=UTC" +
-                "&date=2026-11-08T11:47:30Z&last_date=2026-11-08T13:22:30Z",
+                "&date=2026-11-08T11:47:30Z&last_date=2026-11-08T14:07:30Z",
             url,
         )
     }
