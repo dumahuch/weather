@@ -2,74 +2,48 @@ package io.github.dumahuch.pogodaapp.ui.metric
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
-import io.github.dumahuch.pogodaapp.ui.PogodaPalette
-import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
-import io.github.dumahuch.pogodaapp.ui.components.OnGlass
-import io.github.dumahuch.pogodaapp.ui.components.glassCard
-import io.github.dumahuch.pogodaapp.ui.details.BigValue
-import io.github.dumahuch.pogodaapp.ui.details.SubText
-import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.forecast.dayName
-import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
+import io.github.dumahuch.pogodaapp.ui.components.FitText
+import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
-import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
 import io.github.dumahuch.pogodaapp.ui.surfaceNested
-import io.github.dumahuch.pogodaapp.ui.surfaceSelected
-import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
-import java.time.LocalDate
 
 /*
  * Общие части страниц подробностей (0.8.72, макет https://claude.ai/artifact/JctK99dLV2y258xD3xHbSb). Принцип Димы:
@@ -86,14 +60,31 @@ internal class TileText(val label: String, val value: String, val note: String?)
 @Composable
 internal fun TwoTiles(left: TileText, right: TileText, modifier: Modifier = Modifier) = TileRow(listOf(left, right), modifier)
 
-/** Ряд плиток одной ширины. */
+/**
+ * Ряд плиток одной ширины. Плитки встают друг под другом при крупном шрифте и когда значение или слово не помещается в
+ * свою долю ширины: на узком окне «8 Std. 15 Min.» и «9:00–17:00» обрезались (26.12.2026).
+ */
 @Composable
-internal fun TileRow(tiles: List<TileText>, modifier: Modifier = Modifier) {
-    // Плитки ряда одной высоты: у соседней пояснение может занять вторую строку.
-    Row(modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.forEach { Tile(it, Modifier.weight(1f).fillMaxHeight()) }
+internal fun TileRow(tiles: List<TileText>, modifier: Modifier = Modifier) = BoxWithConstraints(modifier.fillMaxWidth()) {
+    val share = (maxWidth - TILE_GAP * (tiles.size - 1)) / tiles.size - TILE_SIDE * 2
+    val palette = LocalPogodaPalette.current
+    val words = tiles.flatMap { listOfNotNull(it.label, it.note) }
+    val fits = widestText(tiles.map { it.value }, pogodaText(18f, 600, tabular = true)) <= share &&
+        longestWord(words, pogodaText(11.5f, 600, color = palette.ink2)) <= share
+    if (largeFont() || !fits) {
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+            tiles.forEach { Tile(it, Modifier.fillMaxWidth()) }
+        }
+    } else {
+        // Плитки ряда одной высоты: у соседней пояснение может занять вторую строку.
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+            tiles.forEach { Tile(it, Modifier.weight(1f).fillMaxHeight()) }
+        }
     }
 }
+
+private val TILE_GAP = 8.dp
+private val TILE_SIDE = 12.dp
 
 @Composable
 private fun Tile(tile: TileText, modifier: Modifier) {
@@ -101,13 +92,13 @@ private fun Tile(tile: TileText, modifier: Modifier) {
     Column(
         modifier
             .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = TILE_SIDE, vertical = 8.dp)
             .semantics(mergeDescendants = true) {},
     ) {
         // Подпись и пояснение не обрезаются: на узкой плитке переносятся («Mäßig hoch über dem Horizont»).
-        Text(tile.label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 2)
-        Text(tile.value, style = pogodaText(18f, 600, tabular = true), maxLines = 1)
-        tile.note?.let { Text(it, style = pogodaText(11.5f, 500, color = palette.ink2), maxLines = 2) }
+        Text(tile.label, style = pogodaText(11.5f, 600, color = palette.ink2))
+        FitText(tile.value, style = pogodaText(18f, 600, tabular = true), maxLines = 1)
+        tile.note?.let { Text(it, style = pogodaText(11.5f, 500, color = palette.ink2)) }
     }
 }
 
@@ -234,82 +225,3 @@ internal fun VisibilityScale(level: Int, levels: Int) {
         }
     }
 }
-
-/**
- * Список «7 дней»: заголовок, шапка столбцов, строки с днём и датой слева; содержимое строки своё у каждой страницы.
- * Каждая строка отдельная плашка, как плитки (Дима 22.11: нажимаемое должно выглядеть нажимаемым, без надписи «нажми»):
- * выбранная светлее, нажатие показывает этот день выше.
- */
-@Composable
-internal fun DaysCard(
-    dates: List<LocalDate>,
-    today: LocalDate,
-    selected: LocalDate,
-    onSelect: (LocalDate) -> Unit,
-    modifier: Modifier = Modifier,
-    title: String? = null,
-    legend: @Composable () -> Unit,
-    row: @Composable RowScope.(index: Int) -> Unit,
-) = OnGlass(LocalGlass.current) {
-    val palette = LocalPogodaPalette.current
-    val locale = LocalLocale.current.platformLocale
-    val dayNames = stringArrayResource(R.array.days_short).toList()
-    val todayName = stringResource(R.string.today)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .glassCard(CardShape, LocalGlass.current)
-            .padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp),
-    ) {
-        CardTitle(title ?: stringResource(R.string.forecast_7_days), Modifier.padding(horizontal = 8.dp))
-        Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) { legend() }
-        Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
-            dates.forEach { date ->
-                val isSelected = date == selected
-                val shape = RoundedCornerShape(Radius.Medium)
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .clip(shape)
-                        .background(if (isSelected) palette.surfaceSelected() else palette.surfaceNested())
-                        .then(if (isSelected) Modifier.border(1.dp, palette.surfaceSelectedLine(), shape) else Modifier)
-                        .focusRing(shape)
-                        .clickable(role = Role.Button) { onSelect(date) }
-                        .semantics(mergeDescendants = true) { this.selected = isSelected }
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Column(Modifier.width(DayColumnWidth)) {
-                        Text(
-                            if (date == today) todayName else dayName(date, dayNames),
-                            style = pogodaText(15f, 700, lineHeight = 1.15f),
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                        Text(shortDate(date, locale), style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.15f), maxLines = 1)
-                    }
-                    row(dates.indexOf(date))
-                }
-            }
-        }
-    }
-}
-
-/** Плашки строк дней: зазор; заливка S2, у выбранной S3 с кромкой. */
-private val ROW_GAP = 8.dp
-
-private val DayColumnWidth = 62.dp
-
-/** Правая колонка строки дня: крупное значение и мелкая подпись под ним. */
-@Composable
-internal fun DayValue(value: String, note: String?, modifier: Modifier = Modifier) {
-    val palette = LocalPogodaPalette.current
-    Column(modifier.width(DayValueWidth), horizontalAlignment = Alignment.End) {
-        Text(value, style = pogodaText(15f, 700, tabular = true), maxLines = 1)
-        note?.let { Text(it, style = pogodaText(11f, 500, color = palette.ink2, tabular = true), maxLines = 1) }
-    }
-}
-
-internal val DayValueWidth = 78.dp

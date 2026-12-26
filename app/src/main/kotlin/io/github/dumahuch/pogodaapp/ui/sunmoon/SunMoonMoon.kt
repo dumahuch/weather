@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
@@ -36,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -52,6 +55,7 @@ import io.github.dumahuch.pogodaapp.forecast.compassPoint
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.sky.SunPosition
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
@@ -60,6 +64,7 @@ import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
 import io.github.dumahuch.pogodaapp.ui.metric.CardShape
 import io.github.dumahuch.pogodaapp.ui.metric.TileText
 import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
+import io.github.dumahuch.pogodaapp.ui.metric.longestWord
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.Duration
@@ -112,21 +117,38 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
     val locale = LocalLocale.current.platformLocale
     Card {
         CardTitle(stringResource(R.string.moon_title))
-        Row(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-            MoonGlyph(phase.illumination, litOnRight = phase.waxing == north, modifier = Modifier.size(72.dp))
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(names[phase.name.ordinal], style = pogodaText(22f, 600, lineHeight = 1.15f))
-                val rest = stringResource(R.string.moon_lit_line, Moon.ageDays(phase) + 1)
-                Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = palette.ink, fontWeight = FontWeight.Bold)) { append(percentText(phase.percent)) }
-                        append(" ")
-                        append(rest)
-                    },
-                    style = pogodaText(13.5f, 500, color = palette.ink2, lineHeight = 1.35f),
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+        // Рисунок слева от названия фазы, пока слово «Полнолуние» помещается рядом; иначе над ним.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}) {
+            val beside = longestWord(listOf(names[phase.name.ordinal]), pogodaText(22f, 600)) <= maxWidth - MOON_SIZE - 12.dp
+            val glyph: @Composable () -> Unit = {
+                MoonGlyph(phase.illumination, litOnRight = phase.waxing == north, modifier = Modifier.size(MOON_SIZE))
+            }
+            val words: @Composable () -> Unit = {
+                Column {
+                    FitText(names[phase.name.ordinal], pogodaText(22f, 600, lineHeight = 1.15f))
+                    val rest = stringResource(R.string.moon_lit_line, Moon.ageDays(phase) + 1)
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(color = palette.ink, fontWeight = FontWeight.Bold)) { append(percentText(phase.percent)) }
+                            append(" ")
+                            append(rest)
+                        },
+                        style = pogodaText(13.5f, 500, color = palette.ink2, lineHeight = 1.35f),
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+            if (beside) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    glyph()
+                    Spacer(Modifier.width(12.dp))
+                    words()
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    glyph()
+                    words()
+                }
             }
         }
         val riseSide = moon.rise?.let { sideOf(Moon.positionAt(it, lat, lon).azimuth, sides) }
@@ -152,27 +174,48 @@ internal fun MoonCard(ctx: SunMoonContext, moon: MoonDay) {
                 fullNote(ctx.date, fullDate, fullRise, zone),
             ),
         )
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            quarters.forEach { (quarter, time) ->
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                    val lit = when (quarter) {
-                        Moon.Quarter.New -> 0.0
-                        Moon.Quarter.Full -> 1.0
-                        else -> 0.5
+        // Четыре фазы в ряд, пока названия помещаются целыми словами («Полнолуние» на окне 320 dp рвалось), иначе по две или по одной.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            val measurer = rememberTextMeasurer()
+            val style = pogodaText(11f, 500)
+            val dateStyle = pogodaText(13f, 700)
+            // Подпись переносится по словам, дата («Dec 24») стоит одной строкой.
+            val words = quarters.flatMap { quarterNames[it.first.ordinal].split(' ') }.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
+            val longest = maxOf(words, quarters.maxOfOrNull { measurer.measure(shortDate(it.second.atZone(zone).toLocalDate(), locale), dateStyle).size.width } ?: 0)
+            val side = with(LocalDensity.current) { QUARTER_SIDE.roundToPx() }
+            val perRow = listOf(QUARTERS, QUARTERS / 2).firstOrNull { (longest + side * 2) * it <= constraints.maxWidth } ?: 1
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                quarters.chunked(perRow).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { (quarter, time) ->
+                            Column(Modifier.weight(1f).padding(horizontal = QUARTER_SIDE).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                                val lit = when (quarter) {
+                                    Moon.Quarter.New -> 0.0
+                                    Moon.Quarter.Full -> 1.0
+                                    else -> 0.5
+                                }
+                                MoonGlyph(lit, litOnRight = (quarter != Moon.Quarter.LastQuarter) == north, modifier = Modifier.size(24.dp))
+                                Text(shortDate(time.atZone(zone).toLocalDate(), locale), style = dateStyle, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
+                                FitText(
+                                    quarterNames[quarter.ordinal],
+                                    pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.2f).copy(textAlign = TextAlign.Center),
+                                    maxLines = 2,
+                                )
+                            }
+                        }
                     }
-                    MoonGlyph(lit, litOnRight = (quarter != Moon.Quarter.LastQuarter) == north, modifier = Modifier.size(24.dp))
-                    Text(shortDate(time.atZone(zone).toLocalDate(), locale), style = pogodaText(13f, 700), modifier = Modifier.padding(top = 4.dp), maxLines = 1)
-                    Text(
-                        quarterNames[quarter.ordinal],
-                        style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.2f),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                    )
                 }
             }
         }
     }
 }
+
+private const val QUARTERS = 4
+
+private val MOON_SIZE = 72.dp
+
+/** Поле по бокам фазы: соседние «New moon» и «First quarter» стояли вплотную. */
+private val QUARTER_SIDE = 2.dp
 
 /** Высота луны словами: от 45° высоко, от 20° невысоко, выше горизонта низко, иначе под горизонтом весь день. */
 private fun heightWord(elevation: Double): Int = when {

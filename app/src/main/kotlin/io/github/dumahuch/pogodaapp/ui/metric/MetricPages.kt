@@ -3,6 +3,7 @@ package io.github.dumahuch.pogodaapp.ui.metric
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +45,7 @@ import io.github.dumahuch.pogodaapp.forecast.visibilityText
 import io.github.dumahuch.pogodaapp.home.precipitationText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LevelPill
 import io.github.dumahuch.pogodaapp.ui.forecast.axisClockText
 import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
@@ -200,16 +202,35 @@ internal fun WindPage(ctx: PageContext) {
     if (compassFrom != null) {
         Card {
             CardTitle(stringResource(R.string.pg_wind_direction))
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                WindCompass(compassFrom, DIRECTION_COMPASS_DP.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    moments.forEach { (label, details) ->
-                        val from = details?.windDirection ?: return@forEach
-                        Column(Modifier.semantics(mergeDescendants = true) {}) {
-                            Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
-                            Text(directions[CompassPoint.of(from).ordinal], style = pogodaText(14f, 700), maxLines = 1)
-                            Text("${Math.floorMod(from, 360)}°", style = pogodaText(11.5f, 500, color = palette.ink2, tabular = true), maxLines = 1)
+            // Список моментов справа от компаса, пока направление («Западный») помещается целым; иначе под ним.
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                val names = moments.mapNotNull { it.second?.windDirection?.let { from -> directions[CompassPoint.of(from).ordinal] } }
+                val words = maxOf(
+                    longestWord(names, pogodaText(14f, 700)),
+                    widestText(moments.map { it.first }, pogodaText(11.5f, 600)),
+                )
+                val beside = words <= maxWidth - DIRECTION_COMPASS_DP.dp - 12.dp
+                val list: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        moments.forEach { (label, details) ->
+                            val from = details?.windDirection ?: return@forEach
+                            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                                Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
+                                FitText(directions[CompassPoint.of(from).ordinal], style = pogodaText(14f, 700), maxLines = 1)
+                                Text("${Math.floorMod(from, 360)}°", style = pogodaText(11.5f, 500, color = palette.ink2, tabular = true), maxLines = 1)
+                            }
                         }
+                    }
+                }
+                if (beside) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        WindCompass(compassFrom, DIRECTION_COMPASS_DP.dp)
+                        list(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WindCompass(compassFrom, DIRECTION_COMPASS_DP.dp)
+                        list(Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -238,23 +259,35 @@ internal fun WindPage(ctx: PageContext) {
     }
 
     val perDay = remember(forecast, ctx.dates) { ctx.dates.map { MetricDays.detailsOf(forecast.hourDetails, zone, it) } }
+    val highs = perDay.map { day -> day.mapNotNull { it.windKmh }.maxOrNull()?.roundToInt() }
+    val highTexts = highs.map { high -> high?.let { "$it $kmh" } ?: "–" }
+    // Число не отрывается от своего предлога: «Böen / bis 118», а не «bis» отдельно от «118».
+    val gustTexts = perDay.map { day ->
+        day.mapNotNull { it.gustKmh }.maxOrNull()?.roundToInt()?.toString()?.let { stringResource(R.string.metric_gusts_short, it).replace(" $it", "\u00A0$it") }
+    }
+    val valueColumn = maxOf(
+        DayValueWidth,
+        widestText(highTexts, pogodaText(15f, 700, tabular = true)),
+        longestWord(gustTexts.filterNotNull(), pogodaText(11f, 500, tabular = true)),
+    )
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
+        middleMin = pillWidth(highs.mapNotNull { high -> high?.let { strength[beaufortOf(it)] } }),
+        endWidth = valueColumn + 8.dp + ARROW_COLUMN,
         title = stringResource(R.string.pg_days_wind),
         legend = {},
+        middle = { i, modifier ->
+            val s = highs[i]?.let { beaufortOf(it) }
+            if (s != null) {
+                LevelPill(strength[s], beaufortColor(s), modifier)
+            } else {
+                Text("–", style = pogodaText(14f, 700), modifier = modifier)
+            }
+        },
     ) { i ->
-        val day = perDay[i]
-        val high = day.mapNotNull { it.windKmh }.maxOrNull()?.roundToInt()
-        val gust = day.mapNotNull { it.gustKmh }.maxOrNull()?.roundToInt()
-        val s = high?.let { beaufortOf(it) }
-        if (s != null) {
-            LevelPill(strength[s], beaufortColor(s), Modifier.weight(1f))
-        } else {
-            Text("–", style = pogodaText(14f, 700), modifier = Modifier.weight(1f))
-        }
-        DayValue(high?.let { "$it $kmh" } ?: "–", gust?.let { stringResource(R.string.metric_gusts_short, it.toString()) })
+        DayValue(highTexts[i], gustTexts[i], valueColumn)
         Column(Modifier.width(ARROW_COLUMN), horizontalAlignment = Alignment.CenterHorizontally) {
-            MetricDays.dominantDirection(day)?.let {
+            MetricDays.dominantDirection(perDay[i])?.let {
                 WindArrow(it, 20.dp, palette.ink)
                 Text(points[CompassPoint.of(it).ordinal], style = pogodaText(11f, 700, color = palette.ink2, lineHeight = 1.1f), maxLines = 1)
             }
@@ -311,7 +344,7 @@ internal fun RainPage(ctx: PageContext) {
     val spellText = spell?.let {
         val start = it.start.atZone(zone).toLocalDate()
         val prefix = if (start == ctx.date) "" else dayName(start, dayNames) + ", "
-        "$prefix${clockText(it.start, zone)}–${clockText(it.end, zone)}, ${intensityWords[rainLevel(it.peakMm)]}"
+        "$prefix${clockText(it.start, zone)}\u2060–\u2060${clockText(it.end, zone)}, ${intensityWords[rainLevel(it.peakMm)]}"
     }
     val amounts = remember(points) { byHour(points, zone, { it.time }) { p -> p.precipitationMm.takeIf { it >= MIN_NOTICEABLE_MM } ?: 0.0 } }
     val chances = remember(points) { byHour(points, zone, { it.time }) { p -> p.precipitationProbability?.toDouble() } }
@@ -364,33 +397,31 @@ internal fun RainPage(ctx: PageContext) {
     val drizzleDays = remember(forecast, ctx.dates) {
         ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.isDrizzle == true }
     }
+    val totalTexts = ctx.dates.indices.map { i -> dayAmountText(totals[i], drizzleDays[i], locale).let { if (it.isEmpty()) "–" else "$it $mm" } }
+    val chanceTexts = ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.precipitationProbability?.let(::percentText) ?: "–" }
+    val hourlyHead = stringResource(R.string.hourly_title)
+    val totalHead = stringResource(R.string.pg_week_day_total)
+    val chanceHead = stringResource(R.string.metric_chance)
+    val totalColumn = columnWidth(totalTexts, pogodaText(15f, 700, tabular = true), totalHead, TOTAL_COLUMN)
+    val chanceColumn = columnWidth(chanceTexts, pogodaText(14f, 600, tabular = true), chanceHead, CHANCE_COLUMN)
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
-        legend = {
-            WeekHeader(stringResource(R.string.hourly_title), stringResource(R.string.pg_week_day_total), stringResource(R.string.metric_chance), TOTAL_COLUMN, CHANCE_COLUMN)
-        },
+        middleMin = maxOf(BARS_MIN, longestWord(listOf(hourlyHead), weekHeadStyle())),
+        endWidth = totalColumn + 8.dp + chanceColumn,
+        legend = { below -> WeekHeader(if (below) "" else hourlyHead, totalHead, chanceHead, totalColumn, chanceColumn) },
+        middle = { i, modifier -> DayBars(perDay[i], modifier) },
     ) { i ->
-        DayBars(perDay[i], Modifier.weight(1f))
-        Text(
-            dayAmountText(totals[i], drizzleDays[i], locale).let { if (it.isEmpty()) "–" else "$it $mm" },
-            style = pogodaText(15f, 700, tabular = true),
-            modifier = Modifier.width(TOTAL_COLUMN),
-            textAlign = TextAlign.End,
-            maxLines = 1,
-        )
-        Text(
-            forecast.days.firstOrNull { it.date == ctx.dates[i] }?.precipitationProbability?.let(::percentText) ?: "–",
-            style = pogodaText(14f, 600, tabular = true),
-            modifier = Modifier.width(CHANCE_COLUMN),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
+        Text(totalTexts[i], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(totalColumn), textAlign = TextAlign.End, maxLines = 1)
+        Text(chanceTexts[i], style = pogodaText(14f, 600, tabular = true), modifier = Modifier.width(chanceColumn), textAlign = TextAlign.Center, maxLines = 1)
     }
     SourceNote(stringResource(R.string.pg_rain_note))
 }
 
-private val TOTAL_COLUMN = 64.dp
-private val CHANCE_COLUMN = 78.dp
+private val TOTAL_COLUMN = 56.dp
+private val CHANCE_COLUMN = 56.dp
+
+/** Уже этого столбики суток не читаются. */
+private val BARS_MIN = 60.dp
 
 /**
  * Маленькие столбики суток в строке дня (Дима 22.11: ряд точек читался плохо): тонкая линия суток, а часы с осадками
@@ -468,7 +499,7 @@ internal fun HumidityPage(ctx: PageContext) {
             CardTitle(stringResource(R.string.metric_visibility))
             Row(Modifier.padding(top = 4.dp, bottom = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${visibilityText(sight, locale)} $km", style = pogodaText(20f, 600, tabular = true), maxLines = 1)
-                Text(continuationCase(visibilityLevels[level.ordinal], locale), style = pogodaText(14f, 600, color = palette.ink2), modifier = Modifier.padding(bottom = 2.dp), maxLines = 1)
+                Text(continuationCase(visibilityLevels[level.ordinal], locale), style = pogodaText(14f, 600, color = palette.ink2), modifier = Modifier.padding(bottom = 2.dp))
             }
             VisibilityScale(level.ordinal, VisibilityLevel.entries.size)
         }
@@ -492,34 +523,40 @@ internal fun HumidityPage(ctx: PageContext) {
     }
 
     val perDay = remember(forecast, ctx.dates) { ctx.dates.map { MetricDays.detailsOf(forecast.hourDetails, zone, it) } }
-    DaysCard(
-        ctx.dates, ctx.today, ctx.date, ctx.onSelect,
-        legend = {
-            WeekHeader(
-                stringResource(R.string.pg_week_feels),
-                stringResource(R.string.metric_daytime_tile),
-                stringResource(R.string.metric_night_tile),
-                PERCENT_COLUMN,
-                PERCENT_COLUMN,
-            )
-        },
-    ) { i ->
-        val day = perDay[i]
+    val feels = perDay.map { day ->
         val fog = day.mapNotNull { it.visibilityM }.minOrNull()?.let { it < FOG_BELOW_M } == true
         val dewHigh = day.mapNotNull { it.dewPointC }.maxOrNull()
-        val feelText = if (fog) stringResource(R.string.metric_fog) else dewHigh?.let { feelOf(it) }
-        if (feelText != null) {
-            LevelPill(feelText, if (fog || dewHigh == null) palette.ink2 else feelColor(dewHigh), Modifier.weight(1f))
-        } else {
-            Text("–", style = pogodaText(14f, 700), modifier = Modifier.weight(1f))
-        }
-        Text(mean(day, MetricDays.DAYTIME_HOURS)?.let(::percentText) ?: "–", style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(PERCENT_COLUMN), textAlign = TextAlign.End, maxLines = 1)
-        Text(mean(day, MetricDays.NIGHT_HOURS)?.let(::percentText) ?: "–", style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(PERCENT_COLUMN), textAlign = TextAlign.Center, maxLines = 1)
+        val word = if (fog) stringResource(R.string.metric_fog) else dewHigh?.let { feelOf(it) }
+        word?.let { it to if (fog || dewHigh == null) palette.ink2 else feelColor(dewHigh) }
+    }
+    val dayTexts = perDay.map { mean(it, MetricDays.DAYTIME_HOURS)?.let(::percentText) ?: "–" }
+    val nightTexts = perDay.map { mean(it, MetricDays.NIGHT_HOURS)?.let(::percentText) ?: "–" }
+    val feelsHead = stringResource(R.string.pg_week_feels)
+    val dayHead = stringResource(R.string.metric_daytime_tile)
+    val nightHead = stringResource(R.string.metric_night_tile)
+    val percentStyle = pogodaText(15f, 700, tabular = true)
+    val percentColumn = maxOf(columnWidth(dayTexts, percentStyle, dayHead, PERCENT_COLUMN), columnWidth(nightTexts, percentStyle, nightHead, PERCENT_COLUMN))
+    DaysCard(
+        ctx.dates, ctx.today, ctx.date, ctx.onSelect,
+        middleMin = maxOf(pillWidth(feels.mapNotNull { it?.first }), longestWord(listOf(feelsHead), weekHeadStyle())),
+        endWidth = percentColumn * 2 + 8.dp,
+        legend = { below -> WeekHeader(if (below) "" else feelsHead, dayHead, nightHead, percentColumn, percentColumn) },
+        middle = { i, modifier ->
+            val feel = feels[i]
+            if (feel != null) {
+                LevelPill(feel.first, feel.second, modifier)
+            } else {
+                Text("–", style = pogodaText(14f, 700), modifier = modifier)
+            }
+        },
+    ) { i ->
+        Text(dayTexts[i], style = percentStyle, modifier = Modifier.width(percentColumn), textAlign = TextAlign.End, maxLines = 1)
+        Text(nightTexts[i], style = percentStyle, modifier = Modifier.width(percentColumn), textAlign = TextAlign.Center, maxLines = 1)
     }
     SourceNote(stringResource(R.string.pg_humidity_note))
 }
 
-private val PERCENT_COLUMN = 56.dp
+private val PERCENT_COLUMN = 48.dp
 
 /** Туман: видимость меньше километра (ступень Met Office «очень плохая»). */
 private const val FOG_BELOW_M = 1_000.0

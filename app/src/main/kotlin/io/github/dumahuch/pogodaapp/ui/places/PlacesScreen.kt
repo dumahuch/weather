@@ -60,18 +60,19 @@ import io.github.dumahuch.pogodaapp.places.placeRegionLine
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
+import io.github.dumahuch.pogodaapp.ui.components.breakableAtHyphens
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
-import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlinx.coroutines.flow.drop
 
@@ -306,17 +307,18 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(item.name, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
+        Text(item.name, style = pogodaText(16f, 600, lineHeight = 1.3f))
         if (region.isNotEmpty()) {
             Text(
                 region,
                 style = pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f),
-                maxLines = if (largeFont()) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
+
+/** «Schwenningen» при двойном шрифте на окне 320 dp входит только сжатым сильнее обычного. */
+private const val PLACE_MIN_SCALE = 0.7f
 
 /**
  * Строка списка мест. Нажатие по основной части выбирает место, отдельная кнопка с крестиком (область нажатия 48 dp)
@@ -352,14 +354,10 @@ private fun PlaceRow(
         ) {
             LineIconView(icon, 22.dp, if (selected) palette.accent else palette.ink2)
             Column(Modifier.weight(1f)) {
-                Text(title, style = pogodaText(16f, 600, lineHeight = 1.3f), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
+                // «Villingen-Schwenningen», «Ленинградская»: длинное слово чуть сжимается, а не рвётся.
+                FitText(title.breakableAtHyphens(), pogodaText(16f, 600, lineHeight = 1.3f), minScale = PLACE_MIN_SCALE)
                 if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f),
-                        maxLines = if (largeFont()) 2 else 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    FitText(subtitle.breakableAtHyphens(), pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f))
                 }
             }
             if (selected) LineIconView(LineIcons.Check, 20.dp, palette.accent)

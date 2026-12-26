@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Constraints
 import io.github.dumahuch.pogodaapp.ui.home.HOUR_COLUMN_TAG
 
 /** Одна находка в окне: вид («слово разорвано», «обрезано…») и текст, где это случилось. */
@@ -20,6 +22,9 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
     val findings = mutableListOf<LayoutFinding>()
     val tileHeights = mutableListOf<Int>()
     private val labels = mutableListOf<Pair<String, Rect>>()
+
+    /** Те же надписи по настоящим краям букв в строке (а не по коробке): для поиска слипшихся по горизонтали. */
+    private val inks = mutableListOf<Pair<String, Rect>>()
     var scrollable = false
         private set
     private var windowLeft = 0f
@@ -39,7 +44,23 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
                 if (across > OVERLAP_PX && down > OVERLAP_PX) findings += LayoutFinding("OVERLAP", "${labels[i].first} / ${labels[j].first} ${down.toInt()}px")
             }
         }
+        findTight()
         return this
+    }
+
+    /** Две надписи на одной строке без просвета читаются как одно слово («Mond» и дата на окне 360 dp, 24.12.2026). */
+    private fun findTight() {
+        for (i in inks.indices) {
+            for (j in i + 1 until inks.size) {
+                val (first, second) = if (inks[i].second.left <= inks[j].second.left) inks[i] to inks[j] else inks[j] to inks[i]
+                val a = first.second
+                val b = second.second
+                val down = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+                if (down <= minOf(a.height, b.height) / 2) continue
+                val gap = b.left - a.right
+                if (gap < TIGHT_GAP_DP * density && gap > -OVERLAP_PX) findings += LayoutFinding("GLUED", "${first.first} / ${second.first} ${gap.toInt()}px @${a.right.toInt()},${a.top.toInt()}")
+            }
+        }
     }
 
     private fun visit(node: SemanticsNode, insideScroll: Boolean, insideStrip: Boolean) {
@@ -101,10 +122,14 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         val results = mutableListOf<TextLayoutResult>()
         val getter = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return
         if (!getter(results) || results.isEmpty()) return
-        val layout = results[0]
+        val layout = asShown(results[0], node.size.width)
         // Для наезда берём буквы, а не коробку строки: запас строки над буквами и хвосты под линией у крупных цифр
         // («8°» на «Главной») заходят на соседний текст законно.
         labels += text to Rect(bounds.left, bounds.top + inkTop(layout), bounds.right, bounds.top + inkBottom(layout))
+        // Только однострочные: у перенесённых края строк разные, а соседство по строкам видно по каждой отдельно.
+        if (!bounds.isEmpty && layout.lineCount == 1 && text.isNotBlank()) {
+            inks += text to Rect(bounds.left + layout.getLineLeft(0), bounds.top + inkTop(layout), bounds.left + layout.getLineRight(0), bounds.top + inkBottom(layout))
+        }
         val full = layout.layoutInput.text.text
         for (line in 0 until layout.lineCount - 1) {
             val end = layout.getLineEnd(line)
@@ -118,11 +143,31 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length) findings += LayoutFinding("TRUNC", full)
     }
 
+    /**
+     * Разметка той ширины, что на экране. Дерево доступности отдаёт её собранной заново и с ограничениями последнего замера:
+     * после замера по самому длинному слову (ряды плиток, карточка «Сейчас») она уже настоящей и даёт ложные находки.
+     */
+    @Suppress("DEPRECATION") // Замена требует список локалей; здесь он берётся из самого стиля, и замер тот же.
+    private fun asShown(layout: TextLayoutResult, width: Int): TextLayoutResult {
+        val inside = (0 until layout.lineCount).all { layout.getLineRight(it) <= width + 1f }
+        if (width <= 0 || (layout.size.width == width && inside)) return layout
+        val input = layout.layoutInput
+        return TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection, cacheSize = 0).measure(
+            text = input.text,
+            style = input.style,
+            overflow = input.overflow,
+            softWrap = input.softWrap,
+            maxLines = input.maxLines,
+            placeholders = input.placeholders,
+            constraints = Constraints(minWidth = width, maxWidth = width),
+        )
+    }
+
     /** Одна строка итога для окна: прокрутка, высоты плиток в dp, находки по видам с примером. */
     fun summary(case: LayoutCase): String {
         val heights = tileHeights.map { (it / density).toInt() }
         val kinds = findings.groupBy { it.kind }.entries.joinToString(" ") { (kind, list) ->
-            "$kind:${list.size}[${list.first().text.take(28).replace('\n', ' ')}]"
+            "$kind:${list.size}[${list.map { it.text.take(28).replace('\n', ' ') }.distinct().take(EXAMPLES).joinToString("|")}]"
         }
         return "${case.name} scroll=${if (scrollable) "yes" else "no"} tiles=$heights ${kinds.ifEmpty { "ok" }}"
     }
@@ -130,8 +175,14 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
     private companion object {
         const val HOUR_HIGHLIGHT_NARROWER_DP = 4f
 
+        /** Сколько разных мест находки показывать в строке итога. */
+        const val EXAMPLES = 8
+
         /** Пересечение надписей меньше этого (px) в обе стороны не считается. */
         const val OVERLAP_PX = 3f
+
+        /** Наименьший просвет между соседними надписями в строке. */
+        const val TIGHT_GAP_DP = 4f
 
         /** Доля высоты от верха строки до линии букв, которую занимает запас над буквами. */
         const val INK_TOP_SHARE = 0.25f

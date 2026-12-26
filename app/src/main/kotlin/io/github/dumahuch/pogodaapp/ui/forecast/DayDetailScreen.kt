@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,15 +29,16 @@ import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
+import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
+import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
+import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
+import io.github.dumahuch.pogodaapp.ui.home.HighLowRow
 import io.github.dumahuch.pogodaapp.ui.home.HourlyFrame
 import io.github.dumahuch.pogodaapp.ui.home.HourlyStrip
 import io.github.dumahuch.pogodaapp.ui.home.SmallWeatherGlyph
-import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
-import io.github.dumahuch.pogodaapp.ui.components.glassCard
-import io.github.dumahuch.pogodaapp.ui.home.HighLowRow
 import io.github.dumahuch.pogodaapp.ui.home.conditionName
 import io.github.dumahuch.pogodaapp.ui.pages.SourceNote
 import io.github.dumahuch.pogodaapp.ui.pogodaText
@@ -80,7 +81,7 @@ fun DayDetailScreen(
         modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .scrollEdgeFade(scroll)
+            .scrollEdgeFade(scroll, under = systemButtonsHeight())
             .verticalScroll(scroll),
     ) {
         // Тот же заголовок, что у остальных страниц: день недели словом, справа дата (решение Димы 22.12.2026).

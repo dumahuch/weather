@@ -74,6 +74,9 @@ internal data class WordSafeAutoSize(val min: TextUnit, val max: TextUnit) : Tex
     }
 }
 
+/** Перенос по дефису («Villingen-\u200BSchwenningen», «юго-\u200Bвостоке»): без этого строка рвалась внутри второй части. */
+internal fun String.breakableAtHyphens(): String = replace("-", "-\u200B")
+
 /** Помещается ли текст целиком: не шире места, не больше строк, чем можно, и ни одно слово не разорвано. */
 internal fun fitsWhole(layout: TextLayoutResult): Boolean =
     !layout.didOverflowWidth && !layout.didOverflowHeight && !breaksWord(layout)

@@ -1,6 +1,7 @@
 package io.github.dumahuch.pogodaapp.layout
 
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.weather.AirHour
 import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.CurrentWeather
@@ -47,6 +48,48 @@ object LayoutFixtures {
             )
         }
         return content.copy(forecast = content.forecast.copy(days = days))
+    }
+
+    /**
+     * Неделя для страниц подробностей: у давления дни с быстрым падением, ровный и с ростом (самые длинные слова),
+     * воздух по часам на пять дней со всеми веществами, УФ с защитой, дожди с суммой и вероятностью. Место вне
+     * Германии: карточка радара не ходит в сеть.
+     */
+    fun pages(now: Instant = NOON): HomeUiState.Content {
+        val content = content(now)
+        val today = LocalDate.ofInstant(now, zone)
+        val start = today.atStartOfDay(zone).toInstant()
+        val hours = (0 until 168).map { i ->
+            val wet = i % 24 in 9..14
+            HourPoint(
+                start.plus(i.toLong(), ChronoUnit.HOURS), 8.0 + i % 5, if (wet) Condition.Rain else Condition.Partly, true,
+                if (wet) 2.4 else 0.0, precipitationProbability = 100,
+            )
+        }
+        val details = (0 until 168).map { i ->
+            // Перемена за сутки: −12, 0, +6, −4 гПа по кругу.
+            val perHour = listOf(-12.0, 0.0, 6.0, -4.0)[(i / 24) % 4] / 23.0
+            HourDetails(
+                time = start.plus(i.toLong(), ChronoUnit.HOURS),
+                humidity = 100,
+                pressureHpa = 1013.0 + perHour * (i % 24),
+                visibilityM = 24000.0,
+                windKmh = 88.0,
+                windDirection = 250,
+                gustKmh = 118.0,
+                uvIndex = if (i % 24 in 9..16) 11.0 else 0.0,
+                feelsLikeC = -12.0,
+                dewPointC = 18.0,
+            )
+        }
+        val air = (0 until 120).map { i ->
+            AirHour(start.plus(i.toLong(), ChronoUnit.HOURS), 112, 88.0, 188.0, 188.0, 188.0, 188.0)
+        }
+        return content.copy(
+            place = Place(48.85, 2.35, "Paris"),
+            forecast = content.forecast.copy(hours = hours, hourDetails = details, days = twoWeeks().forecast.days),
+            airQuality = AirQuality(112, air),
+        )
     }
 
     fun content(now: Instant = NOON): HomeUiState.Content {

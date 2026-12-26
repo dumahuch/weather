@@ -2,6 +2,8 @@ package io.github.dumahuch.pogodaapp.ui.metric
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +64,7 @@ private sealed interface RadarState {
  * Пока радар грузится, место под карточку уже занято, чтобы страница не прыгала. Морось радар часто не видит: если прогноз
  * на сейчас [drizzleNow], сухой радар не пишет «без осадков».
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RadarCard(place: Place, zone: ZoneId, drizzleNow: Boolean = false) {
     val context = LocalContext.current.applicationContext
@@ -84,8 +87,9 @@ internal fun RadarCard(place: Place, zone: ZoneId, drizzleNow: Boolean = false) 
     val palette = LocalPogodaPalette.current
     val locale = LocalLocale.current.platformLocale
     Card {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            CardTitle(stringResource(R.string.radar_title))
+        // Источник не встаёт вплотную к заголовку: если рядом не входит, то строкой ниже.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            CardTitle(stringResource(R.string.radar_title), Modifier.padding(end = 8.dp))
             Text(stringResource(R.string.radar_source), style = pogodaText(11f, 500, color = palette.ink2), maxLines = 1)
         }
         val (headline, note) = when (current) {

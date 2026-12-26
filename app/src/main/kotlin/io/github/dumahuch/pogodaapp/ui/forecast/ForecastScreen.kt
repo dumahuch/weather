@@ -61,6 +61,7 @@ import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
+import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.NoPermissionTop
@@ -103,7 +104,7 @@ fun ForecastScreen(
         modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .scrollEdgeFade(scroll)
+            .scrollEdgeFade(scroll, under = systemButtonsHeight())
             .verticalScroll(scroll),
     ) {
         val today = (state as? HomeUiState.Content)?.let { LocalScreenClock.current().atZone(it.forecast.zone).toLocalDate() }
@@ -180,30 +181,39 @@ internal fun PageTitle(title: String, date: String?, modifier: Modifier = Modifi
     val palette = LocalPogodaPalette.current
     val titleStyle = pogodaText(34f, 300, lineHeight = 1.1f, letterSpacing = (-0.68f).sp)
     val dateStyle = pogodaText(13f, 500, color = palette.ink2)
-    if (largeFont()) {
-        Column(modifier.fillMaxWidth().heightIn(min = 40.dp)) {
-            Text(title, style = titleStyle, modifier = Modifier.semantics { heading() })
-            if (date != null) Text(date, style = dateStyle)
-        }
-        return
-    }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 40.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Text(title, style = titleStyle, modifier = Modifier.semantics { heading() })
-        if (date != null) {
-            Text(
-                date,
-                style = dateStyle,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Дата рядом с заголовком, только если между ними остаётся просвет («Sonne & Mond» и дата на окне 360 dp стояли
+        // вплотную, 24.12.2026); иначе и при крупном шрифте она под заголовком.
+        val room = with(LocalDensity.current) { (maxWidth - TitleDateGap).roundToPx() }
+        val below = largeFont() ||
+            (date != null && measurer.measure(title, titleStyle).size.width + measurer.measure(date, dateStyle).size.width > room)
+        if (below) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 40.dp)) {
+                Text(title, style = titleStyle, modifier = Modifier.semantics { heading() })
+                if (date != null) Text(date, style = dateStyle)
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(title, style = titleStyle, modifier = Modifier.semantics { heading() })
+                if (date != null) {
+                    Text(
+                        date,
+                        style = dateStyle,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+            }
         }
     }
 }
+
+/** Наименьший просвет между заголовком страницы и датой в одной строке. */
+private val TitleDateGap = 12.dp
 
 /** Есть ли вторая неделя: дней больше семи. Иначе переключателя нет, а по нажатию на неё была бы пустая карточка. */
 internal fun hasNextWeek(daysCount: Int): Boolean = daysCount > WEEK_DAYS

@@ -29,6 +29,7 @@ import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
+import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
@@ -88,7 +89,7 @@ internal fun DetailPageScreen(
         modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .scrollEdgeFade(scroll)
+            .scrollEdgeFade(scroll, under = systemButtonsHeight())
             .verticalScroll(scroll),
     ) {
         PageTitle(

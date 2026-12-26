@@ -15,6 +15,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -40,8 +41,8 @@ import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 // Блок погоды «Главной» листается в сторону один раз: сегодня и завтра (Дима 22.12.2026). Место, предупреждения, лента
 // «По часам» и небо стоят на месте.
@@ -85,32 +86,35 @@ internal fun HomeDays(
     val tomorrow = rememberTomorrow(state)
     val heroSize = Modifier.onSizeChanged { layout.hero = it.height }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        HorizontalPager(
-            state = days,
-            // В две колонки высоту задаёт бóльшая из страниц, поэтому мерится весь ряд.
-            modifier = Modifier.fillMaxWidth().then(if (frame.twoColumns) heroSize else Modifier),
-            beyondViewportPageCount = 1,
-            verticalAlignment = Alignment.Top,
-        ) { page ->
-            if (page == TODAY_PAGE || tomorrow == null) {
-                TodayBlock(
-                    state,
-                    heroScale,
-                    frame,
-                    heroModifier = if (frame.twoColumns) Modifier else heroSize,
-                    sideModifier = Modifier.onSizeChanged { layout.sideToday = it.height },
-                    onOpenMetric = onOpenMetric,
-                )
-            } else {
-                val scale = minOf(heroScale, tomorrowMaxScale)
-                Box(Modifier.heroSlot(if (frame.twoColumns) 0f else heroScale - scale)) {
-                    TomorrowBlock(
-                        tomorrow,
-                        night = !state.forecast.current.isDay,
-                        scale,
+        val captions = remember { CaptionsShare() }
+        CompositionLocalProvider(LocalCaptionsShare provides captions) {
+            HorizontalPager(
+                state = days,
+                // В две колонки высоту задаёт бóльшая из страниц, поэтому мерится весь ряд.
+                modifier = Modifier.fillMaxWidth().then(if (frame.twoColumns) heroSize else Modifier),
+                beyondViewportPageCount = 1,
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                if (page == TODAY_PAGE || tomorrow == null) {
+                    TodayBlock(
+                        state,
+                        heroScale,
                         frame,
-                        sideModifier = Modifier.onSizeChanged { layout.sideTomorrow = it.height },
+                        heroModifier = if (frame.twoColumns) Modifier else heroSize,
+                        sideModifier = Modifier.onSizeChanged { layout.sideToday = it.height },
+                        onOpenMetric = onOpenMetric,
                     )
+                } else {
+                    val scale = minOf(heroScale, tomorrowMaxScale)
+                    Box(Modifier.heroSlot(if (frame.twoColumns) 0f else heroScale - scale)) {
+                        TomorrowBlock(
+                            tomorrow,
+                            night = !state.forecast.current.isDay,
+                            scale,
+                            frame,
+                            sideModifier = Modifier.onSizeChanged { layout.sideTomorrow = it.height },
+                        )
+                    }
                 }
             }
         }

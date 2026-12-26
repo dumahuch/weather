@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,11 +39,12 @@ internal fun LevelPill(text: String, tint: Color, modifier: Modifier = Modifier,
                 .border(1.dp, tint.copy(alpha = LEVEL_PILL_LINE), LevelPillShape),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Text(
+            // Длинное слово («Экстремальный» на окне 360 dp) чуть сжимается, а не рвётся посередине (24.12.2026).
+            FitText(
                 text,
                 style = pogodaText(size, 600, lineHeight = 1.15f),
                 maxLines = 2,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
     }

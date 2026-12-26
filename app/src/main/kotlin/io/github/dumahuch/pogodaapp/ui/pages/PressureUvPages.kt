@@ -38,6 +38,10 @@ import io.github.dumahuch.pogodaapp.ui.forecast.uvLevelLabel
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
 import io.github.dumahuch.pogodaapp.ui.metric.TileText
 import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
+import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
+import io.github.dumahuch.pogodaapp.ui.metric.longestWord
+import io.github.dumahuch.pogodaapp.ui.metric.pillWidth
+import io.github.dumahuch.pogodaapp.ui.metric.weekHeadStyle
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.drawGlowPath
 import io.github.dumahuch.pogodaapp.weather.HourDetails
@@ -165,32 +169,25 @@ internal fun PressurePage(ctx: PageState) {
 
     if (dates.size >= 2) {
         val perDay = remember(ctx.forecast, dates) { dates.map { hoursOn(ctx.forecast.hourDetails, it, ctx.zone) } }
+        val trends = perDay.map { hours -> PressureDay.trend(hours)?.let { stringResource(trendLabel(it)) } ?: "–" }
+        val noons = perDay.map { hours -> PressureDay.noon(hours, ctx.zone)?.let { shown(it).roundToInt().toString() } ?: "–" }
+        val courseHead = stringResource(R.string.pg_week_course)
+        val noonHead = stringResource(R.string.pg_week_noon)
+        val noonColumn = columnWidth(noons, pogodaText(15f, 700, tabular = true), noonHead, NOON_COLUMN)
         DaysCard(
             dates = dates,
             today = ctx.today,
             selected = ctx.date,
             onSelect = ctx.onSelect,
-            legend = {
-                WeekHeader(stringResource(R.string.pg_week_course), stringResource(R.string.pg_week_noon), "", NOON_COLUMN, SPARK_COLUMN)
-            },
+            middleMin = maxOf(longestWord(trends, pogodaText(14f, 600)), longestWord(listOf(courseHead), weekHeadStyle())),
+            endWidth = noonColumn + 8.dp + SPARK_COLUMN,
+            legend = { below -> WeekHeader(if (below) "" else courseHead, noonHead, "", noonColumn, SPARK_COLUMN) },
+            // «Stark fallend», «Быстро падает» переносятся по словам.
+            middle = { index, modifier -> Text(trends[index], style = pogodaText(14f, 600, lineHeight = 1.2f), modifier = modifier) },
         ) { index ->
-            val hours = perDay[index]
-            val trend = PressureDay.trend(hours)
-            Text(
-                trend?.let { stringResource(trendLabel(it)) } ?: "–",
-                style = pogodaText(14f, 600),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-            )
-            Text(
-                PressureDay.noon(hours, ctx.zone)?.let { shown(it).roundToInt().toString() } ?: "–",
-                style = pogodaText(15f, 700, tabular = true),
-                modifier = Modifier.width(NOON_COLUMN),
-                textAlign = TextAlign.End,
-                maxLines = 1,
-            )
+            Text(noons[index], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(noonColumn), textAlign = TextAlign.End, maxLines = 1)
             DayLine(
-                byHour(hours, ctx.zone, { it.time }) { h -> h.pressureHpa?.let { shown(it) } },
+                byHour(perDay[index], ctx.zone, { it.time }) { h -> h.pressureHpa?.let { shown(it) } },
                 nowIndex = if (dates[index] == ctx.today) ctx.now.atZone(ctx.zone).hour else null,
             )
         }
@@ -198,8 +195,8 @@ internal fun PressurePage(ctx: PageState) {
     SourceNote(stringResource(R.string.pg_pressure_note))
 }
 
-private val NOON_COLUMN = 56.dp
-private val SPARK_COLUMN = 74.dp
+private val NOON_COLUMN = 44.dp
+private val SPARK_COLUMN = 64.dp
 
 /** Наименьший размах шкалы линии дня (мм или гПа), как у большого графика: ровный день остаётся ровным. */
 private const val MIN_DAY_SPAN = 6.0
@@ -339,27 +336,38 @@ internal fun UvPage(ctx: PageState) {
     val dates = remember(ctx.forecast, ctx.today) { daysWith(ctx, WEEK_DAYS) { it.uvIndex != null } }
     if (dates.size >= 2) {
         val perDay = remember(ctx.forecast, dates) { dates.map { hoursOn(ctx.forecast.hourDetails, it, ctx.zone) } }
+        val peaks = perDay.map { UvDay.peak(it)?.value?.roundToInt() }
+        val peakTexts = peaks.map { it?.toString() ?: "–" }
+        val guarded = perDay.map { protectionHours(it, ctx.zone) ?: "–" }
+        val peakWords = peaks.map { peak -> peak?.let { stringResource(uvLevelLabel(UvLevel.of(it))) } }
+        val uvHead = stringResource(R.string.pg_week_uv)
+        val protectHead = stringResource(R.string.pg_week_protect)
+        val uvColumn = columnWidth(peakTexts, pogodaText(15f, 700, tabular = true), uvHead, UV_COLUMN)
+        val protectColumn = columnWidth(guarded, pogodaText(12.5f, 600, tabular = true), protectHead, PROTECT_COLUMN)
         DaysCard(
             dates = dates,
             today = ctx.today,
             selected = ctx.date,
             onSelect = ctx.onSelect,
+            middleMin = pillWidth(peakWords.filterNotNull()),
+            endWidth = uvColumn + 8.dp + protectColumn,
             title = stringResource(R.string.pg_days_uv),
-            legend = {
-                WeekHeader("", stringResource(R.string.pg_week_uv), stringResource(R.string.pg_week_protect), UV_COLUMN, PROTECT_COLUMN)
+            legend = { WeekHeader("", uvHead, protectHead, uvColumn, protectColumn) },
+            middle = { index, modifier ->
+                val peak = peaks[index]
+                val word = peakWords[index]
+                if (peak != null && word != null) {
+                    LevelPill(word, uvColor(peak), modifier)
+                } else {
+                    Text("–", style = pogodaText(14f, 700), modifier = modifier, maxLines = 1)
+                }
             },
         ) { index ->
-            val peak = UvDay.peak(perDay[index])?.value?.roundToInt()
-            if (peak != null) {
-                LevelPill(stringResource(uvLevelLabel(UvLevel.of(peak))), uvColor(peak), Modifier.weight(1f))
-            } else {
-                Text("–", style = pogodaText(14f, 700), modifier = Modifier.weight(1f), maxLines = 1)
-            }
-            Text(peak?.toString() ?: "–", style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(UV_COLUMN), textAlign = TextAlign.End, maxLines = 1)
+            Text(peakTexts[index], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(uvColumn), textAlign = TextAlign.End, maxLines = 1)
             Text(
-                protectionHours(perDay[index], ctx.zone) ?: "–",
+                guarded[index],
                 style = pogodaText(12.5f, 600, color = LocalPogodaPalette.current.ink2, tabular = true),
-                modifier = Modifier.width(PROTECT_COLUMN),
+                modifier = Modifier.width(protectColumn),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
@@ -368,5 +376,5 @@ internal fun UvPage(ctx: PageState) {
     SourceNote(stringResource(R.string.pg_uv_note))
 }
 
-private val UV_COLUMN = 40.dp
-private val PROTECT_COLUMN = 64.dp
+private val UV_COLUMN = 32.dp
+private val PROTECT_COLUMN = 48.dp

@@ -202,10 +202,12 @@ internal fun RainRing(
         val slider = ringPoint(c, RING_ARC_RADIUS * k, (selected + 0.5f) * DEGREES_PER_HOUR)
         drawCircle(if (selectedValue > 0) rainColors[rainLevel(selectedValue)] else DryTone, SLIDER_RADIUS * k, slider)
         drawCircle(SliderEdge, SLIDER_RADIUS * k, slider, style = Stroke(SLIDER_EDGE * k))
-        val time = measurer.measure(hourClockText(selected), timeStyle)
-        val main = measurer.measure(amount, valueStyle)
+        // Шрифт в dp, как само кольцо: при крупном шрифте системы текст вылезал за круг (то же значение есть на плитках).
+        val small = valueStyle.copy(fontSize = valueStyle.fontSize.value.dp.toSp())
+        val time = measurer.measure(hourClockText(selected), timeStyle.copy(fontSize = timeStyle.fontSize.value.dp.toSp()))
+        val main = measurer.measure(amount, small)
         // Вероятность часа под значением (Дима 22.11: отдельный график по часам убран, вероятность переехала в круг).
-        val chance = chanceText?.let { measurer.measure(it, valueStyle) }
+        val chance = chanceText?.let { measurer.measure(it, small) }
         val gap = 6.dp.toPx()
         val total = time.size.height + gap + main.size.height + (chance?.let { it.size.height + gap / 2 } ?: 0f)
         var y = c.y - total / 2
