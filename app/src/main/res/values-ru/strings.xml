@@ -25,14 +25,14 @@
     </plurals>
 
     <string name="noloc_title">Нет доступа к местоположению</string>
-    <string name="noloc_text">Разрешите доступ, чтобы видеть погоду там, где вы.</string>
+    <string name="noloc_text">Разреши доступ, чтобы видеть погоду там, где ты.</string>
     <string name="noloc_allow">Разрешить</string>
     <string name="noloc_settings">Открыть настройки</string>
 
     <string name="locfail_title">Не удалось определить место</string>
-    <string name="locfail_text">Включите геолокацию в настройках телефона или попробуйте позже.</string>
+    <string name="locfail_text">Включи геолокацию в настройках телефона или попробуй позже.</string>
     <string name="nodata_title">Нет сети</string>
-    <string name="nodata_text">Данных о погоде пока нет. Проверьте подключение к интернету.</string>
+    <string name="nodata_text">Данных о погоде пока нет. Проверь подключение к интернету.</string>
     <string name="retry">Повторить</string>
     <string name="refreshing">Обновление…</string>
 
@@ -120,7 +120,7 @@
         <item>в воскресенье</item>
     </string-array>
     <string name="forecast_missing_title">Прогноза по дням пока нет</string>
-    <string name="forecast_missing_text">Обновите прогноз, чтобы увидеть ближайшие дни. Для этого нужна сеть.</string>
+    <string name="forecast_missing_text">Обнови прогноз, чтобы увидеть ближайшие дни. Для этого нужна сеть.</string>
     <string name="next24_none">Осадков не ожидается</string>
     <string name="precip_today_parts">Осадки %1$s</string>
     <string-array name="precip_day_parts">
@@ -192,7 +192,7 @@
     <string name="hours_minutes">%1$d ч %2$d мин</string>
 
     <string name="details_missing_title">Текущих подробностей пока нет</string>
-    <string name="details_missing_text">Обновите прогноз, чтобы увидеть воздух, ветер, давление и остальное. Для этого нужен интернет.</string>
+    <string name="details_missing_text">Обнови прогноз, чтобы увидеть воздух, ветер, давление и остальное. Для этого нужен интернет.</string>
     <string name="tile_air">Качество воздуха</string>
     <string name="air_unit" translatable="false">EAQI</string>
     <string name="air_no_data">Нет данных</string>
@@ -319,10 +319,10 @@
     <string name="places_open">Выбрать место</string>
     <string name="places_current_sub">По геолокации телефона</string>
     <string name="places_count">Закреплено: %1$d из %2$d</string>
-    <string name="places_full">Список полон. Чтобы добавить место, открепите одно из списка.</string>
+    <string name="places_full">Список полон. Чтобы добавить место, открепи одно из списка.</string>
     <string name="places_find">Найти город</string>
     <string name="places_locate">Определить место</string>
-    <string name="places_locate_failed">Не удалось определить место. Проверьте, что геолокация включена, и попробуйте снова.</string>
+    <string name="places_locate_failed">Не удалось определить место. Проверь, что геолокация включена, и попробуй снова.</string>
     <string name="places_unpin">Открепить место: %1$s</string>
     <string name="places_selected">Выбрано</string>
     <string name="places_preview">Просмотр</string>
@@ -330,10 +330,10 @@
     <string name="places_pin_named">Закрепить место: %1$s</string>
     <string name="places_clear">Очистить</string>
     <string name="places_search_hint">Город или индекс</string>
-    <string name="places_search_idle">Введите название города или почтовый индекс.</string>
+    <string name="places_search_idle">Введи название города или почтовый индекс.</string>
     <string name="places_search_loading">Ищем…</string>
-    <string name="places_search_empty">Ничего не найдено. Проверьте написание или введите индекс.</string>
-    <string name="places_search_failed">Нет связи. Проверьте сеть и попробуйте снова.</string>
+    <string name="places_search_empty">Ничего не найдено. Проверь написание или введи индекс.</string>
+    <string name="places_search_failed">Нет связи. Проверь сеть и попробуй снова.</string>
     <string name="places_geonames">Поиск: Open-Meteo, данные о местах: GeoNames (CC BY 4.0)</string>
 
     <!-- Настройки (0.5.4) -->
@@ -368,15 +368,15 @@
     <!-- Уведомление о погоде (0.7.0) -->
     <string name="settings_notifications">Уведомления</string>
     <string name="settings_notify_shade">Погода в шторке уведомлений</string>
-    <string name="settings_notify_shade_hint">Температура, погода и осадки для места, где вы последний раз открывали приложение. Обновляется примерно раз в полчаса.</string>
+    <string name="settings_notify_shade_hint">Температура, погода и осадки для места, где приложение открывалось последний раз. Обновляется примерно раз в полчаса.</string>
     <string name="settings_notify_status">Температура в строке состояния</string>
     <string name="settings_notify_status_hint">Число рядом с часами. Запись в шторке уведомлений при этом остаётся: без неё Android значок не показывает.</string>
     <string name="settings_notify_alerts">Предупреждения о погоде</string>
-    <string name="settings_notify_alerts_hint">Официальные предупреждения DWD для места, где вы последний раз открывали приложение. Непогода (уровни 3 и 4) приходит со звуком, более мягкие предупреждения тихо и одним уведомлением. Только в Германии. Проверяются примерно раз в полчаса.</string>
+    <string name="settings_notify_alerts_hint">Официальные предупреждения DWD для места, где приложение открывалось последний раз. Непогода (уровни 3 и 4) приходит со звуком, более мягкие предупреждения тихо и одним уведомлением. Только в Германии. Проверяются примерно раз в полчаса.</string>
     <string name="settings_notify_rain">Скоро дождь</string>
-    <string name="settings_notify_rain_hint">Уведомление, если в ближайший час по радару DWD ожидается дождь не слабее 0,5 мм/ч, для места, где вы последний раз открывали приложение. Только в Германии. Проверяется примерно раз в полчаса, поэтому время приблизительное.</string>
+    <string name="settings_notify_rain_hint">Уведомление, если в ближайший час по радару DWD ожидается дождь не слабее 0,5 мм/ч, для места, где приложение открывалось последний раз. Только в Германии. Проверяется примерно раз в полчаса, поэтому время приблизительное.</string>
     <string name="settings_notify_pollen">Пыльца</string>
-    <string name="settings_notify_pollen_hint">Уведомление раз в день, если сегодня нагрузка пыльцой от средней до высокой и выше у выбранного вида, по индексу DWD, для места, где вы последний раз открывали приложение. Только в Германии. Приходит с 7 до 21 часа.</string>
+    <string name="settings_notify_pollen_hint">Уведомление раз в день, если сегодня нагрузка пыльцой от средней до высокой и выше у выбранного вида, по индексу DWD, для места, где приложение открывалось последний раз. Только в Германии. Приходит с 7 до 21 часа.</string>
     <string name="settings_pollen_kinds">Виды пыльцы для уведомления</string>
     <string name="settings_section_view">Вид</string>
     <string name="settings_section_about">О приложении</string>
@@ -501,6 +501,7 @@
     <string name="about_map_text">Подложка: basemap.de, «© GeoBasis-DE / BKG %1$d CC BY 4.0». Дождь и облака: «Datenbasis: Deutscher Wetterdienst»; растровые данные показаны в виде картинки (облака пересчитаны из сетки модели и перекрашены).</string>
     <!-- Виджет погоды (0.8.8) -->
     <string name="widget_description">Погода: один виджет, который растягивается. Чем больше размер, тем больше сведений.</string>
+    <string name="widget_cover_description">Погода для внешнего экрана Galaxy Z Flip: тот же виджет, по размеру экрана.</string>
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>
     <string name="widget_no_data">Нет данных</string>
     <string name="widget_config_title">Виджет погоды</string>
@@ -517,7 +518,7 @@
     <string name="widget_icons_none_on_sky">На небе значка нет: погоду показывает само небо.</string>
     <string name="widget_done">Готово</string>
     <string name="settings_notify_summary">Вечерняя сводка на завтра</string>
-    <string name="settings_notify_summary_hint">Тихое уведомление вечером: температура, погода и будет ли завтра дождь, для места, где вы последний раз открывали приложение. Приходит в выбранное время, с запозданием до 10 минут.</string>
+    <string name="settings_notify_summary_hint">Тихое уведомление вечером: температура, погода и будет ли завтра дождь, для места, где приложение открывалось последний раз. Приходит в выбранное время, с запозданием до 10 минут.</string>
     <string name="settings_notify_summary_time">Время сводки</string>
     <string name="channel_weather_summary">Вечерняя сводка</string>
     <string name="channel_weather_summary_hint">Погода на завтра, раз в день вечером. Без звука.</string>
@@ -583,7 +584,7 @@
     <string name="about_updates_title">Обновления</string>
     <string name="about_updates_text">Проверка выпуска на GitHub (api.github.com, github.com): раз в сутки и по кнопке. Место в запросе не передаётся.</string>
     <string name="about_licenses_title">Лицензии</string>
-    <string name="about_licenses_text">Шрифты Manrope и Bai Jamjuree: SIL Open Font License 1.1. Значки Lucide: ISC. Карта: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX, Kotlin и Haze: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
+    <string name="about_licenses_text">Шрифты Manrope, Bai Jamjuree и Google Sans Flex: SIL Open Font License 1.1. Значки Lucide: ISC. Карта: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX, Kotlin и Haze: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
     <string name="about_licenses_show">Показать полные тексты</string>
     <string name="about_licenses_close">Закрыть</string>
 
@@ -811,4 +812,16 @@
     <string name="a11y_rain_none">В этот день без осадков</string>
     <string name="a11y_line_range">За сутки: от %1$s до %2$s</string>
     <string name="a11y_scale_step">Ступень %1$d из %2$d</string>
+
+    <!-- Отчёт о падении и письмо разработчику (0.9.3). -->
+    <string name="about_write_title">Написать разработчику</string>
+    <string name="about_write_text">Вопрос, ошибка или пожелание. Откроется почта, версия и модель телефона уже вписаны.</string>
+    <string name="crash_title">Приложение закрылось с ошибкой</string>
+    <string name="crash_text">Это случилось %1$s. Отправь отчёт разработчику: по нему ошибку можно найти и исправить.</string>
+    <string name="crash_privacy">В отчёте версия приложения, модель телефона, версия Android и место в программе, где случился сбой. Твоего места и названий городов в нём нет. Сам он никуда не отправляется.</string>
+    <string name="crash_show_report">Показать отчёт</string>
+    <string name="crash_hide_report">Скрыть отчёт</string>
+    <string name="crash_later">Не отправлять</string>
+    <string name="crash_share">Поделиться</string>
+    <string name="crash_mail">Письмом</string>
 </resources>

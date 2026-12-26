@@ -80,8 +80,7 @@ fun SunMoonScreen(state: HomeUiState.Content, onRetry: () -> Unit, modifier: Mod
     val forecast = state.forecast
     val place = state.place
     val zone = forecast.zone
-    val clock = LocalScreenClock.current
-    val now = remember(forecast) { clock() }
+    val now = LocalScreenClock.current()
     val today = remember(forecast, now) { now.atZone(zone).toLocalDate() }
     // Свет суток со вчера (разница длины дня) до седьмого дня (ночь последнего дня кончается завтра).
     val days = remember(place, zone, today) {

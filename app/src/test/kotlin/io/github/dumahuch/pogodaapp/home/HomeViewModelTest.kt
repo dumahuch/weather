@@ -739,4 +739,64 @@ class HomeViewModelTest {
         assertEquals(2, pollen.calls)
         assertNull(model.content().pollen)
     }
+
+    /** Приложение лежит открытым: раньше прогноз обновлялся только при возвращении на экран. */
+    @Test
+    fun whileOpenTheForecastIsAskedAgainEveryFifteenMinutes() {
+        val model = viewModel()
+        model.onResumed(permissionGranted = true)
+        val first = source.calls
+        repeat(14) {
+            clock.now = clock.now.plus(Duration.ofMinutes(1))
+            model.onMinute(permissionGranted = true)
+        }
+        assertEquals(first, source.calls)
+        clock.now = clock.now.plus(Duration.ofMinutes(1))
+        model.onMinute(permissionGranted = true)
+        assertEquals(first + 1, source.calls)
+        assertFalse(model.refreshing.value)
+    }
+
+    @Test
+    fun whileOpenTheStripAndAgeFollowTheClock() {
+        val model = viewModel()
+        model.onResumed(permissionGranted = true)
+        val before = model.content()
+        source.raw = null
+        clock.now = now.plus(Duration.ofHours(3))
+        model.onMinute(permissionGranted = true)
+        val after = model.content()
+        assertEquals(before.strip.first().time.plus(Duration.ofHours(3)), after.strip.first().time)
+        assertEquals(3, after.staleHours)
+        assertTrue(after.offline)
+        // Крупная цифра: нынешний час прогноза, а не температура трёхчасовой давности.
+        assertEquals(after.strip.first().temperature, after.forecast.current.temperature, 0.0)
+    }
+
+    @Test
+    fun withoutNetworkItTriesAgainEveryTwoMinutes() {
+        source.raw = null
+        val model = viewModel()
+        model.onResumed(permissionGranted = true)
+        assertEquals(HomeUiState.NoData, model.state.value)
+        val first = source.calls
+        clock.now = clock.now.plus(Duration.ofMinutes(1))
+        model.onMinute(permissionGranted = true)
+        assertEquals(first, source.calls)
+        source.raw = fixture
+        clock.now = clock.now.plus(Duration.ofMinutes(1))
+        model.onMinute(permissionGranted = true)
+        assertFalse(model.content().offline)
+    }
+
+    @Test
+    fun withoutPermissionOrPlaceTheClockAsksNothing() {
+        val model = viewModel()
+        model.onResumed(permissionGranted = false)
+        clock.now = clock.now.plus(Duration.ofHours(1))
+        model.onMinute(permissionGranted = false)
+        assertEquals(HomeUiState.NoPermission, model.state.value)
+        assertEquals(0, source.calls)
+        assertEquals(0, locations.calls)
+    }
 }

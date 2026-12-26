@@ -398,7 +398,23 @@ private fun ExpandedPanel(
         Caption(stringResource(R.string.check_place_title))
         Info(placeInfo ?: stringResource(R.string.check_place_wait))
         WidgetSizeSection()
+        StartSection()
     }
+}
+
+/** Скорость запуска по записям системы ([StartTimes]): снимок этой строки заменяет замер с компьютера. */
+@Composable
+private fun StartSection() {
+    val context = LocalContext.current
+    val starts = remember { StartTimes.cold(context) }
+    Caption(stringResource(R.string.check_start_title))
+    Info(
+        if (starts.isEmpty()) {
+            stringResource(R.string.check_start_none)
+        } else {
+            stringResource(R.string.check_start_times, starts.size, StartTimes.median(starts), starts.min(), starts.max())
+        },
+    )
 }
 
 /** Раскладка и размеры каждого виджета (08.12.2026): по ним видно, верно ли оценены клетки рабочего стола. */

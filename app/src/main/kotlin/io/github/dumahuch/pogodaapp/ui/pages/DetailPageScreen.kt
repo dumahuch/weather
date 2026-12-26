@@ -68,8 +68,7 @@ internal fun DetailPageScreen(
     modifier: Modifier = Modifier,
 ) {
     val zone = state.forecast.zone
-    val clock = LocalScreenClock.current
-    val now = remember(state.forecast) { clock() }
+    val now = LocalScreenClock.current()
     val today = remember(state.forecast, now) { now.atZone(zone).toLocalDate() }
     var chosen by rememberSaveable(page) { mutableLongStateOf(today.toEpochDay()) }
     val date = LocalDate.ofEpochDay(chosen)

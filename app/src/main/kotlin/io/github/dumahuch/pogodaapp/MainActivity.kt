@@ -27,7 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.dumahuch.pogodaapp.data.BrightSkyAlertsClient
@@ -40,8 +43,8 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.HomeViewModel
 import io.github.dumahuch.pogodaapp.home.PollenStatus
 import io.github.dumahuch.pogodaapp.location.AndroidPlaceNamer
-import io.github.dumahuch.pogodaapp.location.LocalizedPlaceNamer
 import io.github.dumahuch.pogodaapp.location.AssetPollenRegionLocator
+import io.github.dumahuch.pogodaapp.location.LocalizedPlaceNamer
 import io.github.dumahuch.pogodaapp.location.Locations
 import io.github.dumahuch.pogodaapp.location.PreciseLocationPrompt
 import io.github.dumahuch.pogodaapp.notify.AlertNotifier
@@ -52,21 +55,24 @@ import io.github.dumahuch.pogodaapp.places.PinResult
 import io.github.dumahuch.pogodaapp.places.PinnedForecastCaches
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.PogodaApp
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import io.github.dumahuch.pogodaapp.ui.SplashThemes
+import io.github.dumahuch.pogodaapp.ui.crash.CrashPrompt
 import io.github.dumahuch.pogodaapp.ui.home.HeroLive
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroConditionOverride
+import io.github.dumahuch.pogodaapp.ui.home.LocalHeroDrizzleOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroLive
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroSolarHourOverride
-import io.github.dumahuch.pogodaapp.ui.home.LocalHeroDrizzleOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWetOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalHeroWindOverride
 import io.github.dumahuch.pogodaapp.ui.home.LocalWeatherIconStyle
 import io.github.dumahuch.pogodaapp.ui.map.MapPreloadJobs
 import io.github.dumahuch.pogodaapp.ui.places.PlacesActions
 import io.github.dumahuch.pogodaapp.ui.places.PlacesUiState
+import io.github.dumahuch.pogodaapp.ui.rememberScreenClock
 import io.github.dumahuch.pogodaapp.ui.settings.UpdateActions
 import io.github.dumahuch.pogodaapp.ui.settings.VersionEntry
 import io.github.dumahuch.pogodaapp.ui.sky.PollenCheck
@@ -76,21 +82,24 @@ import io.github.dumahuch.pogodaapp.ui.sky.SkyCheckPanel
 import io.github.dumahuch.pogodaapp.ui.sky.SkyDiagnostics
 import io.github.dumahuch.pogodaapp.ui.sky.SkyHost
 import io.github.dumahuch.pogodaapp.ui.sky.TapSequence
-import io.github.dumahuch.pogodaapp.ui.sky.sampleAlerts
-import io.github.dumahuch.pogodaapp.ui.sky.samplePollen
 import io.github.dumahuch.pogodaapp.ui.sky.live
 import io.github.dumahuch.pogodaapp.ui.sky.rememberSkyObservation
+import io.github.dumahuch.pogodaapp.ui.sky.sampleAlerts
+import io.github.dumahuch.pogodaapp.ui.sky.samplePollen
 import io.github.dumahuch.pogodaapp.ui.sky.skyInput
 import io.github.dumahuch.pogodaapp.update.UpdateCenter
 import io.github.dumahuch.pogodaapp.update.UpdateInstaller
 import io.github.dumahuch.pogodaapp.update.UpdateJobs
+import io.github.dumahuch.pogodaapp.widget.CoverWidgetProvider
 import io.github.dumahuch.pogodaapp.widget.WidgetUpdater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
-import kotlin.coroutines.cancellation.CancellationException
 
 class MainActivity : ComponentActivity() {
 
@@ -187,6 +196,7 @@ class MainActivity : ComponentActivity() {
         } catch (e: RuntimeException) {
             Log.w("PogodaApp", "Проверка обновления не поставлена", e)
         }
+        CoverWidgetProvider.enableOnSamsung(applicationContext)
         if (hasLocationPermission()) notificationSwitches.askPermissionOnFirstRun()
         // После пересоздания окна намерение то же самое: предупреждение уже было открыто.
         if (savedInstanceState == null) {
@@ -234,8 +244,18 @@ class MainActivity : ComponentActivity() {
                 viewModel.dismissMessage()
             },
         )
+        // Прогноз и лента идут за часами, пока приложение на виду; возвращение на экран обрабатывает onResume.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(MINUTE_MILLIS)
+                    viewModel.onMinute(permissionGranted = hasLocationPermission())
+                }
+            }
+        }
         setContent {
             PogodaTheme {
+                val screenClock = rememberScreenClock()
                 val realState by viewModel.state.collectAsStateWithLifecycle()
                 val pollenSample by skyCheck.pollenSample.collectAsStateWithLifecycle()
                 val alertSample by skyCheck.alertSample.collectAsStateWithLifecycle()
@@ -295,7 +315,8 @@ class MainActivity : ComponentActivity() {
                 val forecastSky = remember(state) { state.skyInput() }
                 // Небо как за окном: облачность и ветер ближайшей станции, дождь по радару (решение Димы 02.12.2026).
                 val observation by rememberSkyObservation(forecastSky?.latitude, forecastSky?.longitude)
-                val input = remember(forecastSky, observation) { forecastSky?.live(observation, Instant.now()) }
+                val now = screenClock()
+                val input = remember(forecastSky, observation, now) { forecastSky?.live(observation, now) }
                 SkyHost(
                     input = input,
                     override = override,
@@ -308,6 +329,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(
+                            LocalScreenClock provides screenClock,
                             LocalWeatherIconStyle provides iconStyle,
                             LocalHeroConditionOverride provides override.condition,
                             LocalHeroLive provides input?.takeIf { it.observed }?.let { HeroLive(it.condition, it.drizzle) },
@@ -362,6 +384,7 @@ class MainActivity : ComponentActivity() {
                                 onUpdateRequestDone = { updateRequest = false },
                             )
                         }
+                        CrashPrompt()
                         if (checkOpen) {
                             SkyCheckPanel(
                                 placeInfo = placeInfo,
@@ -461,6 +484,7 @@ class MainActivity : ComponentActivity() {
 
         /** Просим оба сразу: система показывает окно «Точное / Приблизительное». */
         val LOCATION_PERMISSIONS = arrayOf(PRECISE_LOCATION_PERMISSION, LOCATION_PERMISSION)
+        const val MINUTE_MILLIS = 60_000L
         const val REFRESH_LOG_TAG = "PogodaRefresh"
         val SEARCH_LANGUAGES = setOf("ru", "de", "en")
 

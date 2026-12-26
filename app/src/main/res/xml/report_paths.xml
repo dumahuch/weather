@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Что приложение может отдать другому по кнопке «Поделиться»: только файл отчёта об ошибке. -->
+<paths>
+    <cache-path
+        name="reports"
+        path="reports/" />
+</paths>

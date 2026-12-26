@@ -497,6 +497,7 @@
     <string name="about_map_text">Grundkarte: basemap.de, © GeoBasis-DE / BKG %1$d CC BY 4.0. Regen und Wolken: Datenbasis: Deutscher Wetterdienst, Rasterdaten bildlich wiedergegeben.</string>
     <!-- Виджет погоды (0.8.8) -->
     <string name="widget_description">Wetter: ein Widget, das sich in der Größe anpasst. Je größer, desto mehr Angaben.</string>
+    <string name="widget_cover_description">Wetter für den Außenbildschirm des Galaxy Z Flip: dasselbe Widget, passend zur Größe.</string>
     <string name="widget_description_reading">%1$s, %2$s, %3$s</string>
     <string name="widget_no_data">Keine Daten</string>
     <string name="widget_config_title">Wetter-Widget</string>
@@ -579,7 +580,7 @@
     <string name="about_updates_title">Updates</string>
     <string name="about_updates_text">Prüfung auf neue Versionen bei GitHub (api.github.com, github.com): einmal am Tag und auf Wunsch. Der Ort wird nicht übertragen.</string>
     <string name="about_licenses_title">Lizenzen</string>
-    <string name="about_licenses_text">Schriften Manrope und Bai Jamjuree: SIL Open Font License 1.1. Symbole Lucide: ISC. Karte: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX, Kotlin und Haze: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
+    <string name="about_licenses_text">Schriften Manrope, Bai Jamjuree und Google Sans Flex: SIL Open Font License 1.1. Symbole Lucide: ISC. Karte: MapLibre Native, BSD 2-Clause. Jetpack Compose, AndroidX, Kotlin und Haze: Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
     <string name="about_licenses_show">Volltexte anzeigen</string>
     <string name="about_licenses_close">Schließen</string>
 
@@ -805,4 +806,16 @@
     <string name="a11y_rain_none">An diesem Tag kein Niederschlag</string>
     <string name="a11y_line_range">Im Tagesverlauf: von %1$s bis %2$s</string>
     <string name="a11y_scale_step">Stufe %1$d von %2$d</string>
+
+    <!-- Отчёт о падении и письмо разработчику (0.9.3). -->
+    <string name="about_write_title">Dem Entwickler schreiben</string>
+    <string name="about_write_text">Frage, Fehler oder Wunsch. Die Mail-App öffnet sich, Version und Handymodell sind schon eingetragen.</string>
+    <string name="crash_title">Die App wurde wegen eines Fehlers beendet</string>
+    <string name="crash_text">Das ist am %1$s passiert. Schick dem Entwickler den Bericht: Damit lässt sich der Fehler finden und beheben.</string>
+    <string name="crash_privacy">Der Bericht enthält die App-Version, das Handymodell, die Android-Version und die Stelle im Programm, an der es passiert ist. Dein Standort und Ortsnamen stehen nicht darin. Von allein wird nichts gesendet.</string>
+    <string name="crash_show_report">Bericht anzeigen</string>
+    <string name="crash_hide_report">Bericht ausblenden</string>
+    <string name="crash_later">Nicht senden</string>
+    <string name="crash_share">Teilen</string>
+    <string name="crash_mail">Per Mail</string>
 </resources>

@@ -82,6 +82,7 @@ import io.github.dumahuch.pogodaapp.ui.components.RainOnGlass
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.floors
 import io.github.dumahuch.pogodaapp.ui.components.forCards
+import io.github.dumahuch.pogodaapp.ui.rememberMinute
 import io.github.dumahuch.pogodaapp.ui.components.rememberGlass
 import io.github.dumahuch.pogodaapp.ui.mixWith
 import io.github.dumahuch.pogodaapp.weather.Condition
@@ -246,7 +247,7 @@ internal fun SkyHost(
     // Небо живёт (движется, пересчитывает цвета, снимает кадры), пока приложение на виду и небо не закрыто картой.
     // Картины в памяти ведёт только `started`: по возвращению с карты небо не мигает пустым фоном.
     val running = started && !SkyCover.covered
-    val now by rememberNow(running)
+    val now by rememberMinute(running)
     val sky = remember(input, override, now) { input?.let { buildSky(it, override, now) } }
     val precip = remember(sky, input, override) { precipSpec(sky, input, override) }
 
@@ -667,18 +668,6 @@ private fun loadRaster(context: Context): SkyRaster? = try {
     Log.w(TAG, "Файл карт яркости неба испорчен", e)
     null
 }
-
-/** Текущий момент, обновляется раз в минуту и при возвращении в приложение. */
-@Composable
-private fun rememberNow(started: Boolean): State<Instant> = produceState(Instant.now(), started) {
-    while (true) {
-        val moment = Instant.now()
-        value = moment
-        delay(MILLIS_PER_MINUTE - moment.toEpochMilli() % MILLIS_PER_MINUTE + 50)
-    }
-}
-
-private const val MILLIS_PER_MINUTE = 60_000L
 
 /**
  * Небо как источник размытия стекла. Общий источник (Haze 2.1, `HazeInputSharing.Auto`): небо рисуется в отдельный слой
