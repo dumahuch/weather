@@ -422,7 +422,7 @@ private val TOTAL_COLUMN = 56.dp
 private val CHANCE_COLUMN = 56.dp
 
 /** Уже этого столбики суток не читаются. */
-private val BARS_MIN = 72.dp
+private val BARS_MIN = 60.dp
 
 /**
  * Маленькие столбики суток в строке дня (Дима 22.11: ряд точек читался плохо): тонкая линия суток, а часы с осадками
