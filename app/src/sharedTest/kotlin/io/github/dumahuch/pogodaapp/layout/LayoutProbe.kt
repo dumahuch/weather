@@ -20,6 +20,9 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
     val findings = mutableListOf<LayoutFinding>()
     val tileHeights = mutableListOf<Int>()
     private val labels = mutableListOf<Pair<String, Rect>>()
+
+    /** Те же надписи по настоящим краям букв в строке (а не по коробке): для поиска слипшихся по горизонтали. */
+    private val inks = mutableListOf<Pair<String, Rect>>()
     var scrollable = false
         private set
     private var windowLeft = 0f
@@ -39,7 +42,23 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
                 if (across > OVERLAP_PX && down > OVERLAP_PX) findings += LayoutFinding("OVERLAP", "${labels[i].first} / ${labels[j].first} ${down.toInt()}px")
             }
         }
+        findTight()
         return this
+    }
+
+    /** Две надписи на одной строке без просвета читаются как одно слово («Mond» и дата на окне 360 dp, 24.12.2026). */
+    private fun findTight() {
+        for (i in inks.indices) {
+            for (j in i + 1 until inks.size) {
+                val (first, second) = if (inks[i].second.left <= inks[j].second.left) inks[i] to inks[j] else inks[j] to inks[i]
+                val a = first.second
+                val b = second.second
+                val down = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+                if (down <= minOf(a.height, b.height) / 2) continue
+                val gap = b.left - a.right
+                if (gap < TIGHT_GAP_DP * density && gap > -OVERLAP_PX) findings += LayoutFinding("GLUED", "${first.first} / ${second.first} ${gap.toInt()}px")
+            }
+        }
     }
 
     private fun visit(node: SemanticsNode, insideScroll: Boolean, insideStrip: Boolean) {
@@ -105,6 +124,10 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         // Для наезда берём буквы, а не коробку строки: запас строки над буквами и хвосты под линией у крупных цифр
         // («8°» на «Главной») заходят на соседний текст законно.
         labels += text to Rect(bounds.left, bounds.top + inkTop(layout), bounds.right, bounds.top + inkBottom(layout))
+        // Только однострочные: у перенесённых края строк разные, а соседство по строкам видно по каждой отдельно.
+        if (!bounds.isEmpty && layout.lineCount == 1 && text.isNotBlank()) {
+            inks += text to Rect(bounds.left + layout.getLineLeft(0), bounds.top + inkTop(layout), bounds.left + layout.getLineRight(0), bounds.top + inkBottom(layout))
+        }
         val full = layout.layoutInput.text.text
         for (line in 0 until layout.lineCount - 1) {
             val end = layout.getLineEnd(line)
@@ -115,7 +138,10 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         }
         if ((0 until layout.lineCount).any { layout.isLineEllipsized(it) }) findings += LayoutFinding("ELLIPSIS", full)
         // Видимая часть последней строки короче текста: конец съеден без многоточия.
-        if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length) findings += LayoutFinding("TRUNC", full)
+        // То же без переноса строк: буквы шире коробки.
+        if (layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < full.length || layout.didOverflowWidth) {
+            findings += LayoutFinding("TRUNC", full)
+        }
     }
 
     /** Одна строка итога для окна: прокрутка, высоты плиток в dp, находки по видам с примером. */
@@ -132,6 +158,9 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
 
         /** Пересечение надписей меньше этого (px) в обе стороны не считается. */
         const val OVERLAP_PX = 3f
+
+        /** Наименьший просвет между соседними надписями в строке. */
+        const val TIGHT_GAP_DP = 4f
 
         /** Доля высоты от верха строки до линии букв, которую занимает запас над буквами. */
         const val INK_TOP_SHARE = 0.25f

@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -124,6 +125,9 @@ internal fun skyGlyph(sky: SkyToday): CaptionGlyph = CaptionGlyph(
     drizzle = sky.drizzle,
 )
 
+/** Метка строки показателей, ушедшей столбиком: проверка вёрстки считает это находкой при обычном шрифте. */
+internal const val CAPTIONS_STACKED_TAG = "captions-stacked"
+
 /** Размер значков строки: у влажности, ветра и осадков одинаковый, чтобы стояли на одной оси (Дима 16.12.2026). */
 private val CAPTION_ICON_SIZE = 20.dp
 
@@ -187,7 +191,7 @@ private fun CaptionLayout(items: List<Caption>, text: Color, divider: Color, sid
         // Столбиками (крупный шрифт или тесно): цифры колонками, значок над значением; слова об осадках строкой ниже во всю ширину,
         // в трети ширины «Tagsüber» рвалось посреди слова, а «Днём и после обеда» обрезалось (стенд 12.12.2026).
         val (wide, narrow) = items.partition { it.wide }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().testTag(CAPTIONS_STACKED_TAG), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 narrow.forEachIndexed { index, item ->
                     if (index > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(divider))

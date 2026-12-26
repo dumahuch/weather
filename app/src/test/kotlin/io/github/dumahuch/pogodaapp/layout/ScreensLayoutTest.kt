@@ -8,21 +8,32 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.dumahuch.pogodaapp.forecast.DayComparison
 import io.github.dumahuch.pogodaapp.forecast.DayPartLabel
+import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.forecast.SkyKind
 import io.github.dumahuch.pogodaapp.forecast.SkyNote
 import io.github.dumahuch.pogodaapp.forecast.SkyTime
 import io.github.dumahuch.pogodaapp.forecast.SkyToday
 import io.github.dumahuch.pogodaapp.forecast.Tomorrow
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.home.heroDigitsSize
+import io.github.dumahuch.pogodaapp.places.PinnedPlace
+import io.github.dumahuch.pogodaapp.places.PlaceChoice
+import io.github.dumahuch.pogodaapp.places.SearchResults
 import io.github.dumahuch.pogodaapp.ui.CaptionHue
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.details.DetailsScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.DayDetailScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.ForecastScreen
+import io.github.dumahuch.pogodaapp.ui.home.CAPTIONS_STACKED_TAG
 import io.github.dumahuch.pogodaapp.ui.home.Caption
 import io.github.dumahuch.pogodaapp.ui.home.CaptionGlyph
 import io.github.dumahuch.pogodaapp.ui.home.CaptionRow
@@ -33,13 +44,21 @@ import io.github.dumahuch.pogodaapp.ui.home.TomorrowBlock
 import io.github.dumahuch.pogodaapp.ui.home.skyTimeText
 import io.github.dumahuch.pogodaapp.ui.isExpandedWindow
 import io.github.dumahuch.pogodaapp.ui.map.MapLayer
+import io.github.dumahuch.pogodaapp.ui.metric.MetricScreen
+import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
+import io.github.dumahuch.pogodaapp.ui.pages.DetailPageScreen
+import io.github.dumahuch.pogodaapp.ui.places.PlacesActions
+import io.github.dumahuch.pogodaapp.ui.places.PlacesScreen
+import io.github.dumahuch.pogodaapp.ui.places.PlacesUiState
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_ABOUT
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_NOTIFICATIONS
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_UPDATES
 import io.github.dumahuch.pogodaapp.ui.settings.SECTION_VIEW
 import io.github.dumahuch.pogodaapp.ui.settings.SETTINGS_NONE
+import io.github.dumahuch.pogodaapp.ui.sunmoon.SunMoonScreen
 import io.github.dumahuch.pogodaapp.ui.usesTwoColumns
 import io.github.dumahuch.pogodaapp.weather.Condition
+import io.github.dumahuch.pogodaapp.weather.PollenKind
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -77,9 +96,40 @@ class ScreensLayoutTest : LayoutTestBase() {
     /** Днём и вечером: подписи «что ожидается» и лента часов у них разные. */
     private fun runHome(language: String) = runAll(
         listOf("home" to LayoutFixtures.NOON, "home-evening" to LayoutFixtures.EVENING).map { (name, now) ->
-            { runGrid(name, language, now) { HomeScreen(LayoutFixtures.content(now), false, false, actions) } }
+            { runGrid(name, language, now, ::homeFindings) { HomeScreen(LayoutFixtures.content(now), false, false, actions) } }
         },
     )
+
+    /**
+     * То, что не видно по тексту (S25 Ultra, 24.12.2026): при обычном шрифте на окне от 360 dp показатели не должны
+     * уходить столбиком, а на высоком окне цифры температуры не должны сжиматься без предупреждений.
+     */
+    private fun homeFindings(root: SemanticsNode, case: LayoutCase): List<LayoutFinding> {
+        val found = captionsStacked(root, case).toMutableList()
+        if (case.fontScale == 1.0f && case.window.widthDp >= 360 && case.window.heightDp >= 750) {
+            val digits = all(root).firstOrNull { textOf(it) == HERO_DIGITS }
+            val results = mutableListOf<TextLayoutResult>()
+            digits?.config?.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val size = results.firstOrNull()?.layoutInput?.style?.fontSize?.value
+            val normal = heroDigitsSize(HERO_DIGITS.toDouble())
+            when {
+                size == null -> found += LayoutFinding("NOHERO", case.name)
+                size < normal * 0.95f -> found += LayoutFinding("SMALLHERO", "${size.toInt()} из $normal sp")
+            }
+        }
+        return found
+    }
+
+    private fun captionsStacked(root: SemanticsNode, case: LayoutCase): List<LayoutFinding> {
+        if (case.fontScale != 1.0f || case.window.widthDp < 360) return emptyList()
+        val stacked = all(root).count { it.config.getOrNull(SemanticsProperties.TestTag) == CAPTIONS_STACKED_TAG }
+        return if (stacked > 0) listOf(LayoutFinding("STACKED", "$stacked")) else emptyList()
+    }
+
+    private fun all(node: SemanticsNode): Sequence<SemanticsNode> =
+        sequenceOf(node) + node.children.asSequence().flatMap { all(it) }
+
+    private fun textOf(node: SemanticsNode): String? = node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
 
     @Test
     fun forecastRussian() = runForecast("ru")
@@ -151,16 +201,18 @@ class ScreensLayoutTest : LayoutTestBase() {
             listOf(DayPartLabel.Morning, DayPartLabel.Evening),
             listOf(DayPartLabel.Night, DayPartLabel.Day),
             listOf(DayPartLabel.Evening, DayPartLabel.Night),
+            listOf(DayPartLabel.Day),
         )
+        // «Nachmittags» и «Morgens und nachmittags» это самые длинные немецкие слова этой строки.
         val times = listOf(SkyTime.AllDay, SkyTime.AllNight, SkyTime.Now, SkyTime.From(1)) + parts.map(SkyTime::Parts)
-        runGrid("sky-captions", language) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+        runGrid("sky-captions", language, extra = ::captionsStacked) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
                 for (time in times) {
                     val text = skyTimeText(time)
                     CaptionRow(
                         listOf(
                             Caption(LineIcons.Drop, CaptionHue.Humidity, "100%", "100%"),
-                            Caption(LineIcons.Wind, CaptionHue.Wind, "188\u00A0km/h", "188 km/h"),
+                            Caption(LineIcons.Wind, CaptionHue.Wind, "88\u00A0km/h", "88 km/h"),
                             Caption(LineIcons.Rain, CaptionHue.Precipitation, text, text, wide = true, glyph = CaptionGlyph(Condition.Rain)),
                         ),
                     )
@@ -207,6 +259,97 @@ class ScreensLayoutTest : LayoutTestBase() {
         )
     }
 
+    @Test
+    fun sunMoonRussian() = runPages("sun-moon", "ru") { SunMoonScreen(it, {}) }
+
+    @Test
+    fun sunMoonGerman() = runPages("sun-moon", "de") { SunMoonScreen(it, {}) }
+
+    @Test
+    fun sunMoonEnglish() = runPages("sun-moon", "en") { SunMoonScreen(it, {}) }
+
+    @Test
+    fun pressureRussian() = runDetailPage(DetailPage.Pressure, "ru")
+
+    @Test
+    fun pressureGerman() = runDetailPage(DetailPage.Pressure, "de")
+
+    @Test
+    fun pressureEnglish() = runDetailPage(DetailPage.Pressure, "en")
+
+    @Test
+    fun uvRussian() = runDetailPage(DetailPage.Uv, "ru")
+
+    @Test
+    fun uvGerman() = runDetailPage(DetailPage.Uv, "de")
+
+    @Test
+    fun uvEnglish() = runDetailPage(DetailPage.Uv, "en")
+
+    @Test
+    fun airRussian() = runDetailPage(DetailPage.Air, "ru")
+
+    @Test
+    fun airGerman() = runDetailPage(DetailPage.Air, "de")
+
+    @Test
+    fun airEnglish() = runDetailPage(DetailPage.Air, "en")
+
+    @Test
+    fun pollenRussian() = runDetailPage(DetailPage.Pollen, "ru")
+
+    @Test
+    fun pollenGerman() = runDetailPage(DetailPage.Pollen, "de")
+
+    @Test
+    fun pollenEnglish() = runDetailPage(DetailPage.Pollen, "en")
+
+    @Test
+    fun metricRussian() = runMetrics("ru")
+
+    @Test
+    fun metricGerman() = runMetrics("de")
+
+    @Test
+    fun metricEnglish() = runMetrics("en")
+
+    @Test
+    fun placesRussian() = runPlaces("ru")
+
+    @Test
+    fun placesGerman() = runPlaces("de")
+
+    @Test
+    fun placesEnglish() = runPlaces("en")
+
+    private fun runPages(name: String, language: String, content: @Composable (HomeUiState.Content) -> Unit) =
+        runGrid(name, language) { content(LayoutFixtures.pages()) }
+
+    private fun runDetailPage(page: DetailPage, language: String) = runPages(page.name.lowercase(), language) {
+        DetailPageScreen(it, page, PollenKind.entries.toSet(), {})
+    }
+
+    private fun runMetrics(language: String) = runAll(
+        Metric.entries.map { metric ->
+            { runPages("metric-${metric.name.lowercase()}", language) { MetricScreen(it, metric, {}) } }
+        },
+    )
+
+    /** Список мест с закреплёнными городами с длинными названиями. */
+    private fun runPlaces(language: String) = runGrid("places", language) {
+        val pinned = listOf(
+            PinnedPlace("1", "Villingen-Schwenningen", "Baden-Württemberg", "Deutschland", 48.06, 8.46),
+            PinnedPlace("2", "Санкт-Петербург", "Ленинградская область", "Россия", 59.94, 30.31),
+        )
+        PlacesScreen(
+            PlacesUiState(PlaceChoice.Current, pinned, null, SearchResults.Idle, ""),
+            PlacesActions({}, {}, {}, {}, { null }, {}, {}),
+            searching = false,
+            onSearching = {},
+            onClose = {},
+        )
+    }
+
     /** Свёрнутые разделы и каждый раскрытый по очереди. */
     private fun runSettings(language: String) {
         val sections = mapOf(
@@ -227,6 +370,11 @@ class ScreensLayoutTest : LayoutTestBase() {
                 { runGrid("map-temperature", language) { LayoutScreens.Map(MapLayer.Temperature) } },
             ),
         )
+    }
+
+    private companion object {
+        /** Цифры температуры «сейчас» из [LayoutFixtures.content]. */
+        const val HERO_DIGITS = "8"
     }
 
     /** Прогоняет все части до конца и только потом сообщает обо всех находках разом. */
