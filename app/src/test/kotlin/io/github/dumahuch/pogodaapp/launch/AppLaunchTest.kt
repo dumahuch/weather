@@ -124,12 +124,15 @@ class AppLaunchTest {
     @Test
     fun theNightSkyIsThereOnEveryFrame() = AppRobot().use { robot ->
         // Точка на холмах, ниже туч: тучи рисуются всегда и пропажу неба закрывали бы.
+        fun light() = robot.draw("night-frame") { Color.luminance(it.getPixel(it.width - 40, it.height * 62 / 100)) }
         fun checkFrames(moment: String) = repeat(STILL_FRAMES) { frame ->
-            val light = robot.draw("night-frame") { Color.luminance(it.getPixel(it.width - 40, it.height * 62 / 100)) }
+            val light = light()
             assertTrue("$moment, кадр $frame: светлота $light", light < NIGHT_LUMINANCE)
         }
         robot.waitFor(text(R.string.hourly_title))
         robot.show(SkyOverride(solarHour = 1.0, condition = Condition.Rain))
+        // Картины неба читаются с диска и проявляются поверх подложки: сначала дождаться ночи.
+        robot.waitUntil("ночное небо") { light() < NIGHT_LUMINANCE }
         robot.frames(WEATHER_FRAMES)
         robot.show(SkyOverride(solarHour = 2.0, condition = Condition.Rain))
         checkFrames("небо пересчитано")
