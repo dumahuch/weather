@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,17 +58,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Manrope
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.FitText
+import io.github.dumahuch.pogodaapp.ui.components.LevelWord
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.breakableAtHyphens
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.dataEdge
+import io.github.dumahuch.pogodaapp.ui.drawGlowPath
+import io.github.dumahuch.pogodaapp.ui.drawHalo
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
@@ -81,8 +83,6 @@ import io.github.dumahuch.pogodaapp.ui.metric.weekDayColumn
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
-import io.github.dumahuch.pogodaapp.ui.sunmoon.drawGlowPath
-import io.github.dumahuch.pogodaapp.ui.sunmoon.drawHalo
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -125,17 +125,14 @@ internal fun NowCard(
         CardTitle(title)
         SymbolBeside(symbol, Modifier.fillMaxWidth().padding(top = 2.dp).semantics(mergeDescendants = true) {}) {
             Column {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(value, style = pogodaText(30f, 300, lineHeight = 1.1f, letterSpacing = (-0.5f).sp, tabular = true), maxLines = 1)
+                Row {
+                    Text(value, style = TextRole.number(value), modifier = Modifier.alignByBaseline(), maxLines = 1)
                     if (unit != null) {
-                        Text(unit.replace(' ', '\u00A0'), style = pogodaText(13f, 600, color = palette.ink2), modifier = Modifier.padding(start = 8.dp, bottom = 8.dp), maxLines = 1)
+                        Text(unit.replace(' ', '\u00A0'), style = TextRole.body(), modifier = Modifier.padding(start = 6.dp).alignByBaseline(), maxLines = 1)
                     }
                 }
                 word?.let {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        wordDot?.let { dot -> Box(Modifier.padding(end = 8.dp).size(10.dp).background(dot, CircleShape)) }
-                        FitText(it, style = pogodaText(18f, 600, lineHeight = 1.2f))
-                    }
+                    if (wordDot != null) LevelWord(it, wordDot, style = TextRole.headline(), maxLines = Int.MAX_VALUE) else FitText(it, style = TextRole.headline())
                 }
                 note?.let { FitText(it, pogodaText(12.5f, 500, color = palette.ink2, lineHeight = 1.3f), Modifier.padding(top = 2.dp)) }
             }
@@ -342,7 +339,7 @@ internal fun HourLine(
 /**
  * Штрихи по часам суток (4 dp, круглые концы) цветом ступени, у всех полная яркость, как в легенде (вариант 2, Дима
  * 21.11): прошедшие часы сплошные, прогноз контуром того же цвета, выбранный час вдвое шире. Над графиком строка
- * выбранного часа («17:00 · 21 · хорошо»): нажми на столбик или проведи пальцем, по умолчанию выбран текущий час (у
+ * выбранного часа («17:00, 21, хорошо»): нажми на столбик или проведи пальцем, по умолчанию выбран текущий час (у
  * другого дня самый сильный). Ниже строка самого сильного часа с квадратиком его цвета или [noneText], если его нет.
  * [scaleMax] наименьший верх шкалы, чтобы слабые значения не выглядели большими; [describe] значение часа со словом
  * ступени и единицей; [brief] то же коротко для строки самого сильного часа; [extremeLabel] «Худший час», «Максимум».
@@ -588,7 +585,7 @@ internal fun PageTile(title: String, onOpen: () -> Unit, modifier: Modifier = Mo
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        FitText(title, pogodaText(12.5f, 700, color = palette.ink2), Modifier.fillMaxWidth(), maxLines = 2)
+        FitText(title, TextRole.cardTitle(palette.ink2), Modifier.fillMaxWidth(), maxLines = 2)
         content()
     }
 }

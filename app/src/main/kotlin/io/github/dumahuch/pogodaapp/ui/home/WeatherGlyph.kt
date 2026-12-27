@@ -17,6 +17,8 @@ import io.github.dumahuch.pogodaapp.home.HeroIcon
 import io.github.dumahuch.pogodaapp.home.RecentCache
 import io.github.dumahuch.pogodaapp.home.heroIconFor
 import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
+import io.github.dumahuch.pogodaapp.ui.DataHue
+import io.github.dumahuch.pogodaapp.ui.HuePair
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.weather.Condition
 import kotlin.math.roundToInt
@@ -156,8 +158,8 @@ private const val NOTIFY_STROKE = 1.7f
 internal enum class GlyphTone { Day, Night, Light }
 
 /**
- * Цвета значка. Пары: верх и низ градиента. Солнце жёлто-оранжевое, луна сине-фиолетовая, молния жёлтая (решение Димы
- * 07.11.2026), дождь и снег синие, ветер бирюзово-синий; облако молочное ([milk], у заднего облака [milkBack]).
+ * Цвета значка. Пары: верх и низ градиента. Дождь, снег, ветер и луна цветом показателя ([DataHue]; луна с 27.12.2026
+ * голубая, а не сине-фиолетовая), солнце и молния жёлто-оранжевые; облако молочное ([milk], у заднего облака [milkBack]).
  * [ink]: линия контурного набора, цвет текста.
  */
 internal class GlyphColors(
@@ -184,8 +186,10 @@ internal class GlyphColors(
         private val SUN = rgb(0xFFFFD84A) to rgb(0xFFFF8A1C)
         private val BOLT = rgb(0xFFFFE45A) to rgb(0xFFFFAE00)
 
+        private fun hue(pair: HuePair) = pair.from.toArgb() to pair.to.toArgb()
+
         /** Солнце и молния темнее для мелких значков на светлом небе: светло-жёлтая тонкая линия там почти пропадает. */
-        private val SUN_DEEP = rgb(0xFFE08A00) to rgb(0xFFB85000)
+        private val SUN_DEEP = hue(DataHue.Sun.day)
         private val BOLT_DEEP = rgb(0xFFE8A800) to rgb(0xFFC27000)
         private const val WHITE = 0xFFFFFFL
         private const val MILK_LOW = 0xE2EBF8L
@@ -194,11 +198,11 @@ internal class GlyphColors(
         fun of(tone: GlyphTone, ink: Int, small: Boolean = false): GlyphColors = when (tone) {
             GlyphTone.Day -> GlyphColors(
                 sun = SUN,
-                moon = rgb(0xFF4B7DFF) to rgb(0xFF9A4DFF),
+                moon = hue(DataHue.Moon.night),
                 bolt = BOLT,
-                rain = rgb(0xFF2A6CF0) to rgb(0xFF3FB6FF),
-                snow = rgb(0xFF2A7AF0) to rgb(0xFF57C4FF),
-                wind = rgb(0xFF33C7CF) to rgb(0xFF2F7DF0),
+                rain = hue(DataHue.Rain.night),
+                snow = hue(DataHue.Rain.night),
+                wind = hue(DataHue.Wind.night),
                 milk = argb(WHITE, 0.80f) to argb(MILK_LOW, 0.62f),
                 milkBack = argb(WHITE, 0.62f) to argb(MILK_LOW, 0.45f),
                 shadow = argb(SHADOW, 0.26f),
@@ -209,11 +213,11 @@ internal class GlyphColors(
             )
             GlyphTone.Night -> GlyphColors(
                 sun = SUN,
-                moon = rgb(0xFF5A8CFF) to rgb(0xFFA35CFF),
+                moon = hue(DataHue.Moon.night),
                 bolt = BOLT,
-                rain = rgb(0xFF3D86FF) to rgb(0xFF62CCFF),
-                snow = rgb(0xFF4A8CFF) to rgb(0xFF7FD4FF),
-                wind = rgb(0xFF3FD3D6) to rgb(0xFF3F8CFF),
+                rain = hue(DataHue.Rain.night),
+                snow = hue(DataHue.Rain.night),
+                wind = hue(DataHue.Wind.night),
                 milk = argb(WHITE, 0.42f) to argb(MILK_LOW, 0.26f),
                 milkBack = argb(WHITE, 0.32f) to argb(MILK_LOW, 0.20f),
                 shadow = argb(SHADOW, 0.45f),
@@ -224,11 +228,11 @@ internal class GlyphColors(
             )
             GlyphTone.Light -> GlyphColors(
                 sun = if (small) SUN_DEEP else SUN,
-                moon = rgb(0xFF4B7DFF) to rgb(0xFF9A4DFF),
+                moon = hue(DataHue.Moon.day),
                 bolt = if (small) BOLT_DEEP else BOLT,
-                rain = rgb(0xFF2A6CF0) to rgb(0xFF3FB6FF),
-                snow = rgb(0xFF2A7AF0) to rgb(0xFF57C4FF),
-                wind = rgb(0xFF22AEB8) to rgb(0xFF2F7DF0),
+                rain = hue(DataHue.Rain.day),
+                snow = hue(DataHue.Rain.day),
+                wind = hue(DataHue.Wind.day),
                 milk = argb(0xF4F7FBL, 0.95f) to argb(0xC9D5E4L, 0.90f),
                 milkBack = argb(0xEEF2F8L, 0.90f) to argb(0xD5DDE8L, 0.85f),
                 shadow = argb(SHADOW, 0.22f),

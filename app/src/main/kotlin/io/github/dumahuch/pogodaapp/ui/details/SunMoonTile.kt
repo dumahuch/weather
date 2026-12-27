@@ -1,7 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.details
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,9 +39,9 @@ import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.FitText
-import io.github.dumahuch.pogodaapp.ui.components.LEVEL_PILL_FILL
-import io.github.dumahuch.pogodaapp.ui.components.LEVEL_PILL_LINE
+import io.github.dumahuch.pogodaapp.ui.components.LevelWord
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -93,13 +92,13 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
     ) {
         // Метка ближайшего события справа от заголовка; если рядом им тесно (узкое окно, крупный шрифт), под ним.
         val title = stringResource(R.string.tile_sun_moon)
-        val titleStyle = pogodaText(12.5f, 700, color = palette.ink2)
+        val titleStyle = TextRole.cardTitle(palette.ink2)
         if (next == null) {
             Text(title, style = titleStyle)
         } else {
             SideOrBelow(belowAtEnd = false) {
                 Text(title, style = titleStyle)
-                ShootingChip(next.first, clockText(next.second, zone))
+                ShootingNote(next.first, clockText(next.second, zone))
             }
         }
         val big = when {
@@ -163,19 +162,11 @@ private fun shootingText(event: ShootingEvent, time: String): String = stringRes
     time,
 )
 
-/** Метка ближайшего события для съёмки (синий час, золотой час, восход, закат): синий час синий, остальное цвета солнца. */
+/** Ближайшее событие для съёмки (синий час, золотой час, восход, закат): точка синяя у синего часа, у остальных цвета солнца. */
 @Composable
-private fun ShootingChip(event: ShootingEvent, time: String) {
+private fun ShootingNote(event: ShootingEvent, time: String) {
     val tint = rgb(if (event == ShootingEvent.BlueHour) SunMoonColors.BLUE else SunMoonColors.SUN)
-    Text(
-        shootingText(event, time),
-        style = pogodaText(11.5f, 700),
-        maxLines = 2,
-        modifier = Modifier
-            .background(tint.copy(alpha = LEVEL_PILL_FILL), RoundedCornerShape(Radius.Small))
-            .border(1.dp, tint.copy(alpha = LEVEL_PILL_LINE), RoundedCornerShape(Radius.Small))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-    )
+    LevelWord(shootingText(event, time), tint, style = TextRole.captionStrong())
 }
 
 /**
@@ -275,12 +266,12 @@ private fun MoonRow(place: Place, forecast: Forecast, now: Instant) {
 }
 
 /**
- * Восход и заход луны: одной строкой через « · », а если она не входит ([fits]), каждое событие своей строкой с заглавной;
+ * Восход и заход луны: одной строкой через запятую, а если она не входит ([fits]), каждое событие своей строкой с заглавной;
  * не входит и она одна (крупный шрифт, узкое окно), время уходит ниже слов. Строка начинается с заглавной, продолжение
- * после « · » остаётся строчным (единое правило регистра).
+ * после запятой остаётся строчным (единое правило регистра).
  */
 internal fun moonTimesText(parts: List<String>, locale: Locale, fits: (String) -> Boolean): String {
-    val oneLine = parts.mapIndexed { index, part -> if (index == 0) sentenceCase(part, locale) else part }.joinToString(" · ")
+    val oneLine = parts.mapIndexed { index, part -> if (index == 0) sentenceCase(part, locale) else part }.joinToString(", ")
     if (fits(oneLine)) return oneLine
     return parts.joinToString("\n") { part ->
         val line = sentenceCase(part, locale)

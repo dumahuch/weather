@@ -53,7 +53,7 @@ class PlacesLogicTest {
 
     @Test
     fun regionLineHasNoName() {
-        assertEquals("Niedersachsen · Deutschland", placeRegionLine("Hannover", "Niedersachsen", "Deutschland"))
+        assertEquals("Niedersachsen, Deutschland", placeRegionLine("Hannover", "Niedersachsen", "Deutschland"))
         assertEquals("Deutschland", placeRegionLine("Berlin", "Berlin", "Deutschland"))
         assertEquals("", placeRegionLine("Hannover", null, null))
     }

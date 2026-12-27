@@ -92,6 +92,7 @@
     <string name="week_night">Ночью до\u00A0%1$s</string>
     <string name="week_night_frost">Ночью мороз до\u00A0%1$s</string>
     <string name="week_gusts">%1$s порывы до\u00A0%2$s</string>
+    <string name="week_gusts_dated">%1$s, порывы до\u00A0%2$s</string>
     <string-array name="week_days_from">
         <item>с понедельника</item>
         <item>со вторника</item>
@@ -245,19 +246,24 @@
         <item>Западный</item>
         <item>Северо-западный</item>
     </string-array>
-    <string-array name="wind_from">
-        <item>с севера</item>
-        <item>с северо-востока</item>
-        <item>с востока</item>
-        <item>с юго-востока</item>
-        <item>с юга</item>
-        <item>с юго-запада</item>
-        <item>с запада</item>
-        <item>с северо-запада</item>
-    </string-array>
     <string name="hour_dew_point">Точка росы</string>
+    <string name="hour_gusts">Порывы</string>
+    <string name="metric_up_to">до %1$s</string>
+    <string name="rain_ahead_from">%1$s с %2$s</string>
+    <string name="rain_ahead_at">%1$s в %2$s</string>
+    <string name="tomorrow_sky">Завтра: %1$s</string>
+    <string-array name="rain_strength">
+        <item>слабый</item>
+        <item>умеренный</item>
+        <item>сильный</item>
+    </string-array>
+    <string-array name="rain_named">
+        <item>слабый дождь</item>
+        <item>умеренный дождь</item>
+        <item>сильный дождь</item>
+    </string-array>
     <string name="hour_show_details">Показать подробности</string>
-    <string name="hour_panel_header">%1$s — %2$s</string>
+    <string name="hour_panel_header">%1$s, %2$s</string>
     <!-- Сила ветра по шкале Бофорта, ступени 0-12 по средней скорости (км/ч): 0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118. -->
     <string-array name="beaufort_names">
         <item>Штиль</item>
@@ -295,7 +301,7 @@
     <string name="pressure_level_low">Пониженное</string>
     <string name="pressure_level_normal">Нормальное</string>
     <string name="pressure_level_high">Повышенное</string>
-    <string name="pressure_trend_level">%1$s\u00A0· %2$s</string>
+    <string name="pressure_trend_level">%1$s, %2$s</string>
     <string name="tile_humidity">Влажность</string>
     <string name="tile_sun_moon">Солнце и Луна</string>
     <string name="sunrise">Восход</string>
@@ -452,7 +458,7 @@
         <item>Непогода</item>
         <item>Экстремальная непогода</item>
     </string-array>
-    <string name="alert_level_line">Уровень %1$d · %2$s</string>
+    <string name="alert_level_line">Уровень %1$d, %2$s</string>
     <string name="alert_level_of">%1$d из 4</string>
     <string name="alert_starts_in">через %1$d мин</string>
     <string name="alert_from">с %1$s</string>
@@ -471,7 +477,7 @@
     <string name="alert_valid">Действует</string>
     <string name="alert_area">Район</string>
     <string name="alert_original">Текст DWD</string>
-    <string name="alert_issued">Deutscher Wetterdienst · выпущено %1$s</string>
+    <string name="alert_issued">Deutscher Wetterdienst, выпущено %1$s</string>
     <string name="alert_day_tomorrow">Завтра</string>
     <string name="alert_day_today_mid">сегодня</string>
     <string name="alert_day_tomorrow_mid">завтра</string>
@@ -718,7 +724,7 @@
     <string name="tl_nautical_evening">Горизонт ещё различим</string>
     <string name="tl_blue_note">Ровный холодный свет</string>
     <string name="tl_night_after">Потом ночь</string>
-    <string name="moon_lit_line">освещено · %1$d-й день цикла</string>
+    <string name="moon_lit_line">освещено, %1$d-й день цикла</string>
     <string name="moon_high">Высоко над горизонтом</string>
     <string name="moon_mid">Невысоко над горизонтом</string>
     <string name="moon_low">Низко над горизонтом</string>
@@ -802,11 +808,10 @@
     <string name="radar_source">Радар DWD</string>
     <string name="radar_raining">Сейчас идёт дождь</string>
     <string name="radar_dry_drizzle">Радар дождя не видит, но идёт морось</string>
-    <string name="radar_until">До %1$s · около %2$s мм</string>
+    <string name="radar_until">До %1$s, около %2$s мм</string>
     <string name="radar_loading">Радар загружается…</string>
     <string name="radar_failed">Радар сейчас недоступен</string>
     <string name="radar_axis_now">Сейчас</string>
-    <string name="hourly_water_scale">1 мм/ч</string>
     <string name="pg_rain_note">Сила осадков: AMS (слабые до 2,5 мм в час, умеренные до 7,6, сильные больше). Вероятность: осадки больше 0,1 мм за час по 30 расчётам ансамбля моделей. Дуга внутри круга: день золотой, ночь тёмно-синяя. Прогноз: Open-Meteo. Радар: кадры DWD по пять минут, высота столбика в мм/ч, верх шкалы подписан на графике.</string>
     <string name="pg_week_feels">Ощущается</string>
     <string name="pg_humidity_note">Ощущение по точке росы: NWS (до 13 °C комфортно, до 18 °C ощутимо влажно, выше душно). Видимость: шесть ступеней Met Office. Прогноз: Open-Meteo.</string>

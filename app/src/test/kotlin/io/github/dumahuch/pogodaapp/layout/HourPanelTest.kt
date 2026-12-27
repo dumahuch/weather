@@ -10,7 +10,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import io.github.dumahuch.pogodaapp.home.HourlyGeometry
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -50,33 +52,56 @@ class HourPanelTest : LayoutTestBase() {
     @Test
     fun pageScrollsToThePanelOnASmallScreen() = check(LayoutWindow(320, 568), 1.3f)
 
+    /** Пока дождя на ленте не видно, карточка ниже; дошли до него прокруткой, и она подрастает, но не уходит под нижнюю панель. */
+    @Test
+    fun theCardGrowsWhenTheRainComesIntoView() {
+        RuntimeEnvironment.setQualifiers(LayoutCase(LayoutWindow(412, 892), 1f, "ru").qualifiers)
+        ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            show(scenario, 1f)
+            val dry = firstHour().size.height
+            rule.onAllNodesWithTag(HOUR_COLUMN_TAG, useUnmergedTree = true)[18].performScrollTo()
+            settle()
+            val wet = firstHour()
+            assertEquals("лента выросла под воду", (HourlyGeometry.HEIGHT - HourlyGeometry.HEIGHT_DRY) * LayoutCase.DENSITY, (wet.size.height - dry).toFloat(), 2f)
+            assertTrue("низ карточки над нижней панелью", wet.positionInRoot.y + wet.size.height <= dockTop())
+        }
+    }
+
+    private fun firstHour() = rule.onAllNodesWithTag(HOUR_COLUMN_TAG, useUnmergedTree = true)[0].fetchSemanticsNode()
+
+    private fun dockTop() =
+        rule.onRoot(useUnmergedTree = true).fetchSemanticsNode().size.height - (BottomBarHeight.value + DOCK_GAP_DP) * LayoutCase.DENSITY
+
+    private fun show(scenario: ActivityScenario<ComponentActivity>, fontScale: Float) {
+        val state = rainyWithTwoAlerts()
+        scenario.onActivity { activity ->
+            activity.setContent {
+                val base = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(base.density, fontScale),
+                    LocalScreenClock provides { LayoutFixtures.NOON },
+                ) {
+                    PogodaTheme { HomeScreen(state, false, false, HomeActions({}, {}, {}, {})) }
+                }
+            }
+        }
+        settle()
+    }
+
     private fun check(window: LayoutWindow, fontScale: Float) {
         RuntimeEnvironment.setQualifiers(LayoutCase(window, fontScale, "ru").qualifiers)
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
-            val state = rainyWithTwoAlerts()
-            scenario.onActivity { activity ->
-                activity.setContent {
-                    val base = LocalDensity.current
-                    CompositionLocalProvider(
-                        LocalDensity provides Density(base.density, fontScale),
-                        LocalScreenClock provides { LayoutFixtures.NOON },
-                    ) {
-                        PogodaTheme { HomeScreen(state, false, false, HomeActions({}, {}, {}, {})) }
-                    }
-                }
-            }
-            settle()
+            show(scenario, fontScale)
             assertTrue("до нажатия предупреждения видны", alertsOnScreen() > 0)
             val alerts = alertsOnScreen()
             val top = placeTop()
 
             tapFirstHour()
             assertEquals("при открытом часе предупреждений нет", 0, alertsOnScreen())
-            val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
-            val dock = root.size.height - (BottomBarHeight.value + DOCK_GAP_DP) * LayoutCase.DENSITY
-            val wind = all().last { ", 14 км/ч" in text(it) }.boundsInRoot
-            assertTrue("строка ветра на экране", wind.height > 0f)
-            assertTrue("низ панели ${wind.bottom} выше нижней панели $dock", wind.bottom <= dock)
+            val dock = dockTop()
+            val last = all().last { "мм рт. ст." in text(it) }.boundsInRoot
+            assertTrue("строка давления на экране", last.height > 0f)
+            assertTrue("низ панели ${last.bottom} выше нижней панели $dock", last.bottom <= dock)
 
             tapFirstHour()
             assertEquals("после закрытия предупреждения вернулись", alerts, alertsOnScreen())

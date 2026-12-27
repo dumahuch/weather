@@ -1,5 +1,7 @@
 package io.github.dumahuch.pogodaapp.ui.settings
 
+import androidx.compose.ui.platform.LocalLocale
+import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.largeFont
@@ -44,7 +46,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.settings.CardFill
@@ -173,7 +174,7 @@ fun SettingsScreen(
         }
         SectionCard(
             title = stringResource(R.string.settings_section_view),
-            summary = listOfNotNull(iconName, shadowName, fillName).joinToString(" · "),
+            summary = listOfNotNull(iconName, continuationCase(shadowName, LocalLocale.current.platformLocale), fillName).joinToString(", "),
             expanded = open == SECTION_VIEW,
             onToggle = { toggleSection(SECTION_VIEW) },
         ) {

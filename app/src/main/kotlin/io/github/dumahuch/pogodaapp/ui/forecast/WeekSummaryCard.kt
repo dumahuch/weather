@@ -40,10 +40,11 @@ import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
 import java.time.LocalDate
+import java.util.Locale
 
 /**
  * Верхняя карточка «Прогноза» (доска 1 макета 22.12.2026): выбор недели мелкой строкой, под ним главное про осадки
@@ -71,18 +72,18 @@ internal fun WeekSummaryCard(
             WeekSwitch(week, onWeek)
         } else {
             Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                Text(stringResource(R.string.forecast_this_week), style = pogodaText(12.5f, 700, color = palette.ink2))
+                Text(stringResource(R.string.forecast_this_week), style = TextRole.cardTitle(palette.ink2))
             }
         }
         if (summary != null) {
             val outlook = week > 0
             Text(
                 weekHeadline(summary.precipitation, today, outlook),
-                style = pogodaText(17f, 600, lineHeight = 1.3f).copy(lineBreak = LineBreak.Heading),
+                style = TextRole.headline().copy(lineBreak = LineBreak.Heading),
             )
             Text(
                 weekDetails(summary, today, outlook),
-                style = pogodaText(14f, 500, lineHeight = 1.4f),
+                style = TextRole.body(),
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
@@ -126,22 +127,23 @@ private fun WeekOption(label: String, selected: Boolean, onClick: () -> Unit) {
             Modifier.padding(vertical = 10.dp).heightIn(min = 28.dp).then(pill).padding(horizontal = 12.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, style = pogodaText(12.5f, 700, color = if (selected) palette.ink else palette.ink2))
+            Text(label, style = TextRole.cardTitle(if (selected) palette.ink else palette.ink2))
         }
     }
 }
 
-/** Дни словами «в четверг», «сегодня», «завтра». */
+/** Дни словами «в четверг, 31 декабря», «сегодня», «завтра»: у дня недели всегда число (Дима 27.12.2026). */
 @Composable
 private fun dayWords(today: LocalDate): (LocalDate) -> String {
     val daysOn = stringArrayResource(R.array.week_days_on)
     val todayWord = stringResource(R.string.week_today)
     val tomorrowWord = stringResource(R.string.week_tomorrow)
+    val locale = LocalLocale.current.platformLocale
     return { date ->
         when (date) {
             today -> todayWord
             today.plusDays(1) -> tomorrowWord
-            else -> daysOn[date.dayOfWeek.value - 1]
+            else -> "${daysOn[date.dayOfWeek.value - 1]}, ${phraseDate(date, locale)}"
         }
     }
 }
@@ -183,20 +185,22 @@ private fun weekHeadline(precipitation: WeekPrecipitation, today: LocalDate, out
 private fun almostEveryDay(kind: Int, dryDates: List<LocalDate>, today: LocalDate): String {
     if (dryDates.isEmpty()) return stringResource(kind, stringResource(R.string.week_every_day))
     val list = ListFormatter.getInstance(LocalLocale.current.platformLocale)
-    val dry = list.format(dryDates.map(dayWords(today)))
+    val dry = joinDays(list, dryDates.map(dayWords(today)))
     return stringResource(R.string.week_except, stringResource(kind, stringResource(R.string.week_most_days)), dry)
 }
 
-/** «со среды по пятницу и в воскресенье». */
+/** «со среды, 30 декабря, по пятницу, 1 января, и в воскресенье, 3 января». */
 @Composable
 private fun wetDays(precipitation: WeekPrecipitation.Wet, today: LocalDate): String {
-    val list = ListFormatter.getInstance(LocalLocale.current.platformLocale)
+    val locale = LocalLocale.current.platformLocale
+    val list = ListFormatter.getInstance(locale)
     val word = dayWords(today)
     val from = stringArrayResource(R.array.week_days_from)
     val to = stringArrayResource(R.array.week_days_to)
     val fromToday = stringResource(R.string.week_from_today)
     val fromTomorrow = stringResource(R.string.week_from_tomorrow)
-    return list.format(
+    return joinDays(
+        list,
         precipitation.runs.map { run ->
             if (run.first == run.last) {
                 word(run.first)
@@ -204,9 +208,9 @@ private fun wetDays(precipitation: WeekPrecipitation.Wet, today: LocalDate): Str
                 val start = when (run.first) {
                     today -> fromToday
                     today.plusDays(1) -> fromTomorrow
-                    else -> from[run.first.dayOfWeek.value - 1]
+                    else -> "${from[run.first.dayOfWeek.value - 1]}, ${phraseDate(run.first, locale)},"
                 }
-                stringResource(R.string.week_from_to, start, to[run.last.dayOfWeek.value - 1])
+                stringResource(R.string.week_from_to, start, "${to[run.last.dayOfWeek.value - 1]}, ${phraseDate(run.last, locale)}")
             }
         },
     )
@@ -242,7 +246,23 @@ private fun weekDetails(summary: WeekSummary, today: LocalDate, outlook: Boolean
     )
     val gust = summary.gust?.takeIf { !outlook }?.let {
         val speed = "${it.kmh}\u00A0${stringResource(R.string.kmh_unit)}"
-        sentenceCase(stringResource(R.string.week_gusts, word(it.date), speed), locale)
+        // «В субботу, 2 января, порывы…», но «Сегодня порывы…»: после числа нужна запятая.
+        val dated = it.date > today.plusDays(1)
+        sentenceCase(stringResource(if (dated) R.string.week_gusts_dated else R.string.week_gusts, word(it.date), speed), locale)
     }
     return listOfNotNull(amount, temperatures, night, gust).joinToString(". ") + "."
+}
+
+/** Число внутри фразы: «2 января» не разрывается переносом. */
+private fun phraseDate(date: LocalDate, locale: Locale): String = fullDate(date, locale).replace(' ', '\u00A0')
+
+/**
+ * Дни списком. Число после дня недели это уточнение, поэтому и перед союзом после него нужна запятая: «в четверг,
+ * 31 декабря, и в субботу, 2 января»; сам [ListFormatter] её не ставит.
+ */
+private fun joinDays(list: ListFormatter, days: List<String>): String {
+    val text = list.format(days)
+    val before = days.getOrNull(days.size - 2)?.takeIf { ',' in it } ?: return text
+    val end = text.lastIndexOf(before, text.length - days.last().length) + before.length
+    return if (text[end] == ',') text else text.substring(0, end) + "," + text.substring(end)
 }

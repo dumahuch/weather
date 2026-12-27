@@ -217,8 +217,8 @@ internal class WidgetPage(
 
     private fun phrase(): String = precipitationPhrase(context, m.caption, locale)
 
-    /** «Дождь · осадки днём». */
-    private fun stateLine(): String = "${condition()} · ${phrase().lowercase(locale)}"
+    /** «Дождь, осадки днём». */
+    private fun stateLine(): String = "${condition()}, ${phrase().lowercase(locale)}"
 
     private fun feelsLike(): String = "${context.getString(R.string.feels_like)} ${temperatureText(m.feelsLike)}"
 

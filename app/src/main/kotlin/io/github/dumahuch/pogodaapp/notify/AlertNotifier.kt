@@ -14,6 +14,7 @@ import io.github.dumahuch.pogodaapp.data.AlertsParser
 import io.github.dumahuch.pogodaapp.data.BrightSkyAlertsClient
 import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.OpenMeteoParser
+import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.location.AssetPollenRegionLocator
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
@@ -125,7 +126,7 @@ class AlertNotifier(private val context: Context) {
 
     private fun levelLine(alert: WeatherAlert): String {
         val levelName = context.resources.getStringArray(R.array.alert_levels)[alert.level.number - 1]
-        return context.getString(R.string.alert_level_line, alert.level.number, levelName)
+        return context.getString(R.string.alert_level_line, alert.level.number, continuationCase(levelName, context.resources.configuration.locales[0]))
     }
 
     private fun post(alert: WeatherAlert, area: String?, zone: ZoneId, now: Instant) {

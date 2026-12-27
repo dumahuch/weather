@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,7 +30,7 @@ import io.github.dumahuch.pogodaapp.home.heroDigitsSize
 import io.github.dumahuch.pogodaapp.places.PinnedPlace
 import io.github.dumahuch.pogodaapp.places.PlaceChoice
 import io.github.dumahuch.pogodaapp.places.SearchResults
-import io.github.dumahuch.pogodaapp.ui.CaptionHue
+import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.details.DetailsScreen
 import io.github.dumahuch.pogodaapp.ui.forecast.DayDetailScreen
@@ -38,10 +40,16 @@ import io.github.dumahuch.pogodaapp.ui.home.Caption
 import io.github.dumahuch.pogodaapp.ui.home.CaptionGlyph
 import io.github.dumahuch.pogodaapp.ui.home.CaptionRow
 import io.github.dumahuch.pogodaapp.ui.home.DayFrame
+import io.github.dumahuch.pogodaapp.ui.home.HOUR_COLUMN_TAG
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.HomeScreen
+import io.github.dumahuch.pogodaapp.ui.home.HourlyFrame
+import io.github.dumahuch.pogodaapp.ui.home.HourlyStrip
 import io.github.dumahuch.pogodaapp.ui.home.TomorrowBlock
+import io.github.dumahuch.pogodaapp.ui.home.rainAheadText
 import io.github.dumahuch.pogodaapp.ui.home.skyTimeText
+import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
+import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
 import io.github.dumahuch.pogodaapp.ui.isExpandedWindow
 import io.github.dumahuch.pogodaapp.ui.map.MapLayer
 import io.github.dumahuch.pogodaapp.ui.metric.MetricScreen
@@ -225,14 +233,44 @@ class ScreensLayoutTest : LayoutTestBase() {
                     val text = skyTimeText(time)
                     CaptionRow(
                         listOf(
-                            Caption(LineIcons.Drop, CaptionHue.Humidity, "100%", "100%"),
-                            Caption(LineIcons.Wind, CaptionHue.Wind, "88\u00A0km/h", "88 km/h"),
-                            Caption(LineIcons.Rain, CaptionHue.Precipitation, text, text, wide = true, glyph = CaptionGlyph(Condition.Rain)),
+                            Caption(LineIcons.Drop, DataHue.Humidity, "100%", "100%"),
+                            Caption(LineIcons.Wind, DataHue.Wind, "88\u00A0km/h", "88 km/h"),
+                            Caption(LineIcons.Rain, DataHue.Rain, text, text, wide = true, glyph = CaptionGlyph(Condition.Rain)),
                         ),
                     )
                 }
             }
         }
+    }
+
+    @Test
+    fun hoursRussian() = runHours("ru")
+
+    @Test
+    fun hoursGerman() = runHours("de")
+
+    @Test
+    fun hoursEnglish() = runHours("en")
+
+    /** «По часам» с дождём, снегом и открытым часом: самые длинные слова ветра и подпись, когда ждать дождя. */
+    private fun runHours(language: String) = runGrid("hours", language, act = ::openHour) {
+        val content = LayoutFixtures.rainyHours()
+        val zone = content.forecast.zone
+        BoxWithConstraints {
+            val scale = hourStripWindowScale(maxWidth.value)
+            val glyphs = hourGlyphWindowScale(maxWidth.value)
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 60.dp)) {
+                HourlyFrame(note = rainAheadText(content.strip, zone)) {
+                    HourlyStrip(content.strip, zone, details = content.forecast.hourDetails, windowScale = scale, glyphScale = glyphs)
+                }
+            }
+        }
+    }
+
+    private fun openHour() {
+        rule.onAllNodesWithTag(HOUR_COLUMN_TAG, useUnmergedTree = true)[2].performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
     }
 
     @Test

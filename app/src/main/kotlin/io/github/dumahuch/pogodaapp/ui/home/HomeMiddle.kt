@@ -75,6 +75,9 @@ internal class HomeLayout {
     var panelNow by mutableIntStateOf(0)
     var panelTarget by mutableIntStateOf(0)
 
+    /** На сколько пикселей лента часов ещё отличается от своей конечной высоты, пока карточка подрастает под воду. */
+    var stripLag by mutableIntStateOf(0)
+
     private var lastFree = Int.MIN_VALUE
 
     /** Замеры середины забываются, когда она уходит с экрана (загрузка, другое место): иначе первый кадр взял бы чужие. */
@@ -96,9 +99,9 @@ internal class HomeLayout {
     fun free(viewport: Int, heroBase: Float, edge: Int): Int? {
         if (column < 0 || top < 0 || bottom < 0 || alerts < 0 || hero < 0) return null
         // Панель раскрывается вниз по высоте, а план блока нужен сразу на конец раскрытия: прибавляем то, что она
-        // занимает сейчас, и вычитаем то, что займёт.
+        // занимает сейчас, и вычитаем то, что займёт. Так же с лентой, которая подрастает под воду.
         val measured = viewport - column + top + middle + bottom + edge + alerts + (hero - heroBase).roundToInt() +
-            panelNow - panelTarget
+            panelNow - panelTarget + stripLag
         if (lastFree == Int.MIN_VALUE || abs(measured - lastFree) >= FREE_HYSTERESIS_PX) lastFree = measured
         return lastFree
     }

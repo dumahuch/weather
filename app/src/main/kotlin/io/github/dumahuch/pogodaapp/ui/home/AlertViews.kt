@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
+import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaColors
 import io.github.dumahuch.pogodaapp.ui.Radius
@@ -93,9 +95,9 @@ internal fun alertTitle(kind: AlertKind): String = stringArrayResource(R.array.a
 @Composable
 internal fun levelName(level: AlertLevel): String = stringArrayResource(R.array.alert_levels)[level.number - 1]
 
-/** «Уровень 2 · Выраженная погода»: вторая строка плашки. */
+/** «Уровень 2, выраженная погода»: вторая строка плашки. */
 @Composable
-internal fun levelLine(level: AlertLevel): String = stringResource(R.string.alert_level_line, level.number, levelName(level))
+internal fun levelLine(level: AlertLevel): String = stringResource(R.string.alert_level_line, level.number, continuationCase(levelName(level), LocalLocale.current.platformLocale))
 
 /** Подпись справа на плашке: «через 20 мин», «с 15:00», «завтра с 06:00», «до 06:00», «до пт 06:00»; пусто, если конец не известен. */
 @Composable

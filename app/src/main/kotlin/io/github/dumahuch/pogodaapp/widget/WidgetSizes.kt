@@ -13,10 +13,10 @@ object WidgetSizes {
 
     fun key(id: Int): String = "$PREFIX$id"
 
-    /** «2×2 · 140×196 dp · система: 140×196, 304×94». */
+    /** «2×2, 140×196 dp, система: 140×196, 304×94». */
     fun line(layout: WidgetLayout, widthDp: Int, heightDp: Int, system: List<Pair<Int, Int>>): String {
-        val base = "${layout.cols}×${layout.rows} · $widthDp×$heightDp dp"
-        return if (system.isEmpty()) base else base + " · " + system.joinToString(", ") { "${it.first}×${it.second}" }
+        val base = "${layout.cols}×${layout.rows}, $widthDp×$heightDp dp"
+        return if (system.isEmpty()) base else base + ", " + system.joinToString(", ") { "${it.first}×${it.second}" }
     }
 
     fun remember(preferences: SharedPreferences, id: Int, layout: WidgetLayout, widthDp: Int, heightDp: Int, system: List<SizeF>) {

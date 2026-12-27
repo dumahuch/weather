@@ -48,7 +48,7 @@ import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.forecast.SkyKind
 import io.github.dumahuch.pogodaapp.forecast.SkyTime
 import io.github.dumahuch.pogodaapp.forecast.SkyToday
-import io.github.dumahuch.pogodaapp.ui.CaptionHue
+import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.CaptionTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.QuietInk
@@ -143,7 +143,7 @@ private val CAPTION_ICON_SIZE = 20.dp
  */
 internal class Caption(
     val icon: LineIcon,
-    val hue: CaptionHue,
+    val hue: DataHue,
     val text: String,
     val description: String,
     val wide: Boolean = false,

@@ -1,7 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.forecast
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,11 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringArrayResource
@@ -42,10 +42,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.RangeSpan
 import io.github.dumahuch.pogodaapp.forecast.TemperatureRange
+import io.github.dumahuch.pogodaapp.forecast.TemperatureTone
 import io.github.dumahuch.pogodaapp.forecast.WeekSummaries
 import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.home.HomeUiState
@@ -53,15 +54,21 @@ import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
-import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.DayRowsSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
+import io.github.dumahuch.pogodaapp.ui.components.RowLine
+import io.github.dumahuch.pogodaapp.ui.components.RowOverhang
+import io.github.dumahuch.pogodaapp.ui.components.RowShape
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
+import io.github.dumahuch.pogodaapp.ui.components.lineBelow
+import io.github.dumahuch.pogodaapp.ui.components.listRow
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
+import io.github.dumahuch.pogodaapp.ui.drawGlowBar
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
 import io.github.dumahuch.pogodaapp.ui.home.NoPermissionTop
@@ -70,9 +77,8 @@ import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.home.StateTop
 import io.github.dumahuch.pogodaapp.ui.home.conditionName
 import io.github.dumahuch.pogodaapp.ui.largeFont
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
-import io.github.dumahuch.pogodaapp.ui.surfaceNested
+import io.github.dumahuch.pogodaapp.ui.sunmoon.rgb
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.LocalDate
@@ -179,8 +185,8 @@ internal fun upcomingDays(forecast: Forecast, today: LocalDate): List<DayForecas
 @Composable
 internal fun PageTitle(title: String, date: String?, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
-    val titleStyle = pogodaText(34f, 300, lineHeight = 1.1f, letterSpacing = (-0.68f).sp)
-    val dateStyle = pogodaText(13f, 500, color = palette.ink2)
+    val titleStyle = TextRole.Screen
+    val dateStyle = TextRole.body(palette.ink2)
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // Дата рядом с заголовком, только если между ними остаётся просвет («Sonne & Mond» и дата на окне 360 dp стояли
@@ -218,7 +224,7 @@ private val TitleDateGap = 12.dp
 /** Есть ли вторая неделя: дней больше семи. Иначе переключателя нет, а по нажатию на неё была бы пустая карточка. */
 internal fun hasNextWeek(daysCount: Int): Boolean = daysCount > WEEK_DAYS
 
-/** Карточка со списком дней одной недели плашками, как «7 дней» на страницах показателей. [week]: 0 эта неделя, 1 следующая. */
+/** Карточка со списком дней одной недели: строки через линию, подложка у «Сегодня». [week]: 0 эта неделя, 1 следующая. */
 @Composable
 private fun DaysCard(
     days: List<DayForecast>,
@@ -241,9 +247,9 @@ private fun DaysCard(
             Modifier
                 .fillMaxWidth()
                 .glassCard(RoundedCornerShape(24.dp), LocalGlass.current)
-                .padding(DayRowInset),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(RowOverhang),
         ) {
+            val todayIndex = shown.indexOfFirst { it.date == today }
             shown.forEachIndexed { index, day ->
                 DayRow(
                     day = day,
@@ -254,16 +260,17 @@ private fun DaysCard(
                     split = split,
                     onClick = { onOpenDay(day.date) },
                 )
+                if (index < shown.lastIndex) RowLine(Modifier.padding(horizontal = RowOverhang), lineBelow(index, todayIndex))
             }
         }
     }
 }
 
-/** Поле карточки до плашки дня и такое же поле внутри плашки. */
-private val DayRowInset = 8.dp
+/** Поля карточки дней и строки в ней слева и справа вместе. */
+private val DaysCardSides = RowOverhang * 4
 
-/** Поля карточки дней и плашки слева и справа вместе. */
-private val DaysCardSides = DayRowInset * 4
+/** Наименьшая высота строки дня. */
+private val DayRowHeight = 56.dp
 
 /**
  * Строка дня: название и дата, значок, вероятность и количество осадков, наименьшая температура,
@@ -287,15 +294,13 @@ private fun DayRow(
     val name = if (isToday) stringResource(R.string.today) else dayName(day.date, dayNames)
     val nameStyle = DayNameStyle
     val dateStyle = DayDateStyle.copy(color = palette.ink2)
-    val shape = RoundedCornerShape(Radius.Medium)
     val rowModifier = Modifier
         .fillMaxWidth()
-        .heightIn(min = 52.dp)
-        .clip(shape)
-        .background(palette.surfaceNested())
-        .focusRing(shape)
+        .heightIn(min = DayRowHeight)
+        .listRow(isToday, palette)
+        .focusRing(RowShape)
         .clickable(role = Role.Button, onClick = onClick)
-        .padding(horizontal = DayRowInset)
+        .padding(horizontal = RowOverhang)
         .semantics(mergeDescendants = true) {}
     if (tiered) {
         Column(rowModifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -321,25 +326,23 @@ private fun DayRow(
             Text(name, style = nameStyle, maxLines = 1, softWrap = false)
             Text(shortDate(day.date, locale), style = dateStyle, maxLines = 1, softWrap = false)
         }
-        DayGlyph(day, 24.dp)
+        DayGlyph(day, GlyphSize)
         PrecipitationCell(day, locale, Modifier.width(maxOf(columns.precipitation, PrecipitationColumnWidth)))
         DayTemperatures(day, span, maxOf(columns.temperature, TemperatureColumnWidth))
     }
 }
 
-/** Значок погоды дня в ячейке чуть шире самого значка. */
+/** Значок погоды дня. */
 @Composable
 private fun DayGlyph(day: DayForecast, size: Dp) {
-    Box(Modifier.width(size + 2.dp), contentAlignment = Alignment.Center) {
-        SmallWeatherGlyph(
-            day.condition,
-            isDay = true,
-            wet = isStormWet(day.precipitationMm),
-            size = size,
-            description = if (day.isDrizzle) stringResource(R.string.wx_drizzle) else conditionName(day.condition),
-            drizzle = day.isDrizzle,
-        )
-    }
+    SmallWeatherGlyph(
+        day.condition,
+        isDay = true,
+        wet = isStormWet(day.precipitationMm),
+        size = size,
+        description = if (day.isDrizzle) stringResource(R.string.wx_drizzle) else conditionName(day.condition),
+        drizzle = day.isDrizzle,
+    )
 }
 
 /** Наименьшая температура, полоска дня и наибольшая; колонки цифр шириной [width]. */
@@ -348,16 +351,16 @@ private fun RowScope.DayTemperatures(day: DayForecast, span: RangeSpan, width: D
     val palette = LocalPogodaPalette.current
     Text(
         temperatureText(day.min),
-        style = pogodaText(15f, 500, color = palette.ink2, tabular = true),
+        style = TextRole.body(palette.ink2),
         textAlign = TextAlign.End,
         maxLines = 1,
         softWrap = false,
         modifier = Modifier.width(width),
     )
-    RangeBar(span, Modifier.weight(1f))
+    RangeBar(span, day.min, day.max, Modifier.weight(1f))
     Text(
         temperatureText(day.max),
-        style = pogodaText(15f, 700, tabular = true),
+        style = TemperatureStyle,
         textAlign = TextAlign.End,
         maxLines = 1,
         softWrap = false,
@@ -371,17 +374,17 @@ private fun RowScope.DayTemperatures(day: DayForecast, span: RangeSpan, width: D
  */
 private class DayColumns(val name: Dp, val precipitation: Dp, val temperature: Dp) {
     val oneRow: Dp = name + maxOf(precipitation, PrecipitationColumnWidth) + maxOf(temperature, TemperatureColumnWidth) * 2 +
-        26.dp + MinRangeBar + DayRowGap * 5
+        GlyphSize + MinRangeBar + DayRowGap * 5
 
     /** Сколько занимает второй ярус: значок, осадки, температуры, полоска и промежутки. */
-    val secondTier: Dp = LargeGlyphSize + 2.dp + precipitation + temperature * 2 + MinRangeBar + 8.dp * 4
+    val secondTier: Dp = LargeGlyphSize + precipitation + temperature * 2 + MinRangeBar + 8.dp * 4
 }
 
 /** Полоска температур в строке в один ярус не уже этого. */
 private val MinRangeBar = 40.dp
 
 /** Промежуток между колонками строки дня. */
-private val DayRowGap = 7.dp
+private val DayRowGap = 8.dp
 
 /** Колонки по самому длинному тексту показанных дней тем же стилем, что в строке: ничего не обрезается, полоски ровно. */
 @Composable
@@ -390,69 +393,90 @@ private fun dayColumns(days: List<DayForecast>, today: LocalDate): DayColumns {
     val density = LocalDensity.current
     val locale = LocalLocale.current.platformLocale
     val unit = stringResource(R.string.mm_unit)
+    val dry = stringResource(R.string.pg_rain_dry)
     val todayName = stringResource(R.string.today)
     val dayNames = stringArrayResource(R.array.days_short).toList()
-    return remember(days, density, locale, unit, todayName, dayNames) {
+    return remember(days, density, locale, unit, dry, todayName, dayNames) {
         fun width(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
         val name = days.maxOfOrNull {
             val title = if (it.date == today) todayName else dayName(it.date, dayNames)
             maxOf(width(title, DayNameStyle), width(shortDate(it.date, locale), DayDateStyle))
         } ?: 0
-        val precipitation = days.maxOfOrNull { maxOf(width(probabilityLine(it), ProbabilityStyle), width(amountLine(it, locale, unit), AmountStyle)) } ?: 0
+        val precipitation = days.maxOfOrNull { maxOf(width(probabilityLine(it).orEmpty(), ProbabilityStyle), width(amountLine(it, locale, unit, dry), AmountStyle)) } ?: 0
         val temperature = days.maxOfOrNull { maxOf(width(temperatureText(it.min), TemperatureStyle), width(temperatureText(it.max), TemperatureStyle)) } ?: 0
         with(density) { DayColumns(maxOf(name.toDp() + 2.dp, DayColumnWidth), precipitation.toDp() + 2.dp, temperature.toDp() + 2.dp) }
     }
 }
 
+/** Значок дня. */
+private val GlyphSize = 26.dp
+
 /** Значок дня при крупном шрифте: значки растут не больше чем в 1,3 раза (design-system-details §4). */
 private val LargeGlyphSize = 30.dp
 
-private val DayColumnWidth = 62.dp
-private val PrecipitationColumnWidth = 66.dp
-private val TemperatureColumnWidth = 36.dp
+private val DayColumnWidth = 64.dp
+private val PrecipitationColumnWidth = 52.dp
+private val TemperatureColumnWidth = 30.dp
 
-/** Вероятность осадков (жирным) и их количество в миллиметрах. */
+/** Вероятность осадков и под ней их количество в миллиметрах или «сухо». */
 @Composable
 private fun PrecipitationCell(day: DayForecast, locale: Locale, modifier: Modifier) {
     val palette = LocalPogodaPalette.current
     val unit = stringResource(R.string.mm_unit)
     Column(modifier) {
-        Text(probabilityLine(day), style = ProbabilityStyle, maxLines = 1, softWrap = false)
-        Text(amountLine(day, locale, unit), style = AmountStyle.copy(color = palette.ink2), maxLines = 1, softWrap = false)
+        probabilityLine(day)?.let { Text(it, style = ProbabilityStyle, maxLines = 1, softWrap = false) }
+        Text(amountLine(day, locale, unit, stringResource(R.string.pg_rain_dry)), style = AmountStyle.copy(color = palette.ink2), maxLines = 1, softWrap = false)
     }
 }
 
-/** Вероятность осадков текстом или «–». */
-private fun probabilityLine(day: DayForecast): String = day.precipitationProbability?.let { percentText(it) } ?: "–"
+/** Вероятность осадков текстом; пусто, если модель на этот день её не даёт. */
+private fun probabilityLine(day: DayForecast): String? = day.precipitationProbability?.let { percentText(it) }
 
-/** Количество осадков с единицей или «–». */
-private fun amountLine(day: DayForecast, locale: Locale, unit: String): String =
-    dayAmountText(day.precipitationMm, day.isDrizzle, locale).let { if (it.isEmpty()) "–" else "$it $unit" }
+/** Количество осадков с единицей или [dry]. */
+private fun amountLine(day: DayForecast, locale: Locale, unit: String, dry: String): String =
+    dayAmountText(day.precipitationMm, day.isDrizzle, locale).let { if (it.isEmpty()) dry else "$it $unit" }
 
-private val ProbabilityStyle = pogodaText(13f, 700, lineHeight = 1.15f, tabular = true)
-private val AmountStyle = pogodaText(11f, 500, lineHeight = 1.15f, tabular = true)
-private val TemperatureStyle = pogodaText(15f, 700, tabular = true)
-private val DayNameStyle = pogodaText(15f, 700, lineHeight = 1.15f)
-private val DayDateStyle = pogodaText(11f, 500, lineHeight = 1.15f)
+private val ProbabilityStyle = TextRole.strong()
+private val AmountStyle = TextRole.caption()
+private val TemperatureStyle = TextRole.strong()
+private val DayNameStyle = TextRole.strong()
+private val DayDateStyle = TextRole.caption()
 
-/** Полоска температур дня на общей шкале: от синего (холодно) к оранжевому (тепло). */
+/**
+ * Полоска температур дня от [low] до [high] на общей для недели дорожке. Цвет по шкале «Карты» ([TemperatureTone]),
+ * вокруг мягкий свет того же цвета, на светлом стекле тонкий тёмный контур.
+ */
 @Composable
-private fun RangeBar(span: RangeSpan, modifier: Modifier = Modifier) {
+private fun RangeBar(span: RangeSpan, low: Double, high: Double, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
-    Canvas(modifier.height(5.dp)) {
-        val radius = CornerRadius(size.height / 2f)
-        drawRoundRect(palette.glassLine, size = size, cornerRadius = radius)
-        val start = span.start * size.width
-        val width = span.width * size.width
-        drawRoundRect(
-            brush = Brush.horizontalGradient(
-                colors = listOf(palette.accent, palette.warning),
-                startX = start,
-                endX = start + width,
-            ),
-            topLeft = Offset(start, 0f),
+    val smoke = palette.smoke.coerceIn(0f, 1f)
+    val colors = remember(low, high, smoke) { List(BAR_SAMPLES) { rangeColor(low + (high - low) * it / (BAR_SAMPLES - 1), smoke) } }
+    Canvas(modifier.height(8.dp)) {
+        drawRoundRect(palette.ink.copy(alpha = lerp(TRACK_ON_LIGHT, TRACK_ON_DARK, smoke)), size = size, cornerRadius = CornerRadius(size.height / 2f))
+        // День почти без перепада остаётся точкой в толщину полоски, а не пропадает.
+        val width = maxOf(span.width * size.width, size.height)
+        val start = (span.start * size.width).coerceAtMost(size.width - width)
+        val middle = colors[BAR_SAMPLES / 2]
+        drawGlowBar(
+            brush = Brush.horizontalGradient(colors, startX = start, endX = start + width),
+            glow = middle,
+            edge = lerp(middle, Color.Black, BAR_EDGE_DARKER).copy(alpha = 1f - smoke),
+            at = Offset(start, 0f),
             size = Size(width, size.height),
-            cornerRadius = radius,
         )
     }
 }
+
+/** Цвет [celsius] на полоске между светлым небом ([smoke] 0) и тёмным (1). */
+private fun rangeColor(celsius: Double, smoke: Float): Color =
+    lerp(rgb(TemperatureTone.of(celsius, onLight = true)), rgb(TemperatureTone.of(celsius, onLight = false)), smoke)
+
+/** Сколько точек шкалы берёт полоска: между ними цвет плавный. */
+private const val BAR_SAMPLES = 5
+
+/** Дорожка под полоской: доля цвета текста. */
+private const val TRACK_ON_LIGHT = 0.15f
+private const val TRACK_ON_DARK = 0.20f
+
+/** Насколько контур темнее самой полоски. */
+private const val BAR_EDGE_DARKER = 0.36f

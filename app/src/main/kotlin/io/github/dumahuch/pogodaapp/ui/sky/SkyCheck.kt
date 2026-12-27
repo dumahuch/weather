@@ -382,7 +382,7 @@ private fun ExpandedPanel(
                 "${names.getValue(scene)} ${(weight * 100).roundToInt()} %"
             }
             val ink = stringResource(if (snapshot.darkInk) R.string.check_info_ink_dark else R.string.check_info_ink_light)
-            Info(stringResource(R.string.check_info_sun, snapshot.elevation.format(1)) + " · " + clockText(snapshot.solarHour))
+            Info(stringResource(R.string.check_info_sun, snapshot.elevation.format(1)) + ", " + clockText(snapshot.solarHour))
             Info(stringResource(R.string.check_info_scenes, scenesText))
             Info(stringResource(R.string.check_info_clouds, snapshot.cloudPosition.format(2)))
             snapshot.load?.let { load ->

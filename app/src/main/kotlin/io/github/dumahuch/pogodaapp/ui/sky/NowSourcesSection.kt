@@ -43,7 +43,7 @@ internal fun NowSourcesSection(trace: NowTrace?) {
         )
         Info(stringResource(R.string.check_now_verdict, wetName(trace.stationSays)))
     }
-    Info(stringResource(R.string.check_now_radar, trace.radar.joinToString(" · ") { number(it.mmPerHour) }.ifEmpty { none }, wetName(trace.radarSays)))
+    Info(stringResource(R.string.check_now_radar, trace.radar.joinToString("; ") { number(it.mmPerHour) }.ifEmpty { none }, wetName(trace.radarSays)))
 }
 
 @Composable

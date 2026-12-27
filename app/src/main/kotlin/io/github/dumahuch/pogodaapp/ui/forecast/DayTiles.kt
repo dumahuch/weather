@@ -1,7 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui.forecast
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +49,9 @@ import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.forecast.traceText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.FitText
+import io.github.dumahuch.pogodaapp.ui.components.LevelWord
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -339,14 +339,11 @@ private fun DayTile(
     val palette = LocalPogodaPalette.current
     val texts: @Composable (Modifier) -> Unit = { textModifier ->
         Column(textModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = pogodaText(12.5f, 700, color = palette.ink2), maxLines = 1)
+            Text(title, style = TextRole.cardTitle(palette.ink2), maxLines = 1)
             BigValue(value, unit)
             if (word != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (wordDot != null) Box(Modifier.padding(end = 8.dp).size(10.dp).background(wordDot, CircleShape))
-                    // Длинное слово («Orkanartiger») в половине ширины уменьшается, а не рвётся.
-                    FitText(word, pogodaText(14f, 600, lineHeight = 1.25f), maxLines = 3)
-                }
+                // Длинное слово («Orkanartiger») в половине ширины уменьшается, а не рвётся.
+                if (wordDot != null) LevelWord(word, wordDot, maxLines = 3) else FitText(word, TextRole.strong(), maxLines = 3)
             }
             if (sub != null) SubText(sub)
         }

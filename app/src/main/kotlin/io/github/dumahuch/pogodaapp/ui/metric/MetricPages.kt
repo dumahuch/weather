@@ -46,8 +46,9 @@ import io.github.dumahuch.pogodaapp.home.RadarView
 import io.github.dumahuch.pogodaapp.home.precipitationText
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.FitText
-import io.github.dumahuch.pogodaapp.ui.components.LevelPill
+import io.github.dumahuch.pogodaapp.ui.components.LevelWord
 import io.github.dumahuch.pogodaapp.ui.forecast.axisClockText
 import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
@@ -269,21 +270,21 @@ internal fun WindPage(ctx: PageContext) {
     }
     val valueColumn = maxOf(
         DayValueWidth,
-        widestText(highTexts, pogodaText(15f, 700, tabular = true)),
+        widestText(highTexts, TextRole.strong()),
         longestWord(gustTexts.filterNotNull(), pogodaText(11f, 500, tabular = true)),
     )
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
-        middleMin = pillWidth(highs.mapNotNull { high -> high?.let { strength[beaufortOf(it)] } }),
+        middleMin = levelWidth(highs.mapNotNull { high -> high?.let { strength[beaufortOf(it)] } }),
         endWidth = valueColumn + 8.dp + ARROW_COLUMN,
         title = stringResource(R.string.pg_days_wind),
         legend = {},
         middle = { i, modifier ->
             val s = highs[i]?.let { beaufortOf(it) }
             if (s != null) {
-                LevelPill(strength[s], beaufortColor(s), modifier)
+                LevelWord(strength[s], beaufortColor(s), modifier)
             } else {
-                Text("–", style = pogodaText(14f, 700), modifier = modifier)
+                Text("–", style = TextRole.strong(), modifier = modifier)
             }
         },
     ) { i ->
@@ -399,12 +400,13 @@ internal fun RainPage(ctx: PageContext) {
     val drizzleDays = remember(forecast, ctx.dates) {
         ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.isDrizzle == true }
     }
-    val totalTexts = ctx.dates.indices.map { i -> dayAmountText(totals[i], drizzleDays[i], locale).let { if (it.isEmpty()) "–" else "$it $mm" } }
+    val dry = stringResource(R.string.pg_rain_dry)
+    val totalTexts = ctx.dates.indices.map { i -> dayAmountText(totals[i], drizzleDays[i], locale).let { if (it.isEmpty()) dry else "$it $mm" } }
     val chanceTexts = ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.precipitationProbability?.let(::percentText) ?: "–" }
     val hourlyHead = stringResource(R.string.hourly_title)
     val totalHead = stringResource(R.string.pg_week_day_total)
     val chanceHead = stringResource(R.string.metric_chance)
-    val totalColumn = columnWidth(totalTexts, pogodaText(15f, 700, tabular = true), totalHead, TOTAL_COLUMN)
+    val totalColumn = columnWidth(totalTexts, TextRole.strong(), totalHead, TOTAL_COLUMN)
     val chanceColumn = columnWidth(chanceTexts, pogodaText(14f, 600, tabular = true), chanceHead, CHANCE_COLUMN)
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
@@ -413,7 +415,7 @@ internal fun RainPage(ctx: PageContext) {
         legend = { below -> WeekHeader(if (below) "" else hourlyHead, totalHead, chanceHead, totalColumn, chanceColumn) },
         middle = { i, modifier -> DayBars(perDay[i], modifier) },
     ) { i ->
-        Text(totalTexts[i], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(totalColumn), textAlign = TextAlign.End, maxLines = 1)
+        Text(totalTexts[i], style = TextRole.strong(), modifier = Modifier.width(totalColumn), textAlign = TextAlign.End, maxLines = 1)
         Text(chanceTexts[i], style = pogodaText(14f, 600, tabular = true), modifier = Modifier.width(chanceColumn), textAlign = TextAlign.Center, maxLines = 1)
     }
     SourceNote(stringResource(R.string.pg_rain_note))
@@ -536,19 +538,19 @@ internal fun HumidityPage(ctx: PageContext) {
     val feelsHead = stringResource(R.string.pg_week_feels)
     val dayHead = stringResource(R.string.metric_daytime_tile)
     val nightHead = stringResource(R.string.metric_night_tile)
-    val percentStyle = pogodaText(15f, 700, tabular = true)
+    val percentStyle = TextRole.strong()
     val percentColumn = maxOf(columnWidth(dayTexts, percentStyle, dayHead, PERCENT_COLUMN), columnWidth(nightTexts, percentStyle, nightHead, PERCENT_COLUMN))
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
-        middleMin = maxOf(pillWidth(feels.mapNotNull { it?.first }), longestWord(listOf(feelsHead), weekHeadStyle())),
+        middleMin = maxOf(levelWidth(feels.mapNotNull { it?.first }), longestWord(listOf(feelsHead), weekHeadStyle())),
         endWidth = percentColumn * 2 + 8.dp,
         legend = { below -> WeekHeader(if (below) "" else feelsHead, dayHead, nightHead, percentColumn, percentColumn) },
         middle = { i, modifier ->
             val feel = feels[i]
             if (feel != null) {
-                LevelPill(feel.first, feel.second, modifier)
+                LevelWord(feel.first, feel.second, modifier)
             } else {
-                Text("–", style = pogodaText(14f, 700), modifier = modifier)
+                Text("–", style = TextRole.strong(), modifier = modifier)
             }
         },
     ) { i ->

@@ -10,7 +10,7 @@ class MoonTimesTextTest {
 
     @Test
     fun oneLineWhenItFits() {
-        assertEquals("Заход Луны 12:05 · восход Луны 21:40", moonTimesText(parts, ru) { true })
+        assertEquals("Заход Луны 12:05, восход Луны 21:40", moonTimesText(parts, ru) { true })
     }
 
     @Test

@@ -39,7 +39,7 @@ class HomeDaysTest : LayoutTestBase() {
 
     private fun tomorrowOnScreen() = all().any { node ->
         val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
-        text.startsWith("Завтра ·") && node.boundsInRoot.width > 0f
+        text.startsWith("Завтра:") && node.boundsInRoot.width > 0f
     }
 
     private fun stripTop() = all().first { it.config.getOrNull(SemanticsProperties.TestTag) == HOUR_COLUMN_TAG }.boundsInRoot.top
