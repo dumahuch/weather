@@ -58,19 +58,11 @@ object LineIcons {
         ),
     )
 
-    // Контуры CloudOff и NavigationOff в макете не было: они взяты из набора Lucide дословно (cloud-off.svg, navigation-off.svg).
+    // Контура CloudOff в макете не было: он взят из набора Lucide дословно (cloud-off.svg).
     val CloudOff = LineIcon(
         listOf(
             "M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057",
             "M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78",
-            "m2 2 20 20",
-        ),
-    )
-
-    val NavigationOff = LineIcon(
-        listOf(
-            "M8.43 8.43 3 11l8 2 2 8 2.57-5.43",
-            "M17.39 11.73 22 2l-9.73 4.61",
             "m2 2 20 20",
         ),
     )
