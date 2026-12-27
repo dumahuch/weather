@@ -143,7 +143,7 @@ class DetailsLogicTest {
 
     @Test
     fun pressureLevelAsContinuationOfTheTrendLine() {
-        // «Стабильно · повышенное», «Steady · high», «Stabil · hoher Druck»: продолжение строчное, в немецком из двух слов
+        // «Стабильно, повышенное», «Steady, high», «Stabil, hoher Druck»: продолжение строчное, в немецком из двух слов
         assertEquals("повышенное", continuationCase("Повышенное", Locale.forLanguageTag("ru")))
         assertEquals("high", continuationCase("High", Locale.ENGLISH))
         assertEquals("hoher Druck", continuationCase("Hoher Druck", Locale.GERMAN))

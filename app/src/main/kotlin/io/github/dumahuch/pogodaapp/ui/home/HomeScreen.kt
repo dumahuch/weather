@@ -199,25 +199,32 @@ fun HomeScreen(
                     HomeUiState.Loading -> HourlyFrame(
                         modifier = Modifier.padding(horizontal = 20.dp),
                     ) { HourlySkeleton() }
-                    is HomeUiState.Content -> HourlyFrame(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    ) {
-                        val report = remember(layout) {
-                            HourPanelReport(now = { layout.panelNow = it }, target = { layout.panelTarget = it })
+                    is HomeUiState.Content -> {
+                        // Экран проверки со снегом: лента показывает подставленный снегопад, а не настоящий прогноз.
+                        val checkSnow = LocalHeroConditionOverride.current == Condition.Snow
+                        val strip = remember(state.strip, checkSnow) {
+                            if (checkSnow) HourSnow.checkStrip(state.strip) else state.strip
                         }
-                        CompositionLocalProvider(LocalHourPanelReport provides report) {
-                            // Экран проверки со снегом: лента показывает подставленный снегопад, а не настоящий прогноз.
-                            val checkSnow = LocalHeroConditionOverride.current == Condition.Snow
-                            val strip = remember(state.strip, checkSnow) {
-                                if (checkSnow) HourSnow.checkStrip(state.strip) else state.strip
+                        HourlyFrame(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            note = rainAheadText(strip, state.forecast.zone),
+                        ) {
+                            val report = remember(layout) {
+                                HourPanelReport(
+                                    now = { layout.panelNow = it },
+                                    target = { layout.panelTarget = it },
+                                    stripLag = { layout.stripLag = it },
+                                )
                             }
-                            HourlyStrip(
-                                points = strip,
-                                zone = state.forecast.zone,
-                                details = state.forecast.hourDetails,
-                                windowScale = hourStripWindowScale(viewportWidth.value),
-                                glyphScale = hourGlyphWindowScale(viewportWidth.value),
-                            )
+                            CompositionLocalProvider(LocalHourPanelReport provides report) {
+                                HourlyStrip(
+                                    points = strip,
+                                    zone = state.forecast.zone,
+                                    details = state.forecast.hourDetails,
+                                    windowScale = hourStripWindowScale(viewportWidth.value),
+                                    glyphScale = hourGlyphWindowScale(viewportWidth.value),
+                                )
+                            }
                         }
                     }
                     HomeUiState.NoPermission, HomeUiState.LocationUnavailable, HomeUiState.NoData -> Unit

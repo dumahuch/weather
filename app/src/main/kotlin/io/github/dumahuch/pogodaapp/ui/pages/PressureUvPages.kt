@@ -30,8 +30,10 @@ import io.github.dumahuch.pogodaapp.forecast.UvDay
 import io.github.dumahuch.pogodaapp.forecast.UvLevel
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.components.LevelPill
+import io.github.dumahuch.pogodaapp.ui.TextRole
+import io.github.dumahuch.pogodaapp.ui.components.LevelWord
 import io.github.dumahuch.pogodaapp.ui.dataTone
+import io.github.dumahuch.pogodaapp.ui.drawGlowPath
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.uvLevelLabel
@@ -40,10 +42,9 @@ import io.github.dumahuch.pogodaapp.ui.metric.TileText
 import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
 import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
 import io.github.dumahuch.pogodaapp.ui.metric.longestWord
-import io.github.dumahuch.pogodaapp.ui.metric.pillWidth
+import io.github.dumahuch.pogodaapp.ui.metric.levelWidth
 import io.github.dumahuch.pogodaapp.ui.metric.weekHeadStyle
 import io.github.dumahuch.pogodaapp.ui.pogodaText
-import io.github.dumahuch.pogodaapp.ui.sunmoon.drawGlowPath
 import io.github.dumahuch.pogodaapp.weather.HourDetails
 import java.time.Duration
 import java.time.Instant
@@ -173,7 +174,7 @@ internal fun PressurePage(ctx: PageState) {
         val noons = perDay.map { hours -> PressureDay.noon(hours, ctx.zone)?.let { shown(it).roundToInt().toString() } ?: "–" }
         val courseHead = stringResource(R.string.pg_week_course)
         val noonHead = stringResource(R.string.pg_week_noon)
-        val noonColumn = columnWidth(noons, pogodaText(15f, 700, tabular = true), noonHead, NOON_COLUMN)
+        val noonColumn = columnWidth(noons, TextRole.strong(), noonHead, NOON_COLUMN)
         DaysCard(
             dates = dates,
             today = ctx.today,
@@ -185,7 +186,7 @@ internal fun PressurePage(ctx: PageState) {
             // «Stark fallend», «Быстро падает» переносятся по словам.
             middle = { index, modifier -> Text(trends[index], style = pogodaText(14f, 600, lineHeight = 1.2f), modifier = modifier) },
         ) { index ->
-            Text(noons[index], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(noonColumn), textAlign = TextAlign.End, maxLines = 1)
+            Text(noons[index], style = TextRole.strong(), modifier = Modifier.width(noonColumn), textAlign = TextAlign.End, maxLines = 1)
             DayLine(
                 byHour(perDay[index], ctx.zone, { it.time }) { h -> h.pressureHpa?.let { shown(it) } },
                 nowIndex = if (dates[index] == ctx.today) ctx.now.atZone(ctx.zone).hour else null,
@@ -319,7 +320,7 @@ internal fun UvPage(ctx: PageState) {
         } + forecastMark(ctx.isToday)
         val words = UvLevel.entries.map { continuationCase(stringResource(uvLevelLabel(it)), locale) }
         val uv = stringResource(R.string.tile_uv)
-        fun text(v: Double) = "$uv ${v.roundToInt()} · ${words[UvLevel.of(v.roundToInt()).ordinal]}"
+        fun text(v: Double) = "$uv ${v.roundToInt()}, ${words[UvLevel.of(v.roundToInt()).ordinal]}"
         ChartCard(hourlyTitle(ctx), legend) {
             HourBars(
                 values = values,
@@ -342,14 +343,14 @@ internal fun UvPage(ctx: PageState) {
         val peakWords = peaks.map { peak -> peak?.let { stringResource(uvLevelLabel(UvLevel.of(it))) } }
         val uvHead = stringResource(R.string.pg_week_uv)
         val protectHead = stringResource(R.string.pg_week_protect)
-        val uvColumn = columnWidth(peakTexts, pogodaText(15f, 700, tabular = true), uvHead, UV_COLUMN)
+        val uvColumn = columnWidth(peakTexts, TextRole.strong(), uvHead, UV_COLUMN)
         val protectColumn = columnWidth(guarded, pogodaText(12.5f, 600, tabular = true), protectHead, PROTECT_COLUMN)
         DaysCard(
             dates = dates,
             today = ctx.today,
             selected = ctx.date,
             onSelect = ctx.onSelect,
-            middleMin = pillWidth(peakWords.filterNotNull()),
+            middleMin = levelWidth(peakWords.filterNotNull()),
             endWidth = uvColumn + 8.dp + protectColumn,
             title = stringResource(R.string.pg_days_uv),
             legend = { WeekHeader("", uvHead, protectHead, uvColumn, protectColumn) },
@@ -357,13 +358,13 @@ internal fun UvPage(ctx: PageState) {
                 val peak = peaks[index]
                 val word = peakWords[index]
                 if (peak != null && word != null) {
-                    LevelPill(word, uvColor(peak), modifier)
+                    LevelWord(word, uvColor(peak), modifier)
                 } else {
-                    Text("–", style = pogodaText(14f, 700), modifier = modifier, maxLines = 1)
+                    Text("–", style = TextRole.strong(), modifier = modifier, maxLines = 1)
                 }
             },
         ) { index ->
-            Text(peakTexts[index], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(uvColumn), textAlign = TextAlign.End, maxLines = 1)
+            Text(peakTexts[index], style = TextRole.strong(), modifier = Modifier.width(uvColumn), textAlign = TextAlign.End, maxLines = 1)
             Text(
                 guarded[index],
                 style = pogodaText(12.5f, 600, color = LocalPogodaPalette.current.ink2, tabular = true),

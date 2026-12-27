@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
+import io.github.dumahuch.pogodaapp.ui.HuePair
 
 /**
  * Рисует линейный значок 24×24 с заданной толщиной линии (в единицах значка).
@@ -31,25 +33,38 @@ fun LineIconView(
     strokeWidth: Float = 1.6f,
     fillAlpha: Float = 0f,
     level: Float? = null,
+) = LineIconView(icon, size, HuePair(color, color), modifier, strokeWidth, fillAlpha, level)
+
+/** То же с переходом цвета показателя наискосок, от левого верхнего угла к правому нижнему ([HuePair]). */
+@Composable
+internal fun LineIconView(
+    icon: LineIcon,
+    size: Dp,
+    tint: HuePair,
+    modifier: Modifier = Modifier,
+    strokeWidth: Float = 1.6f,
+    fillAlpha: Float = 0f,
+    level: Float? = null,
 ) {
+    val brush = remember(tint) { Brush.linearGradient(listOf(tint.from, tint.to), HueStart, HueEnd) }
     val paths = remember(icon) { icon.paths.map { PathParser().parsePathString(it).toPath() } }
     Canvas(modifier.size(size)) {
         val factor = this.size.minDimension / ICON_VIEWPORT
         withTransform({ scale(factor, factor, pivot = Offset.Zero) }) {
             paths.forEachIndexed { index, path ->
                 if (fillAlpha > 0f && index in icon.filled) {
-                    drawPath(path = path, color = color.copy(alpha = color.alpha * fillAlpha))
+                    drawPath(path = path, brush = brush, alpha = fillAlpha)
                 }
                 if (index == 0 && level != null) {
                     // Уровень: от дна капли (y 22) вверх на долю высоты (20 единиц), только внутри контура.
                     val top = LEVEL_BOTTOM - LEVEL_HEIGHT * level.coerceIn(0f, 1f)
                     clipPath(path) {
-                        drawRect(color.copy(alpha = color.alpha * LEVEL_ALPHA), Offset(0f, top), Size(ICON_VIEWPORT, ICON_VIEWPORT - top))
+                        drawRect(brush, Offset(0f, top), Size(ICON_VIEWPORT, ICON_VIEWPORT - top), alpha = LEVEL_ALPHA)
                     }
                 }
                 drawPath(
                     path = path,
-                    color = color,
+                    brush = brush,
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
@@ -58,6 +73,10 @@ fun LineIconView(
 }
 
 private const val ICON_VIEWPORT = 24f
+
+/** Где в сетке значка начинается и кончается переход цвета. */
+private val HueStart = Offset(4f, 5f)
+private val HueEnd = Offset(20f, 19f)
 private const val LEVEL_BOTTOM = 22f
 private const val LEVEL_HEIGHT = 20f
 private const val LEVEL_ALPHA = 0.40f

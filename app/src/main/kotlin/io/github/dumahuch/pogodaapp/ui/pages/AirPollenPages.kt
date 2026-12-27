@@ -39,8 +39,9 @@ import io.github.dumahuch.pogodaapp.forecast.AirDay
 import io.github.dumahuch.pogodaapp.forecast.Pollutant
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.FitText
-import io.github.dumahuch.pogodaapp.ui.components.LevelPill
+import io.github.dumahuch.pogodaapp.ui.components.LevelWord
 import io.github.dumahuch.pogodaapp.ui.dataEdge
 import io.github.dumahuch.pogodaapp.ui.details.PollenDots
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
@@ -48,7 +49,7 @@ import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
 import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
 import io.github.dumahuch.pogodaapp.ui.metric.longestWord
-import io.github.dumahuch.pogodaapp.ui.metric.pillWidth
+import io.github.dumahuch.pogodaapp.ui.metric.levelWidth
 import io.github.dumahuch.pogodaapp.ui.metric.widestText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
@@ -108,7 +109,7 @@ internal fun AirPage(ctx: PageState) {
                 Triple(Mark.Square, AirColors[level.ordinal], continuationCase(levels[level.ordinal], locale))
             } + forecastMark(date == ctx.today)
             val unit = stringResource(R.string.air_unit)
-            fun text(v: Double) = "$unit ${v.roundToInt()} · ${continuationCase(levels[AirLevel.of(v.roundToInt()).ordinal], locale)}"
+            fun text(v: Double) = "$unit ${v.roundToInt()}, ${continuationCase(levels[AirLevel.of(v.roundToInt()).ordinal], locale)}"
             ChartCard(hourlyTitle(ctx), legend) {
                 HourBars(
                     values = values,
@@ -127,13 +128,13 @@ internal fun AirPage(ctx: PageState) {
             val timeTexts = worst.map { hour -> hour?.let { clockText(it.time, ctx.zone) } ?: "" }
             val unitHead = stringResource(R.string.air_unit)
             val timeColumn = maxOf(TIME_COLUMN, widestText(timeTexts, pogodaText(12.5f, 600, tabular = true)))
-            val worstColumn = columnWidth(worstTexts, pogodaText(15f, 700, tabular = true), unitHead, WORST_COLUMN)
+            val worstColumn = columnWidth(worstTexts, TextRole.strong(), unitHead, WORST_COLUMN)
             DaysCard(
                 dates = dates,
                 today = ctx.today,
                 selected = date,
                 onSelect = ctx.onSelect,
-                middleMin = pillWidth(worst.mapNotNull { hour -> hour?.eaqi?.let { levels[AirLevel.of(it).ordinal] } }),
+                middleMin = levelWidth(worst.mapNotNull { hour -> hour?.eaqi?.let { levels[AirLevel.of(it).ordinal] } }),
                 endWidth = timeColumn + 8.dp + worstColumn,
                 title = stringResource(R.string.pg_days_worst),
                 // «Худший час» это название блока, а не подпись столбца (Дима 26.11): над столбцами только единица числа.
@@ -143,9 +144,9 @@ internal fun AirPage(ctx: PageState) {
                 middle = { index, modifier ->
                     val value = worst[index]?.eaqi
                     if (value != null) {
-                        LevelPill(levels[AirLevel.of(value).ordinal], airColor(value), modifier)
+                        LevelWord(levels[AirLevel.of(value).ordinal], airColor(value), modifier)
                     } else {
-                        Text("–", style = pogodaText(14f, 700), modifier = modifier, maxLines = 1)
+                        Text("–", style = TextRole.strong(), modifier = modifier, maxLines = 1)
                     }
                 },
             ) { index ->
@@ -156,7 +157,7 @@ internal fun AirPage(ctx: PageState) {
                     textAlign = TextAlign.End,
                     maxLines = 1,
                 )
-                Text(worstTexts[index], style = pogodaText(15f, 700, tabular = true), modifier = Modifier.width(worstColumn), textAlign = TextAlign.End, maxLines = 1)
+                Text(worstTexts[index], style = TextRole.strong(), modifier = Modifier.width(worstColumn), textAlign = TextAlign.End, maxLines = 1)
             }
             // Время часа берётся из модели: точность около двух часов (Дима 27.11), поэтому оговорка неяркой строкой под карточкой.
             SourceNote(stringResource(R.string.pg_air_time_note))
@@ -239,7 +240,7 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
                                 name(Modifier.weight(1f))
                             }
                             Column(Modifier.widthIn(min = VALUE_COLUMN), horizontalAlignment = Alignment.End) {
-                                Text(value.roundToInt().toString(), style = pogodaText(15f, 700, tabular = true), maxLines = 1)
+                                Text(value.roundToInt().toString(), style = TextRole.strong(), maxLines = 1)
                                 Text(
                                     stringResource(R.string.pg_ugm3),
                                     style = pogodaText(11f, 500, color = palette.ink2, tabular = true),

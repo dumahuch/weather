@@ -48,10 +48,10 @@ class StringsResourcesTest {
     private val languages = mapOf("en" to "values", "ru" to "values-ru", "de" to "values-de")
 
     /**
-     * Строки, которые по правилу идут строчными: единицы измерения (и подписи легенды карты «мм/ч» и «км/ч») и продолжения после « · » (возраст данных на плашке
-     * «Нет сети · данные 3 часа назад», время восхода и захода луны, первое из которых код поднимает до заглавной;
+     * Строки, которые по правилу идут строчными: единицы измерения (и подписи легенды карты «мм/ч» и «км/ч») и продолжения после запятой (возраст данных на плашке
+     * «Нет сети, данные 3 часа назад», время восхода и захода луны, первое из которых код поднимает до заглавной;
      * части суток подставляются в «Осадки %1$s»), время на плашке предупреждения справа («до 06:00», как в макете) и слова
-     * «сегодня» и «завтра» в середине периода предупреждения («Сегодня 15:00 – завтра 06:00»), а также «с юга» и подобные: они идут после слова о силе ветра («Умеренный ветер с юга»).
+     * «сегодня» и «завтра» в середине периода предупреждения («Сегодня 15:00 – завтра 06:00»), а также сила осадков в подписи «Дождь с 20:00, слабый» и в заголовке часа «20:00, слабый дождь».
      */
     private val continuations = setOf(
         "mm_unit", "cm_unit", "kmh_unit", "pressure_unit", "km_unit", "map_legend_unit", "map_legend_unit_wind", "data_age_under_hour", "data_age_hours", "moonrise_at", "moonset_at",
@@ -60,7 +60,7 @@ class StringsResourcesTest {
         // Сравнение на странице «Завтра»: вторая половина фразы «Теплее на 4°, тоже дождь днём».
         "sky_words", "compare_also", "compare_dry", "compare_night",
         "precip_day_parts", "alert_starts_in", "alert_from", "alert_from_tomorrow", "alert_until", "alert_until_tomorrow",
-        "alert_until_day", "alert_day_today_mid", "alert_day_tomorrow_mid", "wind_from",
+        "alert_until_day", "alert_day_today_mid", "alert_day_tomorrow_mid", "rain_strength", "rain_named", "metric_up_to",
         // Страницы подробностей (0.8.72): подписи легенд, шкал и частей суток, слова в середине фразы.
         "metric_at", "metric_legend_wind", "metric_legend_gusts", "metric_legend_blows",
         "metric_legend_humidity", "metric_gusts_short",
@@ -69,7 +69,7 @@ class StringsResourcesTest {
         "metric_marker_gusts", "metric_vis_fog", "metric_vis_far", "rain_intensity", "rain_chance",
         // «Солнце и Луна» (0.8.77): подписи легенды полосы света.
         "light_day", "light_golden", "light_blue", "light_twilight", "light_night",
-        // Продолжение после крупного процента освещённости: «89 % освещено · 12-й день цикла».
+        // Продолжение после крупного процента освещённости: «89 % освещено, 12-й день цикла».
         "moon_lit_line",
         // Страницы давления, УФ, воздуха и пыльцы (0.8.80): легенды, единицы, подписи в середине строки.
         "pg_legend_past", "pg_legend_forecast", "pg_legend_ahead", "pg_pressure_short", "pg_ugm3", "pg_legend_day_mean", "pg_legend_who",

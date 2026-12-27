@@ -45,6 +45,7 @@ import io.github.dumahuch.pogodaapp.forecast.PressureOutlook
 import io.github.dumahuch.pogodaapp.forecast.fitArcHeight
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.components.DetailsSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.FitText
@@ -252,19 +253,19 @@ private fun DetailsContent(
 @Composable
 internal fun BigValue(value: String, unit: String? = null) {
     val palette = LocalPogodaPalette.current
-    Row(verticalAlignment = Alignment.Bottom) {
+    Row {
         // Единица всегда целиком, число при нехватке места чуть уменьшается («1013 hPa» на узком окне, 17.12.2026).
         FitText(
             value,
-            pogodaText(34f, 200, lineHeight = 1.05f, letterSpacing = (-0.85f).sp, tabular = true),
-            Modifier.weight(1f, fill = false),
+            TextRole.number(value),
+            Modifier.weight(1f, fill = false).alignByBaseline(),
             maxLines = 1,
         )
         if (unit != null) {
             Text(
                 unit,
-                style = pogodaText(13f, 600, color = palette.ink2),
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                style = TextRole.body(palette.ink2),
+                modifier = Modifier.padding(start = 4.dp).alignByBaseline(),
                 maxLines = 1,
                 softWrap = false,
             )

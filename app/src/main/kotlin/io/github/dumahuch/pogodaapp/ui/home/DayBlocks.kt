@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -18,6 +19,7 @@ import io.github.dumahuch.pogodaapp.forecast.DayComparison
 import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.forecast.SkyNote
 import io.github.dumahuch.pogodaapp.forecast.Tomorrow
+import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.forecast.skyToday
 import io.github.dumahuch.pogodaapp.home.HeroIcon
 import io.github.dumahuch.pogodaapp.home.HomeUiState
@@ -27,7 +29,7 @@ import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.isStrongWind
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
 import io.github.dumahuch.pogodaapp.home.temperatureText
-import io.github.dumahuch.pogodaapp.ui.CaptionHue
+import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.QuietInk
@@ -160,16 +162,16 @@ internal fun TodayBlock(
     val captions = listOf(
         Caption(
             LineIcons.Drop,
-            CaptionHue.Humidity,
+            DataHue.Humidity,
             humidityText,
             "${stringResource(R.string.tile_humidity)} $humidityText",
             metric = Metric.Humidity,
             level = details?.humidity?.let { it / 100f },
         ),
-        Caption(LineIcons.Wind, CaptionHue.Wind, windText, "${stringResource(R.string.tile_wind_now)} $windText", metric = Metric.Wind),
+        Caption(LineIcons.Wind, DataHue.Wind, windText, "${stringResource(R.string.tile_wind_now)} $windText", metric = Metric.Wind),
         Caption(
             LineIcons.Rain,
-            CaptionHue.Precipitation,
+            DataHue.Rain,
             skyTime,
             skyDescription,
             wide = true,
@@ -223,22 +225,22 @@ internal fun TomorrowBlock(tomorrow: Tomorrow, night: Boolean, heroScale: Float,
             temperature = day.max,
             icon = heroIconFor(glyph.condition, isDay = true, windy = isStrongWind(day.windMaxKmh), wet = glyph.wet, drizzle = glyph.drizzle),
             night = night,
-            title = "${stringResource(R.string.alert_day_tomorrow)} · ${skyKindName(sky)}",
+            title = stringResource(R.string.tomorrow_sky, continuationCase(skyKindName(sky), LocalLocale.current.platformLocale)),
             max = day.max,
             min = day.min,
             note = comparisonText(tomorrow.comparison),
             captions = listOf(
                 Caption(
                     LineIcons.Drop,
-                    CaptionHue.Humidity,
+                    DataHue.Humidity,
                     humidityText,
                     "${stringResource(R.string.tile_humidity)} $humidityText",
                     level = tomorrow.humidity?.let { it / 100f },
                 ),
-                Caption(LineIcons.Wind, CaptionHue.Wind, windText, "${stringResource(R.string.tile_wind)} $windText"),
+                Caption(LineIcons.Wind, DataHue.Wind, windText, "${stringResource(R.string.tile_wind)} $windText"),
                 Caption(
                     LineIcons.Rain,
-                    CaptionHue.Precipitation,
+                    DataHue.Rain,
                     skyTime,
                     "${skyKindName(worst)}: $skyTime",
                     wide = true,

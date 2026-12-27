@@ -93,6 +93,7 @@
     <string name="week_night">Nights down to\u00A0%1$s</string>
     <string name="week_night_frost">Night frost down to\u00A0%1$s</string>
     <string name="week_gusts">Gusts up to\u00A0%2$s %1$s</string>
+    <string name="week_gusts_dated">Gusts up to\u00A0%2$s %1$s</string>
     <string-array name="week_days_from">
         <item>from Monday</item>
         <item>from Tuesday</item>
@@ -247,19 +248,24 @@
         <item>Westerly</item>
         <item>North-westerly</item>
     </string-array>
-    <string-array name="wind_from">
-        <item>from the north</item>
-        <item>from the north-east</item>
-        <item>from the east</item>
-        <item>from the south-east</item>
-        <item>from the south</item>
-        <item>from the south-west</item>
-        <item>from the west</item>
-        <item>from the north-west</item>
-    </string-array>
     <string name="hour_dew_point">Dew point</string>
+    <string name="hour_gusts">Gusts</string>
+    <string name="metric_up_to">up to %1$s</string>
+    <string name="rain_ahead_from">%1$s from %2$s</string>
+    <string name="rain_ahead_at">%1$s at %2$s</string>
+    <string name="tomorrow_sky">Tomorrow: %1$s</string>
+    <string-array name="rain_strength">
+        <item>light</item>
+        <item>moderate</item>
+        <item>heavy</item>
+    </string-array>
+    <string-array name="rain_named">
+        <item>light rain</item>
+        <item>moderate rain</item>
+        <item>heavy rain</item>
+    </string-array>
     <string name="hour_show_details">Show details</string>
-    <string name="hour_panel_header">%1$s — %2$s</string>
+    <string name="hour_panel_header">%1$s, %2$s</string>
     <!-- Сила ветра по шкале Бофорта, ступени 0-12 по средней скорости (км/ч): 0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118. -->
     <string-array name="beaufort_names">
         <item>Calm</item>
@@ -297,7 +303,7 @@
     <string name="pressure_level_low">Low</string>
     <string name="pressure_level_normal">Normal</string>
     <string name="pressure_level_high">High</string>
-    <string name="pressure_trend_level">%1$s\u00A0· %2$s</string>
+    <string name="pressure_trend_level">%1$s, %2$s</string>
     <string name="tile_humidity">Humidity</string>
     <string name="tile_sun_moon">Sun &amp; Moon</string>
     <string name="sunrise">Sunrise</string>
@@ -457,7 +463,7 @@
         <item>Severe weather</item>
         <item>Extreme weather</item>
     </string-array>
-    <string name="alert_level_line">Level %1$d · %2$s</string>
+    <string name="alert_level_line">Level %1$d, %2$s</string>
     <string name="alert_level_of">%1$d of 4</string>
     <string name="alert_starts_in">in %1$d min</string>
     <string name="alert_from">from %1$s</string>
@@ -474,7 +480,7 @@
     <string name="alert_valid">Valid</string>
     <string name="alert_area">Area</string>
     <string name="alert_original">DWD text</string>
-    <string name="alert_issued">Deutscher Wetterdienst · issued %1$s</string>
+    <string name="alert_issued">Deutscher Wetterdienst, issued %1$s</string>
     <string name="alert_day_tomorrow">Tomorrow</string>
     <string name="alert_day_today_mid">today</string>
     <string name="alert_day_tomorrow_mid">tomorrow</string>
@@ -723,7 +729,7 @@
     <string name="tl_nautical_evening">Horizon still visible</string>
     <string name="tl_blue_note">Even, cool light</string>
     <string name="tl_night_after">Then night</string>
-    <string name="moon_lit_line">lit · day %1$d of the cycle</string>
+    <string name="moon_lit_line">lit, day %1$d of the cycle</string>
     <string name="moon_high">High above the horizon</string>
     <string name="moon_mid">Not high above the horizon</string>
     <string name="moon_low">Low above the horizon</string>
@@ -805,11 +811,10 @@
     <string name="radar_source">DWD radar</string>
     <string name="radar_raining">Raining now</string>
     <string name="radar_dry_drizzle">Radar sees no rain, but it is drizzling</string>
-    <string name="radar_until">Until %1$s · about %2$s mm</string>
+    <string name="radar_until">Until %1$s, about %2$s mm</string>
     <string name="radar_loading">Loading radar…</string>
     <string name="radar_failed">Radar unavailable right now</string>
     <string name="radar_axis_now">Now</string>
-    <string name="hourly_water_scale">1 mm/h</string>
     <string name="pg_rain_note">Intensity: AMS (light up to 2.5 mm per hour, moderate up to 7.6, heavy above). Chance: precipitation over 0.1 mm in the hour, from 30 ensemble runs. Inner arc of the circle: day in gold, night in deep blue. Forecast: Open-Meteo. Radar: DWD frames every five minutes, bar height in mm/h, the top of the scale is labelled on the chart.</string>
     <string name="pg_week_feels">Feels</string>
     <string name="pg_humidity_note">Feel by dew point: NWS (up to 13 °C comfortable, up to 18 °C noticeably humid, above that oppressive). Visibility: six Met Office levels. Forecast: Open-Meteo.</string>

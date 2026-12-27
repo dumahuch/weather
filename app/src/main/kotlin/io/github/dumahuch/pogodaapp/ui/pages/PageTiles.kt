@@ -99,7 +99,7 @@ internal fun PressureTile(details: HourDetails?, trend: PressureTrend?, onOpen: 
             val mmHg = booleanResource(R.bool.pressure_mmhg)
             val locale = LocalLocale.current.platformLocale
             val level = stringResource(pressureLevelLabel(PressureLevel.ofHpa(hpa.roundToInt())))
-            // «Повышенное · растёт»: уровень и куда давление идёт в ближайшие три часа.
+            // «Повышенное, растёт»: уровень и куда давление идёт в ближайшие три часа.
             val word = trend?.let { stringResource(R.string.pressure_trend_level, level, continuationCase(stringResource(trendLabel(it)), locale)) } ?: level
             GaugeTileBody(PressureUnits.shown(hpa, mmHg).roundToInt().toString(), stringResource(R.string.pg_pressure_short), word) {
                 StepGauge(pressureFraction(hpa), PressureBands, PressureColors, width = TILE_GAUGE)

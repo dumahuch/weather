@@ -3,11 +3,10 @@ package io.github.dumahuch.pogodaapp.ui.home
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -16,8 +15,8 @@ private val TabRadius = 14.dp
 private val BodyRadius = 18.dp
 private val Fillet = 14.dp
 
-/** Насколько фигура уходит вниз за панель, в запас нижнего поля карточки. */
-private val BodyOverhang = 4.dp
+/** Поле карточки вокруг панели: слева, справа и снизу. */
+internal val HourBodyInset = 8.dp
 
 /** Геометрия ленты, нужная для фигуры: ширина колонки, высота ленты и отступ ленты от краёв карточки. */
 internal class HourBlockSpec(val columnWidth: Dp, val stripHeight: Dp, val inset: Dp)
@@ -25,11 +24,13 @@ internal class HourBlockSpec(val columnWidth: Dp, val stripHeight: Dp, val inset
 /**
  * Выбранный час и панель под лентой одной светлой фигурой (Дима 26.11, вместо стрелки-«носика»): колонка часа сверху,
  * панель под ней, на стыке плавные внутренние углы. Фигура идёт за лентой при прокрутке и всегда одна цельная
- * (03.12.2026): у края панели вкладка встаёт вровень с ним, края и радиусы считает [HourBlockGeometry]. [index] колонка
+ * (03.12.2026): у края панели вкладка встаёт вровень с ним, края и радиусы считает [HourBlockGeometry]. По контуру тонкая
+ * кромка [line], как у выбранной строки списка. [index] колонка
  * часа, [scroll] сдвиг ленты в пикселях, [alpha] появление и исчезновение (панель плавно раскрывается и сворачивается).
  */
 internal fun Modifier.hourBlock(
     fill: Color,
+    line: Color,
     spec: HourBlockSpec,
     index: () -> Int,
     scroll: () -> Int,
@@ -38,18 +39,25 @@ internal fun Modifier.hourBlock(
     val a = alpha()
     if (a <= 0f) return@drawBehind
     val color = fill.copy(alpha = fill.alpha * a)
+    val rim = line.copy(alpha = line.alpha * a)
+    fun draw(shape: Path) {
+        drawPath(shape, color)
+        drawPath(shape, rim, style = Stroke(1.dp.toPx()))
+    }
     val column = spec.columnWidth.toPx()
     val inset = spec.inset.toPx()
     val columnLeft = inset + column * index() - scroll()
     val strip = spec.stripHeight.toPx()
-    val bodyHeight = size.height - strip + BodyOverhang.toPx()
+    val bodyInset = HourBodyInset.toPx()
+    val bodyHeight = size.height - strip - bodyInset
     if (bodyHeight <= 1f) {
         val tabLeft = columnLeft + TabInset.toPx()
-        drawRoundRect(color, Offset(tabLeft, 0f), Size(column - 2 * TabInset.toPx(), strip), CornerRadius(TabRadius.toPx()))
+        val tabRight = tabLeft + column - 2 * TabInset.toPx()
+        draw(Path().apply { addRoundRect(RoundRect(tabLeft, 0f, tabRight, strip, CornerRadius(TabRadius.toPx()))) })
         return@drawBehind
     }
-    val bodyLeft = inset
-    val bodyRight = size.width - inset
+    val bodyLeft = bodyInset
+    val bodyRight = size.width - bodyInset
     val bottom = strip + bodyHeight
     val radius = minOf(BodyRadius.toPx(), bodyHeight / 2)
     val fillet = minOf(Fillet.toPx(), bodyHeight / 2)
@@ -57,10 +65,10 @@ internal fun Modifier.hourBlock(
         columnLeft, columnLeft + column, bodyLeft, bodyRight, TabInset.toPx(), TabRadius.toPx(), radius, fillet,
     )
     if (edges == null) {
-        drawPath(Path().apply { addRoundRect(RoundRect(bodyLeft, strip, bodyRight, bottom, CornerRadius(radius))) }, color)
+        draw(Path().apply { addRoundRect(RoundRect(bodyLeft, strip, bodyRight, bottom, CornerRadius(radius))) })
         return@drawBehind
     }
-    drawPath(hourBlockPath(edges, bodyLeft, bodyRight, strip, bottom, radius), color)
+    draw(hourBlockPath(edges, bodyLeft, bodyRight, strip, bottom, radius))
 }
 
 /** Контур фигуры по часовой стрелке от левого верхнего угла вкладки; нулевые радиусы дают прямой угол без шва. */

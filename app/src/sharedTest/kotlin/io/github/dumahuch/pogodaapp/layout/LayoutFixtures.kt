@@ -50,6 +50,26 @@ object LayoutFixtures {
         return content.copy(forecast = content.forecast.copy(days = days))
     }
 
+    /** Лента, где через час начинается дождь и кончается снегом; у всех часов самые широкие значения панели. */
+    fun rainyHours(): HomeUiState.Content {
+        val content = content()
+        val amounts = listOf(0.0, 0.0, 0.03, 0.3, 12.4, 10.6, 2.0)
+        val strip = content.strip.mapIndexed { i, hour ->
+            val mm = amounts.getOrElse(i) { 0.0 }
+            hour.copy(
+                temperature = -12.0 - i % 3,
+                condition = if (i == 6) Condition.Snow else if (mm > 0) Condition.Rain else Condition.Partly,
+                precipitationMm = mm,
+                precipitationProbability = 100,
+                snowfallCm = if (i == 6) 1.4 else 0.0,
+            )
+        }
+        val details = content.forecast.hourDetails.map {
+            it.copy(humidity = 100, windKmh = 88.0, gustKmh = 118.0, windDirection = 315, feelsLikeC = -21.0, dewPointC = -14.0)
+        }
+        return content.copy(strip = strip, forecast = content.forecast.copy(hourDetails = details))
+    }
+
     /**
      * Неделя для страниц подробностей: у давления дни с быстрым падением, ровный и с ростом (самые длинные слова),
      * воздух по часам на пять дней со всеми веществами, УФ с защитой, дожди с суммой и вероятностью. Место вне

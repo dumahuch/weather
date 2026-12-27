@@ -29,18 +29,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.CloudLayer
@@ -52,8 +47,8 @@ import io.github.dumahuch.pogodaapp.forecast.SunDay
 import io.github.dumahuch.pogodaapp.forecast.SunEdge
 import io.github.dumahuch.pogodaapp.forecast.SunLight
 import io.github.dumahuch.pogodaapp.forecast.compassPoint
-import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
@@ -63,7 +58,6 @@ import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
-import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
 import io.github.dumahuch.pogodaapp.ui.metric.CardShape
 import io.github.dumahuch.pogodaapp.ui.metric.TileText
 import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
@@ -76,10 +70,7 @@ import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 import kotlin.math.tan
 
@@ -102,7 +93,7 @@ internal fun Card(modifier: Modifier = Modifier, padded: Boolean = true, content
 
 @Composable
 internal fun CardTitle(title: String, modifier: Modifier = Modifier) {
-    Text(title, style = pogodaText(12.5f, 700, color = LocalPogodaPalette.current.ink2), modifier = modifier.semantics { heading() })
+    Text(title, style = TextRole.cardTitle(LocalPogodaPalette.current.ink2), modifier = modifier.semantics { heading() })
 }
 
 /**

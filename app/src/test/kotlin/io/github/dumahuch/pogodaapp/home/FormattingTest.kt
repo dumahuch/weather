@@ -84,37 +84,10 @@ class FormattingTest {
     }
 
     @Test
-    fun waterIsOnlyNeededWhenItRainsWithinTheNextDay() {
-        val dry = List(48) { 0.0 }
-        assertEquals(false, HourlyGeometry.needsWater(dry))
-        assertEquals(true, HourlyGeometry.needsWater(dry.toMutableList().also { it[23] = 0.1 }))
-        // Дождь на 25-м часу ленту не удлиняет: она про ближайшие сутки.
-        assertEquals(false, HourlyGeometry.needsWater(dry.toMutableList().also { it[24] = 2.0 }))
-        assertEquals(false, HourlyGeometry.needsWater(emptyList()))
-    }
-
-    @Test
     fun curveHeightRunsFromWarmHighToColdLow() {
-        assertEquals(listOf(96f, 96f), HourlyGeometry.curveY(listOf(5, 5)))
-        assertEquals(listOf(110f, 82f), HourlyGeometry.curveY(listOf(10, 14)))
-        assertEquals(listOf(82f, 96f, 110f), HourlyGeometry.curveY(listOf(14, 12, 10)))
+        assertEquals(listOf(92f, 92f), HourlyGeometry.curveY(listOf(5, 5)))
+        assertEquals(listOf(106f, 78f), HourlyGeometry.curveY(listOf(10, 14)))
+        assertEquals(listOf(78f, 92f, 106f), HourlyGeometry.curveY(listOf(14, 12, 10)))
         assertEquals(emptyList<Float>(), HourlyGeometry.curveY(emptyList()))
-    }
-
-    @Test
-    fun waterRisesInProportionUpToOneMillimetreAndThenEases() {
-        assertEquals(0f, HourlyGeometry.waterHeight(0.0), 0f)
-        assertEquals("любые осадки видны", 3f, HourlyGeometry.waterHeight(0.05), 0.001f)
-        assertEquals(HourlyGeometry.WATER_ONE_MM / 2, HourlyGeometry.waterHeight(0.5), 0.001f)
-        assertEquals(HourlyGeometry.WATER_ONE_MM, HourlyGeometry.waterHeight(1.0), 0.001f)
-        val heavy = HourlyGeometry.waterHeight(8.0)
-        assertTrue("ливень выше, но не выше предела: $heavy", heavy > HourlyGeometry.waterHeight(2.0) && heavy <= HourlyGeometry.WATER_MAX)
-    }
-
-    @Test
-    fun amountIsWrittenOverTheStrongestHourOfEachShower() {
-        assertEquals(emptyList<Int>(), HourlyGeometry.waterPeaks(listOf(0.0, 0.0)))
-        assertEquals(listOf(2, 6), HourlyGeometry.waterPeaks(listOf(0.0, 0.2, 0.6, 0.1, 0.0, 0.0, 0.4)))
-        assertEquals(listOf(0), HourlyGeometry.waterPeaks(listOf(0.3, 0.3, 0.0)))
     }
 }

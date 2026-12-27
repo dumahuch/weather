@@ -27,6 +27,8 @@ import io.github.dumahuch.pogodaapp.forecast.LightPhase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Manrope
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
+import io.github.dumahuch.pogodaapp.ui.drawGlowPath
+import io.github.dumahuch.pogodaapp.ui.drawHalo
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -92,37 +94,6 @@ internal object BellShape {
 
     /** Доля ширины для доли пройденного пути. */
     fun xAt(fraction: Float): Float = LEFT + (RIGHT - LEFT) * fraction.coerceIn(0f, 1f)
-}
-
-/** Мазки свечения под линией: во сколько раз шире линии и с какой прозрачностью. */
-private val GLOW = listOf(5f to 0.07f, 3.4f to 0.12f, 2.2f to 0.22f)
-
-/** Светящаяся линия: мягкие широкие мазки под ней и сама линия поверх. */
-internal fun DrawScope.drawGlowPath(path: Path, color: Color, width: Float) {
-    GLOW.forEach { (scale, alpha) ->
-        drawPath(path, color.copy(alpha = alpha), style = Stroke(width * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
-    drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
-}
-
-/** То же, но кисть (например, градиент вдоль пути): мазки свечения и линия берут цвет из неё. */
-internal fun DrawScope.drawGlowPath(path: Path, brush: Brush, width: Float) {
-    GLOW.forEach { (scale, alpha) ->
-        drawPath(path, brush, alpha = alpha, style = Stroke(width * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
-    drawPath(path, brush, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
-}
-
-/** Ореол метки: круг, мягко гаснущий от середины к краю (три ступени, Дима 21.11: вдвое меньше и мягче). */
-internal fun DrawScope.drawHalo(at: Offset, color: Color, radius: Float) {
-    val brush = Brush.radialGradient(
-        0f to color.copy(alpha = 0.4f),
-        0.45f to color.copy(alpha = 0.16f),
-        1f to color.copy(alpha = 0f),
-        center = at,
-        radius = radius,
-    )
-    drawCircle(brush, radius, at)
 }
 
 /**

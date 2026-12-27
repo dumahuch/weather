@@ -162,7 +162,7 @@ private fun ListPage(
                         subtitle = listOf(
                             stringResource(R.string.places_preview),
                             placeRegionLine(preview.name, preview.admin1, preview.country),
-                        ).filter { it.isNotEmpty() }.joinToString(" · "),
+                        ).filter { it.isNotEmpty() }.joinToString(", "),
                         selected = true,
                         onClick = onClose,
                         onPin = { actions.onPinPreview() },

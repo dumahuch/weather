@@ -163,7 +163,7 @@ fun placeRegionLine(name: String, admin1: String?, country: String?): String =
         .map { it.trim() }
         .filter { it.isNotEmpty() && it != name.trim() }
         .distinct()
-        .joinToString(" · ")
+        .joinToString(", ")
 
 /** Устойчивый номер места по координатам, округлённым до сотых долей градуса: «52.37_9.74». */
 fun placeId(latitude: Double, longitude: Double): String =

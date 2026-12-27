@@ -29,8 +29,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.Radius
-import io.github.dumahuch.pogodaapp.ui.surfaceNested
 
 /**
  * Прозрачность заглушек: мягко мигает, пока не пришли данные.
@@ -80,7 +78,7 @@ fun HourlySkeleton(modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         repeat(6) {
@@ -97,23 +95,19 @@ fun HourlySkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** Заглушка вместо строк списка по дням: плашки дней с названием, значком и полоской температур. */
+/** Заглушка вместо строк списка по дням: название, значок и полоска температур, между строками линия. */
 @Composable
 fun DayRowsSkeleton(rows: Int, modifier: Modifier = Modifier) {
     val alpha = skeletonAlpha()
     Column(
         modifier
             .fillMaxWidth()
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        repeat(rows) {
+        repeat(rows) { row ->
+            if (row > 0) RowLine()
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .background(LocalPogodaPalette.current.surfaceNested(), RoundedCornerShape(Radius.Medium))
-                    .padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().height(56.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {

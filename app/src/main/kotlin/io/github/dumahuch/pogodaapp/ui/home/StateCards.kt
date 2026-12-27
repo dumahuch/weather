@@ -91,7 +91,7 @@ private fun ActionButton(label: String, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
-/** Строка «Нет сети · данные N ч назад» под сводкой погоды (оранжевая подсветка, как в макете). */
+/** Строка «Нет сети, данные N ч назад» под сводкой погоды (оранжевая подсветка, как в макете). */
 @Composable
 fun OfflinePill(title: String, age: String, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(Radius.Medium)
@@ -108,7 +108,7 @@ fun OfflinePill(title: String, age: String, modifier: Modifier = Modifier) {
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(title) }
-                append(" · ")
+                append(", ")
                 append(age)
             },
             style = pogodaText(12.5f, 500, lineHeight = 1.3f),

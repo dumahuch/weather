@@ -54,6 +54,8 @@ abstract class LayoutTestBase {
         extra: (SemanticsNode, LayoutCase) -> List<LayoutFinding> = { _, _ -> emptyList() },
         /** С системными панелями телефона с тремя кнопками: строка состояния 32 dp и кнопки 48 dp. */
         buttons: Boolean = false,
+        /** Что сделать на экране до проверки, например открыть час. */
+        act: () -> Unit = {},
         content: @Composable () -> Unit,
     ) {
         val out = File("build/layout").apply { mkdirs() }
@@ -80,6 +82,7 @@ abstract class LayoutTestBase {
                     scenario.onActivity { it.findViewById<View>(android.R.id.content).dispatchApplyWindowInsets(phoneBars()) }
                     rule.waitForIdle()
                 }
+                act()
                 val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
                 val probe = LayoutProbe().run(root)
                 probe.findings += extra(root, case)
