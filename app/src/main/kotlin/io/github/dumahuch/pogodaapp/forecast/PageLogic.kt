@@ -52,6 +52,13 @@ object UvDay {
         hours.filter { it.uvIndex != null }.maxByOrNull { it.uvIndex!! }?.let { TimedValue(it.uvIndex!!, it.time) }
 }
 
+/** Меньше дней «всю неделю» сказать нельзя. */
+private const val WEEK_MIN_DAYS = 6
+
+/** Ступень, на которой вся неделя: одна и та же во все дни и дней не меньше шести; иначе null. */
+fun <T : Any> wholeWeek(levels: List<T?>): T? =
+    levels.firstOrNull()?.takeIf { first -> levels.size >= WEEK_MIN_DAYS && levels.all { it == first } }
+
 /** Ниже этой высоты Солнца (градусы) тень слишком длинная, чтобы называть её. */
 private const val SHADOW_FROM_DEGREES = 1.0
 

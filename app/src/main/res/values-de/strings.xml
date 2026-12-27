@@ -768,6 +768,7 @@
         <item>Ozon</item>
         <item>Schwefeldioxid</item>
     </string-array>
+    <string name="pg_peak_worst">Schlechteste Stunde</string>
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Richtung</string>
     <string name="pg_wind_note">Windstärke in Worten: Beaufort-Skala (Met Office). Geschwindigkeit in 10 m Höhe, Böen: stärkste Böe der Stunde. Der Pfeil zeigt, wohin der Wind weht. Vorhersage: Open-Meteo.</string>
@@ -803,8 +804,14 @@
     <string name="crash_mail">Per Mail</string>
 
     <!-- Единый вид, доски 4–7 -->
+    <string name="pg_uv_no_protect_day">Kein Schutz nötig</string>
     <string name="pg_uv_from">Schutz ab %1$d</string>
     <string name="pg_uv_none">nein</string>
+    <string name="pg_days_humidity">Luftfeuchte in 7 Tagen</string>
+    <string name="pg_week_same">%1$s die ganze Woche</string>
+    <string name="pg_uv_week_none">Kein Schutz nötig, er beginnt ab %1$d</string>
+    <string name="pg_uv_week_need">Schutz nötig, er beginnt ab %1$d</string>
+    <string name="pg_humidity_week">Tagsüber, nachts %1$s bis %2$s</string>
     <string name="shadow_length">Schattenlänge: %1$s-fache Höhe</string>
     <string name="moon_visible">Sichtbar von %1$s bis %2$s</string>
     <string name="moon_lit">%1$s beleuchtet</string>

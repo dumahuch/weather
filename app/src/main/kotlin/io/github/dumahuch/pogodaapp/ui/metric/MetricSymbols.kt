@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -33,14 +34,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.DataHue
-import io.github.dumahuch.pogodaapp.ui.DataTone
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.PogodaPalette
-import io.github.dumahuch.pogodaapp.ui.dataTone
+import io.github.dumahuch.pogodaapp.ui.drawGlowBar
 import io.github.dumahuch.pogodaapp.ui.drawHalo
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.hue
-import io.github.dumahuch.pogodaapp.ui.pages.drawHourBar
+import io.github.dumahuch.pogodaapp.ui.hueEdge
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.goldInk
 import kotlin.math.abs
@@ -51,15 +50,6 @@ import kotlin.math.sin
  * Рисунки страниц ветра, осадков и влажности (0.8.83, выбор Димы 22.11.2026): компас в духе Apple с выделенным
  * севером, круг суток из столбиков осадков с дугой дня и ночи внутри, полукруг ступеней точки росы.
  */
-
-/** Сила осадков (AMS): слабые, умеренные, сильные. */
-internal val RainColors = listOf(Color(0xFFA9D3F7), Color(0xFF6FA6EE), Color(0xFF4C78E0))
-
-/** Контраст ступеней с карточкой при тёмном тексте: чем сильнее осадки, тем темнее. */
-private val RainContrasts = listOf(DataTone.MARK_CONTRAST, 4.2f, 6f)
-
-/** Цвета силы осадков под нынешнее небо: ночью прежние, днём их тёмные близнецы. */
-internal fun PogodaPalette.rainColors(): List<Color> = RainColors.mapIndexed { i, color -> dataTone(color, RainContrasts[i]) }
 
 /** Ощущение по точке росы (NWS): комфортно, ощутимо влажно, душно; шкала полукруга 0…25 °C. */
 internal val DewColors = listOf(Color(0xFF8CCFE6), Color(0xFFF2D04B), Color(0xFFF29A3E))
@@ -143,7 +133,7 @@ private const val CARDINAL_GAP = 9
 
 /**
  * Круг суток из столбиков осадков (сверху полночь, по часовой), размер задаёт [modifier]: символ карточки «Сегодня»
- * справа от текста. Столбик часа наружу, длина по количеству, цвет по силе; прошедшие часы сплошные, прогноз контуром,
+ * справа от текста. Столбик часа наружу, длина по количеству, цвет дождя; прошедшие часы сплошные, прогноз контуром,
  * выбранный час [selected] шире, и на дуге суток стоит бегунок с тонкой светлой каймой (Дима 22.11: без белого и без
  * чёрного). Самый сильный час подписан у своего столбика (макет «Единый вид», доска 4). В центре время выбранного часа,
  * под ним его осадки и вероятность. Час выбирает [RainRingPicker] жестом вокруг круга, сам рисунок жестов не ловит.
@@ -169,7 +159,8 @@ internal fun RainRing(
     val timeStyle = remember(palette) { pogodaText(16f, 600, color = palette.ink, lineHeight = 1f, tabular = true) }
     val valueStyle = remember(palette) { pogodaText(12f, 500, color = palette.ink2, lineHeight = 1f, tabular = true) }
     val labelStyle = remember(palette) { pogodaText(12f, 600, color = palette.ink, lineHeight = 1f, tabular = true) }
-    val rainColors = remember(palette) { palette.rainColors() }
+    val hue = palette.hue(DataHue.Rain)
+    val edge = palette.hueEdge(hue)
     val selectedValue = values.getOrNull(selected) ?: 0.0
     val amount = if (selectedValue > 0) "${valueText(selectedValue)} $unit" else dryText
     val info = listOfNotNull(amount, chanceText).joinToString(", ")
@@ -183,6 +174,7 @@ internal fun RainRing(
         val longest = RING_LONGEST * k
         if (sunriseHour != null && sunsetHour != null) dayArc(c, RING_ARC_RADIUS * k, RING_ARC_WIDTH * k, sunriseHour, sunsetHour)
         val max = maxOf(MIN_RING_MM, values.filterNotNull().maxOrNull() ?: 0.0)
+        val line = 1.5f * k
         fun length(value: Double) = maxOf(3f * k, (value / max).toFloat() * longest)
         values.forEachIndexed { h, v ->
             val value = v ?: 0.0
@@ -193,12 +185,24 @@ internal fun RainRing(
                     drawCircle(palette.ink.copy(alpha = 0.28f), (if (h == selected) 1.5f else 0.9f) * k, Offset(c.x, c.y - inner))
                 } else {
                     val len = length(value)
-                    drawHourBar(palette, rainColors[rainLevel(value)], nowIndex != null && h > nowIndex, Offset(c.x - w / 2, c.y - inner - len), Size(w, len))
+                    val at = Offset(c.x - w / 2, c.y - inner - len)
+                    if (nowIndex != null && h > nowIndex) {
+                        drawRoundRect(
+                            hue.to,
+                            Offset(at.x + line / 2, at.y + line / 2),
+                            Size(w - line, (len - line).coerceAtLeast(line)),
+                            CornerRadius(w / 2 - line / 2),
+                            style = Stroke(line),
+                        )
+                    } else {
+                        val brush = Brush.verticalGradient(listOf(hue.from, hue.to), startY = at.y, endY = c.y - inner)
+                        drawGlowBar(brush, hue.from, edge, at, Size(w, len))
+                    }
                 }
             }
         }
         val slider = ringPoint(c, RING_ARC_RADIUS * k, (selected + 0.5f) * DEGREES_PER_HOUR)
-        val sliderColor = if (selectedValue > 0) rainColors[rainLevel(selectedValue)] else DryTone
+        val sliderColor = if (selectedValue > 0) hue.from else DryTone
         drawHalo(slider, sliderColor, SLIDER_RADIUS * 2.2f * k)
         drawCircle(sliderColor, SLIDER_RADIUS * k, slider)
         drawCircle(SliderEdge, SLIDER_RADIUS * k, slider, style = Stroke(SLIDER_EDGE * k))

@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
+import io.github.dumahuch.pogodaapp.forecast.sentenceCase
+import io.github.dumahuch.pogodaapp.forecast.wholeWeek
 import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.hue
 import io.github.dumahuch.pogodaapp.ui.pages.CardDivider
@@ -376,6 +378,7 @@ internal fun RainPage(ctx: PageContext) {
     val totalHead = stringResource(R.string.pg_week_total_chance)
     val totalColumn = columnWidth(totalTexts, TextRole.strong(), "", TOTAL_COLUMN)
     val chanceColumn = columnWidth(chanceTexts, TextRole.body(), "", CHANCE_COLUMN)
+    val hue = LocalPogodaPalette.current.hue(DataHue.Rain)
     val descriptions = perDay.map { dayBarsDescription(it) }
     DaysCard(
         ctx.dates, ctx.today, ctx.date, ctx.onSelect,
@@ -383,7 +386,7 @@ internal fun RainPage(ctx: PageContext) {
         endWidth = totalColumn + 8.dp + chanceColumn,
         // Одна подпись на оба столбца чисел: «За сутки, вероятность».
         legend = { below -> WeekHeader(if (below) "" else hourlyHead, totalHead, null, totalColumn + 8.dp + chanceColumn, 0.dp) },
-        middle = { i, modifier -> DayBars(perDay[i], descriptions[i], modifier) },
+        middle = { i, modifier -> DayBars(perDay[i], hue, descriptions[i], modifier) },
     ) { i ->
         Text(totalTexts[i], style = TextRole.strong(), modifier = Modifier.width(totalColumn), textAlign = TextAlign.End, maxLines = 1)
         Text(chanceTexts[i], style = TextRole.body(), modifier = Modifier.width(chanceColumn), textAlign = TextAlign.Center, maxLines = 1)
@@ -493,29 +496,54 @@ internal fun HumidityPage(ctx: PageContext) {
         val word = if (fog) stringResource(R.string.metric_fog) else dewHigh?.let { feelOf(it) }
         word?.let { it to if (fog || dewHigh == null) palette.ink2 else feelColor(dewHigh) }
     }
-    val feelsHead = stringResource(R.string.pg_week_feels)
-    val dayHead = stringResource(R.string.metric_daytime_tile)
-    val nightHead = stringResource(R.string.metric_night_tile)
-    val dayTexts = perDay.map { mean(it, MetricDays.DAYTIME_HOURS)?.let(::percentText) ?: "–" }
-    val nightTexts = perDay.map { mean(it, MetricDays.NIGHT_HOURS)?.let(::percentText) ?: "–" }
-    val percentStyle = TextRole.strong()
-    val percentColumn = maxOf(columnWidth(dayTexts, percentStyle, dayHead, PERCENT_COLUMN), columnWidth(nightTexts, percentStyle, nightHead, PERCENT_COLUMN))
-    DaysCard(
-        ctx.dates, ctx.today, ctx.date, ctx.onSelect,
-        middleMin = maxOf(levelWidth(feels.mapNotNull { it?.first }), longestWord(listOf(feelsHead), weekHeadStyle())),
-        endWidth = percentColumn * 2 + 8.dp,
-        legend = { below -> WeekHeader(if (below) "" else feelsHead, dayHead, nightHead, percentColumn, percentColumn) },
-        middle = { i, modifier ->
-            val feel = feels[i]
-            if (feel != null) {
-                LevelWord(feel.first, feel.second, modifier)
-            } else {
-                Text("–", style = TextRole.strong(), modifier = modifier)
-            }
-        },
-    ) { i ->
-        Text(dayTexts[i], style = percentStyle, modifier = Modifier.width(percentColumn), textAlign = TextAlign.End, maxLines = 1)
-        Text(nightTexts[i], style = percentStyle, modifier = Modifier.width(percentColumn), textAlign = TextAlign.Center, maxLines = 1)
+    val dayMeans = perDay.map { mean(it, MetricDays.DAYTIME_HOURS) }
+    val nightMeans = perDay.map { mean(it, MetricDays.NIGHT_HOURS) }
+    val list: @Composable () -> Unit = {
+        val feelsHead = stringResource(R.string.pg_week_feels)
+        val dayHead = stringResource(R.string.metric_daytime_tile)
+        val nightHead = stringResource(R.string.metric_night_tile)
+        val dayTexts = dayMeans.map { it?.let(::percentText) ?: "–" }
+        val nightTexts = nightMeans.map { it?.let(::percentText) ?: "–" }
+        val percentStyle = TextRole.strong()
+        val percentColumn = maxOf(columnWidth(dayTexts, percentStyle, dayHead, PERCENT_COLUMN), columnWidth(nightTexts, percentStyle, nightHead, PERCENT_COLUMN))
+        DaysCard(
+            ctx.dates, ctx.today, ctx.date, ctx.onSelect,
+            middleMin = maxOf(levelWidth(feels.mapNotNull { it?.first }), longestWord(listOf(feelsHead), weekHeadStyle())),
+            endWidth = percentColumn * 2 + 8.dp,
+            legend = { below -> WeekHeader(if (below) "" else feelsHead, dayHead, nightHead, percentColumn, percentColumn) },
+            middle = { i, modifier ->
+                val feel = feels[i]
+                if (feel != null) {
+                    LevelWord(feel.first, feel.second, modifier)
+                } else {
+                    Text("–", style = TextRole.strong(), modifier = modifier)
+                }
+            },
+        ) { i ->
+            Text(dayTexts[i], style = percentStyle, modifier = Modifier.width(percentColumn), textAlign = TextAlign.End, maxLines = 1)
+            Text(nightTexts[i], style = percentStyle, modifier = Modifier.width(percentColumn), textAlign = TextAlign.Center, maxLines = 1)
+        }
+    }
+    val same = wholeWeek(feels.map { it?.first })
+    val nights = nightMeans.filterNotNull()
+    if (same == null || nights.isEmpty() || dayMeans.any { it == null }) {
+        list()
+    } else {
+        val color = feels.first()!!.second
+        WeekLevelCard(
+            title = stringResource(R.string.pg_days_humidity),
+            word = sentenceCase(stringResource(R.string.pg_week_same, continuationCase(same, locale)), locale),
+            wordDot = color,
+            // Столбики это дневная влажность, ночную называет строка.
+            note = stringResource(R.string.pg_humidity_week, nights.min().toString(), percentText(nights.max())),
+            dates = ctx.dates,
+            bars = dayMeans.map { DayLevel(percentText(it!!), it / 100f) },
+            colors = hue.from to hue.to,
+            today = ctx.today,
+            selected = ctx.date,
+            onSelect = ctx.onSelect,
+            rows = list,
+        )
     }
     SourceNote(stringResource(R.string.pg_humidity_note))
 }

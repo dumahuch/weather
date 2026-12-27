@@ -24,6 +24,8 @@ import io.github.dumahuch.pogodaapp.forecast.PressureUnits
 import io.github.dumahuch.pogodaapp.forecast.UvDay
 import io.github.dumahuch.pogodaapp.forecast.UvLevel
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
+import io.github.dumahuch.pogodaapp.forecast.sentenceCase
+import io.github.dumahuch.pogodaapp.forecast.wholeWeek
 import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.HuePair
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
@@ -34,7 +36,9 @@ import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.forecast.uvLevelLabel
 import io.github.dumahuch.pogodaapp.ui.hue
+import io.github.dumahuch.pogodaapp.ui.metric.DayLevel
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
+import io.github.dumahuch.pogodaapp.ui.metric.WeekLevelCard
 import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
 import io.github.dumahuch.pogodaapp.ui.metric.levelWidth
 import io.github.dumahuch.pogodaapp.ui.metric.longestWord
@@ -85,6 +89,10 @@ internal fun uvColor(index: Int): Color = UvColors[UvLevel.of(index).ordinal]
 
 private const val MINUS = '−'
 
+/** Заголовок карточки с числом: «Сейчас» у сегодняшнего дня, у другого «За день». */
+@Composable
+internal fun dayCardTitle(isToday: Boolean): String = stringResource(if (isToday) R.string.now else R.string.metric_day)
+
 /** Легенда линии: «прошло» цветом линии и «прогноз» точками; у другого дня легенды нет (линия одна). */
 @Composable
 internal fun pastFutureLegend(isToday: Boolean, hue: HuePair): List<Triple<Mark, Color, String>> =
@@ -101,14 +109,6 @@ internal fun pastFutureLegend(isToday: Boolean, hue: HuePair): List<Triple<Mark,
 @Composable
 internal fun forecastMark(isToday: Boolean): List<Triple<Mark, Color, String>> =
     if (isToday) listOf(Triple(Mark.Outline, LocalPogodaPalette.current.ink, stringResource(R.string.pg_legend_forecast))) else emptyList()
-
-/** Выбран другой день: черта и «По часам, чт» над его графиком, чтобы график не читался как сегодняшний. */
-@Composable
-private fun OtherDayHeader(ctx: PageState) {
-    if (ctx.isToday) return
-    CardDivider()
-    CardHeader(hourlyTitle(ctx), emptyList())
-}
 
 // ---------------------------------------------------------------- давление
 
@@ -134,17 +134,22 @@ internal fun PressurePage(ctx: PageState) {
     val known = values.filterNotNull()
     val short = stringResource(R.string.pg_pressure_short)
     val nowHpa = ctx.forecast.detailsAt(ctx.now)?.pressureHpa
-    // Число и слово всегда «сейчас», какой бы день ни был выбран: выбранный день показывает график под ними.
-    val beforeHpa = ctx.forecast.detailsAt(ctx.now.minus(Duration.ofHours(3)))?.pressureHpa
-    val change = if (nowHpa != null && beforeHpa != null) shown(nowHpa).roundToInt() - shown(beforeHpa).roundToInt() else null
-    val note = when {
-        change == null -> null
-        change == 0 -> stringResource(R.string.pg_pressure_3h_steady)
-        else -> stringResource(
-            R.string.pg_pressure_3h,
-            stringResource(if (change > 0) R.string.trend_rising else R.string.trend_falling),
-            (if (change > 0) "+$change" else "$MINUS${abs(change)}") + " " + short,
-        )
+    // У сегодняшнего дня число «сейчас», у другого полдень, как в списке дней.
+    val hpa = if (ctx.isToday) nowHpa else PressureDay.noon(day, ctx.zone)
+    val note = if (ctx.isToday) {
+        val beforeHpa = ctx.forecast.detailsAt(ctx.now.minus(Duration.ofHours(3)))?.pressureHpa
+        val change = if (nowHpa != null && beforeHpa != null) shown(nowHpa).roundToInt() - shown(beforeHpa).roundToInt() else null
+        when {
+            change == null -> null
+            change == 0 -> stringResource(R.string.pg_pressure_3h_steady)
+            else -> stringResource(
+                R.string.pg_pressure_3h,
+                stringResource(if (change > 0) R.string.trend_rising else R.string.trend_falling),
+                (if (change > 0) "+$change" else "$MINUS${abs(change)}") + " " + short,
+            )
+        }
+    } else {
+        PressureDay.trend(day)?.let { stringResource(trendLabel(it)) }
     }
     // Наибольшее и наименьшее подписаны прямо на линии.
     val labels = if (known.size < 2) {
@@ -158,17 +163,16 @@ internal fun PressurePage(ctx: PageState) {
         }
     }
     NowCard(
-        title = stringResource(R.string.now),
-        value = nowHpa?.let { shown(it).roundToInt().toString() } ?: "–",
+        title = dayCardTitle(ctx.isToday),
+        value = hpa?.let { shown(it).roundToInt().toString() } ?: "–",
         unit = stringResource(R.string.pressure_unit),
-        word = nowHpa?.let { stringResource(pressureLevelLabel(PressureLevel.ofHpa(it.roundToInt()))) },
+        word = hpa?.let { stringResource(pressureLevelLabel(PressureLevel.ofHpa(it.roundToInt()))) },
         note = note,
         wordDot = hue.from,
         legend = pastFutureLegend(ctx.isToday, hue),
     ) {
         if (known.size >= 2) {
             val (low, high) = pressureScale(known)
-            OtherDayHeader(ctx)
             HourLine(
                 values, nowSlot(ctx), hue, low, high, labels, Modifier.padding(top = 12.dp),
                 description = "${stringResource(R.string.tile_pressure)}, ${hourlyTitle(ctx)}: ${known.min().roundToInt()}–${known.max().roundToInt()} $short",
@@ -247,25 +251,23 @@ internal fun UvPage(ctx: PageState) {
     val day = remember(ctx.forecast, ctx.date) { hoursOn(ctx.forecast.hourDetails, ctx.date, ctx.zone) }
     val values = remember(day) { byHour(day, ctx.zone, { it.time }) { h -> h.uvIndex?.roundToInt()?.toDouble() } }
     val peak = UvDay.peak(day)?.value?.roundToInt()
-    // Число, слово и защита всегда про сегодня: выбранный день показывает график под ними.
-    val index = ctx.forecast.detailsAt(ctx.now)?.uvIndex?.roundToInt()
-    val today = remember(ctx.forecast, ctx.today) { hoursOn(ctx.forecast.hourDetails, ctx.today, ctx.zone) }
-    val protection = UvDay.protection(today)
+    // У сегодняшнего дня индекс «сейчас», у другого самый высокий.
+    val index = if (ctx.isToday) ctx.forecast.detailsAt(ctx.now)?.uvIndex?.roundToInt() else peak
+    val protection = UvDay.protection(day)
     NowCard(
-        title = stringResource(R.string.now),
+        title = dayCardTitle(ctx.isToday),
         value = index?.toString() ?: "–",
         unit = null,
         word = index?.let { stringResource(uvLevelLabel(UvLevel.of(it))) },
-        note = if (protection != null) {
-            stringResource(R.string.pg_uv_protect, clockText(protection.first, ctx.zone), clockText(protection.second, ctx.zone))
-        } else {
-            stringResource(R.string.pg_uv_no_protect)
+        note = when {
+            protection != null -> stringResource(R.string.pg_uv_protect, clockText(protection.first, ctx.zone), clockText(protection.second, ctx.zone))
+            ctx.isToday -> stringResource(R.string.pg_uv_no_protect)
+            else -> stringResource(R.string.pg_uv_no_protect_day)
         },
         wordDot = index?.let { uvColor(it) },
         legend = if (values.any { it != null }) forecastMark(ctx.isToday) else emptyList(),
     ) {
         if (values.any { it != null }) {
-            OtherDayHeader(ctx)
             // Зимой все столбики одной, низкой ступени: называть четыре цвета незачем.
             if (peak != null && peak >= UvDay.PROTECT_FROM) {
                 val top = maxOf(UV_LEGEND_MIN, UvLevel.of(peak).ordinal + 1)
@@ -298,44 +300,70 @@ internal fun UvPage(ctx: PageState) {
     SourceNote(stringResource(R.string.pg_uv_note))
 }
 
-/** Список дней УФ. */
+/** Список дней УФ; когда вся неделя на одной ступени, один вывод и столбики. */
 @Composable
 private fun UvDays(ctx: PageState, dates: List<LocalDate>) {
+    val locale = LocalLocale.current.platformLocale
     val perDay = remember(ctx.forecast, dates) { dates.map { hoursOn(ctx.forecast.hourDetails, it, ctx.zone) } }
     val peaks = perDay.map { UvDay.peak(it)?.value?.roundToInt() }
-    val peakTexts = peaks.map { it?.toString() ?: "–" }
-    val guarded = perDay.map { protectionLength(it) }
-    val peakWords = peaks.map { peak -> peak?.let { stringResource(uvLevelLabel(UvLevel.of(it))) } }
-    val uvHead = stringResource(R.string.pg_week_uv)
-    val protectHead = stringResource(R.string.pg_week_protect)
-    val uvColumn = columnWidth(peakTexts, TextRole.strong(), uvHead, UV_COLUMN)
-    val protectColumn = columnWidth(guarded, TextRole.body(), protectHead, PROTECT_COLUMN)
-    DaysCard(
-        dates = dates,
-        today = ctx.today,
-        selected = ctx.date,
-        onSelect = ctx.onSelect,
-        middleMin = levelWidth(peakWords.filterNotNull()),
-        endWidth = uvColumn + 8.dp + protectColumn,
-        title = stringResource(R.string.pg_days_uv),
-        legend = { WeekHeader("", uvHead, protectHead, uvColumn, protectColumn) },
-        middle = { index, modifier ->
-            val peak = peaks[index]
-            val word = peakWords[index]
-            if (peak != null && word != null) {
-                LevelWord(word, uvColor(peak), modifier)
-            } else {
-                Text("–", style = TextRole.strong(), modifier = modifier, maxLines = 1)
-            }
-        },
-    ) { index ->
-        Text(peakTexts[index], style = TextRole.strong(), modifier = Modifier.width(uvColumn), textAlign = TextAlign.End, maxLines = 1)
-        Text(
-            guarded[index],
-            style = TextRole.body(LocalPogodaPalette.current.ink2),
-            modifier = Modifier.width(protectColumn),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
+    val title = stringResource(R.string.pg_days_uv)
+    val list: @Composable () -> Unit = {
+        val peakTexts = peaks.map { it?.toString() ?: "–" }
+        val guarded = perDay.map { protectionLength(it) }
+        val peakWords = peaks.map { peak -> peak?.let { stringResource(uvLevelLabel(UvLevel.of(it))) } }
+        val uvHead = stringResource(R.string.pg_week_uv)
+        val protectHead = stringResource(R.string.pg_week_protect)
+        val uvColumn = columnWidth(peakTexts, TextRole.strong(), uvHead, UV_COLUMN)
+        val protectColumn = columnWidth(guarded, TextRole.body(), protectHead, PROTECT_COLUMN)
+        DaysCard(
+            dates = dates,
+            today = ctx.today,
+            selected = ctx.date,
+            onSelect = ctx.onSelect,
+            middleMin = levelWidth(peakWords.filterNotNull()),
+            endWidth = uvColumn + 8.dp + protectColumn,
+            title = title,
+            legend = { WeekHeader("", uvHead, protectHead, uvColumn, protectColumn) },
+            middle = { index, modifier ->
+                val peak = peaks[index]
+                val word = peakWords[index]
+                if (peak != null && word != null) {
+                    LevelWord(word, uvColor(peak), modifier)
+                } else {
+                    Text("–", style = TextRole.strong(), modifier = modifier, maxLines = 1)
+                }
+            },
+        ) { index ->
+            Text(peakTexts[index], style = TextRole.strong(), modifier = Modifier.width(uvColumn), textAlign = TextAlign.End, maxLines = 1)
+            Text(
+                guarded[index],
+                style = TextRole.body(LocalPogodaPalette.current.ink2),
+                modifier = Modifier.width(protectColumn),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
+    }
+    val level = wholeWeek(peaks.map { it?.let(UvLevel::of) })
+    if (level == null) {
+        list()
+    } else {
+        val highest = maxOf(1, peaks.maxOf { it ?: 0 }).toFloat()
+        WeekLevelCard(
+            title = title,
+            word = sentenceCase(stringResource(R.string.pg_week_same, continuationCase(stringResource(uvLevelLabel(level)), locale)), locale),
+            wordDot = UvColors[level.ordinal],
+            note = stringResource(
+                if (level == UvLevel.Low) R.string.pg_uv_week_none else R.string.pg_uv_week_need,
+                UvDay.PROTECT_FROM,
+            ),
+            dates = dates,
+            bars = peaks.map { DayLevel(it?.toString() ?: "–", (it ?: 0) / highest) },
+            colors = UvColors[level.ordinal] to UvColors[level.ordinal],
+            today = ctx.today,
+            selected = ctx.date,
+            onSelect = ctx.onSelect,
+            rows = list,
         )
     }
 }

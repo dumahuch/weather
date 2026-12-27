@@ -43,7 +43,6 @@ import kotlin.math.sqrt
 
 /** Цвета (RGB): солнце, луна и свет суток на полосе. Читаемость меток сверяет `SunMoonShapeTest`. */
 internal object SunMoonColors {
-    const val SUN = 0xF2B01E
     const val SUN_ICON = 0x3B2A00
     const val MOON_LINE = 0x8DB4F0
     const val MOON_FILL = 0x2F5FB3

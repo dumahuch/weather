@@ -3,10 +3,7 @@ package io.github.dumahuch.pogodaapp.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import io.github.dumahuch.pogodaapp.ui.metric.BeaufortColors
-import io.github.dumahuch.pogodaapp.ui.metric.RainColors
-import io.github.dumahuch.pogodaapp.ui.metric.rainColors
 import io.github.dumahuch.pogodaapp.ui.pages.AirColors
 import io.github.dumahuch.pogodaapp.ui.pages.UvColors
 import org.junit.Assert.assertEquals
@@ -19,7 +16,7 @@ class DataToneTest {
     /** Карточки, на которых текст тёмный: от светлого неба до самого тёмного, где тёмный текст ещё выбирают. */
     private val dayBackdrops = listOf(0xFFE6EEF6, 0xFFC9DCEA, 0xFF9DBFDD, 0xFF7FB2B8, 0xFF9AA3AB, 0xFFD9B65A, 0xFF8FA9B8).map { Color(it) }
 
-    private val data = RainColors + AirColors + UvColors + BeaufortColors + PASTEL_BLUE + PASTEL_LILAC
+    private val data = AirColors + UvColors + BeaufortColors + PASTEL_BLUE + PASTEL_LILAC
 
     private fun day(sky: Color) = PogodaPalette.Neutral.copy(infoBackdrop = sky)
 
@@ -57,14 +54,6 @@ class DataToneTest {
         for (color in listOf(PASTEL_BLUE, PASTEL_LILAC)) {
             val twin = DataTone.twin(color, Color(0xFF9DBFDD))
             assertTrue("$twin", twin.blue > twin.red && twin.blue > twin.green)
-        }
-    }
-
-    @Test
-    fun strongerRainIsDarkerByDay() {
-        for (sky in dayBackdrops) {
-            val (light, moderate, heavy) = day(sky).rainColors().map { it.luminance() }
-            assertTrue("небо $sky: $light, $moderate, $heavy", light > moderate && moderate > heavy)
         }
     }
 

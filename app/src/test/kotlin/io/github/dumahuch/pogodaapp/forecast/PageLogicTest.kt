@@ -54,6 +54,15 @@ class PageLogicTest {
     }
 
     @Test
+    fun oneConclusionOnlyWhenEveryDayOfTheWeekIsAlike() {
+        assertEquals("низкий", wholeWeek(List(7) { "низкий" }))
+        assertNull(wholeWeek(List(5) { "низкий" }))
+        assertNull(wholeWeek(List(6) { "низкий" } + "умеренный"))
+        assertNull(wholeWeek(List<String?>(6) { "низкий" } + null))
+        assertNull(wholeWeek(emptyList<String>()))
+    }
+
+    @Test
     fun shadowIsNamedInObjectHeights() {
         assertEquals(1.0, shadowHeights(45.0))
         assertEquals(4.0, shadowHeights(14.0))

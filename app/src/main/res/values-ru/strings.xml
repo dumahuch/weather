@@ -774,6 +774,7 @@
         <item>Озон</item>
         <item>Диоксид серы</item>
     </string-array>
+    <string name="pg_peak_worst">Худший час</string>
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Направление</string>
     <string name="pg_wind_note">Сила ветра словами: шкала Бофорта (Met Office). Скорость на высоте 10 м, порывы: самый сильный порыв за час. Стрелка показывает, куда дует ветер. Прогноз: Open-Meteo.</string>
@@ -809,8 +810,14 @@
     <string name="crash_mail">Письмом</string>
 
     <!-- Единый вид, доски 4–7 -->
+    <string name="pg_uv_no_protect_day">Защита не нужна</string>
     <string name="pg_uv_from">защита с %1$d</string>
     <string name="pg_uv_none">нет</string>
+    <string name="pg_days_humidity">Влажность за 7 дней</string>
+    <string name="pg_week_same">Всю неделю %1$s</string>
+    <string name="pg_uv_week_none">Защита не нужна, она начинается с %1$d</string>
+    <string name="pg_uv_week_need">Защита нужна, она начинается с %1$d</string>
+    <string name="pg_humidity_week">Днём, ночью от %1$s до %2$s</string>
     <string name="shadow_length">Длина тени: %1$s высоты предмета</string>
     <string name="moon_visible">Видна с %1$s до %2$s</string>
     <string name="moon_lit">%1$s освещено</string>
