@@ -54,19 +54,20 @@ class WetGlassMapTest {
         assertTrue(wetShare(calm) < wetShare(windy) * 0.3)
         for (row in 0 until windy.rows) for (col in 0 until windy.cols) {
             if (windy.water[row * windy.cols + col].toInt() == 0) continue
-            val k = (row / WetGlassMap.KEY_STEP) * windy.keyCols + col / WetGlassMap.KEY_STEP
-            assertTrue((windy.order[k].toInt() and 0xFF) != 0)
+            assertTrue((windy.order[row * windy.cols + col].toInt() and 0xFF) != 0)
         }
         assertTrue(windy.order.map { it.toInt() and 0xFF }.filter { it != 0 }.toSet().size > 100)
     }
 
     @Test
-    fun everyWetCellHasALifeKey() {
+    fun everyWetCellAndItsDryNeighboursHaveALifeKey() {
+        // Край капли сглаживается на соседние клетки: без ключа там оставались рамочки и уголки невидимых капель.
         val map = WetGlassMap.generate(200.0, 300.0, 0.6)
-        for (row in 0 until map.rows) for (col in 0 until map.cols) {
+        for (row in 1 until map.rows - 1) for (col in 1 until map.cols - 1) {
             if (map.water[row * map.cols + col].toInt() == 0) continue
-            val key = map.keys[(row / WetGlassMap.KEY_STEP) * map.keyCols + col / WetGlassMap.KEY_STEP].toInt() and 0xFF
-            assertTrue("$col,$row", key != 0)
+            for (r in row - 1..row + 1) for (c in col - 1..col + 1) {
+                assertTrue("$c,$r", (map.keys[r * map.cols + c].toInt() and 0xFF) != 0)
+            }
         }
         val keys = map.keys.map { it.toInt() and 0xFF }.filter { it != 0 }.toSet()
         assertTrue(keys.size > 50)
@@ -135,8 +136,8 @@ class WetGlassMapTest {
         val map = WetGlassMap.generate(100.0, 40.0, 0.5)
         assertEquals(250, map.cols)
         assertEquals(100, map.rows)
-        assertEquals(125, map.keyCols)
-        assertEquals(50, map.keyRows)
+        assertEquals(map.water.size, map.keys.size)
+        assertEquals(map.water.size, map.order.size)
         val tiny = WetGlassMap.generate(1.0, 1.0, 0.5)
         assertEquals(tiny.cols * tiny.rows, tiny.water.size)
     }

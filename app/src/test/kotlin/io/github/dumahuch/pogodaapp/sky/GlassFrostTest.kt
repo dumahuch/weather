@@ -11,14 +11,25 @@ import kotlin.math.abs
 class GlassFrostTest {
 
     @Test
-    fun frostStartsAtMinusThreeAtTheEdgesAndCoversTheGlassByMinusTen() {
+    fun frostGrowsFromARimAtMinusThreeToNearlyTheWholeGlassAtMinusFifteen() {
         assertEquals(0.0, GlassFrost.coverage(null), 1e-9)
         assertEquals(0.0, GlassFrost.coverage(2.0), 1e-9)
         assertEquals(0.0, GlassFrost.coverage(-2.9), 1e-9)
-        assertEquals(0.25, GlassFrost.coverage(-3.0), 1e-9)
-        assertEquals(1.0, GlassFrost.coverage(-10.0), 1e-9)
-        assertEquals(1.0, GlassFrost.coverage(-25.0), 1e-9)
-        assertTrue(GlassFrost.coverage(-5.0) < GlassFrost.coverage(-7.0))
+        assertEquals(0.10, GlassFrost.coverage(-3.0), 1e-9)
+        assertEquals(0.50, GlassFrost.coverage(-10.0), 1e-9)
+        assertEquals(0.92, GlassFrost.coverage(-15.0), 1e-9)
+        assertEquals(0.92, GlassFrost.coverage(-25.0), 1e-9)
+        val growing = (3..15).map { GlassFrost.coverage(-it.toDouble()) }
+        assertTrue("$growing", growing.zipWithNext().all { (a, b) -> a < b })
+    }
+
+    @Test
+    fun thePatternIsPalerInTheMiddleTheMoreFrostThereIsAndAtNight() {
+        assertEquals(0.50f, GlassFrost.middle(0.10f, 1f), 1e-6f)
+        assertEquals(0.34f, GlassFrost.middle(0.50f, 1f), 1e-6f)
+        assertEquals(0.26f, GlassFrost.middle(0.92f, 1f), 1e-6f)
+        assertEquals(0.49f, GlassFrost.middle(0.50f, 0f), 1e-6f)
+        assertTrue(GlassFrost.middle(0f, 0f) < 1f)
     }
 
     @Test

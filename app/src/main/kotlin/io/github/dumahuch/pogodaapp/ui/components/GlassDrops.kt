@@ -36,7 +36,10 @@ import java.nio.ByteBuffer
  * верха окна, [widthPx] ширина неба на экране).
  */
 @Stable
-class LensSky(val image: ImageBitmap, val top: Float, val widthPx: Int)
+class LensSky(val image: ImageBitmap, val top: Float, val widthPx: Int) {
+    /** Сколько пикселей экрана занимает одна клетка снимка. */
+    val texelPx: Float get() = widthPx.toFloat() / image.width
+}
 
 /**
  * Дождь на стекле карточек: общие часы осадков [clock] (секунды), сила дождя, ветер [windKmh] (от него, сколько капель
@@ -52,24 +55,31 @@ class RainOnGlass(
     val animate: Boolean,
     val windKmh: Double = 0.0,
     val wetSince: Double = 0.0,
-    /** Морось: мелкий бисер по всему стеклу (капли несёт воздухом, от ветра не зависит), ничего не стекает. */
+    /** Морось: редкий мелкий бисер ([glassBeads]), от ветра не зависит, ничего не стекает. */
     val drizzle: Boolean = false,
 ) {
     /** Где на экране карточки, о которые бьётся дождь с неба ([rainLedge]); через них стекло знает удары и отдаёт воду. */
     val ledges = RainLedges()
 }
 
-/** Капли поверх заливки стекла и под содержимым карточки; без дождя ничего не делает. */
-internal fun Modifier.glassDrops(rain: RainOnGlass?): Modifier = if (rain == null) this else this then GlassDropsElement(rain)
+/**
+ * Капли поверх заливки стекла и под содержимым карточки; без дождя ничего не делает. [flash] вспышка молнии: капли светлеют
+ * вместе с небом. [smoke] светлота текста (0 светлое небо, 1 тёмное), нужна бисеру мороси.
+ */
+internal fun Modifier.glassDrops(rain: RainOnGlass?, flash: State<Float>?, smoke: Float): Modifier = when {
+    rain == null -> this
+    rain.drizzle -> glassBeads(rain, smoke)
+    else -> this then GlassDropsElement(rain, flash)
+}
 
-private class GlassDropsElement(val rain: RainOnGlass) : ModifierNodeElement<GlassDropsNode>() {
-    override fun create() = GlassDropsNode(rain)
+private class GlassDropsElement(val rain: RainOnGlass, val flash: State<Float>?) : ModifierNodeElement<GlassDropsNode>() {
+    override fun create() = GlassDropsNode(rain, flash)
 
-    override fun update(node: GlassDropsNode) = node.update(rain)
+    override fun update(node: GlassDropsNode) = node.update(rain, flash)
 
-    override fun equals(other: Any?): Boolean = other is GlassDropsElement && other.rain === rain
+    override fun equals(other: Any?): Boolean = other is GlassDropsElement && other.rain === rain && other.flash === flash
 
-    override fun hashCode(): Int = System.identityHashCode(rain)
+    override fun hashCode(): Int = System.identityHashCode(rain) * 31 + System.identityHashCode(flash)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "glassDrops"
@@ -111,7 +121,7 @@ private var nextSeed = 1L
  * снимка [LensSky], тёмная кромка и блик. Удары дождя о верхнюю кромку иногда собираются в стекающую каплю, а стёкшая
  * за нижнюю кромку вода уходит в висящие под карточкой капли (через [RainLedges]).
  */
-private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
+private class GlassDropsNode(private var rain: RainOnGlass, private var flash: State<Float>?) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
 
     private val seed = nextSeed++
     private var rootX = 0f
@@ -123,11 +133,12 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
     private val lens = LensSampler()
     private val paint = Paint()
 
-    private data class Key(val widthDp: Float, val heightDp: Float, val strength: Double, val share: Double, val drizzle: Boolean)
+    private data class Key(val widthDp: Float, val heightDp: Float, val strength: Double, val share: Double)
 
-    fun update(rain: RainOnGlass) {
-        if (rain.strength != this.rain.strength || rain.windKmh != this.rain.windKmh || rain.drizzle != this.rain.drizzle) look = null
+    fun update(rain: RainOnGlass, flash: State<Float>?) {
+        if (rain.strength != this.rain.strength || rain.windKmh != this.rain.windKmh) look = null
         this.rain = rain
+        this.flash = flash
         invalidateDraw()
     }
 
@@ -147,15 +158,14 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
     override fun ContentDrawScope.draw() {
         val px = density
         val t = rain.clock.value
-        val share = if (rain.drizzle) 1.0 else WetGlassMap.scatter(rain.windKmh)
-        val current = lookFor(Key(stepped(size.width / px), stepped(size.height / px), rain.strength, share, rain.drizzle), px)
+        val current = lookFor(Key(stepped(size.width / px), stepped(size.height / px), rain.strength, WetGlassMap.scatter(rain.windKmh)), px)
         val sky = rain.lens.value
         if (current != null && sky != null) {
             if (appearFrom.isNaN()) appearFrom = t
             val amount = if (rain.animate) ((t - appearFrom) / APPEAR_SECONDS).coerceIn(0.0, 1.0).toFloat() else 1f
             exchange(current, size.width, size.height)
             val soak = if (rain.animate) ((t - rain.wetSince) / SOAK_SECONDS).coerceIn(0.0, 1.0).toFloat() else 1f
-            current.frame(t, amount, soak)
+            current.frame(t, amount, soak, flash?.value ?: 0f)
             paint.shader = current.shader.also { it.setInputShader("sky", lens.shaderFor(sky, rootX, rootY)) }
             drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
         }
@@ -206,7 +216,6 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
                         key.strength * (if (compact) COMPACT_SHARE else 1.0),
                         seed,
                         key.share,
-                        key.drizzle,
                     )
                 }
                 look = CardWet(key, map, px, compact, seed, animate)
@@ -225,7 +234,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
 
     private inner class CardWet(val key: Key, map: WetMap, private val px: Float, compact: Boolean, seed: Long, animate: Boolean) {
         val shader = RuntimeShader(CARD_WET_AGSL)
-        val runners = WetRunners(map.cols / map.texelsPerDp, map.rows / map.texelsPerDp, key.strength, seed, compact || key.drizzle, map)
+        val runners = WetRunners(map.cols / map.texelsPerDp, map.rows / map.texelsPerDp, key.strength, seed, compact, map)
         private val heads = FloatArray(WetRunners.MAX_RUNNERS * 4)
         private val boxes = FloatArray(WetRunners.MAX_RUNNERS * 4)
         private val points = FloatArray(WetRunners.MAX_RUNNERS * WetRunners.MAX_POINTS * 4)
@@ -234,8 +243,8 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
         init {
             val texelPx = px / map.texelsPerDp.toFloat()
             shader.setInputShader("water", mapShader(alphaBitmap(map.cols, map.rows, map.water), texelPx, linear = true))
-            shader.setInputShader("keys", mapShader(alphaBitmap(map.keyCols, map.keyRows, map.keys), texelPx * WetGlassMap.KEY_STEP, linear = false))
-            shader.setInputShader("order", mapShader(alphaBitmap(map.keyCols, map.keyRows, map.order), texelPx * WetGlassMap.KEY_STEP, linear = false))
+            shader.setInputShader("keys", mapShader(alphaBitmap(map.cols, map.rows, map.keys), texelPx, linear = false))
+            shader.setInputShader("order", mapShader(alphaBitmap(map.cols, map.rows, map.order), texelPx, linear = false))
             shader.setFloatUniform("texel", texelPx)
             shader.setFloatUniform("slopeScale", (WetGlassMap.MAX_HEIGHT_DP * map.texelsPerDp / 2).toFloat())
             shader.setFloatUniform("refraction", REFRACTION_DP * px)
@@ -247,7 +256,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
             upload()
         }
 
-        fun frame(t: Double, amount: Float, soak: Float) {
+        fun frame(t: Double, amount: Float, soak: Float, flash: Float) {
             if (moving) {
                 runners.advance(t)
                 upload()
@@ -255,6 +264,7 @@ private class GlassDropsNode(private var rain: RainOnGlass) : Modifier.Node(), D
             shader.setFloatUniform("time", t.toFloat())
             shader.setFloatUniform("amount", amount)
             shader.setFloatUniform("soak", soak)
+            shader.setFloatUniform("flash", flash)
         }
 
         private fun upload() {

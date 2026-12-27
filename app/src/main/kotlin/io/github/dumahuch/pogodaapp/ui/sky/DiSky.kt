@@ -185,13 +185,20 @@ internal class DiPainter(private val store: DiBitmapStore, private val celestial
         val ridgesStep = if (ridges) still?.ridgesStep(backKey + look.lift) ?: StillGate.Step.Direct else StillGate.Step.Direct
         if (still != null && backStep == StillGate.Step.Record) still.record(still.back, scope, drawBack)
         if (still != null && ridges && ridgesStep == StillGate.Step.Record) still.record(still.ridges, scope, drawRidgesNow)
-        if (still == null || backStep == StillGate.Step.Direct) scope.drawBack() else scope.drawLayer(still.back)
+        // В кадре записи поверх готовой картинки ложится живое небо: стекло карточек видит картинку на кадр позже, чем она
+        // записана ([SkyStill]), и без живого неба под тучами на миг проступал дневной фон (найдено 27.12.2026).
+        if (still != null && backStep != StillGate.Step.Direct) scope.drawLayer(still.back)
+        if (backStep != StillGate.Step.Reuse) scope.drawBack()
         val drawFront: DrawScope.() -> Unit = when {
             !ridges -> noRidges
             still == null || ridgesStep == StillGate.Step.Direct -> drawRidgesNow
             else -> {
                 val ridgesLayer = still.ridges
-                ({ drawLayer(ridgesLayer) })
+                val fresh = ridgesStep == StillGate.Step.Record
+                ({
+                    drawLayer(ridgesLayer)
+                    if (fresh) drawRidgesNow()
+                })
             }
         }
         // Облака и гряды в своём слое. Вуаль поверх облаков красит только их (SrcAtop на прозрачном слое), солнце под ними не задевает.

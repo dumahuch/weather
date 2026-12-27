@@ -85,9 +85,9 @@ internal sealed interface GlyphPart {
         override val bottom get() = dots.maxOf { it.second } + DOT_R
     }
 
-    /** Снежинка-звёздочка: три отрезка через центр под 60°, концы круглые. */
-    data class Star(val x: Float, val y: Float, val r: Float, val thin: Boolean = false) : GlyphPart {
-        val width get() = (if (r > 2f) 1.35f else 1.1f) * (if (thin) THIN_STAR else 1f)
+    /** Снежинка-звёздочка: три отрезка через центр под 60°, концы круглые; [weight] множитель толщины линий. */
+    data class Star(val x: Float, val y: Float, val r: Float, val weight: Float = 1f) : GlyphPart {
+        val width get() = (if (r > 2f) 1.35f else 1.1f) * weight
         override val bottom get() = y + r + width / 2
     }
 
@@ -115,6 +115,8 @@ internal sealed interface GlyphPart {
 
         /** Во сколько раз линии снежинок тоньше в значке 24 dp (решение Димы 26.11.2026: иначе сливаются). */
         const val THIN_STAR = 0.6f
+        /** То же у снежинок рядом с ветром: они мельче, линия чуть тоньше. */
+        const val WINDY_STAR = 0.86f
         const val WIND_WIDTH = 1.45f
         const val FOG_HEIGHT = 2.5f
     }
@@ -132,7 +134,15 @@ internal class GlyphScene(val parts: List<GlyphPart>, val front: CloudPlace?) {
 internal object GlyphScenes {
     private val partlyCloud = CloudPlace(-0.6f, 3.6f, 0.84f)
     private val wetCloud = CloudPlace(0.1f, -2.6f, 0.92f)
-    private val windyWetCloud = CloudPlace(-1.2f, -1.8f, 0.88f)
+    private val windyWetCloud = CloudPlace(1.5f, -3.6f, 0.84f)
+
+    /** Ветер справа под облаком: осадки слева его не касаются (доска 11, принята 23.12.2026). */
+    private val windBesideRain = GlyphPart.Wind(
+        listOf(
+            WindStroke(12.4f, 20.2f, 16.4f, 20.2f, 14.5f, 1.9f, 90f, -245f),
+            WindStroke(11.8f, 21.5f, 19f, 21.5f, 20.7f, 1.7f, -90f, 237f),
+        ),
+    )
 
     /** Значок для «Главной» и уведомления. */
     fun of(icon: HeroIcon): GlyphScene = when (icon) {
@@ -146,8 +156,13 @@ internal object GlyphScenes {
         )
         HeroIcon.RainWind -> GlyphScene(
             listOf(
-                rain(listOf(Column(5.4f, 12.6f, 3), Column(8.6f, 14.4f, 2), Column(11.8f, 12.6f, 3)), WINDY_RAIN_SLANT),
-                wind(5.8f, 3.6f, 0.78f),
+                GlyphPart.Rain(
+                    listOf(
+                        Segment(6.7f, 14.9f, 5.7f, 17f), Segment(4.8f, 19f, 3.9f, 21f),
+                        Segment(10.2f, 14.9f, 9.2f, 17f), Segment(8.3f, 19f, 7.4f, 21f),
+                    ),
+                ),
+                windBesideRain,
             ),
             windyWetCloud,
         )
@@ -155,7 +170,7 @@ internal object GlyphScenes {
         HeroIcon.Drizzle -> GlyphScene(listOf(drops(listOf(6f, 9.6f, 13.2f, 16.8f), listOf(7.8f, 11.4f, 15f))), wetCloud)
         // Морось с ветром: точки слева, справа линии ветра, как у дождя с ветром.
         HeroIcon.DrizzleWind -> GlyphScene(
-            listOf(drops(listOf(2.9f, 6.4f), listOf(4.65f, 8.15f)), wind(5.8f, 3.6f, 0.78f)),
+            listOf(GlyphPart.Drops(listOf(4.4f to 16.4f, 8.2f to 16.4f, 6.3f to 19.9f, 9.6f to 19.9f)), windBesideRain),
             windyWetCloud,
         )
         HeroIcon.Snow -> GlyphScene(
@@ -164,10 +179,10 @@ internal object GlyphScenes {
         )
         HeroIcon.SnowWind -> GlyphScene(
             listOf(
-                GlyphPart.Star(7.4f, 18f, 2.5f),
-                GlyphPart.Star(3.8f, 21.2f, 1.4f),
-                GlyphPart.Star(11f, 21.4f, 1.4f),
-                wind(5.8f, 3.6f, 0.78f),
+                GlyphPart.Star(5.2f, 16.7f, 1.9f, GlyphPart.WINDY_STAR),
+                GlyphPart.Star(8.6f, 20.3f, 1.5f, GlyphPart.WINDY_STAR),
+                GlyphPart.Star(3.6f, 20.9f, 1.2f, GlyphPart.WINDY_STAR),
+                windBesideRain,
             ),
             windyWetCloud,
         )
@@ -209,9 +224,9 @@ internal object GlyphScenes {
      */
     private val COMPACT_SNOW = GlyphScene(
         listOf(
-            GlyphPart.Star(11.4f, 19.5f, 3f, thin = true),
-            GlyphPart.Star(18.8f, 21.3f, 1.9f, thin = true),
-            GlyphPart.Star(5f, 21.3f, 1.9f, thin = true),
+            GlyphPart.Star(11.4f, 19.5f, 3f, GlyphPart.THIN_STAR),
+            GlyphPart.Star(18.8f, 21.3f, 1.9f, GlyphPart.THIN_STAR),
+            GlyphPart.Star(5f, 21.3f, 1.9f, GlyphPart.THIN_STAR),
         ),
         wetCloud,
     )
@@ -262,7 +277,6 @@ internal object GlyphScenes {
     private const val DASH_PERIOD = 3.8f
     private const val RAIN_TOP = 11f
     private const val RAIN_SLANT = 0.25f
-    private const val WINDY_RAIN_SLANT = 0.45f
 
     /** Молния: вершины многоугольника (жёлтая в обоих наборах, решение Димы 07.11.2026). */
     private val BOLT = listOf(13.2f to 10.5f, 8.6f to 17.2f, 11.8f to 17.2f, 10.2f to 23f, 16.2f to 15.2f, 12.9f to 15.2f, 14.8f to 10.5f)

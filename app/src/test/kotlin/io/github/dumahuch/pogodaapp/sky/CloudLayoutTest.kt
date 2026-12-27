@@ -335,4 +335,17 @@ class CloudLayoutTest {
         val list = clouds(Condition.Cloudy)
         assertTrue("верхние плотнее нижних", list.first().alpha >= list.last().alpha)
     }
+
+    /** Дима 23.12.2026: «Влажность 88 %» лежала на тёмной туче среди светлых облаков. */
+    @Test
+    fun aLoneDarkCloudStaysAboveTheCaptions() {
+        for (weather in listOf(SkyWeather.of(Condition.Cloudy), SkyWeather.of(Condition.Rain, 0.1, drizzle = true))) {
+            for (cloud in CloudLayout.of(weather).filter { it.storm }) {
+                val bottom = DiArt.CLOUD_TOP + (cloud.top + cloud.height) / DiArt.SHEET_H * DiArt.CLOUD_HEIGHT
+                assertTrue("$bottom", bottom <= CloudLayout.CAPTIONS_FROM)
+            }
+        }
+        val rain = CloudLayout.of(SkyWeather.of(Condition.Rain, 2.0))
+        assertTrue("в дождь темно всё небо", rain.all { it.storm })
+    }
 }

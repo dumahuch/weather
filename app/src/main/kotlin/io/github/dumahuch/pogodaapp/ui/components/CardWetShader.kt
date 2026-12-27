@@ -5,7 +5,8 @@ package io.github.dumahuch.pogodaapp.ui.components
  * поверхности, по наклону преломление (внутри капли перевёрнутое небо из снимка [sky]), тёмная кромка и блик сверху
  * слева; ключ жизни [keys] решает, когда капля появляется и высыхает, порядок [order] сравнивается с намоканием [soak]
  * (0…1 за полторы минуты дождя): стекло мокнет по одной капле, а не сразу. Стекающие капли и их следы приходят массивами:
- * голова, ломаная следа, рамка. Под следом мелкие капли смыты. Вне капель прозрачно: заливка стекла видна как есть.
+ * голова, ломаная следа, рамка. Под следом мелкие капли смыты. Вспышка молнии [flash] (0…1) высвечивает капли вместе с
+ * небом: иначе они на миг становились чёрными кляксами (доска 11). Вне капель прозрачно: заливка стекла видна как есть.
  */
 internal const val CARD_WET_AGSL = """
 uniform shader water;
@@ -21,12 +22,14 @@ uniform float soak;
 uniform float clearing;
 uniform float px;
 uniform float opacity;
+uniform float flash;
 uniform float4 heads[10];
 uniform float4 boxes[10];
 uniform float4 points[120];
 
 const float MAX_H = 2.0;
 const float TRAIL_H = 0.6;
+const float3 LIGHT = float3(0.62, 0.73, 1.0);
 
 float life(float key, float t) {
     if (key < 0.002 || key > 0.998) return 1.0;
@@ -110,6 +113,8 @@ half4 main(float2 p) {
     float spec = pow(max(dot(n, light), 0.0), 28.0);
     float under = clamp(n.y, 0.0, 1.0);
     half3 col = seen.rgb * (1.0 - 0.5 * rim) * (1.0 - 0.25 * under) + half3(spec * 0.7);
+    float lit = flash * 0.5 * (1.0 - 0.6 * rim) * (1.0 - 0.7 * under);
+    col = half3(1.0 - (1.0 - col) * (1.0 - LIGHT * lit));
     float a = m * opacity;
     return half4(col * a, a);
 }

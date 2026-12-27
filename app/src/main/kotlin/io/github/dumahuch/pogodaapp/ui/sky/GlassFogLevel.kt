@@ -59,7 +59,7 @@ internal fun frostTarget(input: SkyInput?, override: SkyOverride): Float {
     if (input == null) return 0f
     val base = GlassFrost.coverage(override.frostC ?: input.temperatureC)
     val boost = if (base > 0.0 && snowing(input, override)) SNOW_FROST_BOOST else 0.0
-    return (base + boost).coerceAtMost(1.0).toFloat()
+    return (base + boost).coerceAtMost(GlassFrost.FULL).toFloat()
 }
 
 private fun snowing(input: SkyInput?, override: SkyOverride): Boolean = (override.condition ?: input?.condition) == Condition.Snow

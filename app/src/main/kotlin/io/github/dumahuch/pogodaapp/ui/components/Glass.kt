@@ -280,9 +280,9 @@ private fun Modifier.glassFill(shape: Shape, glass: Glass, blur: Boolean, fogPat
         .then(if (lifted) Modifier.border(1.dp, Color.White.copy(alpha = CardLift.RIM_ALPHA), shape) else Modifier)
         .glassFlash(glass.flash)
         .glassFog(glass.fog, palette.glass, fogPatch, glass.rain)
-        .glassFrost(glass.frost, palette.glass, frostPatch)
+        .glassFrost(glass.frost, palette.glass, palette.smoke, frostPatch)
         .glassFlakes(glass.snow)
-        .glassDrops(glass.rain)
+        .glassDrops(glass.rain, glass.flash, palette.smoke)
 }
 
 /**
@@ -352,8 +352,8 @@ fun Modifier.glassButton(shape: Shape, glass: Glass, catchRain: Boolean = true, 
         .background(palette.buttonBackground, shape)
         .glassFlash(glass.flash)
         .glassFog(glass.fog, palette.glass, rain = glass.rain)
-        .glassFrost(glass.frost, palette.glass)
-        .glassDrops(glass.rain)
+        .glassFrost(glass.frost, palette.glass, palette.smoke)
+        .glassDrops(glass.rain, glass.flash, palette.smoke)
         .frostInk(glass.frost, palette.smoke)
 }
 
@@ -382,7 +382,7 @@ fun Modifier.glassWeatherOutside(shape: Shape, glass: Glass): Modifier =
 
 /** Погода внутри стекла: отблеск грозы, туман, иней и капли; ставится после заливки. Палец туман и иней не стирает. */
 fun Modifier.glassWeatherInside(glass: Glass): Modifier =
-    this.glassFlash(glass.flash).glassFog(glass.fog, glass.palette.glass, rain = glass.rain).glassFrost(glass.frost, glass.palette.glass).glassDrops(glass.rain)
+    this.glassFlash(glass.flash).glassFog(glass.fog, glass.palette.glass, rain = glass.rain).glassFrost(glass.frost, glass.palette.glass, glass.palette.smoke).glassDrops(glass.rain, glass.flash, glass.palette.smoke)
         .frostInk(glass.frost, glass.palette.smoke)
 
 /** Только размытый фон карточек, без заливки, тени и кромки: у плоского стекла плашек предупреждений. */

@@ -14,19 +14,42 @@ import kotlin.math.sin
 
 /**
  * Иней на стекле карточек (решение Димы 13.11.2026: «при минусовых температурах от минус трёх всё стекло замерзало»). При −3 °C
- * иней только у краёв, к −10 °C стекло замёрзло целиком. Рисует [io.github.dumahuch.pogodaapp.ui.components.glassFrost].
+ * иней тонкой полосой по краю, к −15 °C почти на всём стекле (доска 10, принята 23.12.2026: раньше стекло замерзало уже к −10 °C
+ * и дальше разницы не было), а в середине узор бледнее ([middle]), чтобы цифры читались. Рисует [io.github.dumahuch.pogodaapp.ui.components.glassFrost].
  */
 internal object GlassFrost {
     const val START_C = -3.0
-    const val FULL_C = -10.0
+    private const val MIDDLE_C = -10.0
+    private const val FULL_C = -15.0
 
-    /** Доля стекла под инеем при −3 °C: только у краёв. */
-    private const val RIM = 0.25
+    /** Доля стекла под инеем при −3, −10 и −15 °C. */
+    private const val RIM = 0.10
+    private const val HALF = 0.50
+    const val FULL = 0.92
 
-    /** Насколько стекло затянуто инеем при температуре воздуха [temperatureC] (0 тепло, 1 замёрзло целиком). */
+    /** Насколько стекло затянуто инеем при температуре воздуха [temperatureC] (0 тепло, [FULL] сильный мороз). */
     fun coverage(temperatureC: Double?): Double {
         if (temperatureC == null || temperatureC > START_C) return 0.0
-        return RIM + (1 - RIM) * smooth(START_C, FULL_C, temperatureC)
+        if (temperatureC >= MIDDLE_C) return lerp(RIM, HALF, (START_C - temperatureC) / (START_C - MIDDLE_C))
+        return lerp(HALF, FULL, ((MIDDLE_C - temperatureC) / (MIDDLE_C - FULL_C)).coerceAtMost(1.0))
+    }
+
+    /** Отсюда (dp от края стекла) узор начинает бледнеть и досюда бледнеет до [middle]. */
+    const val FADE_FROM_DP = 4f
+    const val FADE_TO_DP = 46f
+    private const val MIDDLE_RIM = 0.50
+    private const val MIDDLE_HALF = 0.34
+    private const val MIDDLE_FULL = 0.26
+    private const val MIDDLE_DAY = 0.15
+
+    /**
+     * Яркость узора в середине стекла (1 как у края) при доле инея [level]: чем больше инея, тем он там бледнее. Ночью
+     * ([smoke] 1, светлый текст) бледнее, чем днём ([smoke] 0).
+     */
+    fun middle(level: Float, smoke: Float): Float {
+        val l = level.toDouble().coerceIn(RIM, FULL)
+        val night = if (l <= HALF) lerp(MIDDLE_RIM, MIDDLE_HALF, (l - RIM) / (HALF - RIM)) else lerp(MIDDLE_HALF, MIDDLE_FULL, (l - HALF) / (FULL - HALF))
+        return (night + MIDDLE_DAY * (1 - smoke.coerceIn(0f, 1f))).toFloat()
     }
 
     /** Отогретый пальцем след держится столько секунд и снова замерзает за столько (около минуты в сумме). */

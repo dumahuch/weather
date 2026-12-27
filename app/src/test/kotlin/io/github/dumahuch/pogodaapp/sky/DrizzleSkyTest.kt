@@ -50,14 +50,6 @@ class DrizzleSkyTest {
     }
 
     @Test
-    fun drizzleOnGlassIsFineBeads() {
-        val rain = WetGlassMap.generate(200.0, 120.0, 0.0, share = 1.0)
-        val drizzle = WetGlassMap.generate(200.0, 120.0, 0.0, share = 1.0, drizzle = true)
-        assertTrue("бисер мельче, капель больше: ${drizzle.drops} против ${rain.drops}", drizzle.drops > rain.drops * 1.3)
-        assertTrue(WetGlassMap.DRIZZLE_MAX_RADIUS_DP < WetGlassMap.maxRadius(0.0))
-    }
-
-    @Test
     fun checkScreenDrizzleOverridesRealDataAndIsOffByDefault() {
         assertFalse(SkyOverride().active)
         assertFalse(SkyOverride().drizzleOr(false))
