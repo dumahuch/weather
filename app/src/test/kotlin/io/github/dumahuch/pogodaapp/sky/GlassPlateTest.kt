@@ -9,12 +9,11 @@ import org.junit.Test
 class GlassPlateTest {
 
     @Test
-    fun `secondary text keeps small text contrast on both plates and on their nested surfaces`() {
+    fun `secondary text keeps small text contrast on both plates and on their selected surfaces`() {
         for (dark in listOf(false, true)) {
             val p = GlassPlate.palette(dark)
             val label = if (dark) "тёмная" else "светлая"
             assertTrue("$label: карточки ${p.contrast.cards}", p.contrast.cards >= SkyTheme.TARGET)
-            assertTrue("$label: S2 ${p.contrast.nested}", p.contrast.nested >= SkyTheme.TARGET)
             assertTrue("$label: S3 ${p.contrast.selected}", p.contrast.selected >= SkyTheme.TARGET)
             assertTrue("$label: основной текст ${p.contrast.info}", p.contrast.info >= 7.0)
         }
@@ -41,6 +40,6 @@ class GlassPlateTest {
     fun `selected tab on the light plate is darker than the plate, not white on white`() {
         val light = GlassPlate.palette(dark = false)
         assertEquals(SkyTheme.INK_DARK, light.buttonOn.rgb)
-        assertTrue(GlassPlate.LIGHT_NESTED < GlassPlate.LIGHT_SELECTED)
+        assertTrue(GlassPlate.LIGHT_SELECTED < GlassPlate.LIGHT_SELECTED_LINE)
     }
 }

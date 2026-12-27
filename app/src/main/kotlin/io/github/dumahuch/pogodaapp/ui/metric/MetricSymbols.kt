@@ -33,13 +33,16 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
-import io.github.dumahuch.pogodaapp.ui.DataTone
+import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.PogodaPalette
-import io.github.dumahuch.pogodaapp.ui.dataTone
+import io.github.dumahuch.pogodaapp.ui.drawGlowBar
+import io.github.dumahuch.pogodaapp.ui.drawHalo
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
+import io.github.dumahuch.pogodaapp.ui.hue
+import io.github.dumahuch.pogodaapp.ui.hueEdge
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.goldInk
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -47,15 +50,6 @@ import kotlin.math.sin
  * Рисунки страниц ветра, осадков и влажности (0.8.83, выбор Димы 22.11.2026): компас в духе Apple с выделенным
  * севером, круг суток из столбиков осадков с дугой дня и ночи внутри, полукруг ступеней точки росы.
  */
-
-/** Сила осадков (AMS): слабые, умеренные, сильные. */
-internal val RainColors = listOf(Color(0xFFA9D3F7), Color(0xFF6FA6EE), Color(0xFF4C78E0))
-
-/** Контраст ступеней с карточкой при тёмном тексте: чем сильнее осадки, тем темнее. */
-private val RainContrasts = listOf(DataTone.MARK_CONTRAST, 4.2f, 6f)
-
-/** Цвета силы осадков под нынешнее небо: ночью прежние, днём их тёмные близнецы. */
-internal fun PogodaPalette.rainColors(): List<Color> = RainColors.mapIndexed { i, color -> dataTone(color, RainContrasts[i]) }
 
 /** Ощущение по точке росы (NWS): комфортно, ощутимо влажно, душно; шкала полукруга 0…25 °C. */
 internal val DewColors = listOf(Color(0xFF8CCFE6), Color(0xFFF2D04B), Color(0xFFF29A3E))
@@ -139,12 +133,13 @@ private const val CARDINAL_GAP = 9
 
 /**
  * Круг суток из столбиков осадков (сверху полночь, по часовой), размер задаёт [modifier]: символ карточки «Сегодня»
- * справа от текста. Столбик часа наружу, длина по количеству, цвет по силе; прошедшие часы сплошные, прогноз контуром,
- * выбранный час [selected] шире, и на дуге суток стоит бегунок цвета его столбика с тонкой светлой каймой (Дима 22.11:
- * без белого и без чёрного). В центре время выбранного часа и его осадки. Час выбирает [RainRingPicker] жестом вокруг
- * круга, сам рисунок жестов не ловит. Внутри дуга дня (золотая) и ночи (тёмно-синяя) с плавными рассветом и закатом
- * через [sunriseHour] и [sunsetHour] (доли часа; пусто в полярный день и ночь, тогда дуги нет); светлая кайма вдоль
- * дуги держит её читаемой на тёмном ночном небе.
+ * справа от текста. Столбик часа наружу, длина по количеству, цвет дождя; прошедшие часы сплошные, прогноз контуром,
+ * выбранный час [selected] шире, и на дуге суток стоит бегунок с тонкой светлой каймой (Дима 22.11: без белого и без
+ * чёрного). Самый сильный час подписан у своего столбика (макет «Единый вид», доска 4). В центре время выбранного часа,
+ * под ним его осадки и вероятность. Час выбирает [RainRingPicker] жестом вокруг круга, сам рисунок жестов не ловит.
+ * Внутри дуга дня (золотая) и ночи (тёмно-синяя) с плавными рассветом и закатом через [sunriseHour] и [sunsetHour]
+ * (доли часа; пусто в полярный день и ночь, тогда дуги нет); светлая кайма вдоль дуги держит её читаемой на тёмном
+ * ночном небе.
  */
 @Composable
 internal fun RainRing(
@@ -161,20 +156,26 @@ internal fun RainRing(
 ) {
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
-    val timeStyle = remember(palette) { pogodaText(22f, 500, color = palette.ink, lineHeight = 1f, tabular = true) }
-    val valueStyle = remember(palette) { pogodaText(13f, 600, color = palette.ink2, lineHeight = 1f, tabular = true) }
-    val rainColors = remember(palette) { palette.rainColors() }
+    val timeStyle = remember(palette) { pogodaText(16f, 600, color = palette.ink, lineHeight = 1f, tabular = true) }
+    val valueStyle = remember(palette) { pogodaText(12f, 500, color = palette.ink2, lineHeight = 1f, tabular = true) }
+    val labelStyle = remember(palette) { pogodaText(12f, 600, color = palette.ink, lineHeight = 1f, tabular = true) }
+    val hue = palette.hue(DataHue.Rain)
+    val edge = palette.hueEdge(hue)
     val selectedValue = values.getOrNull(selected) ?: 0.0
     val amount = if (selectedValue > 0) "${valueText(selectedValue)} $unit" else dryText
-    val description = "${hourClockText(selected)}, $amount" + (chanceText?.let { ", $it" } ?: "")
+    val info = listOfNotNull(amount, chanceText).joinToString(", ")
+    val strongest = values.indices.filter { (values[it] ?: 0.0) > 0 }.maxByOrNull { values[it]!! }
+    val strongestText = strongest?.let { "${valueText(values[it]!!)} $unit" }
+    val description = "${hourClockText(selected)}, $info"
     Canvas(modifier.semantics { contentDescription = description }) {
         val c = center
-        val k = this.size.minDimension / 120f
+        val k = this.size.minDimension / RING_SIDE
         val inner = RING_INNER * k
         val longest = RING_LONGEST * k
         if (sunriseHour != null && sunsetHour != null) dayArc(c, RING_ARC_RADIUS * k, RING_ARC_WIDTH * k, sunriseHour, sunsetHour)
         val max = maxOf(MIN_RING_MM, values.filterNotNull().maxOrNull() ?: 0.0)
         val line = 1.5f * k
+        fun length(value: Double) = maxOf(3f * k, (value / max).toFloat() * longest)
         values.forEachIndexed { h, v ->
             val value = v ?: 0.0
             val angle = (h + 0.5f) * DEGREES_PER_HOUR
@@ -183,40 +184,52 @@ internal fun RainRing(
                 if (value <= 0) {
                     drawCircle(palette.ink.copy(alpha = 0.28f), (if (h == selected) 1.5f else 0.9f) * k, Offset(c.x, c.y - inner))
                 } else {
-                    val len = maxOf(3f * k, (value / max).toFloat() * longest)
-                    val color = rainColors[rainLevel(value)]
+                    val len = length(value)
+                    val at = Offset(c.x - w / 2, c.y - inner - len)
                     if (nowIndex != null && h > nowIndex) {
                         drawRoundRect(
-                            color,
-                            Offset(c.x - w / 2 + line / 2, c.y - inner - len + line / 2),
+                            hue.to,
+                            Offset(at.x + line / 2, at.y + line / 2),
                             Size(w - line, (len - line).coerceAtLeast(line)),
                             CornerRadius(w / 2 - line / 2),
                             style = Stroke(line),
                         )
                     } else {
-                        drawRoundRect(color, Offset(c.x - w / 2, c.y - inner - len), Size(w, len), CornerRadius(w / 2))
+                        val brush = Brush.verticalGradient(listOf(hue.from, hue.to), startY = at.y, endY = c.y - inner)
+                        drawGlowBar(brush, hue.from, edge, at, Size(w, len))
                     }
                 }
             }
         }
         val slider = ringPoint(c, RING_ARC_RADIUS * k, (selected + 0.5f) * DEGREES_PER_HOUR)
-        drawCircle(if (selectedValue > 0) rainColors[rainLevel(selectedValue)] else DryTone, SLIDER_RADIUS * k, slider)
+        val sliderColor = if (selectedValue > 0) hue.from else DryTone
+        drawHalo(slider, sliderColor, SLIDER_RADIUS * 2.2f * k)
+        drawCircle(sliderColor, SLIDER_RADIUS * k, slider)
         drawCircle(SliderEdge, SLIDER_RADIUS * k, slider, style = Stroke(SLIDER_EDGE * k))
-        // Шрифт в dp, как само кольцо: при крупном шрифте системы текст вылезал за круг (то же значение есть на плитках).
-        val small = valueStyle.copy(fontSize = valueStyle.fontSize.value.dp.toSp())
-        val time = measurer.measure(hourClockText(selected), timeStyle.copy(fontSize = timeStyle.fontSize.value.dp.toSp()))
-        val main = measurer.measure(amount, small)
-        // Вероятность часа под значением (Дима 22.11: отдельный график по часам убран, вероятность переехала в круг).
-        val chance = chanceText?.let { measurer.measure(it, small) }
-        val gap = 6.dp.toPx()
-        val total = time.size.height + gap + main.size.height + (chance?.let { it.size.height + gap / 2 } ?: 0f)
-        var y = c.y - total / 2
+        // Шрифт в dp, как само кольцо: при крупном шрифте системы текст вылезал за круг (то же значение есть в карточке).
+        fun inDp(style: TextStyle) = style.copy(fontSize = style.fontSize.value.dp.toSp())
+        val time = measurer.measure(hourClockText(selected), inDp(timeStyle))
+        // Количество и вероятность в одну строку, пока она входит внутрь дуги; иначе двумя.
+        val inside = 2 * (RING_ARC_RADIUS - RING_ARC_WIDTH) * k * RING_TEXT_SHARE
+        val oneLine = measurer.measure(info, inDp(valueStyle))
+        val lines = if (oneLine.size.width <= inside) listOf(oneLine) else listOfNotNull(amount, chanceText).map { measurer.measure(it, inDp(valueStyle)) }
+        val gap = 4.dp.toPx()
+        var y = c.y - (time.size.height + gap + lines.sumOf { it.size.height }) / 2
         drawText(time, topLeft = Offset(c.x - time.size.width / 2f, y))
         y += time.size.height + gap
-        drawText(main, topLeft = Offset(c.x - main.size.width / 2f, y))
-        if (chance != null) {
-            y += main.size.height + gap / 2
-            drawText(chance, topLeft = Offset(c.x - chance.size.width / 2f, y))
+        lines.forEach {
+            drawText(it, topLeft = Offset(c.x - it.size.width / 2f, y))
+            y += it.size.height
+        }
+        if (strongest != null && strongestText != null) {
+            val text = measurer.measure(strongestText, inDp(labelStyle))
+            val angle = (strongest + 0.5f) * DEGREES_PER_HOUR
+            val end = ringPoint(c, inner + length(values[strongest]!!) + LABEL_GAP * k, angle)
+            // Сбоку от круга подписи не хватает места по ширине: она встаёт выше конца столбика.
+            val side = abs(sin(Math.toRadians(angle.toDouble()))).toFloat()
+            val left = (end.x - text.size.width / 2f).coerceIn(0f, maxOf(0f, size.width - text.size.width))
+            val top = (end.y - text.size.height / 2f - side * side * text.size.height).coerceIn(0f, size.height - text.size.height)
+            drawText(text, topLeft = Offset(left, top))
         }
     }
 }
@@ -224,7 +237,13 @@ internal fun RainRing(
 internal const val HOURS = 24
 internal const val DEGREES_PER_HOUR = 15f
 
-/** Размеры круга в долях k (одна k = 1/120 стороны): дуга суток, внутренний край и наибольшая длина столбиков. */
+/** Размеры круга в долях k (одна k = 1/[RING_SIDE] стороны): дуга суток, внутренний край и наибольшая длина столбиков;
+ * по краям остаётся поле под подпись самого сильного часа. */
+private const val RING_SIDE = 140f
+private const val LABEL_GAP = 7f
+
+/** Какую долю поперечника дуги может занять строка в центре. */
+private const val RING_TEXT_SHARE = 0.92f
 private const val RING_ARC_RADIUS = 39f
 private const val RING_ARC_WIDTH = 3.4f
 private const val RING_INNER = 45f
@@ -298,17 +317,19 @@ internal fun Windmill(speedKmh: Int?, size: Dp, modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween((period * 1000).toInt(), easing = LinearEasing), RepeatMode.Restart),
         label = "windmillTurn",
     )
-    val ink = palette.ink
+    val tower = palette.ink.copy(alpha = 0.38f)
+    val hubColor = palette.ink
+    val hue = palette.hue(DataHue.Wind)
     Box(modifier.size(size).semantics { contentDescription = speedKmh?.toString() ?: "" }) {
         Canvas(Modifier.matchParentSize()) {
             val k = this.size.minDimension / 100f
-            val tower = Path().apply {
-                moveTo(47f * k, 96f * k)
-                lineTo(50f * k, 48f * k)
-                lineTo(53f * k, 96f * k)
+            val mast = Path().apply {
+                moveTo(46f * k, 96f * k)
+                lineTo(50f * k, 46f * k)
+                lineTo(54f * k, 96f * k)
                 close()
             }
-            drawPath(tower, ink)
+            drawPath(mast, tower)
         }
         Canvas(
             Modifier
@@ -326,8 +347,14 @@ internal fun Windmill(speedKmh: Int?, size: Dp, modifier: Modifier = Modifier) {
                 cubicTo(53f * k, 14f * k, 54f * k, 30f * k, hub.x, hub.y)
                 close()
             }
-            for (i in 0 until 3) rotate(i * 120f + 20f, hub) { drawPath(blade, ink) }
-            drawCircle(ink, 4.5f * k, hub)
+            val paint = Brush.linearGradient(listOf(hue.from, hue.to), start = hub, end = Offset(hub.x, 4f * k))
+            for (i in 0 until 3) {
+                rotate(i * 120f + 20f, hub) {
+                    drawPath(blade, paint)
+                    drawPath(blade, hue.to, style = Stroke(0.8f * k))
+                }
+            }
+            drawCircle(hubColor, 4.5f * k, hub)
         }
     }
 }

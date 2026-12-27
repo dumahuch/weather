@@ -12,7 +12,6 @@ internal object GlassPlate {
     val DARK = Rgb(23.0, 30.0, 48.0)
 
     /** Вложенная поверхность, выбранное и его кромка на светлой плите: вуаль цвета текста (белая на белом не видна). */
-    const val LIGHT_NESTED = 0.06
     const val LIGHT_SELECTED = 0.10
     const val LIGHT_SELECTED_LINE = 0.20
 
@@ -53,15 +52,12 @@ internal object GlassPlate {
                 alerts = readable,
                 buttons = readable,
                 info = contrast(plate, ink),
-                nested = onSurface(plate, ink, dark, nested(dark)),
                 selected = onSurface(plate, ink, dark, selected(dark)),
             ),
         )
     }
 
-    /** Вложенная поверхность на плите: на тёмной белая вуаль (как у стекла ночью), на светлой вуаль цвета текста. */
-    fun nested(dark: Boolean): Double = if (dark) SurfaceVeil.nested(1.0) else LIGHT_NESTED
-
+    /** Выбранная поверхность на плите: на тёмной белая вуаль (как у стекла ночью), на светлой вуаль цвета текста. */
     fun selected(dark: Boolean): Double = if (dark) SurfaceVeil.selected(1.0) else LIGHT_SELECTED
 
     /** Контраст вторичного текста на поверхности с вуалью [veil] поверх плиты. */

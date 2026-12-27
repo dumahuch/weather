@@ -26,10 +26,8 @@ class PageLogicTest {
     }
 
     @Test
-    fun pressureExtremesAndNoon() {
+    fun pressureAtNoon() {
         val hours = pressure(*DoubleArray(24) { 1010.0 + it })
-        assertEquals(TimedValue(1033.0, at(23)), PressureDay.highest(hours))
-        assertEquals(TimedValue(1010.0, at(0)), PressureDay.lowest(hours))
         assertEquals(1022.0, PressureDay.noon(hours, ZoneOffset.UTC)!!, 0.0)
     }
 
@@ -53,5 +51,24 @@ class PageLogicTest {
         assertEquals(at(23), AirDay.worstHour(hours, date, ZoneOffset.UTC)?.time)
         assertEquals(listOf(date), AirDay.dates(hours, ZoneOffset.UTC, date))
         assertEquals(Pollutant.O3, AirDay.main(mapOf(Pollutant.Pm25 to 0.7, Pollutant.O3 to 0.9)))
+    }
+
+    @Test
+    fun oneConclusionOnlyWhenEveryDayOfTheWeekIsAlike() {
+        assertEquals("низкий", wholeWeek(List(7) { "низкий" }))
+        assertNull(wholeWeek(List(5) { "низкий" }))
+        assertNull(wholeWeek(List(6) { "низкий" } + "умеренный"))
+        assertNull(wholeWeek(List<String?>(6) { "низкий" } + null))
+        assertNull(wholeWeek(emptyList<String>()))
+    }
+
+    @Test
+    fun shadowIsNamedInObjectHeights() {
+        assertEquals(1.0, shadowHeights(45.0))
+        assertEquals(4.0, shadowHeights(14.0))
+        assertEquals(3.1, shadowHeights(18.0))
+        assertEquals(19.0, shadowHeights(3.0))
+        assertNull(shadowHeights(0.5))
+        assertNull(shadowHeights(-5.0))
     }
 }

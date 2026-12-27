@@ -29,12 +29,6 @@ object PressureDay {
         }
     }
 
-    fun highest(hours: List<HourDetails>): TimedValue? =
-        hours.filter { it.pressureHpa != null }.maxByOrNull { it.pressureHpa!! }?.let { TimedValue(it.pressureHpa!!, it.time) }
-
-    fun lowest(hours: List<HourDetails>): TimedValue? =
-        hours.filter { it.pressureHpa != null }.minByOrNull { it.pressureHpa!! }?.let { TimedValue(it.pressureHpa!!, it.time) }
-
     /** Давление в полдень (или в ближайший к нему час с данными). */
     fun noon(hours: List<HourDetails>, zone: ZoneId): Double? =
         hours.filter { it.pressureHpa != null }.minByOrNull { Math.abs(it.time.atZone(zone).hour - 12) }?.pressureHpa
@@ -56,6 +50,26 @@ object UvDay {
 
     fun peak(hours: List<HourDetails>): TimedValue? =
         hours.filter { it.uvIndex != null }.maxByOrNull { it.uvIndex!! }?.let { TimedValue(it.uvIndex!!, it.time) }
+}
+
+/** Меньше дней «всю неделю» сказать нельзя. */
+private const val WEEK_MIN_DAYS = 6
+
+/** Ступень, на которой вся неделя: одна и та же во все дни и дней не меньше шести; иначе null. */
+fun <T : Any> wholeWeek(levels: List<T?>): T? =
+    levels.firstOrNull()?.takeIf { first -> levels.size >= WEEK_MIN_DAYS && levels.all { it == first } }
+
+/** Ниже этой высоты Солнца (градусы) тень слишком длинная, чтобы называть её. */
+private const val SHADOW_FROM_DEGREES = 1.0
+
+/**
+ * Во сколько раз тень длиннее предмета при высоте Солнца [elevation] градусов: до десяти с десятыми, дальше целым.
+ * Null, когда Солнце у самого горизонта или под ним.
+ */
+fun shadowHeights(elevation: Double): Double? {
+    if (elevation < SHADOW_FROM_DEGREES) return null
+    val ratio = 1.0 / kotlin.math.tan(Math.toRadians(elevation))
+    return if (ratio >= 10) Math.round(ratio).toDouble() else Math.round(ratio * 10) / 10.0
 }
 
 /** Вещества воздуха и нормы ВОЗ 2021 (средние за сутки, у озона за 8 часов), мкг/м³. */

@@ -1,23 +1,15 @@
 package io.github.dumahuch.pogodaapp.ui.metric
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -34,73 +26,22 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
+import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.Radius
-import io.github.dumahuch.pogodaapp.ui.components.FitText
-import io.github.dumahuch.pogodaapp.ui.largeFont
-import io.github.dumahuch.pogodaapp.ui.pogodaText
-import io.github.dumahuch.pogodaapp.ui.surfaceNested
+import io.github.dumahuch.pogodaapp.ui.TextRole
+import io.github.dumahuch.pogodaapp.ui.drawHalo
+import io.github.dumahuch.pogodaapp.ui.hue
 
 /*
- * Общие части страниц подробностей (0.8.72, макет https://claude.ai/artifact/JctK99dLV2y258xD3xHbSb). Принцип Димы:
- * у каждой карточки своё оформление под вопрос, на который она отвечает; пустые места заняты рисунком или сведениями;
- * у каждого графика легенда с образцом цвета, как в обычных таблицах.
+ * Общие части страниц ветра, осадков и влажности: форма карточки, стрелка ветра, шкалы Бофорта и видимости.
  */
 
 internal val CardShape = RoundedCornerShape(24.dp)
-
-/** Плитка сведений: подпись, значение, пояснение. */
-internal class TileText(val label: String, val value: String, val note: String?)
-
-/** Две плитки рядом вместо длинных строк «подпись … значение». */
-@Composable
-internal fun TwoTiles(left: TileText, right: TileText, modifier: Modifier = Modifier) = TileRow(listOf(left, right), modifier)
-
-/**
- * Ряд плиток одной ширины. Плитки встают друг под другом при крупном шрифте и когда значение или слово не помещается в
- * свою долю ширины: на узком окне «8 Std. 15 Min.» и «9:00–17:00» обрезались (26.12.2026).
- */
-@Composable
-internal fun TileRow(tiles: List<TileText>, modifier: Modifier = Modifier) = BoxWithConstraints(modifier.fillMaxWidth()) {
-    val share = (maxWidth - TILE_GAP * (tiles.size - 1)) / tiles.size - TILE_SIDE * 2
-    val palette = LocalPogodaPalette.current
-    val words = tiles.flatMap { listOfNotNull(it.label, it.note) }
-    val fits = widestText(tiles.map { it.value }, pogodaText(18f, 600, tabular = true)) <= share &&
-        longestWord(words, pogodaText(11.5f, 600, color = palette.ink2)) <= share
-    if (largeFont() || !fits) {
-        Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-            tiles.forEach { Tile(it, Modifier.fillMaxWidth()) }
-        }
-    } else {
-        // Плитки ряда одной высоты: у соседней пояснение может занять вторую строку.
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-            tiles.forEach { Tile(it, Modifier.weight(1f).fillMaxHeight()) }
-        }
-    }
-}
-
-private val TILE_GAP = 8.dp
-private val TILE_SIDE = 12.dp
-
-@Composable
-private fun Tile(tile: TileText, modifier: Modifier) {
-    val palette = LocalPogodaPalette.current
-    Column(
-        modifier
-            .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
-            .padding(horizontal = TILE_SIDE, vertical = 8.dp)
-            .semantics(mergeDescendants = true) {},
-    ) {
-        // Подпись и пояснение не обрезаются: на узкой плитке переносятся («Mäßig hoch über dem Horizont»).
-        Text(tile.label, style = pogodaText(11.5f, 600, color = palette.ink2))
-        FitText(tile.value, style = pogodaText(18f, 600, tabular = true), maxLines = 1)
-        tile.note?.let { Text(it, style = pogodaText(11.5f, 500, color = palette.ink2)) }
-    }
-}
 
 /**
  * Стрелка ветра со стороной [side] в центре области рисования: показывает, куда дует (направление «откуда» плюс 180°),
@@ -125,82 +66,89 @@ internal fun WindArrow(fromDegrees: Int, size: Dp, color: Color, modifier: Modif
     Canvas(modifier.size(size)) { drawWindArrow(fromDegrees, color, this.size.minDimension) }
 }
 
+/** Ступени Бофорта 0…12 от бирюзового спокойного к тёмно-красному урагану (макет «Единый вид», доска 4). */
+internal val BeaufortColors = listOf(
+    0xFF2B8FA3, 0xFF2B8FA3, 0xFF2B8FA3, 0xFF2F8C98, 0xFF4F8F7E, 0xFF7F9360, 0xFFB3963F,
+    0xFFE08F33, 0xFFEC7A36, 0xFFE5524A, 0xFFD4413F, 0xFFB83040, 0xFF9A2A4A,
+).map { Color(it) }
+
 /**
- * Шкала Бофорта из 13 ступеней от штиля до урагана, название слева над полоской, от холодного цвета к тёплому: закрашено до ступени порывов,
- * сплошной треугольник над ступенью «сейчас», контурный над ступенью порывов. Подписи концов и легенда ниже.
+ * Две подписи над шкалой с серединами [first] и [second] (первая левее) и ширинами: не налезают друг на друга и не
+ * выходят за край [total]. Возвращает левые края.
+ */
+internal fun separateLabels(first: Float, firstWidth: Float, second: Float, secondWidth: Float, gap: Float, total: Float): Pair<Float, Float> {
+    var left = (first - firstWidth / 2).coerceIn(0f, maxOf(0f, total - firstWidth))
+    var right = (second - secondWidth / 2).coerceIn(0f, maxOf(0f, total - secondWidth))
+    if (right < left + firstWidth + gap) {
+        right = minOf(left + firstWidth + gap, maxOf(0f, total - secondWidth))
+        left = minOf(left, maxOf(0f, right - gap - firstWidth))
+    }
+    return left to right
+}
+
+/**
+ * Шкала Бофорта из 13 ступеней от штиля до урагана: название слева над полоской, закрашено до ступени «сейчас»,
+ * дальше бледно. «Сейчас» белым кругом с цветом ступени, порывы кольцом, подписи над ними; концы шкалы подписаны ниже.
  */
 @Composable
 internal fun BeaufortScale(step: Int, gustStep: Int?, nowLabel: String) {
     val palette = LocalPogodaPalette.current
-    val top = gustStep ?: step
+    val gust = gustStep?.takeIf { it != step }
     // Для чтения с экрана: где стоит метка «сейчас» и порывы (на полоске это видно только глазами).
     val names = stringArrayResource(R.array.beaufort_names)
     val gusts = stringResource(R.string.metric_marker_gusts)
     val description = buildString {
         append(stringResource(R.string.metric_beaufort)).append(": ").append(nowLabel).append(' ').append(step).append(", ").append(names.getOrElse(step) { "" })
-        if (gustStep != null && gustStep != step) append("; ").append(gusts).append(' ').append(gustStep).append(", ").append(names.getOrElse(gustStep) { "" })
+        if (gust != null) append("; ").append(gusts).append(' ').append(gust).append(", ").append(names.getOrElse(gust) { "" })
     }
+    val measurer = rememberTextMeasurer()
+    val nowStyle = TextRole.captionStrong(palette.ink)
+    val gustStyle = TextRole.caption(palette.ink2)
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
-        Text(stringResource(R.string.metric_beaufort), style = pogodaText(11.5f, 600, color = palette.ink2))
-        Canvas(Modifier.fillMaxWidth().height(26.dp)) {
+        Text(stringResource(R.string.metric_beaufort), style = TextRole.cardTitle(palette.ink2))
+        Canvas(Modifier.fillMaxWidth().height(34.dp)) {
             val gap = 2.dp.toPx()
-            val segment = size.width / BEAUFORT_STEPS
-            val barTop = 12.dp.toPx()
-            for (i in 0 until BEAUFORT_STEPS) {
-                val tone = lerp(palette.accent, palette.warning, i / (BEAUFORT_STEPS - 1f))
-                drawRoundRect(
-                    tone.copy(alpha = if (i <= top) 0.9f else 0.22f),
-                    Offset(i * segment + gap / 2, barTop),
-                    Size(segment - gap, 9.dp.toPx()),
-                    CornerRadius(3.dp.toPx()),
-                )
+            val segment = size.width / BeaufortColors.size
+            val barTop = size.height - 12.dp.toPx()
+            val thick = 7.dp.toPx()
+            BeaufortColors.forEachIndexed { i, color ->
+                val at = Offset(i * segment + gap / 2, barTop)
+                drawRoundRect(color.copy(alpha = if (i <= step) 1f else 0.38f), at, Size(segment - gap, thick), CornerRadius(thick / 2))
             }
-            drawMarker((step + 0.5f) * segment, palette.ink, filled = true)
-            if (gustStep != null && gustStep != step) drawMarker((gustStep + 0.5f) * segment, palette.ink, filled = false)
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            Text(stringResource(R.string.metric_calm), style = pogodaText(11f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.metric_hurricane), style = pogodaText(11f, 600, color = palette.ink2))
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            MarkerLegend(filled = true, text = nowLabel)
-            if (gustStep != null && gustStep != step) {
-                Box(Modifier.width(12.dp))
-                MarkerLegend(filled = false, text = stringResource(R.string.metric_marker_gusts))
+            val middle = barTop + thick / 2
+            val now = Offset((step + 0.5f) * segment, middle)
+            drawHalo(now, BeaufortColors[step], 14.dp.toPx())
+            drawCircle(Color.White, 7.dp.toPx(), now)
+            drawCircle(BeaufortColors[step], 4.5.dp.toPx(), now)
+            val nowText = measurer.measure(nowLabel, nowStyle)
+            if (gust == null) {
+                drawText(nowText, topLeft = Offset((now.x - nowText.size.width / 2).coerceIn(0f, size.width - nowText.size.width), 0f))
+            } else {
+                val at = Offset((gust + 0.5f) * segment, middle)
+                drawCircle(palette.ink, 5.dp.toPx(), at, style = Stroke(1.8.dp.toPx()))
+                val gustText = measurer.measure(gusts, gustStyle)
+                val (left, right) = if (now.x <= at.x) {
+                    separateLabels(now.x, nowText.size.width.toFloat(), at.x, gustText.size.width.toFloat(), 6.dp.toPx(), size.width)
+                } else {
+                    separateLabels(at.x, gustText.size.width.toFloat(), now.x, nowText.size.width.toFloat(), 6.dp.toPx(), size.width)
+                        .let { it.second to it.first }
+                }
+                drawText(nowText, topLeft = Offset(left, 0f))
+                drawText(gustText, topLeft = Offset(right, 0f))
             }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            Text(stringResource(R.string.metric_calm), style = TextRole.caption(palette.ink2), modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.metric_hurricane), style = TextRole.caption(palette.ink2))
         }
     }
 }
 
-private const val BEAUFORT_STEPS = 13
-
-/** Треугольник над ступенью: сплошной «сейчас», контурный «порывы» (Дима 01.12: круги выглядели нелепо). */
-private fun DrawScope.drawMarker(x: Float, color: Color, filled: Boolean) {
-    val half = 5.dp.toPx()
-    val path = Path().apply {
-        moveTo(x - half, 1.dp.toPx())
-        lineTo(x + half, 1.dp.toPx())
-        lineTo(x, 9.dp.toPx())
-        close()
-    }
-    if (filled) drawPath(path, color) else drawPath(path, color, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
-}
-
-@Composable
-private fun MarkerLegend(filled: Boolean, text: String) {
-    val palette = LocalPogodaPalette.current
-    Canvas(Modifier.size(width = 10.dp, height = 10.dp)) { drawMarker(size.width / 2, palette.ink, filled) }
-    Text(
-        text,
-        style = pogodaText(11f, if (filled) 700 else 600, color = if (filled) palette.ink else palette.ink2),
-        modifier = Modifier.padding(start = 4.dp),
-    )
-}
-
-/** Шкала видимости из шести ступеней Met Office, точка на нынешней; подписи концов ниже. */
+/** Шкала видимости из шести ступеней Met Office, точка на нынешней; подписи концов ниже. Цвет влажности переходом. */
 @Composable
 internal fun VisibilityScale(level: Int, levels: Int) {
     val palette = LocalPogodaPalette.current
+    val hue = palette.hue(DataHue.Humidity)
     // Для чтения с экрана: номер ступени (слово и расстояние стоят в тексте над шкалой).
     val description = stringResource(R.string.a11y_scale_step, level + 1, levels)
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
@@ -209,19 +157,23 @@ internal fun VisibilityScale(level: Int, levels: Int) {
             val segment = size.width / levels
             val y = size.height / 2
             for (i in 0 until levels) {
-                val alpha = if (i <= level) 0.3f + 0.6f * i / (levels - 1) else 0.14f
+                val color = lerp(hue.from, hue.to, i / (levels - 1f))
                 drawRoundRect(
-                    palette.accent.copy(alpha = alpha),
+                    color.copy(alpha = if (i <= level) 1f else 0.3f),
                     Offset(i * segment + gap / 2, y - 4.dp.toPx()),
                     Size(segment - gap, 8.dp.toPx()),
-                    CornerRadius(3.dp.toPx()),
+                    CornerRadius(4.dp.toPx()),
                 )
             }
-            drawCircle(palette.ink, 6.dp.toPx(), Offset((level + 0.5f) * segment, y))
+            val at = Offset((level + 0.5f) * segment, y)
+            val color = lerp(hue.from, hue.to, level / (levels - 1f))
+            drawHalo(at, color, 12.dp.toPx())
+            drawCircle(Color.White, 6.5.dp.toPx(), at)
+            drawCircle(color, 4.dp.toPx(), at)
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            Text(stringResource(R.string.metric_vis_fog), style = pogodaText(11f, 600, color = palette.ink2), modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.metric_vis_far), style = pogodaText(11f, 600, color = palette.ink2))
+            Text(stringResource(R.string.metric_vis_fog), style = TextRole.caption(palette.ink2), modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.metric_vis_far), style = TextRole.caption(palette.ink2))
         }
     }
 }

@@ -34,12 +34,9 @@ class SunMoonShapeTest {
 
     @Test
     fun markerIconsReadOnTheirFill() {
-        val sun = contrast(Rgb.hex(SunMoonColors.SUN_ICON), Rgb.hex(SunMoonColors.SUN))
         val moon = contrast(Rgb.hex(SunMoonColors.MOON_ICON), Rgb.hex(SunMoonColors.MOON_FILL))
-        assertTrue("солнце $sun", sun >= 4.5)
         assertTrue("луна $moon", moon >= 4.5)
         // Метка в белом ободке отличается от него.
-        assertTrue(contrast(Rgb.hex(SunMoonColors.SUN), Rgb.White) >= 1.5)
         assertTrue(contrast(Rgb.hex(SunMoonColors.MOON_FILL), Rgb.White) >= 3.0)
     }
 

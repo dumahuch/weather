@@ -5,7 +5,6 @@ import io.github.dumahuch.pogodaapp.settings.CardFill
 import io.github.dumahuch.pogodaapp.sky.GlassFloors
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.mixWith
-import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,12 +46,11 @@ class CardFillTest {
     }
 
     @Test
-    fun nestedSurfacesOnTheLightPlateAreTintedWithInkNotWhite() {
+    fun selectedSurfaceOnTheLightPlateIsTintedWithInkNotWhite() {
         val light = sky.forCards(CardFill.SolidLight)
-        assertEquals(light.ink.copy(alpha = light.surfaceNested().alpha), light.surfaceNested())
-        assertTrue(light.surfaceSelected().alpha > light.surfaceNested().alpha)
+        assertEquals(light.ink.copy(alpha = light.surfaceSelected().alpha), light.surfaceSelected())
         val dark = sky.forCards(CardFill.SolidDark)
-        assertEquals(Color.White.copy(alpha = dark.surfaceNested().alpha), dark.surfaceNested())
+        assertEquals(Color.White.copy(alpha = dark.surfaceSelected().alpha), dark.surfaceSelected())
     }
 
     @Test

@@ -24,7 +24,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.booleanResource
@@ -34,6 +34,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
+import androidx.compose.ui.graphics.Brush
+import io.github.dumahuch.pogodaapp.forecast.MIN_NOTICEABLE_MM
+import io.github.dumahuch.pogodaapp.ui.DataHue
+import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
+import io.github.dumahuch.pogodaapp.ui.drawGlowBar
+import io.github.dumahuch.pogodaapp.ui.hue
+import io.github.dumahuch.pogodaapp.ui.hueEdge
+import io.github.dumahuch.pogodaapp.ui.metric.BeaufortColors
+import io.github.dumahuch.pogodaapp.ui.metric.Windmill
+import io.github.dumahuch.pogodaapp.ui.metric.dayBarsDescription
+import io.github.dumahuch.pogodaapp.ui.pages.DayBars
+import io.github.dumahuch.pogodaapp.ui.pages.SparkLine
+import io.github.dumahuch.pogodaapp.ui.pages.byHour
 import io.github.dumahuch.pogodaapp.forecast.CompassPoint
 import io.github.dumahuch.pogodaapp.forecast.MetricDays
 import io.github.dumahuch.pogodaapp.forecast.Mugginess
@@ -58,20 +71,14 @@ import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.details.BigValue
 import io.github.dumahuch.pogodaapp.ui.details.PAGE_SIDES_DP
 import io.github.dumahuch.pogodaapp.ui.details.detailColumns
-import io.github.dumahuch.pogodaapp.ui.details.SubText
 import io.github.dumahuch.pogodaapp.ui.metric.DewBands
 import io.github.dumahuch.pogodaapp.ui.metric.DewColors
 import io.github.dumahuch.pogodaapp.ui.metric.dewFraction
 import io.github.dumahuch.pogodaapp.ui.metric.kindName
-import io.github.dumahuch.pogodaapp.ui.metric.rainColors
 import io.github.dumahuch.pogodaapp.ui.metric.rainLevel
-import io.github.dumahuch.pogodaapp.ui.pages.PressureBands
-import io.github.dumahuch.pogodaapp.ui.pages.PressureColors
 import io.github.dumahuch.pogodaapp.ui.pages.StepGauge
-import io.github.dumahuch.pogodaapp.ui.pages.pressureFraction
 import io.github.dumahuch.pogodaapp.ui.pages.pressureLevelLabel
 import io.github.dumahuch.pogodaapp.ui.pages.trendLabel
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.HourDetails
@@ -84,14 +91,13 @@ import kotlin.math.roundToInt
  * Open-Meteo; слова и цвета те же, что на страницах показателей. Плитки не нажимаются.
  */
 
-/** Полукруг на плитке дня, как на плитках «Подробно». */
+/** Полукруг на плитке дня, как на плитках «Подробно», и ветряк рядом с числом. */
 private val TILE_GAUGE = 100.dp
+private val TILE_WINDMILL = 56.dp
 
 /** Облачность делится на ясно до 25 %, переменная до 60 %, дальше пасмурно (выбрано Claude). */
 private const val CLEAR_BELOW_PERCENT = 25
 private const val PARTLY_BELOW_PERCENT = 60
-
-private const val BEAUFORT_TOP = 12f
 
 /** Данные дня для плиток: часы с подробностями и почасовые точки. */
 private class DayData(val forecast: Forecast, val day: DayForecast) {
@@ -160,26 +166,31 @@ private fun PrecipitationDayTile(data: DayData, modifier: Modifier) {
     val total = data.day.precipitationMm
     val peak = data.points.maxOfOrNull { it.precipitationMm } ?: 0.0
     val kind = dayPrecipitationKind(total, data.points, data.day.condition)
-    val wet = kind != null
+    val name = when (kind) {
+        null -> stringResource(R.string.day_no_precip)
+        // Вид неизвестен: вместо второго слова «Осадки» под заголовком «Осадки» их сила.
+        PrecipitationKind.Generic -> sentenceCase(stringArrayResource(R.array.rain_intensity)[rainLevel(peak)], locale)
+        else -> kindName(kind)
+    }
+    val word = data.day.precipitationProbability?.takeIf { kind != null }
+        ?.let { stringResource(R.string.pressure_trend_level, name, percentText(it)) } ?: name
+    val amounts = remember(data) {
+        byHour(data.points, data.forecast.zone, { it.time }) { p -> p.precipitationMm.takeIf { it >= MIN_NOTICEABLE_MM } ?: 0.0 }
+    }
+    val hue = LocalPogodaPalette.current.hue(DataHue.Rain)
+    val description = dayBarsDescription(amounts)
     DayTile(
         title = stringResource(R.string.tile_precipitation),
-        value = dayPrecipitationText(total, locale).ifEmpty { if (wet) traceText(locale) else "0" },
+        value = dayPrecipitationText(total, locale).ifEmpty { if (kind != null) traceText(locale) else "0" },
         unit = stringResource(R.string.mm_unit),
-        // Вид неизвестен: вместо второго слова «Осадки» под заголовком «Осадки» их сила.
-        word = when (kind) {
-            null -> stringResource(R.string.day_no_precip)
-            PrecipitationKind.Generic -> sentenceCase(stringArrayResource(R.array.rain_intensity)[rainLevel(peak)], locale)
-            else -> kindName(kind)
-        },
-        wordDot = if (wet) LocalPogodaPalette.current.rainColors()[rainLevel(peak)] else null,
-        sub = data.day.precipitationProbability?.let { stringResource(R.string.precip_chance, percentText(it)) },
+        word = word,
         modifier = modifier,
+        symbol = { DayBars(amounts, hue, description, Modifier.fillMaxWidth(), axisHeight = 16.dp) },
     )
 }
 
 @Composable
 private fun WindDayTile(data: DayData, modifier: Modifier) {
-    val palette = LocalPogodaPalette.current
     val kmh = stringResource(R.string.kmh_unit)
     val speed = data.day.windMaxKmh.roundToInt()
     val step = beaufortOf(speed)
@@ -190,34 +201,36 @@ private fun WindDayTile(data: DayData, modifier: Modifier) {
         value = speed.toString(),
         unit = kmh,
         word = stringArrayResource(R.array.beaufort_names)[step],
-        wordDot = lerp(palette.accent, palette.warning, step / BEAUFORT_TOP),
-        sub = listOfNotNull(direction, stringResource(R.string.gusts_up_to, data.day.gustMaxKmh.roundToInt(), kmh)).joinToString("\n"),
+        wordDot = BeaufortColors[step],
+        sub = listOfNotNull(direction, stringResource(R.string.gusts_up_to, data.day.gustMaxKmh.roundToInt(), kmh))
+            .joinToString("\n"),
         modifier = modifier,
+        besideValue = { Windmill(speed, TILE_WINDMILL) },
     )
 }
 
 @Composable
 private fun PressureDayTile(data: DayData, modifier: Modifier) {
-    val hpa = PressureDay.noon(data.details, data.forecast.zone)
+    val zone = data.forecast.zone
+    val hpa = PressureDay.noon(data.details, zone)
     // В русском интерфейсе миллиметры ртутного столба (решение Димы 20.11), уровень считается в гПа.
     val mmHg = booleanResource(R.bool.pressure_mmhg)
-    val locale = LocalLocale.current.platformLocale
     if (hpa == null) {
-        DayTile(stringResource(R.string.tile_pressure), "–", null, null, null, null, modifier)
+        DayTile(stringResource(R.string.tile_pressure), "–", modifier = modifier)
         return
     }
-    val level = stringResource(pressureLevelLabel(PressureLevel.ofHpa(hpa.roundToInt())))
-    val trend = PressureDay.trend(data.details)
-    val word = trend?.let { stringResource(R.string.pressure_trend_level, level, continuationCase(stringResource(trendLabel(it)), locale)) } ?: level
+    val hue = LocalPogodaPalette.current.hue(DataHue.Pressure)
+    val values = remember(data, mmHg) { byHour(data.details, zone, { it.time }) { h -> h.pressureHpa?.let { PressureUnits.shown(it, mmHg) } } }
+    val now = LocalScreenClock.current().atZone(zone)
     DayTile(
         title = stringResource(R.string.tile_pressure),
         value = PressureUnits.shown(hpa, mmHg).roundToInt().toString(),
         unit = stringResource(R.string.pg_pressure_short),
-        word = word,
-        wordDot = null,
-        sub = null,
+        word = stringResource(pressureLevelLabel(PressureLevel.ofHpa(hpa.roundToInt()))),
+        wordDot = hue.from,
+        sub = PressureDay.trend(data.details)?.let { stringResource(trendLabel(it)) },
         modifier = modifier,
-        symbol = { StepGauge(pressureFraction(hpa), PressureBands, PressureColors, width = TILE_GAUGE) },
+        symbol = { SparkLine(values, now.hour.takeIf { now.toLocalDate() == data.day.date }, hue, Modifier.fillMaxWidth().height(48.dp)) },
     )
 }
 
@@ -239,7 +252,7 @@ private fun HumidityDayTile(data: DayData, modifier: Modifier) {
         value = humidity?.toString() ?: "–",
         unit = if (humidity != null) "%" else null,
         word = word,
-        wordDot = null,
+        wordDot = dew?.takeIf { !fog }?.let { DewColors[step?.let { s -> s.ordinal + 1 } ?: 0] },
         sub = dew?.let { "${stringResource(R.string.hour_dew_point)} ${temperatureText(it)}" },
         modifier = modifier,
         symbol = dew?.let { { StepGauge(dewFraction(it), DewBands, DewColors, width = TILE_GAUGE) } },
@@ -275,8 +288,6 @@ private fun CloudDayTile(data: DayData, narrow: Boolean, modifier: Modifier) {
         value = cover?.toString() ?: "–",
         unit = if (cover != null) "%" else null,
         word = word,
-        wordDot = null,
-        sub = null,
         modifier = modifier,
         symbol = layers?.let { { CloudLayers(it, narrow) } },
         symbolAtEnd = !narrow,
@@ -290,15 +301,21 @@ private fun CloudDayTile(data: DayData, narrow: Boolean, modifier: Modifier) {
 @Composable
 private fun CloudLayers(layers: List<Pair<Int, Int>>, narrow: Boolean) {
     val palette = LocalPogodaPalette.current
-    val nameStyle = pogodaText(12.5f, 600, color = palette.ink2)
-    val percentStyle = pogodaText(12.5f, 700, tabular = true)
+    val nameStyle = TextRole.caption(palette.ink2)
+    val percentStyle = TextRole.strong()
+    val hue = palette.hue(DataHue.Cloud)
+    val edge = palette.hueEdge(hue)
     Column(if (narrow) Modifier.fillMaxWidth() else Modifier.width(210.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        layers.forEachIndexed { i, (label, percent) ->
+        layers.forEach { (label, percent) ->
             val bar: @Composable (Modifier) -> Unit = { barModifier ->
                 Canvas(barModifier.height(8.dp)) {
                     val radius = CornerRadius(size.height / 2)
                     drawRoundRect(palette.ink.copy(alpha = 0.14f), Offset.Zero, size, radius)
-                    drawRoundRect(palette.ink2.copy(alpha = 0.85f - 0.2f * i), Offset.Zero, Size(size.width * percent.coerceIn(0, 100) / 100f, size.height), radius)
+                    val width = size.width * percent.coerceIn(0, 100) / 100f
+                    if (width > 0f) {
+                        val brush = Brush.horizontalGradient(listOf(hue.from, hue.to), startX = 0f, endX = size.width)
+                        drawGlowBar(brush, hue.from, edge, Offset.Zero, Size(maxOf(width, size.height), size.height))
+                    }
                 }
             }
             if (narrow) {
@@ -321,18 +338,20 @@ private fun CloudLayers(layers: List<Pair<Int, Int>>, narrow: Boolean) {
 }
 
 /**
- * Плитка дня: заголовок, крупное значение, слово (с точкой цвета ступени, если символа нет), пояснение и символ ([symbol]) внизу по центру
- * или, у плитки на всю ширину ([symbolAtEnd]), справа. Размеры как у плиток «Подробно» (радиус 22 dp, поля 14 × 12).
+ * Плитка дня (макет «Единый вид», доска 6): заголовок, крупное значение, слово (с точкой цвета ступени), пояснение и тот
+ * же рисунок, что на странице показателя: внизу или, у плитки на всю ширину ([symbolAtEnd]), справа; маленький рисунок
+ * [besideValue] (ветряк) стоит справа от числа.
  */
 @Composable
 private fun DayTile(
     title: String,
     value: String,
-    unit: String?,
-    word: String?,
-    wordDot: Color?,
-    sub: String?,
     modifier: Modifier = Modifier,
+    unit: String? = null,
+    word: String? = null,
+    wordDot: Color? = null,
+    sub: String? = null,
+    besideValue: (@Composable () -> Unit)? = null,
     symbol: (@Composable () -> Unit)? = null,
     symbolAtEnd: Boolean = false,
 ) = OnGlass(LocalGlass.current) {
@@ -340,12 +359,16 @@ private fun DayTile(
     val texts: @Composable (Modifier) -> Unit = { textModifier ->
         Column(textModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = TextRole.cardTitle(palette.ink2), maxLines = 1)
-            BigValue(value, unit)
+            if (besideValue != null) {
+                ValueAndPicture({ BigValue(value, unit) }, besideValue)
+            } else {
+                BigValue(value, unit)
+            }
             if (word != null) {
                 // Длинное слово («Orkanartiger») в половине ширины уменьшается, а не рвётся.
                 if (wordDot != null) LevelWord(word, wordDot, maxLines = 3) else FitText(word, TextRole.strong(), maxLines = 3)
             }
-            if (sub != null) SubText(sub)
+            if (sub != null) Text(sub, style = TextRole.caption(palette.ink2))
         }
     }
     Column(
@@ -363,10 +386,29 @@ private fun DayTile(
         } else {
             texts(Modifier)
             if (symbol != null) {
-                // Символ прижат к низу: соседняя плитка в ряду может быть выше.
+                // Рисунок прижат к низу: соседняя плитка в ряду может быть выше.
                 Spacer(Modifier.weight(1f).height(8.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { symbol() }
             }
         }
     }
 }
+
+/** Число и маленький рисунок справа от него; не помещаются (узкое окно, трёхзначная скорость): рисунок строкой ниже. */
+@Composable
+private fun ValueAndPicture(value: @Composable () -> Unit, picture: @Composable () -> Unit) {
+    Layout(listOf({ Box { value() } }, { Box { picture() } }), Modifier.fillMaxWidth()) { (values, pictures), constraints ->
+        val free = constraints.copy(minWidth = 0, minHeight = 0)
+        val number = values.first().measure(free)
+        val art = pictures.first().measure(free)
+        val width = constraints.maxWidth
+        val beside = number.width + PICTURE_GAP.roundToPx() + art.width <= width
+        val height = if (beside) maxOf(number.height, art.height) else number.height + art.height
+        layout(width, height) {
+            number.placeRelative(0, if (beside) (height - number.height) / 2 else 0)
+            art.placeRelative(if (beside) width - art.width else (width - art.width) / 2, if (beside) 0 else number.height)
+        }
+    }
+}
+
+private val PICTURE_GAP = 8.dp

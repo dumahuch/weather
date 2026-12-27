@@ -1,63 +1,71 @@
 package io.github.dumahuch.pogodaapp.ui.pages
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.AirDay
 import io.github.dumahuch.pogodaapp.forecast.Pollutant
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
+import io.github.dumahuch.pogodaapp.forecast.sentenceCase
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LevelWord
+import io.github.dumahuch.pogodaapp.ui.components.RowLine
 import io.github.dumahuch.pogodaapp.ui.dataEdge
 import io.github.dumahuch.pogodaapp.ui.details.PollenDots
+import io.github.dumahuch.pogodaapp.ui.drawGlowBar
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
+import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
+import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
+import io.github.dumahuch.pogodaapp.ui.forecast.shortDate
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
 import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
-import io.github.dumahuch.pogodaapp.ui.metric.longestWord
 import io.github.dumahuch.pogodaapp.ui.metric.levelWidth
+import io.github.dumahuch.pogodaapp.ui.metric.longestWord
 import io.github.dumahuch.pogodaapp.ui.metric.widestText
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
 import io.github.dumahuch.pogodaapp.weather.AirLevel
 import io.github.dumahuch.pogodaapp.weather.PollenForecast
 import io.github.dumahuch.pogodaapp.weather.PollenKind
-import io.github.dumahuch.pogodaapp.weather.PollenLevel
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -80,54 +88,46 @@ internal fun AirPage(ctx: PageState) {
     val names = stringArrayResource(R.array.pg_pollutant_names)
     val locale = LocalLocale.current.platformLocale
     val hours = air?.hours.orEmpty()
-    val todayShares = remember(air, ctx.today) {
-        Pollutant.entries.mapNotNull { p -> AirDay.daily(hours, ctx.today, ctx.zone, p)?.let { p to it / p.guideline } }.toMap()
+    val dates = remember(air, ctx.today) { AirDay.dates(hours, ctx.zone, ctx.today).take(AIR_DAYS) }
+    val date = if (ctx.date in dates) ctx.date else ctx.today
+    val isToday = date == ctx.today
+    val day = remember(air, date) { hours.filter { it.time.atZone(ctx.zone).toLocalDate() == date } }
+    val values = remember(day) { byHour(day, ctx.zone, { it.time }) { h -> h.eaqi?.toDouble() } }
+    val worstHour = remember(air, date) { AirDay.worstHour(hours, date, ctx.zone) }
+    // У сегодняшнего дня индекс «сейчас», у другого его худший час, как в списке дней.
+    val eaqi = if (isToday) air?.eaqi else worstHour?.eaqi
+    val shares = remember(air, date) {
+        Pollutant.entries.mapNotNull { p -> AirDay.daily(hours, date, ctx.zone, p)?.let { p to it / p.guideline } }.toMap()
     }
-    val main = AirDay.main(todayShares)
+    val main = AirDay.main(shares)
     NowCard(
-        title = stringResource(R.string.now),
-        value = air?.eaqi?.toString() ?: "–",
-        unit = air?.let { stringResource(R.string.air_unit) },
-        word = air?.let { levels[it.level.ordinal] },
+        title = dayCardTitle(isToday),
+        value = eaqi?.toString() ?: "–",
+        unit = eaqi?.let { stringResource(R.string.air_unit) },
+        word = eaqi?.let { levels[AirLevel.of(it).ordinal] },
         note = when {
             air == null -> stringResource(R.string.air_no_data)
+            !isToday -> worstHour?.let {
+                stringResource(R.string.pg_peak_worst) + " " + stringResource(R.string.metric_at, clockText(it.time, ctx.zone))
+            }
             main != null -> stringResource(R.string.pg_air_main, continuationCase(words[main.ordinal], locale))
             else -> null
         },
-        symbol = { air?.let { StepGauge(airFraction(it.eaqi), AirBands, AirColors) } },
-    )
+        wordDot = eaqi?.let { airColor(it) },
+        symbol = eaqi?.let { index -> { StepGauge(airFraction(index), AirBands, AirColors) } },
+    ) {
+        if (values.any { it != null }) AirHours(ctx, date, values, levels)
+    }
     if (air != null && hours.isNotEmpty()) {
-        val dates = remember(air, ctx.today) { AirDay.dates(hours, ctx.zone, ctx.today).take(AIR_DAYS) }
-        val date = if (ctx.date in dates) ctx.date else ctx.today
         val daily = remember(air, date) { Pollutant.entries.mapNotNull { p -> AirDay.daily(hours, date, ctx.zone, p)?.let { p to it } } }
         if (daily.isNotEmpty()) SubstancesCard(daily, names, words)
 
-        val day = remember(air, date) { hours.filter { it.time.atZone(ctx.zone).toLocalDate() == date } }
-        val values = remember(day) { byHour(day, ctx.zone, { it.time }) { h -> h.eaqi?.toDouble() } }
-        if (values.any { it != null }) {
-            val legend = AirLevel.entries.take(4).map { level ->
-                Triple(Mark.Square, AirColors[level.ordinal], continuationCase(levels[level.ordinal], locale))
-            } + forecastMark(date == ctx.today)
-            val unit = stringResource(R.string.air_unit)
-            fun text(v: Double) = "$unit ${v.roundToInt()}, ${continuationCase(levels[AirLevel.of(v.roundToInt()).ordinal], locale)}"
-            ChartCard(hourlyTitle(ctx), legend) {
-                HourBars(
-                    values = values,
-                    nowIndex = if (date == ctx.today) nowSlot(ctx) else null,
-                    colorOf = { airColor(it.roundToInt()) },
-                    describe = { v, _ -> text(v) },
-                    brief = ::text,
-                    extremeLabel = stringResource(R.string.pg_peak_worst),
-                    scaleMax = AIR_SCALE,
-                )
-            }
-        }
         if (dates.size >= 2) {
             val worst = dates.map { AirDay.worstHour(hours, it, ctx.zone) }
             val worstTexts = worst.map { it?.eaqi?.toString() ?: "–" }
             val timeTexts = worst.map { hour -> hour?.let { clockText(it.time, ctx.zone) } ?: "" }
             val unitHead = stringResource(R.string.air_unit)
-            val timeColumn = maxOf(TIME_COLUMN, widestText(timeTexts, pogodaText(12.5f, 600, tabular = true)))
+            val timeColumn = maxOf(TIME_COLUMN, widestText(timeTexts, TextRole.caption()))
             val worstColumn = columnWidth(worstTexts, TextRole.strong(), unitHead, WORST_COLUMN)
             DaysCard(
                 dates = dates,
@@ -139,8 +139,8 @@ internal fun AirPage(ctx: PageState) {
                 title = stringResource(R.string.pg_days_worst),
                 // «Худший час» это название блока, а не подпись столбца (Дима 26.11): над столбцами только единица числа.
                 legend = { WeekHeader("", unitHead, null, worstColumn, 0.dp, beforeRight = timeColumn) },
-                // Одна строка, как слева: плашка, время худшего часа, число (Дима 26.11: время под плашкой и под числом
-                // выглядело неряшливо; таблица из колонок). На тесном окне плашка уходит под строку целиком.
+                // Одна строка, как слева: слово ступени, время худшего часа, число (Дима 26.11: время под словом и под числом
+                // выглядело неряшливо; таблица из колонок). На тесном окне слово уходит под строку целиком.
                 middle = { index, modifier ->
                     val value = worst[index]?.eaqi
                     if (value != null) {
@@ -152,7 +152,7 @@ internal fun AirPage(ctx: PageState) {
             ) { index ->
                 Text(
                     timeTexts[index],
-                    style = pogodaText(12.5f, 600, color = LocalPogodaPalette.current.ink2, tabular = true),
+                    style = TextRole.caption(LocalPogodaPalette.current.ink2),
                     modifier = Modifier.width(timeColumn),
                     textAlign = TextAlign.End,
                     maxLines = 1,
@@ -164,6 +164,37 @@ internal fun AirPage(ctx: PageState) {
         }
     }
     SourceNote(stringResource(R.string.pg_air_note))
+}
+
+/** Ступени, которые называет легенда столбиков: от низкой до самой высокой за день, не меньше трёх. */
+private const val AIR_LEGEND_MIN = 3
+
+/** Часы воздуха в той же карточке, что и число: черта, «По часам», ступени и столбики. */
+@Composable
+private fun AirHours(ctx: PageState, date: LocalDate, values: List<Double?>, levels: Array<String>) {
+    val locale = LocalLocale.current.platformLocale
+    val isToday = date == ctx.today
+    val unit = stringResource(R.string.air_unit)
+    val at = stringResource(R.string.metric_at, HOUR_MARK)
+    CardDivider()
+    CardHeader(if (isToday) stringResource(R.string.hourly_title) else hourlyTitle(ctx), forecastMark(isToday))
+    val highest = AirLevel.of(values.filterNotNull().max().roundToInt()).ordinal
+    MapLegend(
+        AirLevel.entries.take(maxOf(AIR_LEGEND_MIN, highest + 1)).map { level ->
+            Triple(Mark.Dot, AirColors[level.ordinal], continuationCase(levels[level.ordinal], locale))
+        },
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
+    HourBars(
+        values = values,
+        nowIndex = if (isToday) nowSlot(ctx) else null,
+        colorOf = { airColor(it.roundToInt()) },
+        describe = { v -> "$unit ${v.roundToInt()}, ${continuationCase(levels[AirLevel.of(v.roundToInt()).ordinal], locale)}" },
+        label = { v, hour -> "${v.roundToInt()} ${at.replace(HOUR_MARK, hourClockText(hour))}" },
+        noData = stringResource(R.string.air_no_data),
+        scaleMax = AIR_SCALE,
+        modifier = Modifier.padding(top = 8.dp),
+    )
 }
 
 /** Наименьший верх шкалы штрихов EAQI: до «удовлетворительного» хороший воздух не выглядит плохим. */
@@ -184,18 +215,11 @@ private fun shareColor(share: Double): Color = if (share < 1.0) AirColors[0] els
 private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<String>, words: Array<String>) {
     val palette = LocalPogodaPalette.current
     Card {
-        CardTitle(stringResource(R.string.pg_substances))
-        MapLegend(
-            listOf(
-                Triple(Mark.Line, AirColors[0], stringResource(R.string.pg_legend_day_mean)),
-                Triple(Mark.Tick, palette.ink, stringResource(R.string.pg_legend_who)),
-            ),
-            Modifier.padding(top = 8.dp, bottom = 4.dp),
-        )
+        CardHeader(stringResource(R.string.pg_substances), listOf(Triple(Mark.Tick, palette.ink, stringResource(R.string.pg_legend_who))))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val measurer = rememberTextMeasurer()
-            val nameStyle = pogodaText(14f, 700)
-            val wordStyle = pogodaText(11f, 500, color = palette.ink2)
+            val nameStyle = TextRole.strong()
+            val wordStyle = TextRole.caption(palette.ink2)
             val longest = with(LocalDensity.current) {
                 daily.flatMap { (pollutant, _) ->
                     words[pollutant.ordinal].split(' ').map { measurer.measure(it, wordStyle).size.width } +
@@ -206,14 +230,16 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
             // Под полосой стоит «587 % des WHO-Richtwerts»: уже самого длинного слова этой строки колонка не бывает.
             val shares = daily.map { (pollutant, value) -> stringResource(R.string.pg_of_norm, (value / pollutant.guideline * 100).roundToInt()) }
             val barMin = maxOf(BAR_MIN, longestWord(shares, wordStyle))
-            val inOneRow = nameColumn + VALUE_COLUMN + barMin + 16.dp <= maxWidth
-            Column(Modifier.fillMaxWidth()) {
-                daily.forEach { (pollutant, value) ->
+            val valueColumn = maxOf(VALUE_COLUMN, widestText(listOf(stringResource(R.string.pg_ugm3)), wordStyle))
+            val inOneRow = nameColumn + valueColumn + barMin + 16.dp <= maxWidth
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                daily.forEachIndexed { index, (pollutant, value) ->
                     val share = value / pollutant.guideline
                     val name: @Composable (Modifier) -> Unit = { modifier ->
                         Column(modifier) {
-                            Text(names[pollutant.ordinal], style = nameStyle)
-                            Text(words[pollutant.ordinal], style = wordStyle)
+                            // «Stickstoffdioxid» при крупном шрифте на узком окне чуть сжимается, а не рвётся.
+                            FitText(names[pollutant.ordinal], nameStyle)
+                            FitText(words[pollutant.ordinal], wordStyle)
                         }
                     }
                     val bar: @Composable (Modifier) -> Unit = { modifier ->
@@ -221,12 +247,12 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
                             ShareBar(share)
                             Text(
                                 stringResource(R.string.pg_of_norm, (share * 100).roundToInt()),
-                                style = pogodaText(11f, 600, color = palette.ink2, tabular = true),
+                                style = TextRole.caption(palette.ink2),
                                 modifier = Modifier.padding(top = 4.dp),
                             )
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
+                    if (index > 0) RowLine()
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 32.dp),
@@ -239,11 +265,11 @@ private fun SubstancesCard(daily: List<Pair<Pollutant, Double>>, names: Array<St
                             } else {
                                 name(Modifier.weight(1f))
                             }
-                            Column(Modifier.widthIn(min = VALUE_COLUMN), horizontalAlignment = Alignment.End) {
+                            Column(Modifier.widthIn(min = valueColumn), horizontalAlignment = Alignment.End) {
                                 Text(value.roundToInt().toString(), style = TextRole.strong(), maxLines = 1)
                                 Text(
                                     stringResource(R.string.pg_ugm3),
-                                    style = pogodaText(11f, 500, color = palette.ink2, tabular = true),
+                                    style = TextRole.caption(palette.ink2),
                                     maxLines = 1,
                                 )
                             }
@@ -263,34 +289,34 @@ private val BAR_MIN = 96.dp
 @Composable
 private fun ShareBar(share: Double) {
     val palette = LocalPogodaPalette.current
-    BoxWithConstraints(Modifier.fillMaxWidth().height(12.dp)) {
-        val track = RoundedCornerShape(3.dp)
-        Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(6.dp).background(palette.ink.copy(alpha = 0.1f), track))
-        val fraction = (share.toFloat() / SHARE_TOP).coerceIn(0.02f, 1f)
-        Box(Modifier.align(Alignment.CenterStart).width(maxWidth * fraction).height(6.dp).background(shareColor(share), track).border(1.dp, palette.dataEdge(shareColor(share)), track))
-        Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .offset(x = maxWidth / SHARE_TOP - 1.dp)
-                .size(width = 2.dp, height = 12.dp)
-                .background(palette.ink, RoundedCornerShape(1.dp)),
-        )
+    val color = shareColor(share)
+    val edge = palette.dataEdge(color)
+    Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+        val thickness = 6.dp.toPx()
+        val top = (size.height - thickness) / 2
+        drawRoundRect(palette.ink.copy(alpha = 0.12f), Offset(0f, top), Size(size.width, thickness), CornerRadius(thickness / 2))
+        val width = size.width * (share.toFloat() / SHARE_TOP).coerceIn(0.02f, 1f)
+        val brush = Brush.verticalGradient(listOf(lerp(color, Color.White, 0.28f), color), startY = top, endY = top + thickness)
+        drawGlowBar(brush, color, edge, Offset(0f, top), Size(width.coerceAtLeast(thickness), thickness))
+        val norm = size.width / SHARE_TOP
+        drawLine(palette.ink, Offset(norm, 0f), Offset(norm, size.height), 2.dp.toPx(), StrokeCap.Round)
     }
 }
 
 // ---------------------------------------------------------------- пыльца
 
-/** Самый сильный вид на день (при равенстве по [PollenForecast.DISPLAY_PRIORITY]); пусто, если нагрузки нет нигде. */
-internal fun strongest(day: Map<PollenKind, PollenLevel>?): Pair<PollenKind, PollenLevel>? =
-    PollenForecast.DISPLAY_PRIORITY.mapNotNull { kind -> day?.get(kind)?.let { kind to it } }
-        .filter { it.second.halves > 0 }
-        .maxByOrNull { it.second }
-
 private const val POLLEN_MORE = 2
 private val POLLEN_DAY_COLUMN = 64.dp
 
+/** Просвет между подписями соседних дней. */
+private val POLLEN_DAY_GAP = 8.dp
+
 /** Самый узкий столбец дня: три кружка уровня с просветом. */
 private val POLLEN_DAY_MIN = 44.dp
+
+/** Одуванчик под снегом на карточке «пыльцы нет» (макет «Единый вид», доска 4). */
+private val DANDELION_WIDTH = 96.dp
+private val DANDELION_HEIGHT = 104.dp
 
 @Composable
 internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
@@ -298,43 +324,72 @@ internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
     val kinds = stringArrayResource(R.array.pollen_kinds)
     val levels = stringArrayResource(R.array.pollen_levels)
     val locale = LocalLocale.current.platformLocale
-    val today = pollen?.on(ctx.today)
-    val top = strongest(today)
-    val more = today.orEmpty().filter { it.value.halves > 0 && it.key != top?.first }
-        .entries.sortedByDescending { it.value }.take(POLLEN_MORE)
-        .joinToString(", ") { continuationCase(kinds[it.key.ordinal], locale) }
+    val palette = LocalPogodaPalette.current
+    val loaded = pollen?.loaded(ctx.today)
+    val top = loaded?.firstOrNull()
+    val more = loaded.orEmpty().drop(1).take(POLLEN_MORE).joinToString(", ") { continuationCase(kinds[it.first.ordinal], locale) }
+    val clearUntil = pollen?.clearUntil(ctx.today)
+    val nothing = loaded?.isEmpty() == true
     NowCard(
         title = stringResource(R.string.now),
         value = when {
-            today == null -> "–"
+            loaded == null -> "–"
             top == null -> stringResource(R.string.pg_pollen_none)
             else -> kinds[top.first.ordinal]
         },
         unit = null,
-        word = when {
-            today == null -> null
-            top == null -> null
-            else -> levels[top.second.halves]
-        },
+        word = top?.let { levels[it.second.halves] },
         note = when {
-            today == null -> stringResource(R.string.air_no_data)
+            loaded == null -> stringResource(R.string.air_no_data)
+            // «Ни одного вида по пятницу, 25 декабря»: до какого дня подряд пыльцы нет.
+            nothing && clearUntil != null && clearUntil > ctx.today -> stringResource(
+                R.string.pg_pollen_clean,
+                stringArrayResource(R.array.week_days_to)[clearUntil.dayOfWeek.value - 1],
+                fullDate(clearUntil, locale),
+            )
+            nothing -> stringResource(R.string.pg_pollen_clean_today)
             more.isNotEmpty() -> stringResource(R.string.pg_pollen_more, more)
             else -> null
         },
-        symbol = { if (top != null) PollenDots(top.second, levels[top.second.halves], Modifier.padding(top = 12.dp, end = 8.dp)) },
-    )
-    if (pollen != null && today != null) {
-        val dates = (0L until PollenForecast.DAYS_COVERED).map { ctx.today.plusDays(it) }
-        // Сверху виды из уведомлений, дальше по нагрузке сегодня, при равенстве по частоте аллергена.
-        val order = PollenForecast.DISPLAY_PRIORITY.sortedWith(
-            compareByDescending<PollenKind> { it in alertKinds }.thenByDescending { today[it]?.halves ?: 0 },
-        )
-        PollenGrid(pollen, dates, order, alertKinds)
+        wordDot = top?.let { palette.warning },
+        symbol = if (nothing) {
+            {
+                Image(painterResource(R.drawable.pollen_dandelion), null, Modifier.size(DANDELION_WIDTH, DANDELION_HEIGHT))
+            }
+        } else {
+            null
+        },
+    ) {
+        if (pollen != null && loaded != null) {
+            val dates = (0L until PollenForecast.DAYS_COVERED).map { ctx.today.plusDays(it) }
+            // Только виды с нагрузкой хоть в один из дней: сверху из уведомлений, дальше по нагрузке сегодня, при равенстве по частоте.
+            val order = PollenForecast.DISPLAY_PRIORITY
+                .filter { kind -> dates.any { (pollen.on(it)?.get(kind)?.halves ?: 0) > 0 } }
+                .sortedWith(compareByDescending<PollenKind> { it in alertKinds }.thenByDescending { kind -> pollen.on(ctx.today)?.get(kind)?.halves ?: 0 })
+            val absent = PollenForecast.DISPLAY_PRIORITY.filter { it !in order }
+            CardDivider()
+            if (order.isEmpty()) {
+                Text(stringResource(R.string.pg_pollen_checked), style = TextRole.captionStrong(palette.ink2))
+                Text(
+                    sentenceCase(PollenForecast.DISPLAY_PRIORITY.joinToString(", ") { continuationCase(kinds[it.ordinal], locale) }, locale),
+                    style = TextRole.body(),
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            } else {
+                PollenGrid(pollen, dates, order, alertKinds)
+                if (absent.isNotEmpty()) {
+                    RowLine(Modifier.padding(bottom = 8.dp))
+                    Text(
+                        stringResource(R.string.pg_pollen_none_today, absent.joinToString(", ") { continuationCase(kinds[it.ordinal], locale) }),
+                        style = TextRole.caption(palette.ink2),
+                    )
+                }
+            }
+        }
     }
     SourceNote(stringResource(R.string.pg_pollen_note))
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: List<PollenKind>, alertKinds: Set<PollenKind>) {
     val palette = LocalPogodaPalette.current
@@ -349,91 +404,109 @@ private fun PollenGrid(pollen: PollenForecast, dates: List<LocalDate>, order: Li
             else -> dayName(date, dayNames)
         }
     }
+    val numbers = dates.map { shortDate(it, locale) }
     val days = dates.map { pollen.on(it) }
     val inAlertsText = stringResource(R.string.pg_in_alerts)
     val noDataText = stringResource(R.string.air_no_data)
-    Card {
-        CardTitle(stringResource(R.string.pg_days_3))
-        FlowRow(Modifier.padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(2, 4, 6).forEach { halves ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    PollenDots(PollenLevel(halves), levels[halves])
-                    Text(continuationCase(levels[halves], locale), style = pogodaText(11f, 600, color = palette.ink2), maxLines = 1)
-                }
-            }
+    val noneText = stringResource(R.string.pg_pollen_cell_none)
+    val title = stringResource(R.string.pg_days_3)
+    // Название слева и три дня справа, пока слова помещаются целиком; иначе название своей строкой, дни под ним.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val headStyle = TextRole.captionStrong()
+        val dateStyle = TextRole.caption(palette.ink2)
+        val kindStyle = TextRole.strong()
+        val noteStyle = TextRole.caption(palette.ink2)
+        val (head, name) = with(LocalDensity.current) {
+            maxOf(heads.maxOf { measurer.measure(it, headStyle).size.width }, numbers.maxOf { measurer.measure(it, dateStyle).size.width }).toDp() to
+                maxOf(
+                    order.maxOf { measurer.measure(kinds[it.ordinal], kindStyle).size.width },
+                    measurer.measure(title, TextRole.cardTitle(palette.ink2)).size.width,
+                    if (alertKinds.isEmpty()) 0 else measurer.measure(inAlertsText, noteStyle).size.width,
+                ).toDp()
         }
-        // Название слева и три дня справа, пока слова помещаются целиком; иначе название своей строкой, дни под ним.
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val measurer = rememberTextMeasurer()
-            val headStyle = pogodaText(11.5f, 600, color = palette.ink2)
-            val kindStyle = pogodaText(14f, 600)
-            val (head, name) = with(LocalDensity.current) {
-                heads.maxOf { measurer.measure(it, headStyle).size.width }.toDp() to
-                    order.maxOf { measurer.measure(kinds[it.ordinal], kindStyle).size.width }.toDp()
+        val dayMin = maxOf(POLLEN_DAY_MIN, head + POLLEN_DAY_GAP)
+        val inOneRow = name + dayMin * heads.size <= maxWidth
+        // «Сегодня» и «Завтра» при крупном шрифте на узком окне не помещаются и в свою строку: тогда дни недели.
+        var shown = heads
+        val dayColumns = if (inOneRow) {
+            val each = minOf(maxOf(POLLEN_DAY_COLUMN, dayMin), (maxWidth - name) / heads.size)
+            List(heads.size) { each }
+        } else {
+            // Название своей строкой: дни делят всю ширину, и «Tomorrow» получает больше, чем «Fri».
+            val needed: @Composable (List<String>) -> List<Dp> = { labels ->
+                labels.indices.map {
+                    maxOf(POLLEN_DAY_MIN, maxOf(widestText(listOf(labels[it]), headStyle), widestText(listOf(numbers[it]), dateStyle)) + POLLEN_DAY_GAP)
+                }
             }
-            val dayMin = maxOf(POLLEN_DAY_MIN, head)
-            val inOneRow = name + dayMin * heads.size <= maxWidth
-            val dayColumns = if (inOneRow) {
-                val each = minOf(maxOf(POLLEN_DAY_COLUMN, dayMin), (maxWidth - name) / heads.size)
-                List(heads.size) { each }
-            } else {
-                // Название своей строкой: дни делят всю ширину, и «Tomorrow» получает больше, чем «Fri».
-                val needed = heads.map { maxOf(POLLEN_DAY_MIN, widestText(listOf(it), headStyle)) }
-                val spare = (maxWidth - needed.fold(0.dp) { sum, width -> sum + width }) / heads.size
-                needed.map { (it + spare).coerceAtLeast(0.dp) }
+            var widths = needed(heads)
+            if (widths.fold(0.dp) { sum, width -> sum + width } > maxWidth) {
+                shown = dates.map { dayName(it, dayNames) }
+                widths = needed(shown)
             }
-            Column(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (inOneRow) Box(Modifier.weight(1f))
-                    heads.forEachIndexed { i, head ->
-                        FitText(head, headStyle.copy(textAlign = TextAlign.Center), Modifier.width(dayColumns[i]), maxLines = 1)
+            val total = widths.fold(0.dp) { sum, width -> sum + width }
+            // Не входят и так: ширины делятся в тех же долях, подписи чуть сжимаются, дата переносится.
+            if (total > maxWidth) widths.map { maxWidth * (it / total) } else widths.map { it + (maxWidth - total) / heads.size }
+        }
+        Column(Modifier.fillMaxWidth()) {
+            if (!inOneRow) CardTitle(title, Modifier.padding(bottom = 4.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+                if (inOneRow) CardTitle(title, Modifier.weight(1f))
+                shown.forEachIndexed { i, head ->
+                    Column(
+                        Modifier.width(dayColumns[i]).padding(horizontal = POLLEN_DAY_GAP / 2).semantics(mergeDescendants = true) {},
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        FitText(head, headStyle.copy(textAlign = TextAlign.Center), maxLines = 1)
+                        FitText(numbers[i], dateStyle.copy(textAlign = TextAlign.Center), maxLines = 2)
                     }
                 }
-                order.forEach { kind ->
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
-                    // Диктору строка читается целиком вместе с днями: «Берёза, в уведомлениях: сегодня нет, завтра нет, вт нет».
-                    val rowSpoken = buildString {
-                        append(kinds[kind.ordinal])
-                        if (kind in alertKinds) append(", ").append(inAlertsText)
-                        heads.forEachIndexed { i, head ->
-                            append(if (i == 0) ": " else ", ")
-                            val level = days[i]?.get(kind)
-                            append(head).append(' ').append(if (level != null) continuationCase(levels[level.halves], locale) else noDataText)
-                        }
+            }
+            order.forEachIndexed { index, kind ->
+                if (index > 0) RowLine()
+                // Диктору строка читается целиком вместе с днями: «Берёза, в уведомлениях: сегодня нет, завтра нет, вт нет».
+                val rowSpoken = buildString {
+                    append(kinds[kind.ordinal])
+                    if (kind in alertKinds) append(", ").append(inAlertsText)
+                    heads.forEachIndexed { i, head ->
+                        append(if (i == 0) ": " else ", ")
+                        val level = days[i]?.get(kind)
+                        append(head).append(' ').append(if (level != null) continuationCase(levels[level.halves], locale) else noDataText)
                     }
-                    val cells: @Composable RowScope.() -> Unit = {
-                        days.forEachIndexed { i, day ->
-                            Box(Modifier.width(dayColumns[i]), contentAlignment = Alignment.Center) {
-                                val level = day?.get(kind)
-                                if (level != null) {
-                                    PollenDots(level, levels[level.halves])
-                                } else {
-                                    Text("–", style = pogodaText(13f, 600, color = palette.ink2))
-                                }
+                }
+                val nameBlock: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier) {
+                        Text(kinds[kind.ordinal], style = kindStyle)
+                        if (kind in alertKinds) Text(inAlertsText, style = noteStyle)
+                    }
+                }
+                // Кружки только там, где нагрузка есть; иначе словом «нет».
+                val cells: @Composable RowScope.() -> Unit = {
+                    days.forEachIndexed { i, day ->
+                        Box(Modifier.width(dayColumns[i]), contentAlignment = Alignment.Center) {
+                            val level = day?.get(kind)
+                            when {
+                                level == null -> Text("–", style = noteStyle)
+                                level.halves == 0 -> Text(noneText, style = noteStyle)
+                                else -> PollenDots(level, levels[level.halves])
                             }
                         }
                     }
-                    // Пометка «в уведомлениях» идёт под всей строкой: в столбце названия она не помещалась (24.12.2026).
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .padding(vertical = 4.dp)
-                            .semantics(mergeDescendants = true) { contentDescription = rowSpoken },
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        if (inOneRow) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(kinds[kind.ordinal], style = kindStyle, modifier = Modifier.weight(1f))
-                                cells()
-                            }
-                        } else {
-                            Text(kinds[kind.ordinal], style = kindStyle)
-                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, content = cells)
-                        }
-                        if (kind in alertKinds) {
-                            Text(stringResource(R.string.pg_in_alerts), style = pogodaText(11f, 500, color = palette.ink2))
-                        }
+                }
+                val row = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(vertical = 4.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = rowSpoken }
+                if (inOneRow) {
+                    Row(row, verticalAlignment = Alignment.CenterVertically) {
+                        nameBlock(Modifier.weight(1f))
+                        cells()
+                    }
+                } else {
+                    Column(row, verticalArrangement = Arrangement.Center) {
+                        nameBlock(Modifier)
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, content = cells)
                     }
                 }
             }

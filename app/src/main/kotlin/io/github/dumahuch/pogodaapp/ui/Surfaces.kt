@@ -5,14 +5,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.sky.GlassPlate
 import io.github.dumahuch.pogodaapp.sky.SurfaceVeil
 
-/**
- * Вложенная поверхность S2 внутри стекла карточки (плитка сведений): белая вуаль, плотнее днём
- * и слабее ночью (claude/design-system.md, раздел 1). Тёмной вуали цвета текста больше нет.
- */
-internal fun PogodaPalette.surfaceNested(): Color =
-    if (lightPlate) ink.copy(alpha = GlassPlate.LIGHT_NESTED.toFloat()) else Color.White.copy(alpha = SurfaceVeil.nested(smoke.toDouble()).toFloat())
-
-/** Выбранная поверхность S3: светлее и обведена, а не темнее (на светлой плите наоборот: белое на белом не видно). */
+/** Выбранная поверхность внутри стекла карточки (claude/design-system.md, раздел 1): светлее и обведена, а не темнее (на светлой плите наоборот: белое на белом не видно). */
 internal fun PogodaPalette.surfaceSelected(): Color =
     if (lightPlate) ink.copy(alpha = GlassPlate.LIGHT_SELECTED.toFloat()) else Color.White.copy(alpha = SurfaceVeil.selected(smoke.toDouble()).toFloat())
 
@@ -20,7 +13,7 @@ internal fun PogodaPalette.surfaceSelected(): Color =
 internal fun PogodaPalette.surfaceSelectedLine(): Color =
     if (lightPlate) ink.copy(alpha = GlassPlate.LIGHT_SELECTED_LINE.toFloat()) else Color.White.copy(alpha = SurfaceVeil.selectedLine(smoke.toDouble()).toFloat())
 
-/** Светлая непрозрачная плита: вложенные поверхности на ней темнее, а не светлее. */
+/** Светлая непрозрачная плита: выбранная поверхность на ней темнее, а не светлее. */
 private val PogodaPalette.lightPlate: Boolean get() = solid && darkInk
 
 /** Шкала скруглений (claude/design-system.md, раздел 2): 8 метки, 14 плитки, строки и выбранное, 24 карточки. */

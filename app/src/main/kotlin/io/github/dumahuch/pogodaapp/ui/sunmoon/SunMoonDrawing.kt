@@ -43,7 +43,6 @@ import kotlin.math.sqrt
 
 /** Цвета (RGB): солнце, луна и свет суток на полосе. Читаемость меток сверяет `SunMoonShapeTest`. */
 internal object SunMoonColors {
-    const val SUN = 0xF2B01E
     const val SUN_ICON = 0x3B2A00
     const val MOON_LINE = 0x8DB4F0
     const val MOON_FILL = 0x2F5FB3
@@ -51,12 +50,12 @@ internal object SunMoonColors {
     const val MOON_LIT = 0xE9EEF6
     const val GOLD_TEXT = 0xF5C451
 
-    const val NIGHT = 0x141D36
-    const val ASTRONOMICAL = 0x26335F
-    const val NAUTICAL = 0x34528F
-    const val BLUE = 0x4F82D9
-    const val GOLDEN = 0xF2B01E
-    const val DAY = 0xF4E6BC
+    const val NIGHT = 0x1E2A55
+    const val ASTRONOMICAL = 0x3A4680
+    const val NAUTICAL = 0x5B6FB8
+    const val BLUE = 0x4F8BEA
+    const val GOLDEN = 0xEFA21E
+    const val DAY = 0xBFE0F2
 
     fun of(phase: LightPhase): Int = when (phase) {
         LightPhase.Night -> NIGHT
@@ -281,14 +280,6 @@ internal fun stripStops(phases: List<LightPhase>): List<Pair<Float, Color>> {
 
 /** Ширина перехода между фазами в шагах полосы (шаг 10 минут). */
 private const val BLEND_STEPS = 1.2f
-
-/** Образец цвета фазы (легенда, лента событий): скруглённый прямоугольник без свечения. */
-@Composable
-internal fun PhaseSwatch(phase: LightPhase, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        drawRoundRect(rgb(SunMoonColors.of(phase)), Offset.Zero, size, CornerRadius(minOf(size.width, size.height) / 2.5f))
-    }
-}
 
 /** Цвет текста золотого и синего часа: на тёмном небе светлый, на светлом тёмный (читаемость). */
 @Composable
