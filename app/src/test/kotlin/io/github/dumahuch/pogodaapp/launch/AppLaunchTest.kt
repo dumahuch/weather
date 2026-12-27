@@ -44,6 +44,7 @@ class AppLaunchTest {
         FakeWeb.weatherCode = RAIN
         FakeWeb.weakRainOutside = false
         FakeWeb.noCities = false
+        FakeWeb.warnings = false
         // Разрешение на уведомления не выдаётся: их окно система покажет сама, приложение работает и так.
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         places.setLocationEnabled(true)
@@ -212,6 +213,21 @@ class AppLaunchTest {
             robot.waitFor(text(R.string.search_none_text))
             robot.frames(PAGE_FRAMES)
             robot.draw("search-none")
+        }
+    }
+
+    /** Предупреждения всех уровней на «Главной»: три плашки и «Ещё». */
+    @Test
+    fun warningsOfEveryLevelAreDrawn() {
+        FakeWeb.warnings = true
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.hourly_title))
+            robot.waitFor(app.getString(R.string.alert_level_line, 4, "").trim())
+            robot.frames(WEATHER_FRAMES)
+            robot.draw("warnings")
+            robot.show(SkyOverride(solarHour = 13.0, condition = Condition.Clear))
+            robot.frames(WEATHER_FRAMES * 2)
+            robot.draw("warnings-day")
         }
     }
 

@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
-import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.AlertLevel
@@ -80,7 +79,7 @@ private fun LevelMeter(level: AlertLevel) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AlertLevel.entries.forEach { step ->
-                val color = if (step.number <= level.number) palette.dataTone(levelColor(step)) else palette.button2
+                val color = if (step.number <= level.number) alertHue(step).icon(palette.smoke).from else palette.button2
                 Box(Modifier.size(width = 20.dp, height = 7.dp).background(color, RoundedCornerShape(4.dp)))
             }
         }

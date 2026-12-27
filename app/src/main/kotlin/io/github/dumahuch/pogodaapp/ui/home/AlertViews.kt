@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,9 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
@@ -37,12 +37,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
+import io.github.dumahuch.pogodaapp.ui.AlertHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.PogodaColors
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.Glass
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
@@ -53,7 +55,6 @@ import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherInside
 import io.github.dumahuch.pogodaapp.ui.components.glassWeatherOutside
 import io.github.dumahuch.pogodaapp.ui.components.hazeCardBlur
-import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.largeFont
@@ -68,19 +69,30 @@ import java.time.ZoneId
 /** Промежуток между плашками предупреждений, как в макете. */
 internal val AlertGap = 8.dp
 
-/** Наименьшая высота плашки предупреждения и строки «Ещё N» (плашка плотнее макета: 42 вместо 46 dp, «Ещё N» 38 dp). */
-internal val AlertRowHeight = 42.dp
+/** Наименьшая высота плашки предупреждения (макет, доска 9) и строки «Ещё N». */
+internal val AlertRowHeight = 54.dp
 internal val AlertMoreHeight = 38.dp
 
-private val AlertShape = RoundedCornerShape(Radius.Medium)
+private val AlertShape = RoundedCornerShape(16.dp)
 private val MoreShape = RoundedCornerShape(Radius.Medium)
 
-/** Доля цвета уровня в заливке плашки и в её тонкой рамке (макет: 15 % и 26 %). */
-internal const val TINT_FILL = 0.15f
-internal const val TINT_LINE = 0.26f
+/**
+ * Плашка уровней 3 и 4 гуще и с более заметной рамкой, чем 1 и 2 (макет, доска 9): доля цвета в заливке днём и ночью,
+ * толщина рамки и её прозрачность.
+ */
+internal class PlateWeight(val dayFill: Float, val nightFill: Float, val line: Dp, val lineAlpha: Float)
 
-/** Цвет уровня DWD (приглушённый под стиль приложения). */
-internal fun levelColor(level: AlertLevel): Color = PogodaColors.AlertLevels[level.number - 1]
+private val LightPlate = PlateWeight(dayFill = 0.16f, nightFill = 0.22f, line = 1.2.dp, lineAlpha = 0.75f)
+private val HeavyPlate = PlateWeight(dayFill = 0.24f, nightFill = 0.34f, line = 1.6.dp, lineAlpha = 1f)
+
+internal fun plateWeight(level: AlertLevel): PlateWeight = if (level.number >= AlertLevel.Severe.number) HeavyPlate else LightPlate
+
+/** Цвета уровня DWD (жёлтый, оранжевый, красный, фиолетовый). */
+internal fun alertHue(level: AlertLevel): AlertHue = AlertHue.entries[level.number - 1]
+
+private const val ICON_PLATE_FILL = 0.18f
+private const val ICON_PLATE_STROKE = 1.8f
+private val PlateIconSize = 26.dp
 
 /** Значок на плашке: треугольник у уровней 1 и 2, восьмиугольник у 3 и 4 (как в макете). */
 internal fun levelIcon(level: AlertLevel): LineIcon =
@@ -129,21 +141,24 @@ internal fun alertWhenLabel(alert: WeatherAlert, now: Instant, zone: ZoneId, day
 }
 
 /**
- * Стекло плашки предупреждения: плоское и прозрачное, без тени и светлой кромки (решение Димы), с размытым фоном,
- * заливкой стекла с долей цвета уровня и тонкой рамкой того же цвета. Цветной полоски у края нет.
- * Плотность заливки берётся наибольшая из рассчитанных для карточек и для предупреждений: плашки лежат между полосой
+ * Стекло плашки предупреждения: плоское и прозрачное, без тени и светлой кромки (решение Димы), с размытым фоном, поверх
+ * стекла переход цвета уровня и тонкая рамка тем же переходом.
+ * Плотность стекла берётся наибольшая из рассчитанных для карточек и для предупреждений: плашки лежат между полосой
  * предупреждений макета и лентой «По часам», и текст должен читаться на обеих.
  */
-private fun Modifier.alertGlass(shape: Shape, glass: Glass, tint: Color): Modifier {
+private fun Modifier.alertGlass(shape: Shape, glass: Glass, level: AlertLevel): Modifier {
     val palette = glass.palette
     val base = if (palette.glassAlert.alpha >= palette.glass.alpha) palette.glassAlert else palette.glass
-    val fill = tint.copy(alpha = TINT_FILL).compositeOver(base)
+    val pair = alertHue(level).plate(palette.smoke)
+    val brush = Brush.horizontalGradient(listOf(pair.from, pair.to))
+    val weight = plateWeight(level)
     return this
         .glassWeatherOutside(shape, glass)
         .clip(shape)
-        .border(1.dp, tint.copy(alpha = TINT_LINE), shape)
+        .border(BorderStroke(weight.line, Brush.horizontalGradient(listOf(pair.from, pair.to).map { it.copy(alpha = weight.lineAlpha) })), shape)
         .hazeCardBlur(glass)
-        .background(fill, shape)
+        .background(base, shape)
+        .background(brush, shape, weight.dayFill + (weight.nightFill - weight.dayFill) * palette.smoke.coerceIn(0f, 1f))
         .glassWeatherInside(glass)
 }
 
@@ -167,7 +182,6 @@ internal fun AlertCard(
 ) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val glass = LocalGlass.current
-    val tint = levelColor(alert.level)
     val title = alertTitle(alert.kind)
     val level = levelLine(alert.level)
     val time = alertWhenText(alert, now, zone)
@@ -176,7 +190,7 @@ internal fun AlertCard(
     Column(
         modifier
             .fillMaxWidth()
-            .alertGlass(AlertShape, glass, tint),
+            .alertGlass(AlertShape, glass, alert.level),
     ) {
         Row(
             Modifier
@@ -189,23 +203,31 @@ internal fun AlertCard(
                     contentDescription = description
                     role = Role.Button
                 }
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(start = 15.dp, top = 6.dp, end = 12.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            LineIconView(if (alert.kind.isSnowflake()) LineIcons.Ice else levelIcon(alert.level), 20.dp, palette.dataTone(tint))
-            val timeStyle = pogodaText(12f, 500, color = palette.ink2, tabular = true)
+            LineIconView(
+                if (alert.kind.isSnowflake()) LineIcons.Ice else levelIcon(alert.level),
+                PlateIconSize,
+                alertHue(alert.level).icon(palette.smoke),
+                strokeWidth = ICON_PLATE_STROKE,
+                fillAlpha = ICON_PLATE_FILL,
+                glow = true,
+            )
+            val timeStyle = pogodaText(13f, 600, color = palette.ink, tabular = true)
             if (large) {
                 // Крупный шрифт: заголовок и уровень переносятся, время отдельной строкой под ними (макет 11.12.2026).
                 Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-                    Text(title, style = pogodaText(13.5f, 500, color = palette.ink, lineHeight = 1.25f))
-                    Text(level, style = pogodaText(12f, 400, color = palette.ink2, lineHeight = 1.3f))
+                    Text(title, style = pogodaText(15f, 600, color = palette.ink, lineHeight = 1.25f))
+                    Text(level, style = pogodaText(12f, 500, color = palette.ink, lineHeight = 1.3f))
                     if (time.isNotEmpty()) Text(time, style = timeStyle)
                 }
             } else {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = pogodaText(13.5f, 500, color = palette.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(level, style = pogodaText(12f, 400, color = palette.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = pogodaText(15f, 600, color = palette.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // «Уровень 4, экстремальная непогода» рядом с длинным временем переносится, а не обрезается.
+                    FitText(level, pogodaText(12f, 500, color = palette.ink))
                 }
                 // Время по центру плашки, на одной линии со значком, а не на строке заголовка (Дима 25.11.2026).
                 if (time.isNotEmpty()) Text(time, style = timeStyle, maxLines = 1)
