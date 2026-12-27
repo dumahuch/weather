@@ -61,6 +61,10 @@ internal class StillGates {
  * погодных накладок (они ложатся на гряды вместе с облаками, как раньше). Каждая картинка держится в памяти видеокарты
  * целиком (около 18 МБ на экран 1440×3120) и заново не рисуется, пока её не перезаписали; на каждом кадре заново
  * рисуются только облака (и гряды, пока идёт прокрутка). [drop] освобождает память (когда картины неба выгружаются).
+ *
+ * Система рисует отдельные буферы в своём порядке: размытие стекла (тоже буфер) берёт картинку такой, какой она была кадром
+ * раньше. Поэтому в кадре записи небо рисуется и напрямую, а после возвращения в приложение (система освободила буферы)
+ * картинки записываются заново ([renew]).
  */
 internal class SkyStill(private val graphics: GraphicsContext) {
 
@@ -79,6 +83,9 @@ internal class SkyStill(private val graphics: GraphicsContext) {
         val size = IntSize(ceil(scope.size.width).toInt(), ceil(scope.size.height).toInt())
         layer.record(scope, scope.layoutDirection, size, draw)
     }
+
+    /** Приложение вернулось на экран: готовых пикселей у картинок может не быть, записать их заново. */
+    fun renew() = gates.reset()
 
     fun drop() {
         backLayer?.let(graphics::releaseGraphicsLayer)

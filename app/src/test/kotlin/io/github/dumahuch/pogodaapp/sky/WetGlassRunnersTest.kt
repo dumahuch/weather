@@ -171,7 +171,7 @@ class WetGlassRunnersTest {
     private fun fullyWet(w: Double, h: Double, water: Byte): WetMap {
         val cols = (w * 2.5).toInt()
         val rows = (h * 2.5).toInt()
-        return WetMap(cols, rows, 2.5, ByteArray(cols * rows) { water }, 1, 1, ByteArray(1), ByteArray(1), 0)
+        return WetMap(cols, rows, 2.5, ByteArray(cols * rows) { water }, ByteArray(1), ByteArray(1), 0)
     }
 
     private fun biggestGrowth(wet: WetMap?): Double {

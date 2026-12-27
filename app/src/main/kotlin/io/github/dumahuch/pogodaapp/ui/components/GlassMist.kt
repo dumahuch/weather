@@ -243,6 +243,7 @@ private class GlassMistNode(
                 }
             }
             look.setInputShader("sky", skyFor(glassTint))
+            look.setFloatUniform("skyTexel", fog.lens.value?.texelPx ?: 1f)
             paint.shader = look
             drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
         }
@@ -337,8 +338,7 @@ internal class LensSampler {
                 shader = it
                 image = sky.image
             }
-        val scale = sky.widthPx.toFloat() / sky.image.width
-        matrix.setScale(scale, scale)
+        matrix.setScale(sky.texelPx, sky.texelPx)
         matrix.postTranslate(-rootX, sky.top - rootY)
         ready.setLocalMatrix(matrix)
         return ready

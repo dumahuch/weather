@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.launch
 
 import android.Manifest
 import android.app.Application
+import android.graphics.Color
 import android.location.Location
 import android.location.LocationManager
 import androidx.test.core.app.ApplicationProvider
@@ -9,7 +10,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.crash.CrashKeeper
 import io.github.dumahuch.pogodaapp.data.ForecastCache
+import io.github.dumahuch.pogodaapp.sky.SkyOverride
+import io.github.dumahuch.pogodaapp.weather.Condition
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -113,6 +117,26 @@ class AppLaunchTest {
         }
     }
 
+    /**
+     * Ночью ни на одном кадре не видно дневного фона-подложки: ни когда небо пересчитано и готовая картинка записывается
+     * заново, ни после возвращения в приложение. До 27.12.2026 кадр записи был без неба и холмов.
+     */
+    @Test
+    fun theNightSkyIsThereOnEveryFrame() = AppRobot().use { robot ->
+        // Точка на холмах, ниже туч: тучи рисуются всегда и пропажу неба закрывали бы.
+        fun checkFrames(moment: String) = repeat(STILL_FRAMES) { frame ->
+            val light = robot.draw("night-frame") { Color.luminance(it.getPixel(it.width - 40, it.height * 62 / 100)) }
+            assertTrue("$moment, кадр $frame: светлота $light", light < NIGHT_LUMINANCE)
+        }
+        robot.waitFor(text(R.string.hourly_title))
+        robot.show(SkyOverride(solarHour = 1.0, condition = Condition.Rain))
+        robot.frames(WEATHER_FRAMES)
+        robot.show(SkyOverride(solarHour = 2.0, condition = Condition.Rain))
+        checkFrames("небо пересчитано")
+        robot.leaveAndReturn()
+        checkFrames("вернулись")
+    }
+
     @Test
     fun withoutNetworkItSaysSoAndRecovers() {
         FakeWeb.online = false
@@ -184,6 +208,10 @@ class AppLaunchTest {
         const val CLOUDY = 3
         const val PAGE_FRAMES = 40
         const val WEATHER_FRAMES = 60
+
+        /** Кадров с запасом на все шаги готовой картинки неба: напрямую, запись, готовая. */
+        const val STILL_FRAMES = 4
+        const val NIGHT_LUMINANCE = 0.1f
 
         val WEATHERS = mapOf(
             "clear" to 0, "partly" to 2, "cloudy" to 3, "fog" to 45, "drizzle" to 53, "rain" to RAIN, "snow" to 73, "storm" to 95,

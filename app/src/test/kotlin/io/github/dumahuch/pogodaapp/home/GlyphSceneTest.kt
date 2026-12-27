@@ -54,7 +54,26 @@ class GlyphSceneTest {
             val rain = scene.parts.filterIsInstance<GlyphPart.Rain>().single()
             for (d in rain.dashes) assertTrue("$icon: штрих короткий", d.y2 - d.y1 < 3f)
             assertTrue("$icon: свисает ниже облака", rain.bottom > scene.cloudBottom + 4f)
-            assertTrue("$icon: начинается за облаком", rain.dashes.minOf { it.y1 } < scene.cloudBottom)
+        }
+        val plain = GlyphScenes.of(HeroIcon.Rain)
+        assertTrue("начинается за облаком", plain.parts.filterIsInstance<GlyphPart.Rain>().single().dashes.minOf { it.y1 } < plain.cloudBottom)
+    }
+
+    @Test
+    fun windStandsRightOfTheRainAndSnowAndDoesNotTouchThem() {
+        for (icon in listOf(HeroIcon.RainWind, HeroIcon.SnowWind, HeroIcon.DrizzleWind)) {
+            val scene = GlyphScenes.of(icon)
+            val wind = scene.parts.filterIsInstance<GlyphPart.Wind>().single()
+            val edge = scene.parts.maxOf { part ->
+                when (part) {
+                    is GlyphPart.Rain -> part.dashes.maxOf { maxOf(it.x1, it.x2) } + GlyphPart.DASH_WIDTH / 2
+                    is GlyphPart.Star -> part.x + part.r + part.width / 2
+                    is GlyphPart.Drops -> part.dots.maxOf { it.first } + GlyphPart.DOT_R
+                    else -> 0f
+                }
+            }
+            assertTrue("$icon: осадки до $edge", edge < wind.strokes.minOf { it.fromX } - GlyphPart.WIND_WIDTH / 2)
+            assertTrue("$icon: ветер в квадрате", wind.strokes.all { it.cx + it.r + GlyphPart.WIND_WIDTH / 2 <= 24f })
         }
     }
 

@@ -64,30 +64,31 @@ class FogPatch {
 
 /**
  * Иней на стекле из картинок ([FrostComposer], рисует [FrostLook]), [frost] доля стекла под ним (0…1). Тёплый палец протапливает
- * след, через несколько секунд он снова замерзает (около минуты). С [patch] касания ловит [frostWiping] на внешней коробке.
+ * след, через несколько секунд он снова замерзает (около минуты). [smoke] светлота текста: от неё, насколько узор бледнеет к середине. С [patch] касания ловит [frostWiping] на внешней коробке.
  */
-internal fun Modifier.glassFrost(frost: State<Float>?, tint: Color, patch: FogPatch? = null): Modifier =
-    if (frost == null) this else this then GlassFogElement(frost, tint, patch, draws = true)
+internal fun Modifier.glassFrost(frost: State<Float>?, tint: Color, smoke: Float, patch: FogPatch? = null): Modifier =
+    if (frost == null) this else this then GlassFogElement(frost, tint, smoke, patch, draws = true)
 
 /** Только ловит палец для инея, который рисует [glassFrost] с тем же [patch]. */
 internal fun Modifier.frostWiping(frost: State<Float>?, patch: FogPatch): Modifier =
-    if (frost == null) this else this then GlassFogElement(frost, Color.Unspecified, patch, draws = false)
+    if (frost == null) this else this then GlassFogElement(frost, Color.Unspecified, 0f, patch, draws = false)
 
 private class GlassFogElement(
     val fog: State<Float>,
     val tint: Color,
+    val smoke: Float,
     val patch: FogPatch?,
     val draws: Boolean,
 ) : ModifierNodeElement<GlassFogNode>() {
-    override fun create() = GlassFogNode(fog, tint, patch ?: FogPatch(), draws, listens = patch == null || !draws)
+    override fun create() = GlassFogNode(fog, tint, smoke, patch ?: FogPatch(), draws, listens = patch == null || !draws)
 
-    override fun update(node: GlassFogNode) = node.update(fog, tint)
+    override fun update(node: GlassFogNode) = node.update(fog, tint, smoke)
 
     override fun equals(other: Any?): Boolean =
-        other is GlassFogElement && other.fog === fog && other.tint == tint && other.patch === patch && other.draws == draws
+        other is GlassFogElement && other.fog === fog && other.tint == tint && other.smoke == smoke && other.patch === patch && other.draws == draws
 
     override fun hashCode(): Int =
-        ((System.identityHashCode(fog) * 31 + tint.hashCode()) * 31 + System.identityHashCode(patch)) * 31 + draws.hashCode()
+        (((System.identityHashCode(fog) * 31 + tint.hashCode()) * 31 + smoke.hashCode()) * 31 + System.identityHashCode(patch)) * 31 + draws.hashCode()
 
     override fun InspectorInfo.inspectableProperties() {
         name = "glassFrost"
@@ -97,6 +98,7 @@ private class GlassFogElement(
 private class GlassFogNode(
     private var fog: State<Float>,
     private var tint: Color,
+    private var smoke: Float,
     private val patch: FogPatch,
     private val draws: Boolean,
     private val listens: Boolean,
@@ -115,8 +117,9 @@ private class GlassFogNode(
     private var recovery: Job? = null
     private val listener: () -> Unit = ::wiped
 
-    fun update(fog: State<Float>, tint: Color) {
+    fun update(fog: State<Float>, tint: Color, smoke: Float) {
         this.fog = fog
+        this.smoke = smoke
         if (tint != this.tint) {
             this.tint = tint
             dirty = true
@@ -203,7 +206,7 @@ private class GlassFogNode(
         }
         val ice = lerp(FROST_WHITE, (if (tint.isSpecified) tint else FROST_WHITE).copy(alpha = 1f), FROST_TINT)
         val painter = look ?: FrostLook().also { look = it }
-        drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height, ready, wipe, level, appear, ice) }
+        drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height, ready, wipe, level, appear, ice, density, smoke) }
     }
 
     private fun makeSheet(key: Long, width: Int, height: Int, pxPerDp: Double, seed: Long) {

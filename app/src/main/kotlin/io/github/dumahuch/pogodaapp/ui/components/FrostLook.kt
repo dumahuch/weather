@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import io.github.dumahuch.pogodaapp.sky.FrostComposer
 import io.github.dumahuch.pogodaapp.sky.FrostSheet
 import io.github.dumahuch.pogodaapp.sky.FrostTexture
+import io.github.dumahuch.pogodaapp.sky.GlassFrost
 import java.lang.ref.SoftReference
 
 /** Картинки инея в assets/frost (сгенерировал Дима 14.11.2026): крупные узоры для карточек и мелкие для маленького стекла. */
@@ -94,6 +95,10 @@ uniform float strength;
 uniform float veil;
 uniform float thin;
 uniform float4 ice;
+uniform float2 size;
+uniform float px;
+uniform float2 fade;
+uniform float middle;
 
 half4 main(float2 p) {
     half4 t = frost.eval(p);
@@ -102,7 +107,9 @@ half4 main(float2 p) {
     float near = clamp((level - g) / (edge * 4.0), 0.0, 1.0);
     float left = wipe.eval(p).a;
     float a = clamp(t.r * grown * strength + t.b * near * veil, 0.0, 1.0);
-    a = a * (1.0 - thin * a) * left;
+    // К середине узор бледнеет; граница неровная, по порядку замерзания, а не рамкой.
+    float side = min(min(p.x, size.x - p.x), min(p.y, size.y - p.y)) / px + (t.g - 0.5) * 22.0;
+    a = a * (1.0 - thin * a) * left * mix(1.0, middle, smoothstep(fade.x, fade.y, side));
     return half4(ice.rgb * a, a);
 }
 """
@@ -127,7 +134,7 @@ internal class FrostLook {
     private var wipeBitmap: Bitmap? = null
     private var wipeShader: BitmapShader? = null
 
-    fun draw(canvas: Canvas, width: Float, height: Float, frost: Bitmap, wipe: Bitmap, level: Float, appear: Float, color: Color) {
+    fun draw(canvas: Canvas, width: Float, height: Float, frost: Bitmap, wipe: Bitmap, level: Float, appear: Float, color: Color, density: Float, smoke: Float) {
         val fs = frostShader.takeIf { frostBitmap === frost } ?: BitmapShader(frost, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
             it.filterMode = BitmapShader.FILTER_MODE_LINEAR
             frostBitmap = frost
@@ -150,6 +157,10 @@ internal class FrostLook {
         shader.setFloatUniform("veil", VEIL * appear)
         shader.setFloatUniform("thin", THIN)
         shader.setFloatUniform("ice", color.red, color.green, color.blue, 1f)
+        shader.setFloatUniform("size", width, height)
+        shader.setFloatUniform("px", density)
+        shader.setFloatUniform("fade", GlassFrost.FADE_FROM_DP, GlassFrost.FADE_TO_DP)
+        shader.setFloatUniform("middle", GlassFrost.middle(level, smoke))
         paint.shader = shader
         canvas.drawRect(0f, 0f, width, height, paint)
     }

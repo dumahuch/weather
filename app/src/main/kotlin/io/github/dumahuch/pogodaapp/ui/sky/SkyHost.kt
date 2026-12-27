@@ -239,6 +239,7 @@ internal fun SkyHost(
     var started by remember { mutableStateOf(true) }
     LifecycleStartEffect(Unit) {
         started = true
+        still.renew()
         onStopOrDispose { started = false }
     }
     // Небо живёт (движется, пересчитывает цвета, снимает кадры), пока приложение на виду и небо не закрыто картой.
@@ -626,7 +627,7 @@ private fun buildSky(input: SkyInput, override: SkyOverride, now: Instant): SkyS
             ),
         SunPosition.atSolarHour(input.latitude, now, 12.0).elevation,
         layers = if (measured) input.layers else null,
-        windKmh = if (measured) input.windKmh else null,
+        windKmh = if (override.windy == true) CHECK_WIND_KMH else if (measured) input.windKmh else null,
         visibilityM = if (measured) input.visibilityM else null,
         drizzle = override.drizzleOr(input.drizzle),
     ).withSnow(HillSnow.cover(lyingSnowCm(input, override)))

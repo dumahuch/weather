@@ -22,7 +22,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.lifecycle.ViewModelProvider
 import io.github.dumahuch.pogodaapp.MainActivity
+import io.github.dumahuch.pogodaapp.sky.SkyOverride
+import io.github.dumahuch.pogodaapp.ui.sky.SkyCheckModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.robolectric.Robolectric
@@ -78,6 +81,12 @@ internal class AppRobot : AutoCloseable {
         frames(2)
     }
 
+    /** Подставляет погоду и время суток, как экран проверки. */
+    fun show(look: SkyOverride) {
+        ViewModelProvider(controller.get())[SkyCheckModel::class.java].set(look)
+        frames(2)
+    }
+
     /** Приложение ушло с экрана и вернулось. */
     fun leaveAndReturn() {
         controller.pause().stop()
@@ -87,7 +96,10 @@ internal class AppRobot : AutoCloseable {
     }
 
     /** Рисует верхнее окно (открытое окно с вопросом или само приложение) целиком и кладёт снимок в app/build/launch: ошибки шейдеров, картинок и слоёв видны только при рисовании. */
-    fun draw(name: String) {
+    fun draw(name: String) = draw(name) {}
+
+    /** То же, и [read] читает снимок. */
+    fun <T> draw(name: String, read: (Bitmap) -> T): T {
         val dialog = WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::dialogWindow)
         val window = dialog ?: controller.get().window
         val picture = Bitmap.createBitmap(window.decorView.width, window.decorView.height, Bitmap.Config.ARGB_8888)
@@ -97,7 +109,7 @@ internal class AppRobot : AutoCloseable {
         check(result == PixelCopy.SUCCESS) { "«$name» не нарисовано: $result" }
         File("build/launch").mkdirs()
         File("build/launch", "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        picture.recycle()
+        return read(picture).also { picture.recycle() }
     }
 
     fun frames(count: Int) = repeat(count) {

@@ -58,6 +58,18 @@ internal object CloudLayout {
     /** Шаг последовательности, по которой облака (в порядке слева направо) делятся на тёмные и светлые. */
     private const val DARK_STEP = 0.41421356237309503
 
+    /** С этой доли тёмных облаков небо темно целиком, и цвет текста подобран под тучи: прятать их от подписей незачем. */
+    private const val ALL_DARK = 0.5
+
+    /**
+     * Среди светлых облаков одиночная туча не опускается ниже этой доли высоты экрана: там строка «влажность, ветер, осадки»,
+     * и тёмный текст на тёмной туче не читался (доска 10, принята 23.12.2026). Ниже вместо тучи светлое облако.
+     */
+    const val CAPTIONS_FROM = 0.40
+
+    private fun clearOfCaptions(cy: Double, height: Double): Boolean =
+        DiArt.CLOUD_TOP + (cy + height / 2) / DiArt.SHEET_H * DiArt.CLOUD_HEIGHT <= CAPTIONS_FROM
+
     private const val GOLDEN = 0.6180339887498949
 
     /** Облаков добавляется на сплошной пелене ([SkyWeather.deck]): гряда гуще, пелена видна только в щелях между облаками. */
@@ -91,14 +103,17 @@ internal object CloudLayout {
             // а по высоте облака распределены равномерно.
             val row = fract(i * GOLDEN + 0.13)
             // Тёмные среди светлых равномерно по ширине листа (а не кучами): другой шаг, чем у рядов, так что высота и цвет не связаны.
-            val storm = fract(i * DARK_STEP + 0.27) < weather.darkShare
+            val scale = size * (DEPTH_TOP + (DEPTH_BOTTOM - DEPTH_TOP) * row) * (0.9 + 0.2 * unit(i, 3))
+            val cy = ROW_TOP + (ROW_BOTTOM - ROW_TOP) * row + (unit(i, 2) - 0.5) * 40.0
+            val dark = fract(i * DARK_STEP + 0.27) < weather.darkShare
+            val storm = dark && (weather.darkShare >= ALL_DARK || clearOfCaptions(cy, CloudSprites.storm[(i * 5) % CloudSprites.storm.size].h * scale))
             val sprites = if (storm) CloudSprites.storm else CloudSprites.light
             clouds += PlacedCloud(
                 storm = storm,
                 rect = sprites[(i * 5) % sprites.size],
                 cx = DiArt.SHEET_W * along,
-                cy = ROW_TOP + (ROW_BOTTOM - ROW_TOP) * row + (unit(i, 2) - 0.5) * 40.0,
-                scale = size * (DEPTH_TOP + (DEPTH_BOTTOM - DEPTH_TOP) * row) * (0.9 + 0.2 * unit(i, 3)),
+                cy = cy,
+                scale = scale,
                 alpha = alpha(row),
                 mirrored = unit(i, 4) > 0.5,
             )

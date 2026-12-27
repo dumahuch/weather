@@ -123,13 +123,19 @@ internal object GlyphPainter {
             Path().apply { for ((x, y) in drops.dots) addCircle(x, y, r, Path.Direction.CW) },
         )
 
+        /** Градиент ветра слева сверху вправо вниз, вдоль порыва. */
+        fun along(path: Path, pair: Pair<Int, Int>): Shader {
+            val r = RectF().also { path.computeBounds(it, true) }
+            return LinearGradient(r.left, r.top, r.right, r.bottom, pair.first, pair.second, Shader.TileMode.CLAMP)
+        }
+
         /** Градиент сверху вниз (чуть наискосок, как свет на образцах) по рамке пути. */
         fun gradient(path: Path, pair: Pair<Int, Int>): Shader {
             val r = RectF().also { path.computeBounds(it, true) }
             return LinearGradient(r.left, r.top, r.left + r.width() * 0.35f, r.bottom, pair.first, pair.second, Shader.TileMode.CLAMP)
         }
 
-        /** Вертикальный градиент штрихов, снега и ветра: от y 10 до y 23 значка, у всех частей одинаковый. */
+        /** Вертикальный градиент штрихов и снега: от y 10 до y 23 значка, у всех частей одинаковый. */
         fun fall(pair: Pair<Int, Int>): Shader =
             LinearGradient(0f, 10f * s, 0f, 23f * s, pair.first, pair.second, Shader.TileMode.CLAMP)
 
@@ -194,6 +200,16 @@ internal object GlyphPainter {
             canvas.drawPath(path, line(RIM, color = colors.rim))
         }
 
+        /** Линии со слабым свечением своего цвета (доска 21: у цветного элемента есть ореол); размытые за стеклом без него. */
+        private fun glowing(path: Path, width: Float, shader: Shader, blur: Float) {
+            if (blur > 0f) {
+                canvas.drawPath(path, line(width, shader).blurred(blur))
+                return
+            }
+            for ((grow, alpha) in GLOW) canvas.drawPath(path, line(width + grow, shader).apply { this.alpha = (alpha * 255).toInt() })
+            canvas.drawPath(path, line(width, shader))
+        }
+
         /** Части за облаком; [blur] больше нуля: размытые (то, что видно сквозь стекло). */
         private fun parts(scene: GlyphScene, blur: Float) {
             fun Paint.soft() = if (blur > 0f) blurred(blur) else this
@@ -215,15 +231,15 @@ internal object GlyphPainter {
                     canvas.drawPath(back, fill(milk).soft())
                     if (blur == 0f) canvas.drawPath(back, line(RIM, color = colors.rimBack))
                 }
-                is GlyphPart.Rain -> canvas.drawPath(dashesPath(part), line(GlyphPart.DASH_WIDTH, fall(colors.rain)).soft())
+                is GlyphPart.Rain -> glowing(dashesPath(part), GlyphPart.DASH_WIDTH, fall(colors.rain), blur)
                 is GlyphPart.Drops -> canvas.drawPath(dotsPath(part, GlyphPart.DOT_R), fill(fall(colors.rain)).soft())
-                is GlyphPart.Star -> canvas.drawPath(starPath(part), line(part.width, fall(colors.snow)).soft())
+                is GlyphPart.Star -> glowing(starPath(part), part.width, fall(colors.snow), blur)
                 is GlyphPart.Bolt -> boltPath(part).let {
                     val paint = fill(gradient(it, colors.bolt)).soft()
                     canvas.drawPath(it, paint)
                     canvas.drawPath(it, line(0.6f, gradient(it, colors.bolt)).soft())
                 }
-                is GlyphPart.Wind -> canvas.drawPath(windPath(part), line(GlyphPart.WIND_WIDTH, fall(colors.wind)).soft())
+                is GlyphPart.Wind -> windPath(part).let { glowing(it, GlyphPart.WIND_WIDTH, along(it, colors.wind), blur) }
                 is GlyphPart.Fog -> for (bar in part.bars) {
                     val h = GlyphPart.FOG_HEIGHT
                     val pill = px(Path().apply { addRoundRect(bar.x1 - 1f, bar.y1 - h / 2, bar.x2 + 1f, bar.y1 + h / 2, h / 2, h / 2, Path.Direction.CW) })
@@ -234,6 +250,9 @@ internal object GlyphPainter {
 
         companion object {
             const val RIM = 0.28f
+
+            /** Свечение: насколько линия шире (единицы значка) и прозрачность. */
+            val GLOW = listOf(2.1f to 0.08f, 1.25f to 0.13f, 0.6f to 0.20f)
         }
     }
 
@@ -269,7 +288,7 @@ internal object GlyphPainter {
                 is GlyphPart.Drops -> canvas.drawPath(dotsPath(part, GlyphPart.DOT_R * width / GlyphPart.DASH_WIDTH), fill(fall(colors.rain)))
                 is GlyphPart.Star -> canvas.drawPath(starPath(part), line(width * part.width / GlyphPart.DASH_WIDTH, fall(colors.snow)))
                 is GlyphPart.Bolt -> boltPath(part).let { canvas.drawPath(it, line(width * 0.9f, gradient(it, colors.bolt))) }
-                is GlyphPart.Wind -> canvas.drawPath(windPath(part), line(width, fall(colors.wind)))
+                is GlyphPart.Wind -> windPath(part).let { canvas.drawPath(it, line(width, along(it, colors.wind))) }
                 is GlyphPart.Fog -> for (bar in part.bars) {
                     canvas.drawLine(bar.x1 * s, bar.y1 * s, bar.x2 * s, bar.y1 * s, line(width, color = colors.ink))
                 }

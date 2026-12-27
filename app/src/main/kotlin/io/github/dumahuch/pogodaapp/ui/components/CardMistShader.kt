@@ -22,6 +22,7 @@ uniform float level;
 uniform float ripe;
 uniform float3 tint;
 uniform float refraction;
+uniform float skyTexel;
 uniform float4 heads[6];
 
 const float FILM = 0.28;
@@ -62,6 +63,17 @@ float3 bead(float2 q, float cellDp, float share, float rMin, float rMax, float s
     float2 dir = e / max(len, 0.0001);
     float2 g = -dir * (top / r) * rr / sqrt(max(1.0 - rr * rr, 0.04));
     return float3(v, g);
+}
+
+// Снимок неба маленький (клетка [skyTexel] пикселей экрана), и край холма шёл по матовости ступеньками. Девять точек с весами
+// колокола через клетку дают ровный край.
+float3 softSky(float2 p) {
+    float t = skyTexel;
+    float3 near = sky.eval(p + float2(t, 0.0)).rgb + sky.eval(p - float2(t, 0.0)).rgb
+        + sky.eval(p + float2(0.0, t)).rgb + sky.eval(p - float2(0.0, t)).rgb;
+    float3 far = sky.eval(p + float2(t, t)).rgb + sky.eval(p + float2(-t, t)).rgb
+        + sky.eval(p + float2(t, -t)).rgb + sky.eval(p + float2(-t, -t)).rgb;
+    return sky.eval(p).rgb * 0.25 + near * 0.125 + far * 0.0625;
 }
 
 half4 main(float2 p) {
@@ -108,7 +120,7 @@ half4 main(float2 p) {
         }
     }
 
-    float3 behind = sky.eval(p).rgb;
+    float3 behind = softSky(p);
     float lum = dot(behind, float3(0.299, 0.587, 0.114));
     float3 base = mix(float3(0.945, 0.961, 0.976), tint, 0.3);
     float3 filmCol = mix(base, behind + 0.1, 0.3) + behind * smoothstep(0.55, 0.95, lum) * 0.3;
@@ -125,8 +137,11 @@ half4 main(float2 p) {
     float3 n = normalize(float3(-gd, 1.0));
     float spec = pow(max(dot(n, normalize(float3(-0.35, -0.8, 0.5))), 0.0), 28.0);
     float under = clamp(n.y, 0.0, 1.0);
-    float3 dropCol = seen.rgb * (1.0 - 0.35 * dark) * (1.0 - 0.2 * under) + spec * 0.7;
-    float dropA = 0.8;
+    // На светлом небе капля прозрачная с бликом: с тёмной кромкой она выглядела коричневым песком (доска 11). Ночью как была.
+    float day = smoothstep(0.3, 0.6, lum);
+    float3 dropCol = seen.rgb * (1.0 - 0.35 * dark) * (1.0 - 0.2 * under);
+    dropCol = mix(dropCol, mix(behind, float3(1.0), 0.35 + 0.3 * clamp(-n.y, 0.0, 1.0)) * (1.0 - 0.12 * dark), day) + spec * 0.7;
+    float dropA = mix(0.8, 0.55, day);
     float alpha = mix(filmA, dropA, dm);
     return half4(mix(filmCol * filmA, dropCol * dropA, dm), alpha);
 }

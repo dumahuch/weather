@@ -73,11 +73,16 @@ private const val LIGHT_SKY_GAIN = 0.75f
 private const val DARK_SKY_GAIN = 0.9f
 
 private val SNOW_TINT = Color(0xFFF6FAFF)
-private val SNOW_RIM = Color(0xFF5A6C84).copy(alpha = 0.14f)
+private val SNOW_SHADE = Color(0xFF3C4E68)
+private const val SHADE_ALPHA = 0.34f
 private const val SPRITE_PX = 64
 
-/** На светлом небе у снежинки есть серо-голубая кромка: диск занимает такую долю картинки, остальное кромка. */
-private const val RIM_DISC_SHARE = 0.8f
+/**
+ * На светлом небе снежинка белая и под ней мягкая тень (доска 11: с тонкой серой кромкой снег днём почти не был виден и походил
+ * на пузырьки). Диск занимает такую долю картинки, тень сдвинута вниз на такую долю её радиуса.
+ */
+private const val SHADED_DISC_SHARE = 0.62f
+private const val SHADE_DROP = 0.12f
 private const val NEAR_DEPTH = 0.75
 private const val MID_DEPTH = 0.5
 private const val NEAR_ALPHA = 0.55f
@@ -246,33 +251,38 @@ private fun DrawScope.drawCrystal(field: SnowField, flake: Flake, t: Double, til
     }
 }
 
-/** Картинки снежинок: мягкая (дальние и средние) и расфокусированная с колечком (ближние), на светлом небе с серо-голубой кромкой. */
+/** Картинки снежинок: мягкая (дальние и средние) и расфокусированная с колечком (ближние), на светлом небе с тенью. */
 private class Sprites(lightSky: Boolean) {
-    val soft: ImageBitmap = disc(near = false, rim = lightSky)
-    val bokeh: ImageBitmap = disc(near = true, rim = lightSky)
+    val soft: ImageBitmap = disc(near = false, shaded = lightSky)
+    val bokeh: ImageBitmap = disc(near = true, shaded = lightSky)
 
-    /** Во сколько раз картинка больше самого диска (диск плюс кромка). */
-    val outerScale: Float = if (lightSky) 1f / RIM_DISC_SHARE else 1f
+    /** Во сколько раз картинка больше самого диска (диск плюс тень). */
+    val outerScale: Float = if (lightSky) 1f / SHADED_DISC_SHARE else 1f
 }
 
-private fun disc(near: Boolean, rim: Boolean): ImageBitmap {
+private fun disc(near: Boolean, shaded: Boolean): ImageBitmap {
     val bitmap = ImageBitmap(SPRITE_PX, SPRITE_PX)
     val canvas = Canvas(bitmap)
     val centre = Offset(SPRITE_PX / 2f, SPRITE_PX / 2f)
     val outer = SPRITE_PX / 2f
     val paint = Paint().apply { isAntiAlias = true }
-    if (rim) {
-        paint.color = SNOW_RIM
-        canvas.drawCircle(centre, outer, paint)
+    if (shaded) {
+        val drop = Offset(centre.x, centre.y + outer * SHADE_DROP)
+        val reach = outer * (1 - SHADE_DROP)
+        val shade = SNOW_SHADE.copy(alpha = SHADE_ALPHA)
+        paint.shader = RadialGradientShader(drop, reach, listOf(shade, shade, SNOW_SHADE.copy(alpha = 0f)), listOf(0f, 0.5f, 1f))
+        canvas.drawCircle(drop, reach, paint)
     }
-    val radius = if (rim) outer * RIM_DISC_SHARE else outer
+    val radius = if (shaded) outer * SHADED_DISC_SHARE else outer
+    val white = if (shaded) Color.White else SNOW_TINT
     val colors: List<Color>
     val stops: List<Float>
     if (near) {
-        colors = listOf(SNOW_TINT.copy(alpha = 0.55f), SNOW_TINT.copy(alpha = 0.5f), SNOW_TINT.copy(alpha = 0.68f), SNOW_TINT.copy(alpha = 0f))
+        colors = if (shaded) listOf(white.copy(alpha = 0.92f), white.copy(alpha = 0.88f), white.copy(alpha = 0.95f), white.copy(alpha = 0f))
+        else listOf(white.copy(alpha = 0.55f), white.copy(alpha = 0.5f), white.copy(alpha = 0.68f), white.copy(alpha = 0f))
         stops = listOf(0f, 0.55f, 0.8f, 1f)
     } else {
-        colors = listOf(SNOW_TINT, SNOW_TINT.copy(alpha = 0.9f), SNOW_TINT.copy(alpha = 0f))
+        colors = listOf(white, white.copy(alpha = 0.9f), white.copy(alpha = 0f))
         stops = listOf(0f, 0.55f, 1f)
     }
     paint.shader = RadialGradientShader(centre, radius, colors, stops)
