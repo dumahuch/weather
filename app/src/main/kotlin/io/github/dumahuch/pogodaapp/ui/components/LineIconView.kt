@@ -45,6 +45,8 @@ internal fun LineIconView(
     strokeWidth: Float = 1.6f,
     fillAlpha: Float = 0f,
     level: Float? = null,
+    /** Мягкий свет того же цвета вокруг линии ([IconGlow]). */
+    glow: Boolean = false,
 ) {
     val brush = remember(tint) { Brush.linearGradient(listOf(tint.from, tint.to), HueStart, HueEnd) }
     val paths = remember(icon) { icon.paths.map { PathParser().parsePathString(it).toPath() } }
@@ -62,6 +64,11 @@ internal fun LineIconView(
                         drawRect(brush, Offset(0f, top), Size(ICON_VIEWPORT, ICON_VIEWPORT - top), alpha = LEVEL_ALPHA)
                     }
                 }
+                if (glow) {
+                    IconGlow.forEach { (scale, alpha) ->
+                        drawPath(path, brush, alpha = alpha, style = Stroke(strokeWidth * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
+                }
                 drawPath(
                     path = path,
                     brush = brush,
@@ -73,6 +80,9 @@ internal fun LineIconView(
 }
 
 private const val ICON_VIEWPORT = 24f
+
+/** Свет вокруг крупного значка: во сколько раз шире линии и с какой прозрачностью (макет, доска 9). */
+private val IconGlow = listOf(3f to 0.09f, 2.2f to 0.13f, 1.6f to 0.2f)
 
 /** Где в сетке значка начинается и кончается переход цвета. */
 private val HueStart = Offset(4f, 5f)

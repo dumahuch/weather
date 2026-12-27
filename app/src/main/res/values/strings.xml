@@ -25,15 +25,13 @@
         <item quantity="other">data from %d h ago</item>
     </plurals>
 
-    <string name="noloc_title">No location access</string>
-    <string name="noloc_text">Allow access to see the weather where you are.</string>
+    <string name="place_lost_title">Your location got lost in the fog</string>
+    <string name="place_lost_text">Turn on location or pick a city yourself.</string>
     <string name="noloc_allow">Allow</string>
     <string name="noloc_settings">Open settings</string>
 
-    <string name="locfail_title">Couldn’t find your location</string>
-    <string name="locfail_text">Turn on location in your phone’s settings, or try again later.</string>
     <string name="nodata_title">Offline</string>
-    <string name="nodata_text">There is no weather data yet. Check your internet connection.</string>
+    <string name="nodata_text">The weather will appear as soon as your phone gets a signal.</string>
     <string name="retry">Try again</string>
     <string name="refreshing">Refreshing…</string>
 
@@ -339,52 +337,44 @@
     <string name="places_search_hint">City or postal code</string>
     <string name="places_search_idle">Type a city name or a postal code.</string>
     <string name="places_search_loading">Searching…</string>
-    <string name="places_search_empty">Nothing found. Check the spelling or try a postal code.</string>
-    <string name="places_search_failed">No connection. Check your network and try again.</string>
+    <string name="search_none_title">No such city found</string>
+    <string name="search_none_text">Check the spelling or type a postal code.</string>
+    <string name="search_none_fix">Edit</string>
+    <string name="search_offline_text">Search will work as soon as you’re back online.</string>
     <string name="places_geonames">Search: Open-Meteo, place data: GeoNames (CC BY 4.0)</string>
 
     <!-- Settings (0.5.4) -->
     <string name="settings_title">Settings</string>
     <string name="settings_card_shadow">Card shadow</string>
     <string name="settings_shadow_soft">Soft</string>
-    <string name="settings_shadow_soft_hint">A light shadow: cards blend into the sky more gently.</string>
     <string name="settings_shadow_strong">Strong</string>
-    <string name="settings_shadow_strong_hint">A stronger shadow and a light edge: cards stand out on a grey sky.</string>
     <string name="settings_card_fill">Card fill</string>
     <string name="settings_fill_glass">Glass: colour kept</string>
-    <string name="settings_fill_glass_hint">The sky blurred lightly, no white film where text reads anyway.</string>
     <string name="settings_fill_thin">Glass: almost no film</string>
-    <string name="settings_fill_thin_hint">The sky blurred lightly under a thin light film.</string>
     <string name="settings_fill_light">Solid light</string>
-    <string name="settings_fill_light_hint">A light panel without blur and dark text: readable on any sky.</string>
     <string name="settings_fill_dark">Solid dark</string>
-    <string name="settings_fill_dark_hint">A dark panel without blur and light text: readable on any sky.</string>
-    <string name="settings_map_preload">Map preloading</string>
+    <string name="settings_map_preload">Load the map in advance</string>
     <string name="settings_map_preload_always">Always</string>
-    <string name="settings_map_preload_always_hint">All map frames are loaded in advance, also over mobile data.</string>
     <string name="settings_map_preload_wifi">Wi-Fi only</string>
-    <string name="settings_map_preload_wifi_hint">On mobile data the map loads only the frame on screen.</string>
     <string name="settings_map_morning">Load in the background</string>
     <string name="settings_map_morning_hint">After each new forecast run (every 3 hours) on Wi-Fi, about 15 MB, so the map opens quickly. Stops if you have not opened the map for more than a day.</string>
     <string name="settings_icons">Weather icons</string>
     <string name="settings_icons_glass">Glass</string>
-    <string name="settings_icons_glass_hint">Frosted glass with coloured drops, lightning and snow. Home screen only.</string>
     <string name="settings_icons_outline">Outline</string>
-    <string name="settings_icons_outline_hint">Thin lines with coloured drops, lightning and snow. Home screen only.</string>
 
     <!-- Уведомление о погоде (0.7.0) -->
     <string name="settings_notifications">Notifications</string>
-    <string name="settings_notify_shade">Weather in the notification shade</string>
-    <string name="settings_notify_shade_hint">Temperature, weather and precipitation for the place where you last opened the app. Updates about every half hour.</string>
-    <string name="settings_notify_status">Temperature in the status bar</string>
-    <string name="settings_notify_status_hint">The number next to the clock. The entry in the notification shade stays: Android shows the icon only together with it.</string>
-    <string name="settings_notify_alerts">Weather warnings</string>
-    <string name="settings_notify_alerts_hint">Official DWD warnings for the place where you last opened the app. Severe weather (levels 3 and 4) comes with sound, milder warnings silently in one notification. Germany only. Checked about every half hour.</string>
+    <string name="settings_notify_shade">In the notification shade</string>
+    <string name="settings_notify_shade_hint">Updates every half hour</string>
+    <string name="settings_notify_status">In the status bar</string>
+    <string name="settings_notify_status_hint">Temperature next to the clock</string>
+    <string name="settings_notify_alerts">Send warnings</string>
+    <string name="settings_notify_alerts_hint">Levels 3 and 4 always arrive, with sound</string>
     <string name="settings_notify_rain">Rain soon</string>
-    <string name="settings_notify_rain_hint">A notice when rain of at least 0.5 mm/h is expected to start within the hour, from the DWD radar, for the place where you last opened the app. Germany only. Checked about every half hour, so the time is approximate.</string>
+    <string name="settings_notify_rain_hint">An hour ahead, by radar, from 0.5 mm/h</string>
     <string name="settings_notify_pollen">Pollen</string>
-    <string name="settings_notify_pollen_hint">A daily notice when the pollen load today is at least moderate to high for a species you pick, from the DWD index, for the place where you last opened the app. Germany only. Sent between 7 am and 9 pm.</string>
-    <string name="settings_pollen_kinds">Species to notify about</string>
+    <string name="settings_notify_pollen_hint">Once a day, from a moderate load</string>
+    <string name="settings_pollen_kinds">Which pollen</string>
     <string name="settings_section_view">Appearance</string>
     <string name="settings_section_about">About</string>
     <string name="about_version_title">Version</string>
@@ -399,16 +389,17 @@
     <string name="about_dwd_text">Deutscher Wetterdienst (DWD). Attribution required by the licence: “Datenbasis: Deutscher Wetterdienst”.</string>
     <string name="settings_summary_off">All off</string>
     <string name="settings_summary_on">%1$d of %2$d on</string>
-    <string name="settings_group_weather">Weather notification</string>
+    <string name="settings_icons_home">Icons on Home</string>
+    <string name="settings_group_alerts">DWD warnings, Germany only</string>
+    <string name="settings_alert_other">Other</string>
+    <string name="settings_group_rain">Rain and pollen, Germany only</string>
+    <string name="settings_notify_place">Place: the one last opened in the app</string>
+    <string name="settings_group_weather">Weather at hand</string>
     <string name="settings_group_lock">On the lock screen</string>
-    <string name="settings_group_events">Events</string>
     <string name="settings_group_summary">Evening summary</string>
     <string name="settings_lock_no_place">Without place</string>
-    <string name="settings_lock_no_place_hint">Temperature and weather, without the place name.</string>
     <string name="settings_lock_compact">Compact</string>
-    <string name="settings_lock_compact_hint">Only the temperature and the weather icon.</string>
-    <string name="settings_lock_hidden">Don’t show</string>
-    <string name="settings_lock_hidden_hint">No notification on the lock screen; after unlocking it is in the shade.</string>
+    <string name="settings_lock_hidden">Hide</string>
     <string name="settings_notify_blocked">Notifications are blocked in system settings. Tap to open them</string>
     <string name="settings_notify_error">Notification error: %1$s</string>
     <string name="notify_headline">%1$s %2$s</string>
@@ -424,12 +415,10 @@
     <string name="channel_weather_alerts_hint">Official DWD warnings of levels 3 and 4 (Germany). With sound.</string>
     <string name="channel_weather_alerts_quiet">Weather warnings</string>
     <string name="channel_weather_alerts_quiet_hint">Milder DWD warnings (levels 1 and 2) in one notification. Silent.</string>
-    <string name="settings_alert_level">Lowest warning level</string>
-    <string name="settings_alert_level_2">From level 2</string>
-    <string name="settings_alert_level_2_hint">Marked weather and above. Level 3 and 4 warnings (severe and extreme weather) always come, of any kind, with sound.</string>
-    <string name="settings_alert_level_1">From level 1</string>
-    <string name="settings_alert_level_1_hint">Any warnings of the chosen phenomena, including minor ones.</string>
-    <string name="settings_alert_kinds">Phenomena for notifications</string>
+    <string name="settings_alert_level">From level</string>
+    <string name="settings_alert_level_2">2, notable</string>
+    <string name="settings_alert_level_1">1, any</string>
+    <string name="settings_alert_kinds">What to warn about</string>
     <string name="notify_alert_title_more" translatable="false">%1$s (+%2$d)</string>
     <string name="channel_weather_rain">Rain soon</string>
     <string name="channel_weather_rain_hint">DWD radar (Germany). Rain expected within the hour.</string>
@@ -529,9 +518,9 @@
     <string name="widget_detail_full">Detailed</string>
     <string name="widget_icons_none_on_sky">On the sky background there is no icon: the sky shows the weather.</string>
     <string name="widget_done">Done</string>
-    <string name="settings_notify_summary">Evening summary for tomorrow</string>
-    <string name="settings_notify_summary_hint">A quiet notice in the evening: temperature, weather and whether it will rain tomorrow, for the place where you last opened the app. Sent at the time below, up to about 10 minutes later.</string>
-    <string name="settings_notify_summary_time">Summary time</string>
+    <string name="settings_notify_summary">Tomorrow’s weather</string>
+    <string name="settings_notify_summary_hint">Silent, may be 10 minutes late</string>
+    <string name="settings_notify_summary_time">Time</string>
     <string name="channel_weather_summary">Evening summary</string>
     <string name="channel_weather_summary_hint">Weather for tomorrow, once a day in the evening. Silent.</string>
     <string name="notify_summary_title">Weather for tomorrow · %1$s</string>
@@ -790,7 +779,8 @@
     <string name="radar_dry_drizzle">Radar sees no rain, but it is drizzling</string>
     <string name="radar_until">Until %1$s, about %2$s mm</string>
     <string name="radar_loading">Loading radar…</string>
-    <string name="radar_failed">Radar unavailable right now</string>
+    <string name="radar_silent_title">The radar is silent</string>
+    <string name="radar_silent_text">The German weather service didn’t respond. The rest of the forecast is here.</string>
     <string name="radar_axis_now">Now</string>
     <string name="pg_rain_note">Intensity: AMS (light up to 2.5 mm per hour, moderate up to 7.6, heavy above). Chance: precipitation over 0.1 mm in the hour, from 30 ensemble runs. Inner arc of the circle: day in gold, night in deep blue. Forecast: Open-Meteo. Radar: DWD frames every five minutes, bar height in mm/h, the top of the scale is labelled on the chart.</string>
     <string name="pg_week_feels">Feels</string>

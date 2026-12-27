@@ -46,8 +46,6 @@ import io.github.dumahuch.pogodaapp.ui.ExtremeTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.QuietInk
-import io.github.dumahuch.pogodaapp.ui.components.HeroSkeleton
-import io.github.dumahuch.pogodaapp.ui.components.HourlySkeleton
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
@@ -157,48 +155,18 @@ fun HomeScreen(
                     )
                 }
                 when (state) {
-                    // Заглушка стоит посередине свободного места между плашкой места и лентой «По часам»: свободное место
-                    // делится поровну над блоком и под ним (ограничение снизу и сверху 12 dp).
-                    HomeUiState.Loading -> {
-                        Spacer(Modifier.height(CENTER_EDGE))
-                        Spacer(Modifier.weight(1f))
-                        Column(Modifier.fillMaxWidth().then(pulled)) { LoadingTop() }
-                        Spacer(Modifier.weight(1f))
-                        Spacer(Modifier.height(CENTER_EDGE))
-                    }
+                    // Пока идёт первая загрузка, под плашкой места только небо: оно собирается само ([AssemblingSky]).
+                    HomeUiState.Loading -> Unit
                     // С данными: блок погоды, под ним предупреждения; как делится свободное место, решает [HeroFit].
                     is HomeUiState.Content -> ContentMiddle(state, layout, viewport, viewportWidth, pulled, actions, expandedAlert, alertsAll, days)
                     // Карточки состояний остаются наверху, как были.
                     else -> {
-                        Column(Modifier.fillMaxWidth().then(pulled)) {
-                            when (state) {
-                                HomeUiState.NoPermission -> NoPermissionTop(permanentlyDenied, actions)
-                                HomeUiState.LocationUnavailable -> StateTop(
-                                    icon = LineIcons.NavigationOff,
-                                    title = stringResource(R.string.locfail_title),
-                                    text = stringResource(R.string.locfail_text),
-                                    buttonLabel = stringResource(R.string.retry),
-                                    onButton = actions.onRetry,
-                                    secondaryLabel = stringResource(R.string.places_find),
-                                    onSecondary = actions.onFindCity,
-                                )
-                                else -> StateTop(
-                                    icon = LineIcons.CloudOff,
-                                    title = stringResource(R.string.nodata_title),
-                                    text = stringResource(R.string.nodata_text),
-                                    buttonLabel = stringResource(R.string.retry),
-                                    onButton = actions.onRetry,
-                                )
-                            }
-                        }
+                        Column(Modifier.fillMaxWidth().then(pulled)) { StateScene(state, permanentlyDenied, actions) }
                         Spacer(Modifier.height(16.dp))
                         Spacer(Modifier.weight(1f))
                     }
                 }
                 when (state) {
-                    HomeUiState.Loading -> HourlyFrame(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    ) { HourlySkeleton() }
                     is HomeUiState.Content -> {
                         // Экран проверки со снегом: лента показывает подставленный снегопад, а не настоящий прогноз.
                         val checkSnow = LocalHeroConditionOverride.current == Condition.Snow
@@ -227,7 +195,7 @@ fun HomeScreen(
                             }
                         }
                     }
-                    HomeUiState.NoPermission, HomeUiState.LocationUnavailable, HomeUiState.NoData -> Unit
+                    HomeUiState.Loading, HomeUiState.NoPermission, HomeUiState.LocationUnavailable, HomeUiState.NoData -> Unit
                 }
                 // Между лентой и нижней панелью 24 dp просвета при открытой панели (Дима 29.11, 01.12: «прилипла»).
                 Spacer(Modifier.height(bottomContentPadding() + 16.dp))
@@ -240,7 +208,7 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = 14.dp),
+                .padding(top = 8.dp),
         )
     }
 }
@@ -306,7 +274,7 @@ private fun TopRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Кнопки рисуются 44 dp, а нажимаются областью не меньше 48 dp (как «ActionButton» в StateCards.kt).
+            // Кнопки рисуются 44 dp, а нажимаются областью не меньше 48 dp (как кнопка карточки ошибки, [io.github.dumahuch.pogodaapp.ui.components.SceneCard]).
             Box(
                 Modifier
                     .heightIn(min = 48.dp)
@@ -377,11 +345,6 @@ private fun TopRow(
     }
 }
 
-@Composable
-private fun LoadingTop() {
-    HeroSkeleton(Modifier.padding(top = 6.dp))
-}
-
 /**
  * Максимум и минимум календарного дня: тёплый оттенок со стрелкой вверх и холодный со стрелкой вниз (правила надписей,
  * раздел 4). Слов «Макс» и «Мин» на экране нет, они в описании для чтения экрана. Оттенок ослабляется там, где небо под
@@ -425,42 +388,6 @@ internal fun conditionNameRes(condition: Condition): Int = when (condition) {
     Condition.Storm -> R.string.wx_storm
     Condition.Snow -> R.string.wx_snow
     Condition.Fog -> R.string.wx_fog
-}
-
-@Composable
-internal fun NoPermissionTop(permanentlyDenied: Boolean, actions: HomeActions) {
-    // После отказа с галочкой «больше не спрашивать» системное окно уже не появится: ведём в настройки.
-    StateTop(
-        icon = LineIcons.NavigationOff,
-        title = stringResource(R.string.noloc_title),
-        text = stringResource(R.string.noloc_text),
-        buttonLabel = stringResource(if (permanentlyDenied) R.string.noloc_settings else R.string.noloc_allow),
-        onButton = if (permanentlyDenied) actions.onOpenSettings else actions.onAllow,
-        secondaryLabel = stringResource(R.string.places_find),
-        onSecondary = actions.onFindCity,
-    )
-}
-
-@Composable
-internal fun StateTop(
-    icon: LineIcon,
-    title: String,
-    text: String,
-    buttonLabel: String,
-    onButton: () -> Unit,
-    secondaryLabel: String? = null,
-    onSecondary: (() -> Unit)? = null,
-) {
-    StateCard(
-        icon = icon,
-        title = title,
-        text = text,
-        buttonLabel = buttonLabel,
-        onButton = onButton,
-        modifier = Modifier.padding(start = 24.dp, top = 38.dp, end = 24.dp),
-        secondaryLabel = secondaryLabel,
-        onSecondary = onSecondary,
-    )
 }
 
 /** Отступ «Главной» слева и справа и доля ширины, которую занимает блок температуры в две колонки (остальное справа). */

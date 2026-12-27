@@ -29,6 +29,14 @@ internal object FakeWeb {
     @Volatile
     var weakRainOutside = false
 
+    /** Служба городов отвечает, что такого города нет; иначе она не отвечает вовсе. */
+    @Volatile
+    var noCities = false
+
+    /** DWD прислал предупреждения всех четырёх уровней. */
+    @Volatile
+    var warnings = false
+
     /** Какие адреса спросили. */
     val asked = ConcurrentLinkedQueue<String>()
 
@@ -51,6 +59,8 @@ internal object FakeWeb {
             if (!online) throw IOException("no network")
             when {
                 url.host == "api.open-meteo.com" -> forecast(Instant.now(), weatherCode)
+                warnings && url.path == "/alerts" -> warningList(Instant.now())
+                noCities && url.host == "geocoding-api.open-meteo.com" -> "{}"
                 weakRainOutside && url.path == "/current_weather" -> wetStation(Instant.now())
                 weakRainOutside && url.path == "/radar" -> weakRadar(Instant.now())
                 else -> throw IOException("this source is down")
@@ -63,6 +73,20 @@ internal object FakeWeb {
         override fun getResponseCode(): Int = if (body.isNotEmpty()) 200 else 500
         override fun getInputStream(): InputStream = ByteArrayInputStream(body)
         override fun getContentLengthLong(): Long = body.size.toLong()
+    }
+
+    private fun warningList(now: Instant): String {
+        val soon = now.plusSeconds(1800)
+        val later = now.plusSeconds(7200)
+        fun one(id: Int, severity: String, event: String, onset: Instant) = """{"alert_id":"$id","status":"actual",""" +
+            """"severity":"$severity","onset":"$onset","expires":"${now.plusSeconds(36_000)}",""" +
+            """"event_de":"$event","headline_de":"$event","description_de":"Test"}"""
+        return listOf(
+            one(1, "extreme", "ORKANBÖEN", now.minusSeconds(600)),
+            one(2, "severe", "GEWITTER", soon),
+            one(3, "moderate", "DAUERREGEN", later),
+            one(4, "minor", "FROST", later),
+        ).joinToString(",", """{"alerts":[""", """],"location":{"name":"Hannover"}}""")
     }
 
     private fun wetStation(now: Instant) = """{"weather":{"source_id":1,"timestamp":"${now.minusSeconds(600)}","condition":"rain",""" +

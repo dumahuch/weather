@@ -26,7 +26,6 @@ import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.forecast.MetricDays
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
-import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
@@ -35,10 +34,10 @@ import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
-import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import java.time.LocalDate
 import kotlinx.coroutines.launch
+import io.github.dumahuch.pogodaapp.ui.home.MissingDataCard
 
 /**
  * Страница подробностей одного показателя «Главной» (влажность, ветер, осадки; решение Димы 20.11.2026, превью
@@ -85,17 +84,10 @@ fun MetricScreen(
         Spacer(Modifier.height(12.dp))
         val side = Modifier.padding(horizontal = 20.dp)
         if (forecast.hourDetails.isEmpty() || dates.isEmpty()) {
-            StateCard(
-                icon = LineIcons.Grid,
-                title = stringResource(R.string.details_missing_title),
-                text = stringResource(R.string.details_missing_text),
-                buttonLabel = stringResource(R.string.retry),
-                onButton = onRetry,
-                modifier = side,
-            )
+            MissingDataCard(R.string.details_missing_title, R.string.details_missing_text, onRetry, side)
         } else {
             val ctx = PageContext(
-                forecast, date, today, now, dates, state.place, state.radar,
+                forecast, date, today, now, dates, state.place, state.radar, onRetry,
                 onSelect = { picked ->
                     chosen = picked.toEpochDay()
                     scope.launch { scroll.animateScrollTo(0) }

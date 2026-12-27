@@ -60,6 +60,9 @@ import io.github.dumahuch.pogodaapp.places.placeRegionLine
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.components.Scene
+import io.github.dumahuch.pogodaapp.ui.components.SceneAction
+import io.github.dumahuch.pogodaapp.ui.components.SideSceneCard
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
@@ -210,6 +213,8 @@ private fun SearchPage(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPogodaPalette.current
+    val field = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     Column(
         modifier
             .fillMaxSize()
@@ -219,7 +224,7 @@ private fun SearchPage(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SearchField(initial = ui.query, onQuery = actions.onQuery, modifier = Modifier.fillMaxWidth())
+        SearchField(initial = ui.query, onQuery = actions.onQuery, focus = field, modifier = Modifier.fillMaxWidth())
         WideButton(
             icon = LineIcons.Locate,
             label = stringResource(R.string.places_locate),
@@ -251,10 +256,18 @@ private fun SearchPage(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ResultsCard(ui.results) { suggestion ->
-                actions.onPick(suggestion)
-                onDone()
-            }
+            ResultsCard(
+                ui.results,
+                onPick = { suggestion ->
+                    actions.onPick(suggestion)
+                    onDone()
+                },
+                onFix = {
+                    field.requestFocus()
+                    keyboard?.show()
+                },
+                onRetry = { actions.onQuery(ui.query) },
+            )
         }
         Text(
             stringResource(R.string.places_geonames),
@@ -264,20 +277,39 @@ private fun SearchPage(
     }
 }
 
-/** Найденные места на карточке; пока их нет, вместо неё строка о том, что происходит. */
+/**
+ * Найденные места на карточке. Пока их нет, вместо неё строка о том, что происходит, а когда города нет или нет связи,
+ * карточка с картинкой и действием: [onFix] ставит курсор в поле, [onRetry] повторяет тот же запрос.
+ */
 @Composable
-private fun ResultsCard(results: SearchResults, onPick: (PlaceSuggestion) -> Unit) = OnGlass(LocalGlass.current) {
-    val palette = LocalPogodaPalette.current
-    val glass = LocalGlass.current
+private fun ResultsCard(
+    results: SearchResults,
+    onPick: (PlaceSuggestion) -> Unit,
+    onFix: () -> Unit,
+    onRetry: () -> Unit,
+) = OnGlass(LocalGlass.current) {
     when (results) {
         SearchResults.Idle -> InfoLine(stringResource(R.string.places_search_idle))
         SearchResults.Loading -> InfoLine(stringResource(R.string.places_search_loading))
-        SearchResults.Empty -> InfoLine(stringResource(R.string.places_search_empty))
-        SearchResults.Failed -> InfoLine(stringResource(R.string.places_search_failed))
-        is SearchResults.Found -> Column(Modifier.fillMaxWidth().glassCard(CardShape, glass)) {
-            results.items.forEachIndexed { index, item ->
-                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
-                SuggestionRow(item, onClick = { onPick(item) })
+        SearchResults.Empty -> SideSceneCard(
+            Scene.CityNotFound,
+            stringResource(R.string.search_none_title),
+            stringResource(R.string.search_none_text),
+            SceneAction(stringResource(R.string.search_none_fix), onFix),
+        )
+        SearchResults.Failed -> SideSceneCard(
+            Scene.NoNetwork,
+            stringResource(R.string.nodata_title),
+            stringResource(R.string.search_offline_text),
+            SceneAction(stringResource(R.string.retry), onRetry),
+        )
+        is SearchResults.Found -> {
+            val line = LocalPogodaPalette.current.glassLine
+            Column(Modifier.fillMaxWidth().glassCard(CardShape, LocalGlass.current)) {
+                results.items.forEachIndexed { index, item ->
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+                    SuggestionRow(item, onClick = { onPick(item) })
+                }
             }
         }
     }
@@ -415,14 +447,18 @@ private fun WideButton(icon: LineIcon, label: String, onClick: () -> Unit) = OnG
  * Поле сразу в фокусе, клавиатура открыта.
  */
 @Composable
-private fun SearchField(initial: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
+private fun SearchField(
+    initial: String,
+    onQuery: (String) -> Unit,
+    focus: FocusRequester,
+    modifier: Modifier = Modifier,
+) = OnGlass(LocalGlass.current) {
     val palette = LocalPogodaPalette.current
     val state = rememberTextFieldState(initial)
     val text = state.text
     val report by rememberUpdatedState(onQuery)
     // Первое значение не пересылается: запрос меняется только от набора и от кнопки «очистить».
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.drop(1).collect { report(it) } }
-    val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
         focus.requestFocus()

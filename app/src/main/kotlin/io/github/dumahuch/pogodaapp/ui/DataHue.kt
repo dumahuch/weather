@@ -33,3 +33,24 @@ internal fun PogodaPalette.hue(hue: DataHue): HuePair = hue.at(smoke)
 
 /** Контур линии и столбика на светлом стекле: тёмный конец перехода; на тёмном небе прозрачный. */
 internal fun PogodaPalette.hueEdge(pair: HuePair): Color = pair.to.copy(alpha = 1f - smoke.coerceIn(0f, 1f))
+
+/**
+ * Уровни предупреждений DWD на «Главной» (макет, доска 9): значок и плашка переходом цвета уровня. Днём у значка и плашки
+ * один переход, ночью плашка гуще значка ([nightPlate]), чтобы третий и четвёртый уровень не терялись на тёмном небе.
+ */
+internal enum class AlertHue(val day: HuePair, val night: HuePair, val nightPlate: HuePair) {
+    Level1(HuePair(Color(0xFFB8860F), Color(0xFF76480F)), HuePair(Color(0xFFFFE27E), Color(0xFFF2AA3C)), HuePair(Color(0xFFFAD45C), Color(0xFFDA8E28))),
+    Level2(HuePair(Color(0xFFD27220), Color(0xFF8E341E)), HuePair(Color(0xFFFFC468), Color(0xFFFF7F4C)), HuePair(Color(0xFFFFB04C), Color(0xFFE25E3C))),
+    Level3(HuePair(Color(0xFFD4503C), Color(0xFF8A284C)), HuePair(Color(0xFFFF9C7A), Color(0xFFF5557C)), HuePair(Color(0xFFFF8260), Color(0xFFCC3662))),
+    Level4(HuePair(Color(0xFF9C58C6), Color(0xFF4E3698)), HuePair(Color(0xFFE2ACFF), Color(0xFFA583FF)), HuePair(Color(0xFFD290F4), Color(0xFF7454CC))),
+    ;
+
+    fun icon(smoke: Float): HuePair = between(night, smoke)
+
+    fun plate(smoke: Float): HuePair = between(nightPlate, smoke)
+
+    private fun between(dark: HuePair, smoke: Float): HuePair {
+        val share = smoke.coerceIn(0f, 1f)
+        return HuePair(lerp(day.from, dark.from, share), lerp(day.to, dark.to, share))
+    }
+}

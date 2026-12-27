@@ -1,5 +1,8 @@
 package io.github.dumahuch.pogodaapp.layout
 
+import io.github.dumahuch.pogodaapp.R
+import androidx.test.core.app.ApplicationProvider
+import android.app.Application
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -51,6 +54,7 @@ import io.github.dumahuch.pogodaapp.ui.home.skyTimeText
 import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
 import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
 import io.github.dumahuch.pogodaapp.ui.isExpandedWindow
+import io.github.dumahuch.pogodaapp.ui.map.FrameStatus
 import io.github.dumahuch.pogodaapp.ui.map.MapLayer
 import io.github.dumahuch.pogodaapp.ui.metric.MetricScreen
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
@@ -420,8 +424,20 @@ class ScreensLayoutTest : LayoutTestBase() {
             listOf(
                 { runGrid("map-rain", language) { LayoutScreens.Map(MapLayer.CloudsAndRain) } },
                 { runGrid("map-temperature", language) { LayoutScreens.Map(MapLayer.Temperature) } },
+                // Радар не ответил: вместо строки состояния карточка со сценкой.
+                { runGrid("map-silent", language, extra = ::retryWhole) { LayoutScreens.Map(MapLayer.RainOnly, FrameStatus.Failed) } },
             ),
         )
+    }
+
+    /** Кнопка «Повторить» на карточке видна целиком: обрезанную по высоте общая проверка не замечает. */
+    private fun retryWhole(root: SemanticsNode, case: LayoutCase): List<LayoutFinding> {
+        val retry = ApplicationProvider.getApplicationContext<Application>().getString(R.string.retry)
+        fun all(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap { all(it) }
+        return all(root)
+            .filter { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == retry } == true }
+            .filter { it.boundsInRoot.height < it.size.height - 1 }
+            .map { LayoutFinding("CUT", "$retry ${case.name}") }
     }
 
     private companion object {

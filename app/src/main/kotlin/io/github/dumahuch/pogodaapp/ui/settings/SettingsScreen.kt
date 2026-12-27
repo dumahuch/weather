@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -37,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +55,7 @@ import io.github.dumahuch.pogodaapp.settings.NotificationToggle
 import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.GlassCardBox
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
@@ -75,7 +74,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 private val CardShape = RoundedCornerShape(24.dp)
 
@@ -86,7 +84,7 @@ internal const val SECTION_NOTIFICATIONS = 1
 internal const val SECTION_ABOUT = 2
 internal const val SECTION_UPDATES = 3
 
-/** Действия раздела «Обновления»: выключатель автопроверки, «Проверить сейчас», «Установить». */
+/** Действия обновления: выключатель автопроверки, «Проверить сейчас», «Установить». */
 data class UpdateActions(
     val onAuto: (Boolean) -> Unit,
     val onCheck: () -> Unit,
@@ -159,6 +157,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PageTitle(stringResource(R.string.settings_title), date = null)
+        UpdateCard(update, updateActions.onInstall)
         val iconName = stringResource(
             if (iconStyle == WeatherIconStyle.Glass) R.string.settings_icons_glass else R.string.settings_icons_outline,
         )
@@ -178,84 +177,45 @@ fun SettingsScreen(
             expanded = open == SECTION_VIEW,
             onToggle = { toggleSection(SECTION_VIEW) },
         ) {
-            GroupHeading(stringResource(R.string.settings_icons), first = true)
-            Column(Modifier.selectableGroup()) {
-                ChoiceOption(
-                    title = stringResource(R.string.settings_icons_glass),
-                    hint = stringResource(R.string.settings_icons_glass_hint),
-                    selected = iconStyle == WeatherIconStyle.Glass,
-                    onClick = { onIconStyle(WeatherIconStyle.Glass) },
-                )
-                ChoiceOption(
-                    title = stringResource(R.string.settings_icons_outline),
-                    hint = stringResource(R.string.settings_icons_outline_hint),
-                    selected = iconStyle == WeatherIconStyle.Outline,
-                    onClick = { onIconStyle(WeatherIconStyle.Outline) },
-                )
-            }
-            GroupHeading(stringResource(R.string.settings_card_shadow))
-            Column(Modifier.selectableGroup()) {
-                ChoiceOption(
-                    title = stringResource(R.string.settings_shadow_soft),
-                    hint = stringResource(R.string.settings_shadow_soft_hint),
-                    selected = cardShadow == CardShadow.Soft,
-                    onClick = { onCardShadow(CardShadow.Soft) },
-                )
-                ChoiceOption(
-                    title = stringResource(R.string.settings_shadow_strong),
-                    hint = stringResource(R.string.settings_shadow_strong_hint),
-                    selected = cardShadow == CardShadow.Strong,
-                    onClick = { onCardShadow(CardShadow.Strong) },
-                )
-            }
-            GroupHeading(stringResource(R.string.settings_card_fill))
-            Column(Modifier.selectableGroup()) {
-                ChoiceOption(
-                    title = stringResource(R.string.settings_fill_glass),
-                    hint = stringResource(R.string.settings_fill_glass_hint),
-                    selected = cardFill == CardFill.Glass,
-                    onClick = { onCardFill(CardFill.Glass) },
-                )
-                ChoiceOption(
-                    title = stringResource(R.string.settings_fill_thin),
-                    hint = stringResource(R.string.settings_fill_thin_hint),
-                    selected = cardFill == CardFill.GlassThin,
-                    onClick = { onCardFill(CardFill.GlassThin) },
-                )
-                ChoiceOption(
-                    title = stringResource(R.string.settings_fill_light),
-                    hint = stringResource(R.string.settings_fill_light_hint),
-                    selected = cardFill == CardFill.SolidLight,
-                    onClick = { onCardFill(CardFill.SolidLight) },
-                )
-                ChoiceOption(
-                    title = stringResource(R.string.settings_fill_dark),
-                    hint = stringResource(R.string.settings_fill_dark_hint),
-                    selected = cardFill == CardFill.SolidDark,
-                    onClick = { onCardFill(CardFill.SolidDark) },
-                )
-            }
-            GroupHeading(stringResource(R.string.settings_map_preload))
-            Column(Modifier.selectableGroup()) {
-                ChoiceOption(
-                    title = stringResource(R.string.settings_map_preload_always),
-                    hint = stringResource(R.string.settings_map_preload_always_hint),
-                    selected = mapPreload == MapPreload.Always,
-                    onClick = { onMapPreload(MapPreload.Always) },
-                )
-                ChoiceOption(
-                    title = stringResource(R.string.settings_map_preload_wifi),
-                    hint = stringResource(R.string.settings_map_preload_wifi_hint),
-                    selected = mapPreload == MapPreload.WifiOnly,
-                    onClick = { onMapPreload(MapPreload.WifiOnly) },
-                )
-            }
+            SectionHeading(stringResource(R.string.settings_icons_home))
+            Segmented(
+                listOf(stringResource(R.string.settings_icons_glass), stringResource(R.string.settings_icons_outline)),
+                selected = if (iconStyle == WeatherIconStyle.Glass) 0 else 1,
+                onSelect = { onIconStyle(if (it == 0) WeatherIconStyle.Glass else WeatherIconStyle.Outline) },
+            )
+            SectionHeading(stringResource(R.string.settings_card_shadow))
+            Segmented(
+                listOf(stringResource(R.string.settings_shadow_soft), stringResource(R.string.settings_shadow_strong)),
+                selected = if (cardShadow == CardShadow.Soft) 0 else 1,
+                onSelect = { onCardShadow(if (it == 0) CardShadow.Soft else CardShadow.Strong) },
+            )
+            SectionHeading(stringResource(R.string.settings_map_preload))
+            Segmented(
+                listOf(stringResource(R.string.settings_map_preload_always), stringResource(R.string.settings_map_preload_wifi)),
+                selected = if (mapPreload == MapPreload.Always) 0 else 1,
+                onSelect = { onMapPreload(if (it == 0) MapPreload.Always else MapPreload.WifiOnly) },
+            )
             ToggleOption(
                 title = stringResource(R.string.settings_map_morning),
                 hint = stringResource(R.string.settings_map_morning_hint),
                 checked = mapMorning,
                 onChange = onMapMorning,
             )
+            GroupRule()
+            val fills = listOf(
+                CardFill.Glass to R.string.settings_fill_glass,
+                CardFill.GlassThin to R.string.settings_fill_thin,
+                CardFill.SolidLight to R.string.settings_fill_light,
+                CardFill.SolidDark to R.string.settings_fill_dark,
+            )
+            FoldedOption(
+                title = stringResource(R.string.settings_card_fill),
+                value = stringResource(fills.first { it.first == cardFill }.second),
+            ) {
+                fills.forEach { (fill, name) ->
+                    ChoiceOption(stringResource(name), selected = cardFill == fill) { onCardFill(fill) }
+                }
+            }
         }
         val enabled = notifications.enabledCount
         SectionCard(
@@ -295,21 +255,14 @@ fun SettingsScreen(
             )
             // Вид записи на заблокированном экране нужен, только пока запись о погоде вообще включена (решение Димы 19.11.2026).
             if (notifications.wanted) {
-                GroupHeading(stringResource(R.string.settings_group_lock))
-                Column(Modifier.selectableGroup()) {
-                    LockScreenForm.entries.forEachIndexed { index, form ->
-                        if (index > 0) Rule(start = SUB_INDENT + 16.dp)
-                        ChoiceOption(
-                            title = stringResource(lockTitle(form)),
-                            hint = stringResource(lockHint(form)),
-                            selected = notifications.lockScreen == form,
-                            onClick = { onLockScreen(form) },
-                            nested = true,
-                        )
-                    }
-                }
+                SectionHeading(stringResource(R.string.settings_group_lock))
+                Segmented(
+                    LockScreenForm.entries.map { stringResource(lockTitle(it)) },
+                    selected = notifications.lockScreen.ordinal,
+                    onSelect = { onLockScreen(LockScreenForm.entries[it]) },
+                )
             }
-            GroupHeading(stringResource(R.string.settings_group_events))
+            GroupHeading(stringResource(R.string.settings_group_alerts))
             ToggleOption(
                 title = stringResource(R.string.settings_notify_alerts),
                 hint = stringResource(R.string.settings_notify_alerts_hint),
@@ -319,24 +272,22 @@ fun SettingsScreen(
             // Уровень и явления нужны только при включённых предупреждениях (решение Димы 25.11.2026).
             if (notifications.alerts) {
                 SectionHeading(stringResource(R.string.settings_alert_level))
-                Column(Modifier.selectableGroup()) {
-                    listOf(2, 1).forEachIndexed { index, level ->
-                        if (index > 0) Rule(start = SUB_INDENT + 16.dp)
-                        ChoiceOption(
-                            title = stringResource(if (level == 2) R.string.settings_alert_level_2 else R.string.settings_alert_level_1),
-                            hint = stringResource(if (level == 2) R.string.settings_alert_level_2_hint else R.string.settings_alert_level_1_hint),
-                            selected = alertFilter.minLevel == level,
-                            onClick = { onAlertMinLevel(level) },
-                            nested = true,
-                        )
-                    }
-                }
+                Segmented(
+                    listOf(stringResource(R.string.settings_alert_level_1), stringResource(R.string.settings_alert_level_2)),
+                    selected = if (alertFilter.minLevel == 1) 0 else 1,
+                    onSelect = { onAlertMinLevel(it + 1) },
+                )
                 SectionHeading(stringResource(R.string.settings_alert_kinds))
                 val kindNames = stringArrayResource(R.array.alert_kinds)
-                AlertKind.entries.forEach { kind ->
-                    CheckOption(kindNames[kind.ordinal], kind in alertFilter.kinds) { onAlertKind(kind, it) }
-                }
+                val other = stringResource(R.string.settings_alert_other)
+                Chips(
+                    // У явления «всё остальное» в плашке короткое слово: полное название здесь ничего не говорит.
+                    AlertKind.entries.map { if (it == AlertKind.entries.last()) other else kindNames[it.ordinal] },
+                    checked = { AlertKind.entries[it] in alertFilter.kinds },
+                    onChange = { index, on -> onAlertKind(AlertKind.entries[index], on) },
+                )
             }
+            GroupHeading(stringResource(R.string.settings_group_rain))
             ToggleOption(
                 title = stringResource(R.string.settings_notify_rain),
                 hint = stringResource(R.string.settings_notify_rain_hint),
@@ -353,13 +304,11 @@ fun SettingsScreen(
             if (notifications.pollen) {
                 SectionHeading(stringResource(R.string.settings_pollen_kinds))
                 val names = stringArrayResource(R.array.pollen_kinds)
-                PollenKind.entries.forEach { kind ->
-                    CheckOption(
-                        title = names[kind.ordinal],
-                        checked = kind in pollenKinds,
-                        onChange = { onPollenKind(kind, it) },
-                    )
-                }
+                Chips(
+                    PollenKind.entries.map { names[it.ordinal] },
+                    checked = { PollenKind.entries[it] in pollenKinds },
+                    onChange = { index, on -> onPollenKind(PollenKind.entries[index], on) },
+                )
             }
             GroupHeading(stringResource(R.string.settings_group_summary))
             ToggleOption(
@@ -376,6 +325,12 @@ fun SettingsScreen(
                     onPick = onSummaryTime,
                 )
             }
+            GroupRule()
+            Text(
+                stringResource(R.string.settings_notify_place),
+                style = TextRole.caption(LocalPogodaPalette.current.ink2),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
             // Ошибка уведомления (0.7.2): текст для снимка экрана, пока журнала падений у приложения нет.
             noticeError?.let {
                 Text(
@@ -422,8 +377,8 @@ fun SettingsScreen(
 }
 
 /**
- * Раздел «Обновления» (0.8.69): автопроверка раз в сутки, «Проверить сейчас» со строкой состояния и, если вышла новая
- * версия, «Установить X» с размером, процентами скачивания или просьбой выдать разрешение на установку.
+ * Раздел «Обновления» (0.8.69): автопроверка раз в сутки и «Проверить сейчас» со строкой состояния. Сама новая версия и
+ * кнопка установки на карточке наверху экрана ([UpdateCard]).
  */
 @Composable
 private fun UpdatesContent(update: UpdateUi, actions: UpdateActions) {
@@ -448,25 +403,7 @@ private fun UpdatesContent(update: UpdateUi, actions: UpdateActions) {
         enabled = !update.busy,
         onClick = actions.onCheck,
     )
-    val offer = update.offer ?: return
-    val megabytes = remember(offer.size) { String.format(Locale.getDefault(), "%.1f", offer.size / BYTES_PER_MB) }
-    val hint = when (update.status) {
-        UpdateStatus.Downloading -> stringResource(R.string.settings_update_downloading, update.progress)
-        UpdateStatus.Installing -> stringResource(R.string.settings_update_installing)
-        UpdateStatus.NeedsPermission -> stringResource(R.string.settings_update_permission)
-        UpdateStatus.Failed -> stringResource(R.string.settings_update_failed, update.error.orEmpty())
-        else -> stringResource(R.string.settings_update_install_hint, megabytes)
-    }
-    ActionOption(
-        title = stringResource(R.string.settings_update_install, offer.version),
-        hint = hint,
-        enabled = !update.busy,
-        accent = true,
-        onClick = actions.onInstall,
-    )
 }
-
-private const val BYTES_PER_MB = 1024.0 * 1024.0
 
 /** «18:20» для сегодняшней проверки, иначе дата и время коротко. */
 private fun checkedText(at: Instant): String {
@@ -538,10 +475,4 @@ private fun lockTitle(form: LockScreenForm): Int = when (form) {
     LockScreenForm.NoPlace -> R.string.settings_lock_no_place
     LockScreenForm.Compact -> R.string.settings_lock_compact
     LockScreenForm.Hidden -> R.string.settings_lock_hidden
-}
-
-private fun lockHint(form: LockScreenForm): Int = when (form) {
-    LockScreenForm.NoPlace -> R.string.settings_lock_no_place_hint
-    LockScreenForm.Compact -> R.string.settings_lock_compact_hint
-    LockScreenForm.Hidden -> R.string.settings_lock_hidden_hint
 }

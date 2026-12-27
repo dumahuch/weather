@@ -24,6 +24,7 @@ import io.github.dumahuch.pogodaapp.ui.map.MapUiState
 import io.github.dumahuch.pogodaapp.ui.settings.SettingsScreen
 import io.github.dumahuch.pogodaapp.ui.settings.UpdateActions
 import io.github.dumahuch.pogodaapp.ui.settings.VersionEntry
+import io.github.dumahuch.pogodaapp.update.ReleaseOffer
 import io.github.dumahuch.pogodaapp.update.UpdateUi
 import io.github.dumahuch.pogodaapp.weather.AlertFilter
 import io.github.dumahuch.pogodaapp.weather.PollenKind
@@ -68,7 +69,8 @@ object LayoutScreens {
         onAlertMinLevel = {},
         onAlertKind = { _, _ -> },
         noticeError = null,
-        update = UpdateUi(installed = "0.8.164"),
+        // С вышедшей версией: карточка обновления наверху тоже проверяется на всех окнах.
+        update = UpdateUi(installed = "0.8.164", offer = ReleaseOffer("0.8.200", "https://github.com/dumahuch/weather/releases/download/v0.8.200/a.apk", "00", 13_000_000)),
         updateActions = UpdateActions({}, {}, {}),
         openUpdates = false,
         onOpenedUpdates = {},
@@ -78,7 +80,7 @@ object LayoutScreens {
 
     /** Всё, что лежит поверх карты, без самой подложки. */
     @Composable
-    fun Map(layer: MapLayer) {
+    fun Map(layer: MapLayer, rain: FrameStatus = FrameStatus.Ready) {
         // Время задано, а не берётся с часов: ширина даты на панели зависит от числа цифр и дня недели.
         val now = MAP_NOW
         val state = MapUiState(
@@ -86,7 +88,7 @@ object LayoutScreens {
             time = now.plus(3, ChronoUnit.HOURS),
             layer = layer,
             playing = false,
-            rain = FrameStatus.Ready,
+            rain = rain,
             clouds = FrameStatus.Ready,
             field = FrameStatus.Ready,
             framesDone = 1,
