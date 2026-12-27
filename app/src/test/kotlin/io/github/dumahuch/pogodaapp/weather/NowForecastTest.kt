@@ -62,7 +62,7 @@ class NowForecastTest {
 
     @Test
     fun stationDoesNotTouchTemperatureHumidityAndPressure() {
-        // Замер 26.12.2026: модель для места точнее соседней станции (0,49° против 0,58°).
+        // Замер 27.12.2026: модель для места точнее соседней станции (0,50° против 0,68°).
         val live = at(forecast(), seen(dry()))
         assertEquals(5.0, live.current.temperature, 0.0)
         assertEquals(80, live.detailsAt(now)!!.humidity)

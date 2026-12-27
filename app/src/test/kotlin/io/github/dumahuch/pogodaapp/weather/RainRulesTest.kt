@@ -52,7 +52,7 @@ class RainRulesTest {
     @Test
     fun stationIsWetOnlyWhenItsGaugeMeasuredSomething() {
         assertEquals(Wet.Yes, RainRules.station(station(StationWeather.Rain, rain10 = 0.03), now))
-        assertEquals("один датчик: у места мокро лишь в 15–21 % случаев", Wet.Unknown, RainRules.station(station(StationWeather.Rain), now))
+        assertEquals("один датчик: у места мокро лишь в 23 % случаев", Wet.Unknown, RainRules.station(station(StationWeather.Rain), now))
         assertEquals(Wet.No, RainRules.station(station(), now))
         assertEquals(Wet.No, RainRules.station(station(StationWeather.Fog), now))
         assertEquals("дождь был, но час назад", Wet.No, RainRules.station(station(StationWeather.Dry, rain60 = 0.4), now))
@@ -75,7 +75,7 @@ class RainRulesTest {
         assertEquals(Condition.Rain, seen.condition)
         assertTrue("радар не видит: морось", seen.drizzle)
         assertEquals(0.3, seen.mmPerHour!!, 1e-9)
-        assertEquals("прогноз сух весь день", Condition.Cloudy, says(Condition.Cloudy, frames(0.0, 0.0), gauge).condition)
+        assertEquals("прогноз сух, мокро лишь в половине случаев", Condition.Cloudy, says(Condition.Cloudy, frames(0.0, 0.0), gauge).condition)
         assertEquals("ливень прошёл у станции", Condition.Partly, says(Condition.Partly, frames(0.0, 0.0), station(StationWeather.Rain, rain10 = 1.5), near = true).condition)
     }
 
@@ -91,7 +91,7 @@ class RainRulesTest {
     @Test
     fun dryStationCancelsForecastRainUnlessRadarSeesIt() {
         val radarLess = says(Condition.Rain, null, station(), mm = 0.8)
-        assertEquals("так и было в 77 % случаев", Condition.Cloudy, radarLess.condition)
+        assertEquals("так и было в 73 % случаев", Condition.Cloudy, radarLess.condition)
         assertFalse(radarLess.confirmedDry)
         val both = says(Condition.Rain, frames(0.0, 0.0), station(), mm = 0.8)
         assertEquals(Condition.Cloudy, both.condition)
