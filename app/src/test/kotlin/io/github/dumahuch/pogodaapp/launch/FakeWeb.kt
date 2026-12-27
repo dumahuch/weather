@@ -29,6 +29,10 @@ internal object FakeWeb {
     @Volatile
     var weakRainOutside = false
 
+    /** Служба городов отвечает, что такого города нет; иначе она не отвечает вовсе. */
+    @Volatile
+    var noCities = false
+
     /** Какие адреса спросили. */
     val asked = ConcurrentLinkedQueue<String>()
 
@@ -51,6 +55,7 @@ internal object FakeWeb {
             if (!online) throw IOException("no network")
             when {
                 url.host == "api.open-meteo.com" -> forecast(Instant.now(), weatherCode)
+                noCities && url.host == "geocoding-api.open-meteo.com" -> "{}"
                 weakRainOutside && url.path == "/current_weather" -> wetStation(Instant.now())
                 weakRainOutside && url.path == "/radar" -> weakRadar(Instant.now())
                 else -> throw IOException("this source is down")

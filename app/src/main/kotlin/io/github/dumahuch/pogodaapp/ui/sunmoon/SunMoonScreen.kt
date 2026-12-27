@@ -35,7 +35,6 @@ import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.components.FitText
-import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
@@ -46,7 +45,6 @@ import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
-import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.metric.DaysCard
 import io.github.dumahuch.pogodaapp.ui.metric.columnWidth
 import io.github.dumahuch.pogodaapp.ui.metric.longestWord
@@ -63,6 +61,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.launch
+import io.github.dumahuch.pogodaapp.ui.home.MissingDataCard
 
 /**
  * Страница «Солнце и Луна» (шаг В, 21.11.2026, макет https://claude.ai/artifact/1nRbyKdjC7NTVMDYS1g1B3). Открывается
@@ -109,14 +108,7 @@ fun SunMoonScreen(state: HomeUiState.Content, onRetry: () -> Unit, modifier: Mod
         val side = Modifier.padding(horizontal = 20.dp)
         val day = days[date]
         if (day == null) {
-            StateCard(
-                icon = LineIcons.Grid,
-                title = stringResource(R.string.details_missing_title),
-                text = stringResource(R.string.details_missing_text),
-                buttonLabel = stringResource(R.string.retry),
-                onButton = onRetry,
-                modifier = side,
-            )
+            MissingDataCard(R.string.details_missing_title, R.string.details_missing_text, onRetry, side)
         } else {
             val ctx = SunMoonContext(place, forecast, zone, now, today, date, days)
             val moon = remember(ctx.date, place, zone) { moonDay(ctx.date, zone, place.latitude, place.longitude) }

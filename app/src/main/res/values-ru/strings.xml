@@ -24,15 +24,13 @@
         <item quantity="other">данные %d часа назад</item>
     </plurals>
 
-    <string name="noloc_title">Нет доступа к местоположению</string>
-    <string name="noloc_text">Разреши доступ, чтобы видеть погоду там, где ты.</string>
+    <string name="place_lost_title">Место потерялось в тумане</string>
+    <string name="place_lost_text">Включи геолокацию или выбери город вручную.</string>
     <string name="noloc_allow">Разрешить</string>
     <string name="noloc_settings">Открыть настройки</string>
 
-    <string name="locfail_title">Не удалось определить место</string>
-    <string name="locfail_text">Включи геолокацию в настройках телефона или попробуй позже.</string>
     <string name="nodata_title">Нет сети</string>
-    <string name="nodata_text">Данных о погоде пока нет. Проверь подключение к интернету.</string>
+    <string name="nodata_text">Погода появится, как только телефон поймает связь.</string>
     <string name="retry">Повторить</string>
     <string name="refreshing">Обновление…</string>
 
@@ -337,8 +335,10 @@
     <string name="places_search_hint">Город или индекс</string>
     <string name="places_search_idle">Введи название города или почтовый индекс.</string>
     <string name="places_search_loading">Ищем…</string>
-    <string name="places_search_empty">Ничего не найдено. Проверь написание или введи индекс.</string>
-    <string name="places_search_failed">Нет связи. Проверь сеть и попробуй снова.</string>
+    <string name="search_none_title">Такого города не нашлось</string>
+    <string name="search_none_text">Проверь буквы или введи почтовый индекс.</string>
+    <string name="search_none_fix">Исправить</string>
+    <string name="search_offline_text">Поиск заработает, как только появится связь.</string>
     <string name="places_geonames">Поиск: Open-Meteo, данные о местах: GeoNames (CC BY 4.0)</string>
 
     <!-- Настройки (0.5.4) -->
@@ -787,7 +787,8 @@
     <string name="radar_dry_drizzle">Радар дождя не видит, но идёт морось</string>
     <string name="radar_until">До %1$s, около %2$s мм</string>
     <string name="radar_loading">Радар загружается…</string>
-    <string name="radar_failed">Радар сейчас недоступен</string>
+    <string name="radar_silent_title">Радар молчит</string>
+    <string name="radar_silent_text">Немецкая метеослужба не ответила. Остальной прогноз на месте.</string>
     <string name="radar_axis_now">Сейчас</string>
     <string name="pg_rain_note">Сила осадков: AMS (слабые до 2,5 мм в час, умеренные до 7,6, сильные больше). Вероятность: осадки больше 0,1 мм за час по 30 расчётам ансамбля моделей. Дуга внутри круга: день золотой, ночь тёмно-синяя. Прогноз: Open-Meteo. Радар: кадры DWD по пять минут, высота столбика в мм/ч, верх шкалы подписан на графике.</string>
     <string name="pg_week_feels">Ощущается</string>

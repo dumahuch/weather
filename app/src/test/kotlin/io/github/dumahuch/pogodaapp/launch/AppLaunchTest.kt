@@ -43,6 +43,7 @@ class AppLaunchTest {
         FakeWeb.online = true
         FakeWeb.weatherCode = RAIN
         FakeWeb.weakRainOutside = false
+        FakeWeb.noCities = false
         // Разрешение на уведомления не выдаётся: их окно система покажет сама, приложение работает и так.
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         places.setLocationEnabled(true)
@@ -178,11 +179,39 @@ class AppLaunchTest {
     fun withoutPlaceItOffersToFindACity() {
         places.setLocationEnabled(false)
         AppRobot().use { robot ->
-            robot.waitFor(text(R.string.locfail_text))
+            robot.waitFor(text(R.string.place_lost_text))
             robot.draw("no-place")
             robot.click(text(R.string.places_find))
             robot.waitFor(text(R.string.places_search_hint))
             robot.frames(PAGE_FRAMES)
+        }
+    }
+
+    /** Радар не ответил, а прогноз есть: на странице осадков вместо карточки радара сценка с повтором. */
+    @Test
+    fun theSilentRadarHasItsCard() = AppRobot().use { robot ->
+        robot.waitFor("${text(R.string.wx_rain)}:")
+        robot.click("${text(R.string.wx_rain)}:")
+        robot.waitForHeading(text(R.string.tile_precipitation))
+        robot.waitFor(text(R.string.radar_silent_text))
+        robot.frames(PAGE_FRAMES)
+        robot.draw("radar-silent")
+    }
+
+    @Test
+    fun citySearchSaysWhatWentWrong() {
+        places.setLocationEnabled(false)
+        AppRobot().use { robot ->
+            robot.click(text(R.string.places_find))
+            robot.type("Hamburg")
+            robot.waitFor(text(R.string.search_offline_text))
+            robot.frames(PAGE_FRAMES)
+            robot.draw("search-offline")
+            FakeWeb.noCities = true
+            robot.type("Gannoferr")
+            robot.waitFor(text(R.string.search_none_text))
+            robot.frames(PAGE_FRAMES)
+            robot.draw("search-none")
         }
     }
 

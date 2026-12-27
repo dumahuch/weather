@@ -3,7 +3,6 @@ package io.github.dumahuch.pogodaapp.ui.forecast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,8 +54,6 @@ import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.TextRole
-import io.github.dumahuch.pogodaapp.ui.components.DayRowsSkeleton
-import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.RowLine
@@ -71,10 +68,7 @@ import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
 import io.github.dumahuch.pogodaapp.ui.drawGlowBar
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
-import io.github.dumahuch.pogodaapp.ui.home.NoPermissionTop
 import io.github.dumahuch.pogodaapp.ui.home.SmallWeatherGlyph
-import io.github.dumahuch.pogodaapp.ui.home.StateCard
-import io.github.dumahuch.pogodaapp.ui.home.StateTop
 import io.github.dumahuch.pogodaapp.ui.home.conditionName
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
@@ -83,6 +77,8 @@ import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.LocalDate
 import java.util.Locale
+import io.github.dumahuch.pogodaapp.ui.home.MissingDataCard
+import io.github.dumahuch.pogodaapp.ui.home.StateScene
 
 /** Дней в неделе: на «Прогнозе» две недели, вторая начинается с восьмого дня. */
 private const val WEEK_DAYS = 7
@@ -118,26 +114,17 @@ fun ForecastScreen(
         PageTitle(stringResource(R.string.tab_forecast), dateLine, Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
         Spacer(Modifier.height(12.dp))
         when (state) {
-            HomeUiState.Loading -> OnGlass(LocalGlass.current) {
-                Box(
-                    Modifier
-                        .padding(horizontal = 20.dp)
-                        .fillMaxWidth()
-                        .glassCard(RoundedCornerShape(24.dp), LocalGlass.current),
-                ) { DayRowsSkeleton(rows = 7) }
-            }
+            HomeUiState.Loading -> Unit
 
             is HomeUiState.Content -> {
                 val todayDate = checkNotNull(today)
                 val upcoming = upcomingDays(state.forecast, todayDate)
                 if (upcoming.isEmpty()) {
-                    StateCard(
-                        icon = LineIcons.Calendar,
-                        title = stringResource(R.string.forecast_missing_title),
-                        text = stringResource(R.string.forecast_missing_text),
-                        buttonLabel = stringResource(R.string.retry),
-                        onButton = actions.onRetry,
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                    MissingDataCard(
+                        R.string.forecast_missing_title,
+                        R.string.forecast_missing_text,
+                        actions.onRetry,
+                        Modifier.padding(horizontal = 20.dp),
                     )
                 } else {
                     // Второй недели может не быть (прогноз из памяти или всего семь дней): тогда показываем только первую.
@@ -152,23 +139,7 @@ fun ForecastScreen(
                 }
             }
 
-            HomeUiState.NoPermission -> NoPermissionTop(permanentlyDenied, actions)
-            HomeUiState.LocationUnavailable -> StateTop(
-                icon = LineIcons.NavigationOff,
-                title = stringResource(R.string.locfail_title),
-                text = stringResource(R.string.locfail_text),
-                buttonLabel = stringResource(R.string.retry),
-                onButton = actions.onRetry,
-                secondaryLabel = stringResource(R.string.places_find),
-                onSecondary = actions.onFindCity,
-            )
-            HomeUiState.NoData -> StateTop(
-                icon = LineIcons.CloudOff,
-                title = stringResource(R.string.nodata_title),
-                text = stringResource(R.string.nodata_text),
-                buttonLabel = stringResource(R.string.retry),
-                onButton = actions.onRetry,
-            )
+            HomeUiState.NoPermission, HomeUiState.LocationUnavailable, HomeUiState.NoData -> StateScene(state, permanentlyDenied, actions)
         }
         Spacer(Modifier.height(bottomContentPadding()))
     }

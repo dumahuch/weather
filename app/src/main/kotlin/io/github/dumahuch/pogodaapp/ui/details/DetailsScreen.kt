@@ -51,9 +51,7 @@ import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.drawHalo
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
-import io.github.dumahuch.pogodaapp.ui.components.DetailsSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.FitText
-import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
@@ -61,9 +59,6 @@ import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
 import io.github.dumahuch.pogodaapp.ui.home.HomeActions
-import io.github.dumahuch.pogodaapp.ui.home.NoPermissionTop
-import io.github.dumahuch.pogodaapp.ui.home.StateCard
-import io.github.dumahuch.pogodaapp.ui.home.StateTop
 import io.github.dumahuch.pogodaapp.ui.isLargeFont
 import io.github.dumahuch.pogodaapp.ui.pages.AirTile
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
@@ -77,6 +72,8 @@ import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.Place
 import io.github.dumahuch.pogodaapp.weather.PollenForecast
 import io.github.dumahuch.pogodaapp.weather.PollenLevel
+import io.github.dumahuch.pogodaapp.ui.home.MissingDataCard
+import io.github.dumahuch.pogodaapp.ui.home.StateScene
 
 /**
  * Вкладка «Подробно»: плитки с воздухом, пыльцой, давлением, УФ-индексом, солнцем и луной (ветер и влажность с 0.8.70
@@ -128,16 +125,14 @@ fun DetailsScreen(
                 PageTitle(stringResource(R.string.tab_details), dateLine, Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
                 Spacer(Modifier.height(12.dp))
                 when (state) {
-                    HomeUiState.Loading -> DetailsSkeleton(Modifier.padding(horizontal = 20.dp))
+                    HomeUiState.Loading -> Unit
 
                     is HomeUiState.Content -> if (state.forecast.hourDetails.isEmpty()) {
-                        StateCard(
-                            icon = LineIcons.Grid,
-                            title = stringResource(R.string.details_missing_title),
-                            text = stringResource(R.string.details_missing_text),
-                            buttonLabel = stringResource(R.string.retry),
-                            onButton = actions.onRetry,
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                        MissingDataCard(
+                            R.string.details_missing_title,
+                            R.string.details_missing_text,
+                            actions.onRetry,
+                            Modifier.padding(horizontal = 20.dp),
                         )
                     } else {
                         DetailsContent(
@@ -152,23 +147,7 @@ fun DetailsScreen(
                         )
                     }
 
-                    HomeUiState.NoPermission -> NoPermissionTop(permanentlyDenied, actions)
-                    HomeUiState.LocationUnavailable -> StateTop(
-                        icon = LineIcons.NavigationOff,
-                        title = stringResource(R.string.locfail_title),
-                        text = stringResource(R.string.locfail_text),
-                        buttonLabel = stringResource(R.string.retry),
-                        onButton = actions.onRetry,
-                        secondaryLabel = stringResource(R.string.places_find),
-                        onSecondary = actions.onFindCity,
-                    )
-                    HomeUiState.NoData -> StateTop(
-                        icon = LineIcons.CloudOff,
-                        title = stringResource(R.string.nodata_title),
-                        text = stringResource(R.string.nodata_text),
-                        buttonLabel = stringResource(R.string.retry),
-                        onButton = actions.onRetry,
-                    )
+                    HomeUiState.NoPermission, HomeUiState.LocationUnavailable, HomeUiState.NoData -> StateScene(state, permanentlyDenied, actions)
                 }
                 Spacer(Modifier.height(bottomContentPadding()))
             }

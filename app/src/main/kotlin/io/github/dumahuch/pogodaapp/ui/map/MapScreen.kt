@@ -68,6 +68,9 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
+import io.github.dumahuch.pogodaapp.ui.components.Scene
+import io.github.dumahuch.pogodaapp.ui.components.SceneAction
+import io.github.dumahuch.pogodaapp.ui.components.SceneCard
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
@@ -160,27 +163,30 @@ internal fun BoxScope.MapControls(
     onTime: (Instant) -> Unit,
     onSettled: () -> Unit,
 ) {
-    val panel: @Composable () -> Unit = {
-        val status = mapStatus(state, baseFailed)
-        TimePanel(
-            state = state,
-            zone = zone,
-            status = statusText(status, state),
-            runLine = runText(state, zone),
-            onRetry = if (status?.retryable == true) onRetry else null,
-            onPlay = onPlay,
-            onTime = onTime,
-            onSettled = onSettled,
-        )
-    }
     BoxWithConstraints(Modifier.matchParentSize()) {
+        val short = isShortMapWindow(maxHeight.value, LocalDensity.current.fontScale)
+        // Карточке «Радар молчит» нужно место: в низком окне вместо неё остаётся строка состояния.
+        val silent = !short && radarSilent(state, baseFailed)
+        val panel: @Composable () -> Unit = {
+            val status = mapStatus(state, baseFailed).takeUnless { silent }
+            TimePanel(
+                state = state,
+                zone = zone,
+                status = statusText(status, state),
+                runLine = runText(state, zone),
+                onRetry = if (status?.retryable == true) onRetry else null,
+                onPlay = onPlay,
+                onTime = onTime,
+                onSettled = onSettled,
+            )
+        }
         val layerName: @Composable () -> Unit = {
             LayerName(
                 layer = state.layer,
                 modifier = Modifier.statusBarsPadding().padding(horizontal = MapSides, vertical = 8.dp),
             )
         }
-        if (isShortMapWindow(maxHeight.value, LocalDensity.current.fontScale)) {
+        if (short) {
             // Низкое окно (почти квадратный внешний экран, узкий телефон с крупным шрифтом): столбец кнопок не оставлял
             // панели времени места. Кнопки встают в ряд, легенда лежит под названием слоя, панель прокручивается, если не входит.
             Column(Modifier.fillMaxSize()) {
@@ -191,6 +197,25 @@ internal fun BoxScope.MapControls(
                         MapButtons(state.layer, canLocate, onLocate, onLayer, inRow = true)
                         Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { panel() }
                     }
+                }
+            }
+        } else if (silent) {
+            // Карточка занимает середину, поэтому кнопки встают в ряд, как в низком окне.
+            Column(Modifier.fillMaxSize()) {
+                layerName()
+                MapLegend(state.layer, Modifier.padding(horizontal = MapSides), horizontal = true)
+                Box(Modifier.weight(1f).fillMaxWidth().padding(MapSides), contentAlignment = Alignment.Center) {
+                    SceneCard(
+                        Scene.Radar,
+                        stringResource(R.string.radar_silent_title),
+                        stringResource(R.string.radar_silent_text),
+                        primary = SceneAction(stringResource(R.string.retry), onRetry),
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    )
+                }
+                Column(Modifier.padding(start = MapSides, end = MapSides, bottom = bottomContentPadding())) {
+                    MapButtons(state.layer, canLocate, onLocate, onLayer, inRow = true)
+                    panel()
                 }
             }
         } else {

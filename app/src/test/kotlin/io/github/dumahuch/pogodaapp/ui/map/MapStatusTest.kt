@@ -66,4 +66,17 @@ class MapStatusTest {
         assertEquals(MapStatus.NoClouds, mapStatus(state(clouds = FrameStatus.Missing), baseFailed = false))
         assertEquals(MapStatus.Loading, mapStatus(state(done = 3, total = 8), baseFailed = false))
     }
+
+    @Test
+    fun `карточка радара только там, где кроме него смотреть нечего`() {
+        val failed = FrameStatus.Failed
+        assertTrue(radarSilent(state(layer = MapLayer.RainOnly, rain = failed), baseFailed = false))
+        assertTrue(radarSilent(state(rain = failed, clouds = FrameStatus.Missing), baseFailed = false))
+        // Облака есть или связи нет совсем: остаётся строка состояния.
+        assertFalse(radarSilent(state(rain = failed), baseFailed = false))
+        assertFalse(radarSilent(state(rain = failed, clouds = failed), baseFailed = false))
+        assertFalse(radarSilent(state(layer = MapLayer.RainOnly, rain = failed), baseFailed = true))
+        assertFalse(radarSilent(state(layer = MapLayer.Wind, rain = failed), baseFailed = false))
+        assertFalse(radarSilent(state(layer = MapLayer.RainOnly), baseFailed = false))
+    }
 }

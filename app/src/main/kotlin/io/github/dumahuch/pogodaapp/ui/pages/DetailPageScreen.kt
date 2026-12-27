@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
-import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
@@ -33,7 +32,6 @@ import io.github.dumahuch.pogodaapp.ui.components.systemButtonsHeight
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.dayName
 import io.github.dumahuch.pogodaapp.ui.forecast.fullDate
-import io.github.dumahuch.pogodaapp.ui.home.StateCard
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.PollenKind
@@ -41,6 +39,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.launch
+import io.github.dumahuch.pogodaapp.ui.home.MissingDataCard
 
 /** Страницы плиток «Подробно» (0.8.77 «Солнце и Луна», 0.8.80 остальные; макет https://claude.ai/artifact/LcjikZKRqfX7zLgcFrTUnJ). */
 enum class DetailPage { SunMoon, Pressure, Uv, Air, Pollen }
@@ -99,14 +98,7 @@ internal fun DetailPageScreen(
         Spacer(Modifier.height(12.dp))
         val side = Modifier.padding(horizontal = 20.dp)
         if (page != DetailPage.Pollen && page != DetailPage.Air && state.forecast.hourDetails.isEmpty()) {
-            StateCard(
-                icon = LineIcons.Grid,
-                title = stringResource(R.string.details_missing_title),
-                text = stringResource(R.string.details_missing_text),
-                buttonLabel = stringResource(R.string.retry),
-                onButton = onRetry,
-                modifier = side,
-            )
+            MissingDataCard(R.string.details_missing_title, R.string.details_missing_text, onRetry, side)
         } else {
             val ctx = PageState(state, today, now, date) { picked ->
                 chosen = picked.toEpochDay()

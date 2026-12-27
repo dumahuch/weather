@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.home.RadarView
 import io.github.dumahuch.pogodaapp.home.precipitationText
+import io.github.dumahuch.pogodaapp.ui.components.Scene
+import io.github.dumahuch.pogodaapp.ui.components.SceneAction
+import io.github.dumahuch.pogodaapp.ui.components.SceneCard
 import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.TextRole
@@ -52,8 +55,17 @@ import java.util.Locale
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RadarCard(radar: RadarView, now: Instant, zone: ZoneId, drizzleNow: Boolean) {
+internal fun RadarCard(radar: RadarView, now: Instant, zone: ZoneId, drizzleNow: Boolean, onRetry: () -> Unit) {
     if (radar == RadarView.Outside) return
+    if (radar == RadarView.Failed) {
+        SceneCard(
+            Scene.Radar,
+            stringResource(R.string.radar_silent_title),
+            stringResource(R.string.radar_silent_text),
+            primary = SceneAction(stringResource(R.string.retry), onRetry),
+        )
+        return
+    }
     val palette = LocalPogodaPalette.current
     val locale = LocalLocale.current.platformLocale
     // Сухо по радару: одна строка вместо карточки с пустыми столбиками (макет «Единый вид», доска 4). Морось радар часто
@@ -83,11 +95,10 @@ internal fun RadarCard(radar: RadarView, now: Instant, zone: ZoneId, drizzleNow:
                         stringResource(R.string.notify_rain_in, RainSoon.roundedMinutes(outlook.inMinutes))
                     }
                     RainOutlook.Dry -> stringResource(if (drizzleNow) R.string.radar_dry_drizzle else R.string.precip_today_none)
-                    RainOutlook.Unknown -> stringResource(R.string.radar_failed)
+                    RainOutlook.Unknown -> stringResource(R.string.radar_silent_title)
                 }
                 words to spell?.let { stringResource(R.string.radar_until, clockText(it.end, zone), precipitationText(it.totalMm, locale)) }
             }
-            else -> stringResource(R.string.radar_failed) to null
         }
         Text(headline, style = TextRole.value(), modifier = Modifier.padding(top = 8.dp))
         if (note != null) Text(note, style = TextRole.body(palette.ink2), modifier = Modifier.padding(top = 2.dp))

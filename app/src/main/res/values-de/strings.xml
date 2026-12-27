@@ -22,15 +22,13 @@
         <item quantity="other">Daten von vor %d Std.</item>
     </plurals>
 
-    <string name="noloc_title">Kein Zugriff auf den Standort</string>
-    <string name="noloc_text">Erlaube den Zugriff, um das Wetter dort zu sehen, wo du bist.</string>
+    <string name="place_lost_title">Standort im Nebel verloren</string>
+    <string name="place_lost_text">Schalte die Standortbestimmung ein oder wähle selbst eine Stadt.</string>
     <string name="noloc_allow">Erlauben</string>
     <string name="noloc_settings">Einstellungen öffnen</string>
 
-    <string name="locfail_title">Standort nicht gefunden</string>
-    <string name="locfail_text">Schalte die Standortbestimmung in den Einstellungen ein oder versuche es später noch einmal.</string>
     <string name="nodata_title">Kein Netz</string>
-    <string name="nodata_text">Es gibt noch keine Wetterdaten. Prüfe deine Internetverbindung.</string>
+    <string name="nodata_text">Das Wetter erscheint, sobald das Telefon wieder Empfang hat.</string>
     <string name="retry">Erneut versuchen</string>
     <string name="refreshing">Wird aktualisiert…</string>
 
@@ -335,8 +333,10 @@
     <string name="places_search_hint">Stadt oder Postleitzahl</string>
     <string name="places_search_idle">Gib einen Städtenamen oder eine Postleitzahl ein.</string>
     <string name="places_search_loading">Suche läuft…</string>
-    <string name="places_search_empty">Nichts gefunden. Prüfe die Schreibweise oder gib eine Postleitzahl ein.</string>
-    <string name="places_search_failed">Keine Verbindung. Prüfe dein Netz und versuche es erneut.</string>
+    <string name="search_none_title">Keine Stadt gefunden</string>
+    <string name="search_none_text">Prüfe die Schreibweise oder gib eine Postleitzahl ein.</string>
+    <string name="search_none_fix">Korrigieren</string>
+    <string name="search_offline_text">Die Suche funktioniert, sobald wieder Empfang da ist.</string>
     <string name="places_geonames">Suche: Open-Meteo, Ortsdaten: GeoNames (CC BY 4.0)</string>
 
     <!-- Einstellungen (0.5.4) -->
@@ -781,7 +781,8 @@
     <string name="radar_dry_drizzle">Radar sieht keinen Regen, aber es nieselt</string>
     <string name="radar_until">Bis %1$s, etwa %2$s mm</string>
     <string name="radar_loading">Radar wird geladen…</string>
-    <string name="radar_failed">Radar gerade nicht verfügbar</string>
+    <string name="radar_silent_title">Das Radar schweigt</string>
+    <string name="radar_silent_text">Der Deutsche Wetterdienst hat nicht geantwortet. Der Rest der Vorhersage ist da.</string>
     <string name="radar_axis_now">Jetzt</string>
     <string name="pg_rain_note">Stärke: AMS (leicht bis 2,5 mm pro Stunde, mäßig bis 7,6, stark darüber). Wahrscheinlichkeit: Niederschlag über 0,1 mm in der Stunde, aus 30 Ensemble-Läufen. Innerer Bogen des Kreises: Tag golden, Nacht tiefblau. Vorhersage: Open-Meteo. Radar: DWD-Bilder im Fünf-Minuten-Takt, Balkenhöhe in mm/h, der obere Rand der Skala steht am Diagramm.</string>
     <string name="pg_week_feels">Gefühl</string>

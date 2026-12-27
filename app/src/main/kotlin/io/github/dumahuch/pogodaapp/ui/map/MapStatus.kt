@@ -41,3 +41,12 @@ fun mapStatus(state: MapUiState, baseFailed: Boolean): MapStatus? {
         else -> null
     }
 }
+
+/**
+ * Вместо строки состояния показать карточку «Радар молчит»: радар не ответил и кроме него на слое смотреть нечего. Если на
+ * слое «Облака и дождь» облака есть, карточка их не закрывает и остаётся строка с повтором.
+ */
+fun radarSilent(state: MapUiState, baseFailed: Boolean): Boolean {
+    if (baseFailed || state.rain != FrameStatus.Failed) return false
+    return state.layer == MapLayer.RainOnly || (state.layer == MapLayer.CloudsAndRain && state.clouds == FrameStatus.Missing)
+}
