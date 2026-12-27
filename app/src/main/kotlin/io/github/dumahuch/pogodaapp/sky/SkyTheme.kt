@@ -21,8 +21,6 @@ internal class ContrastReport(
     val alerts: Double,
     val buttons: Double,
     val info: Double = 0.0,
-    /** Вторичный текст на вложенной поверхности S2 (плитка, строка, панель) поверх стекла карточки. */
-    val nested: Double = 0.0,
     /** То же на выбранной поверхности S3. */
     val selected: Double = 0.0,
 )
@@ -242,7 +240,6 @@ internal object SkyTheme {
                 alerts = readable(under(b.alert), tint, alertsAuto),
                 buttons = min(readable(under(b.dock), buttonTint, buttonsAuto), readable(b.hero.mean, buttonTint, buttonsAuto)),
                 info = contrast(infoBackdrop, ink),
-                nested = onSurface(SurfaceVeil.nested(k)),
                 selected = onSurface(SurfaceVeil.selected(k)),
             ),
         )

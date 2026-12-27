@@ -1,6 +1,5 @@
 package io.github.dumahuch.pogodaapp.ui.details
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +32,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
+import io.github.dumahuch.pogodaapp.ui.DataHue
+import io.github.dumahuch.pogodaapp.ui.hue
+import io.github.dumahuch.pogodaapp.ui.pages.CardDivider
+import io.github.dumahuch.pogodaapp.ui.sunmoon.moonDay
 import io.github.dumahuch.pogodaapp.forecast.ShootingEvent
 import io.github.dumahuch.pogodaapp.forecast.SunLight
 import io.github.dumahuch.pogodaapp.forecast.sentenceCase
@@ -49,13 +52,12 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.largeFont
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.BellCurve
+import io.github.dumahuch.pogodaapp.ui.sunmoon.HEADLINE_MIN_SCALE
 import io.github.dumahuch.pogodaapp.ui.sunmoon.MoonGlyph
 import io.github.dumahuch.pogodaapp.ui.sunmoon.SunMoonColors
 import io.github.dumahuch.pogodaapp.ui.sunmoon.durationText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.rgb
-import io.github.dumahuch.pogodaapp.ui.surfaceNested
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.Place
 import java.time.Duration
@@ -107,7 +109,7 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
             else -> stringResource(R.string.sun_moon_until_sunrise, durationText(Duration.between(now, run.to)))
         }
         // Длинная немецкая строка («Sonnenaufgang in 11 Std. 48 Min.») переносится по словам, а не обрезается (17.12.2026).
-        FitText(big, pogodaText(22f, 300, lineHeight = 1.15f), maxLines = if (large) 3 else 2)
+        FitText(big, TextRole.number(big), maxLines = if (large) 3 else 2, minScale = HEADLINE_MIN_SCALE)
         if (run != null) {
             val density = LocalDensity.current
             val sizing = if (fit.forcedPx >= 0) {
@@ -146,7 +148,7 @@ internal fun SunMoonTile(place: Place, forecast: Forecast, now: Instant, fit: Ar
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        CardDivider()
         MoonRow(place, forecast, now)
     }
 }
@@ -165,7 +167,7 @@ private fun shootingText(event: ShootingEvent, time: String): String = stringRes
 /** Ближайшее событие для съёмки (синий час, золотой час, восход, закат): точка синяя у синего часа, у остальных цвета солнца. */
 @Composable
 private fun ShootingNote(event: ShootingEvent, time: String) {
-    val tint = rgb(if (event == ShootingEvent.BlueHour) SunMoonColors.BLUE else SunMoonColors.SUN)
+    val tint = if (event == ShootingEvent.BlueHour) rgb(SunMoonColors.BLUE) else LocalPogodaPalette.current.hue(DataHue.Sun).from
     LevelWord(shootingText(event, time), tint, style = TextRole.captionStrong())
 }
 
@@ -221,39 +223,42 @@ private fun TimeColumn(label: String, value: String, alignment: Alignment.Horizo
 }
 
 /** Подпись под кривой («Восход»). */
-private fun timeLabelStyle() = pogodaText(11.5f, 600)
+private fun timeLabelStyle() = TextRole.captionStrong()
 
 /** Время под кривой («8:26»). */
-private fun timeValueStyle() = pogodaText(17f, 500, lineHeight = 1.3f, tabular = true)
+private fun timeValueStyle() = TextRole.value()
 
-/** Фаза луны рисунком, освещённость и время восхода и захода в хронологическом порядке, стрелка «открыть». */
+/**
+ * Фаза луны рисунком, освещённость и когда она видна (от восхода до следующего захода). Когда восхода или захода в эти
+ * сутки нет, называются те события, что есть, в хронологическом порядке.
+ */
 @Composable
 private fun MoonRow(place: Place, forecast: Forecast, now: Instant) {
     val zone = forecast.zone
     val palette = LocalPogodaPalette.current
     val phase = remember(now) { Moon.phaseAt(now) }
-    val events = remember(forecast, place, now) {
-        Moon.eventsOn(now.atZone(zone).toLocalDate(), zone, place.latitude, place.longitude)
-    }
+    val moon = remember(forecast, place, now) { moonDay(now.atZone(zone).toLocalDate(), zone, place.latitude, place.longitude) }
     val phaseName = stringArrayResource(R.array.moon_phases)[phase.name.ordinal]
     val percent = percentText(phase.percent)
+    val rise = moon.rise
+    val set = moon.set
+    val visible = if (rise != null && set != null && set > rise) stringResource(R.string.moon_visible, clockText(rise, zone), clockText(set, zone)) else null
     val times = listOfNotNull(
-        events.rise?.let { it to stringResource(R.string.moonrise_at, clockText(it, zone)) },
-        events.set?.let { it to stringResource(R.string.moonset_at, clockText(it, zone)) },
+        rise?.let { it to stringResource(R.string.moonrise_at, clockText(it, zone)) },
+        set?.let { it to stringResource(R.string.moonset_at, clockText(it, zone)) },
     ).sortedBy { it.first }.map { it.second }
     Row(
-        Modifier
-            .fillMaxWidth()
-            .background(palette.surfaceNested(), RoundedCornerShape(Radius.Medium))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MoonGlyph(phase.illumination, litOnRight = phase.waxing == (place.latitude >= 0), modifier = Modifier.size(24.dp))
+        MoonGlyph(phase.illumination, litOnRight = phase.waxing == (place.latitude >= 0), modifier = Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.moon_phase_percent, phaseName, percent), style = pogodaText(13.5f, 600, lineHeight = 1.3f))
-            if (times.isNotEmpty()) {
-                val style = pogodaText(12.5f, 500, color = palette.ink2, lineHeight = 1.35f)
+            Text(stringResource(R.string.moon_phase_percent, phaseName, percent), style = TextRole.strong())
+            val style = TextRole.caption(palette.ink2)
+            if (visible != null) {
+                Text(visible, style = style)
+            } else if (times.isNotEmpty()) {
                 val locale = LocalLocale.current.platformLocale
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val measurer = rememberTextMeasurer()

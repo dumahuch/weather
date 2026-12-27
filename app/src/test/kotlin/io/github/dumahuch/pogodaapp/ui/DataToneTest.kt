@@ -3,23 +3,20 @@ package io.github.dumahuch.pogodaapp.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import io.github.dumahuch.pogodaapp.ui.metric.RainColors
-import io.github.dumahuch.pogodaapp.ui.metric.rainColors
+import io.github.dumahuch.pogodaapp.ui.metric.BeaufortColors
 import io.github.dumahuch.pogodaapp.ui.pages.AirColors
-import io.github.dumahuch.pogodaapp.ui.pages.PressureLine
 import io.github.dumahuch.pogodaapp.ui.pages.UvColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Цвета графиков на светлом небе видны (3 : 1 с карточкой), на тёмном остаются прежними. */
+/** Цвета ступеней на светлом небе видны (3 : 1 с карточкой), на тёмном остаются прежними. */
 class DataToneTest {
 
     /** Карточки, на которых текст тёмный: от светлого неба до самого тёмного, где тёмный текст ещё выбирают. */
     private val dayBackdrops = listOf(0xFFE6EEF6, 0xFFC9DCEA, 0xFF9DBFDD, 0xFF7FB2B8, 0xFF9AA3AB, 0xFFD9B65A, 0xFF8FA9B8).map { Color(it) }
 
-    private val data = RainColors + AirColors + UvColors + PressureLine
+    private val data = AirColors + UvColors + BeaufortColors + PASTEL_BLUE + PASTEL_LILAC
 
     private fun day(sky: Color) = PogodaPalette.Neutral.copy(infoBackdrop = sky)
 
@@ -54,30 +51,28 @@ class DataToneTest {
     @Test
     fun theTwinKeepsItsHue() {
         // Синий остаётся синим, сиреневый сиреневым: синего больше, чем красного и зелёного.
-        for (color in listOf(RainColors.first(), PressureLine)) {
+        for (color in listOf(PASTEL_BLUE, PASTEL_LILAC)) {
             val twin = DataTone.twin(color, Color(0xFF9DBFDD))
             assertTrue("$twin", twin.blue > twin.red && twin.blue > twin.green)
         }
     }
 
     @Test
-    fun strongerRainIsDarkerByDay() {
-        for (sky in dayBackdrops) {
-            val (light, moderate, heavy) = day(sky).rainColors().map { it.luminance() }
-            assertTrue("небо $sky: $light, $moderate, $heavy", light > moderate && moderate > heavy)
-        }
-    }
-
-    @Test
     fun theColourChangesSmoothlyWithTheSky() {
-        var previous = day(dayBackdrops[2]).dataTone(PressureLine)
+        var previous = day(dayBackdrops[2]).dataTone(PASTEL_LILAC)
         for (step in 1..100) {
-            val current = day(dayBackdrops[2]).copy(smoke = step / 100f).dataTone(PressureLine)
+            val current = day(dayBackdrops[2]).copy(smoke = step / 100f).dataTone(PASTEL_LILAC)
             for (gap in listOf(current.red - previous.red, current.green - previous.green, current.blue - previous.blue)) {
                 assertTrue("скачок на шаге $step", kotlin.math.abs(gap) < 0.03f)
             }
             previous = current
         }
-        assertEquals(PressureLine, lerp(previous, PressureLine, 1f))
+        assertEquals(PASTEL_LILAC, lerp(previous, PASTEL_LILAC, 1f))
+    }
+
+    private companion object {
+        /** Светлые цвета, которые на дневной карточке без близнеца не видны. */
+        val PASTEL_BLUE = Color(0xFFA9D3F7)
+        val PASTEL_LILAC = Color(0xFFB9A6F2)
     }
 }

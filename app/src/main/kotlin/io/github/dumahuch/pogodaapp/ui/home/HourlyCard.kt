@@ -83,6 +83,7 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.hourStripScale
 import io.github.dumahuch.pogodaapp.ui.hue
+import io.github.dumahuch.pogodaapp.ui.hueEdge
 import io.github.dumahuch.pogodaapp.ui.isLargeFont
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
@@ -275,7 +276,7 @@ internal fun CurveLayer(
             path.cubicTo(middle, y(i - 1), middle, y(i), x(i), y(i))
         }
         val brush = Brush.horizontalGradient(listOf(hue.from, hue.to), startX = 0f, endX = span.toPx(), tileMode = TileMode.Mirror)
-        drawGlowPath(path, brush, CURVE_WIDTH * unit, edge = hue.to.copy(alpha = 1f - palette.smoke.coerceIn(0f, 1f)))
+        drawGlowPath(path, brush, CURVE_WIDTH * unit, edge = palette.hueEdge(hue))
         for (i in curve.indices) drawCircle(brush, radius = CURVE_DOT * unit, center = Offset(x(i), y(i)))
     }
 }

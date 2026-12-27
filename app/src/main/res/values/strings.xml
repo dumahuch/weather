@@ -104,13 +104,13 @@
         <item>from Sunday</item>
     </string-array>
     <string-array name="week_days_to">
-        <item>to Monday</item>
-        <item>to Tuesday</item>
-        <item>to Wednesday</item>
-        <item>to Thursday</item>
-        <item>to Friday</item>
-        <item>to Saturday</item>
-        <item>to Sunday</item>
+        <item>through Monday</item>
+        <item>through Tuesday</item>
+        <item>through Wednesday</item>
+        <item>through Thursday</item>
+        <item>through Friday</item>
+        <item>through Saturday</item>
+        <item>through Sunday</item>
     </string-array>
     <string-array name="week_days_on">
         <item>on Monday</item>
@@ -183,7 +183,6 @@
     <string name="tile_wind">Wind, max.</string>
     <string name="tile_uv">UV index</string>
     <string name="tile_daylight">Daylight</string>
-    <string name="precip_chance">%1$s chance</string>
     <string name="gusts_up_to">Gusts up to %1$d %2$s</string>
     <!-- Gusts with the Beaufort word of the gust (shown only from 20 km/h and above the mean wind step) -->
     <string name="uv_low">Low</string>
@@ -604,16 +603,11 @@
     <!-- Страницы подробностей влажности, ветра и осадков (0.8.70) и давление в единицах языка -->
     <string name="metric_day">Over the day</string>
     <string name="metric_day_max">Highest of the day</string>
-    <string name="metric_max_today">Highest today</string>
-    <string name="metric_strongest">Strongest</string>
     <string name="metric_at">at %1$s</string>
-    <string name="metric_gusts_upto">Gusts up to</string>
     <string name="metric_chance">Chance</string>
     <string name="metric_visibility">Visibility</string>
-    <string name="metric_legend_wind">wind, km/h</string>
-    <string name="metric_legend_gusts">gusts, km/h</string>
-    <string name="metric_legend_blows">blowing to</string>
-    <string name="metric_legend_humidity" formatted="false">humidity, %</string>
+    <string name="metric_legend_wind">wind</string>
+    <string name="metric_legend_gusts">gusts</string>
     <string name="metric_gusts_short">gusts up to %1$s</string>
     <string name="metric_daytime_tile">Daytime</string>
     <string name="metric_night_tile">Night</string>
@@ -674,11 +668,6 @@
     <string name="sun_moon_same">Same as yesterday</string>
     <string name="sun_moon_noon">Solar noon</string>
     <string name="sun_moon_light">Light for photos</string>
-    <string name="light_day">day</string>
-    <string name="light_golden">golden</string>
-    <string name="light_blue">blue</string>
-    <string name="light_twilight">twilight</string>
-    <string name="light_night">night</string>
     <string name="sun_moon_morning">Morning</string>
     <string name="sun_moon_evening">Evening</string>
     <string name="blue_hour">Blue hour</string>
@@ -718,7 +707,6 @@
     </string-array>
 
     <!-- «Солнце и Луна», версия 3 (0.8.78) -->
-    <string name="shadow_ratio">Shadows %1$s× longer than objects</string>
     <string name="sun_moon_dark">Fully dark</string>
     <string name="sun_moon_dark_note">Twilight is over</string>
     <string name="light_cloud_plaque">Clouds in golden hour: %1$s</string>
@@ -729,7 +717,6 @@
     <string name="tl_nautical_evening">Horizon still visible</string>
     <string name="tl_blue_note">Even, cool light</string>
     <string name="tl_night_after">Then night</string>
-    <string name="moon_lit_line">lit, day %1$d of the cycle</string>
     <string name="moon_high">High above the horizon</string>
     <string name="moon_mid">Not high above the horizon</string>
     <string name="moon_low">Low above the horizon</string>
@@ -751,25 +738,18 @@
     <string name="pg_pressure_short">hPa</string>
     <string name="pg_pressure_3h">%1$s: %2$s in 3 hours</string>
     <string name="pg_pressure_3h_steady">No change in 3 hours</string>
-    <string name="pg_highest_today">Highest today</string>
-    <string name="pg_lowest_today">Lowest today</string>
     <string name="pg_week_course">Over the day</string>
     <string name="pg_week_noon">Noon</string>
     <string name="pg_pressure_note">Pressure is reduced to sea level. Below 1000 hPa is low, above 1025 hPa high; the middle of the scale is about 1013 hPa, the standard atmosphere. Forecast: Open-Meteo.</string>
-    <string name="pg_uv_protect">Protection needed %1$s–%2$s</string>
+    <string name="pg_uv_protect">Protection needed from %1$s to %2$s</string>
     <string name="pg_uv_no_protect">No protection needed today</string>
-    <string name="pg_level_at">%1$s, at %2$s</string>
-    <string name="pg_uv_protect_title">Protection from UV 3</string>
-    <string name="pg_uv_not_needed">Not needed</string>
     <string name="pg_hours_short">%1$d h</string>
-    <string name="pg_uv_below">Below 3 all day</string>
     <string name="pg_week_uv">UV</string>
     <string name="pg_week_protect">Protection</string>
     <string name="pg_uv_note">UV index and its five levels: WHO. Protection is advised from index 3. Forecast: Open-Meteo.</string>
     <string name="pg_air_main">Main pollutant: %1$s</string>
     <string name="pg_substances">Pollutants</string>
     <string name="pg_ugm3">µg/m³</string>
-    <string name="pg_legend_day_mean">daily mean</string>
     <string name="pg_legend_who">WHO guideline</string>
     <string name="pg_of_norm">%1$d %% of WHO guideline</string>
     <string name="pg_days_3">3 days</string>
@@ -797,16 +777,13 @@
         <item>Ozone</item>
         <item>Sulphur dioxide</item>
     </string-array>
-    <string name="pg_peak_max">Maximum</string>
     <string name="pg_peak_worst">Worst hour</string>
-    <string name="pg_peak_line">%1$s: %2$s %3$s</string>
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Direction</string>
     <string name="pg_wind_note">Wind strength in words: Beaufort scale (Met Office). Speed at 10 m, gusts: the strongest gust within the hour. The arrow shows where the wind blows. Forecast: Open-Meteo.</string>
     <string name="pg_mm_h">mm/h</string>
     <string name="pg_rain_dry">dry</string>
     <string name="pg_rain_drizzle">drizzle</string>
-    <string name="pg_week_day_total">Day total</string>
     <string name="radar_title">Next 2 hours</string>
     <string name="radar_source">DWD radar</string>
     <string name="radar_raining">Raining now</string>
@@ -836,4 +813,35 @@
     <string name="crash_later">Don\'t send</string>
     <string name="crash_share">Share</string>
     <string name="crash_mail">By mail</string>
+
+    <!-- Единый вид, доски 4–7 -->
+    <string name="pg_uv_no_protect_day">No protection needed</string>
+    <string name="pg_uv_from">protect from %1$d</string>
+    <string name="pg_uv_none">no</string>
+    <string name="pg_days_humidity">Humidity over 7 days</string>
+    <string name="pg_week_same">%1$s all week</string>
+    <string name="pg_uv_week_none">No protection needed, it starts at %1$d</string>
+    <string name="pg_uv_week_need">Protection needed, it starts at %1$d</string>
+    <string name="pg_humidity_week">Daytime, at night %1$s to %2$s</string>
+    <string name="shadow_length">Shadow length: %1$s× the height</string>
+    <string name="moon_visible">Visible from %1$s to %2$s</string>
+    <string name="moon_lit">%1$s lit</string>
+    <string name="moon_day_of_cycle">day %1$d of the cycle</string>
+    <string name="radar_dry_line">No precipitation in the next 2 hours</string>
+    <string name="pg_rain_spell">%1$s to %2$s, %3$s</string>
+    <string name="pg_week_total_chance">Day total, chance</string>
+    <string name="pg_pollen_checked">Checked</string>
+    <string name="pg_pollen_clean">No pollen\n%1$s, %2$s</string>
+    <string name="pg_pollen_clean_today">No pollen today</string>
+    <string name="pg_pollen_clean_short">Clear through %1$s, %2$s</string>
+    <string name="pg_pollen_none_today">None today: %1$s</string>
+    <string name="pg_pollen_cell_none">none</string>
+    <plurals name="shadow_heights">
+        <item quantity="one">Shadow length: %1$d× the height</item>
+        <item quantity="other">Shadow length: %1$d× the height</item>
+    </plurals>
+    <plurals name="pg_pollen_and_more">
+        <item quantity="one">%1$s and %2$d more species</item>
+        <item quantity="other">%1$s and %2$d more species</item>
+    </plurals>
 </resources>

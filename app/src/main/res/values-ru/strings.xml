@@ -182,7 +182,6 @@
     <string name="tile_wind">Ветер, макс.</string>
     <string name="tile_uv">УФ-индекс</string>
     <string name="tile_daylight">Световой день</string>
-    <string name="precip_chance">Вероятность %1$s</string>
     <string name="gusts_up_to">Порывы до %1$d %2$s</string>
     <!-- Порывы со словом по шкале Бофорта (строка только от 20 км/ч и выше ступени среднего ветра) -->
     <string name="uv_low">Низкий</string>
@@ -599,16 +598,11 @@
     <!-- Страницы подробностей влажности, ветра и осадков (0.8.70) и давление в единицах языка -->
     <string name="metric_day">За день</string>
     <string name="metric_day_max">Максимум за день</string>
-    <string name="metric_max_today">Максимум сегодня</string>
-    <string name="metric_strongest">Сильнее всего</string>
     <string name="metric_at">в %1$s</string>
-    <string name="metric_gusts_upto">Порывы до</string>
     <string name="metric_chance">Вероятность</string>
     <string name="metric_visibility">Видимость</string>
-    <string name="metric_legend_wind">ветер, км/ч</string>
-    <string name="metric_legend_gusts">порывы, км/ч</string>
-    <string name="metric_legend_blows">куда дует</string>
-    <string name="metric_legend_humidity" formatted="false">влажность, %</string>
+    <string name="metric_legend_wind">ветер</string>
+    <string name="metric_legend_gusts">порывы</string>
     <string name="metric_gusts_short">порывы до %1$s</string>
     <string name="metric_daytime_tile">Днём</string>
     <string name="metric_night_tile">Ночью</string>
@@ -669,11 +663,6 @@
     <string name="sun_moon_same">Как вчера</string>
     <string name="sun_moon_noon">Полдень</string>
     <string name="sun_moon_light">Свет для съёмки</string>
-    <string name="light_day">день</string>
-    <string name="light_golden">золотой</string>
-    <string name="light_blue">синий</string>
-    <string name="light_twilight">сумерки</string>
-    <string name="light_night">ночь</string>
     <string name="sun_moon_morning">Утро</string>
     <string name="sun_moon_evening">Вечер</string>
     <string name="blue_hour">Синий час</string>
@@ -713,7 +702,6 @@
     </string-array>
 
     <!-- «Солнце и Луна», версия 3 (0.8.78) -->
-    <string name="shadow_ratio">Тени в %1$s раза длиннее предметов</string>
     <string name="sun_moon_dark">Совсем темно</string>
     <string name="sun_moon_dark_note">Сумерки закончились</string>
     <string name="light_cloud_plaque">Облака в золотой час: %1$s</string>
@@ -724,7 +712,6 @@
     <string name="tl_nautical_evening">Горизонт ещё различим</string>
     <string name="tl_blue_note">Ровный холодный свет</string>
     <string name="tl_night_after">Потом ночь</string>
-    <string name="moon_lit_line">освещено, %1$d-й день цикла</string>
     <string name="moon_high">Высоко над горизонтом</string>
     <string name="moon_mid">Невысоко над горизонтом</string>
     <string name="moon_low">Низко над горизонтом</string>
@@ -748,25 +735,18 @@
     <string name="pg_pressure_short">мм</string>
     <string name="pg_pressure_3h">%1$s: %2$s за 3 часа</string>
     <string name="pg_pressure_3h_steady">Без изменений за 3 часа</string>
-    <string name="pg_highest_today">Выше всего сегодня</string>
-    <string name="pg_lowest_today">Ниже всего сегодня</string>
     <string name="pg_week_course">Ход за день</string>
     <string name="pg_week_noon">Полдень</string>
     <string name="pg_pressure_note">Давление приведено к уровню моря. Ниже 1000 гПа (750 мм) пониженное, выше 1025 гПа (769 мм) повышенное; середина шкалы около 1013 гПа (760 мм), стандартная атмосфера. Прогноз: Open-Meteo.</string>
-    <string name="pg_uv_protect">Защита нужна %1$s–%2$s</string>
+    <string name="pg_uv_protect">Защита нужна с %1$s до %2$s</string>
     <string name="pg_uv_no_protect">Защита сегодня не нужна</string>
-    <string name="pg_level_at">%1$s, в %2$s</string>
-    <string name="pg_uv_protect_title">Защита от УФ 3</string>
-    <string name="pg_uv_not_needed">Не нужна</string>
     <string name="pg_hours_short">%1$d ч</string>
-    <string name="pg_uv_below">Весь день ниже 3</string>
     <string name="pg_week_uv">УФ</string>
     <string name="pg_week_protect">Защита</string>
     <string name="pg_uv_note">УФ-индекс и пять ступеней: ВОЗ. Защита рекомендуется с индекса 3. Прогноз: Open-Meteo.</string>
     <string name="pg_air_main">Главное вещество: %1$s</string>
     <string name="pg_substances">Вещества</string>
     <string name="pg_ugm3">мкг/м³</string>
-    <string name="pg_legend_day_mean">среднее за сутки</string>
     <string name="pg_legend_who">норма ВОЗ</string>
     <string name="pg_of_norm">%1$d %% нормы ВОЗ</string>
     <string name="pg_days_3">3 дня</string>
@@ -794,16 +774,13 @@
         <item>Озон</item>
         <item>Диоксид серы</item>
     </string-array>
-    <string name="pg_peak_max">Максимум</string>
     <string name="pg_peak_worst">Худший час</string>
-    <string name="pg_peak_line">%1$s: %2$s %3$s</string>
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Направление</string>
     <string name="pg_wind_note">Сила ветра словами: шкала Бофорта (Met Office). Скорость на высоте 10 м, порывы: самый сильный порыв за час. Стрелка показывает, куда дует ветер. Прогноз: Open-Meteo.</string>
     <string name="pg_mm_h">мм/ч</string>
     <string name="pg_rain_dry">сухо</string>
     <string name="pg_rain_drizzle">морось</string>
-    <string name="pg_week_day_total">За сутки</string>
     <string name="radar_title">Ближайшие 2 часа</string>
     <string name="radar_source">Радар DWD</string>
     <string name="radar_raining">Сейчас идёт дождь</string>
@@ -831,4 +808,39 @@
     <string name="crash_later">Не отправлять</string>
     <string name="crash_share">Поделиться</string>
     <string name="crash_mail">Письмом</string>
+
+    <!-- Единый вид, доски 4–7 -->
+    <string name="pg_uv_no_protect_day">Защита не нужна</string>
+    <string name="pg_uv_from">защита с %1$d</string>
+    <string name="pg_uv_none">нет</string>
+    <string name="pg_days_humidity">Влажность за 7 дней</string>
+    <string name="pg_week_same">Всю неделю %1$s</string>
+    <string name="pg_uv_week_none">Защита не нужна, она начинается с %1$d</string>
+    <string name="pg_uv_week_need">Защита нужна, она начинается с %1$d</string>
+    <string name="pg_humidity_week">Днём, ночью от %1$s до %2$s</string>
+    <string name="shadow_length">Длина тени: %1$s высоты предмета</string>
+    <string name="moon_visible">Видна с %1$s до %2$s</string>
+    <string name="moon_lit">%1$s освещено</string>
+    <string name="moon_day_of_cycle">%1$d-й день цикла</string>
+    <string name="radar_dry_line">Ближайшие 2 часа без осадков</string>
+    <string name="pg_rain_spell">с %1$s до %2$s, %3$s</string>
+    <string name="pg_week_total_chance">За сутки, вероятность</string>
+    <string name="pg_pollen_checked">Проверены</string>
+    <string name="pg_pollen_clean">Ни одного вида\n%1$s, %2$s</string>
+    <string name="pg_pollen_clean_today">Ни одного вида сегодня</string>
+    <string name="pg_pollen_clean_short">Чисто по %1$s, %2$s</string>
+    <string name="pg_pollen_none_today">Нет сегодня: %1$s</string>
+    <string name="pg_pollen_cell_none">нет</string>
+    <plurals name="shadow_heights">
+        <item quantity="one">Длина тени: %1$d высота предмета</item>
+        <item quantity="few">Длина тени: %1$d высоты предмета</item>
+        <item quantity="many">Длина тени: %1$d высот предмета</item>
+        <item quantity="other">Длина тени: %1$d высоты предмета</item>
+    </plurals>
+    <plurals name="pg_pollen_and_more">
+        <item quantity="one">%1$s и ещё %2$d вид</item>
+        <item quantity="few">%1$s и ещё %2$d вида</item>
+        <item quantity="many">%1$s и ещё %2$d видов</item>
+        <item quantity="other">%1$s и ещё %2$d вида</item>
+    </plurals>
 </resources>

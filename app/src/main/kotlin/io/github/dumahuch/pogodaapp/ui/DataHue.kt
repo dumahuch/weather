@@ -19,6 +19,7 @@ internal enum class DataHue(val day: HuePair, val night: HuePair) {
     Pressure(HuePair(Color(0xFF6A3FB0), Color(0xFF9A3F9E)), HuePair(Color(0xFFCDB8FF), Color(0xFFE39BF0))),
     Sun(HuePair(Color(0xFFC86A00), Color(0xFFA34A06)), HuePair(Color(0xFFFFD873), Color(0xFFFFA24A))),
     Moon(HuePair(Color(0xFF3F7FC4), Color(0xFF285C9C)), HuePair(Color(0xFFCFE2FF), Color(0xFF86B2F2))),
+    Cloud(HuePair(Color(0xFF66809A), Color(0xFF3C5674)), HuePair(Color(0xFFE2EBF5), Color(0xFF93A9C2))),
     ;
 
     /** Переход под нынешнее небо: [smoke] 0 при тёмном тексте, 1 при светлом (см. [PogodaPalette.smoke]). */
@@ -29,3 +30,6 @@ internal enum class DataHue(val day: HuePair, val night: HuePair) {
 }
 
 internal fun PogodaPalette.hue(hue: DataHue): HuePair = hue.at(smoke)
+
+/** Контур линии и столбика на светлом стекле: тёмный конец перехода; на тёмном небе прозрачный. */
+internal fun PogodaPalette.hueEdge(pair: HuePair): Color = pair.to.copy(alpha = 1f - smoke.coerceIn(0f, 1f))

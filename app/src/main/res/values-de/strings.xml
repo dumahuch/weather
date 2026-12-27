@@ -180,7 +180,6 @@
     <string name="tile_wind">Wind, max.</string>
     <string name="tile_uv">UV-Index</string>
     <string name="tile_daylight">Tageslicht</string>
-    <string name="precip_chance">Risiko %1$s</string>
     <string name="gusts_up_to">Böen bis %1$d %2$s</string>
     <!-- Böen mit dem Beaufort-Wort der Böe (Zeile nur ab 20 km/h und über der Stufe des mittleren Winds) -->
     <string name="uv_low">Niedrig</string>
@@ -595,16 +594,11 @@
     <!-- Страницы подробностей влажности, ветра и осадков (0.8.70) и давление в единицах языка -->
     <string name="metric_day">Im Tagesverlauf</string>
     <string name="metric_day_max">Tageshöchstwert</string>
-    <string name="metric_max_today">Höchstwert heute</string>
-    <string name="metric_strongest">Am stärksten</string>
     <string name="metric_at">um %1$s</string>
-    <string name="metric_gusts_upto">Böen bis</string>
     <string name="metric_chance">Risiko</string>
     <string name="metric_visibility">Sicht</string>
-    <string name="metric_legend_wind">Wind, km/h</string>
-    <string name="metric_legend_gusts">Böen, km/h</string>
-    <string name="metric_legend_blows">weht nach</string>
-    <string name="metric_legend_humidity" formatted="false">Feuchte, %</string>
+    <string name="metric_legend_wind">Wind</string>
+    <string name="metric_legend_gusts">Böen</string>
     <string name="metric_gusts_short">Böen bis %1$s</string>
     <string name="metric_daytime_tile">Tagsüber</string>
     <string name="metric_night_tile">Nachts</string>
@@ -665,11 +659,6 @@
     <string name="sun_moon_same">Wie gestern</string>
     <string name="sun_moon_noon">Sonnenmittag</string>
     <string name="sun_moon_light">Licht zum Fotografieren</string>
-    <string name="light_day">Tag</string>
-    <string name="light_golden">golden</string>
-    <string name="light_blue">blau</string>
-    <string name="light_twilight">Dämmerung</string>
-    <string name="light_night">Nacht</string>
     <string name="sun_moon_morning">Morgens</string>
     <string name="sun_moon_evening">Abends</string>
     <string name="blue_hour">Blaue Stunde</string>
@@ -709,7 +698,6 @@
     </string-array>
 
     <!-- «Солнце и Луна», версия 3 (0.8.78) -->
-    <string name="shadow_ratio">Schatten %1$s-mal so lang wie Gegenstände</string>
     <string name="sun_moon_dark">Ganz dunkel</string>
     <string name="sun_moon_dark_note">Dämmerung vorbei</string>
     <string name="light_cloud_plaque">Wolken zur goldenen Stunde: %1$s</string>
@@ -720,7 +708,6 @@
     <string name="tl_nautical_evening">Horizont noch erkennbar</string>
     <string name="tl_blue_note">Gleichmäßiges, kühles Licht</string>
     <string name="tl_night_after">Danach Nacht</string>
-    <string name="moon_lit_line">beleuchtet, Tag %1$d des Zyklus</string>
     <string name="moon_high">Hoch über dem Horizont</string>
     <string name="moon_mid">Mäßig hoch über dem Horizont</string>
     <string name="moon_low">Tief über dem Horizont</string>
@@ -742,25 +729,18 @@
     <string name="pg_pressure_short">hPa</string>
     <string name="pg_pressure_3h">%1$s: %2$s in 3 Stunden</string>
     <string name="pg_pressure_3h_steady">Keine Änderung in 3 Stunden</string>
-    <string name="pg_highest_today">Heute am höchsten</string>
-    <string name="pg_lowest_today">Heute am tiefsten</string>
     <string name="pg_week_course">Im Tagesverlauf</string>
     <string name="pg_week_noon">Mittag</string>
     <string name="pg_pressure_note">Der Luftdruck ist auf Meereshöhe umgerechnet. Unter 1000 hPa niedrig, über 1025 hPa hoch; die Mitte der Skala liegt bei etwa 1013 hPa, der Standardatmosphäre. Vorhersage: Open-Meteo.</string>
-    <string name="pg_uv_protect">Schutz nötig %1$s–%2$s</string>
+    <string name="pg_uv_protect">Schutz nötig von %1$s bis %2$s</string>
     <string name="pg_uv_no_protect">Heute kein Schutz nötig</string>
-    <string name="pg_level_at">%1$s, um %2$s</string>
-    <string name="pg_uv_protect_title">Schutz ab UV 3</string>
-    <string name="pg_uv_not_needed">Nicht nötig</string>
     <string name="pg_hours_short">%1$d Std.</string>
-    <string name="pg_uv_below">Ganztags unter 3</string>
     <string name="pg_week_uv">UV</string>
     <string name="pg_week_protect">Schutz</string>
     <string name="pg_uv_note">UV-Index und seine fünf Stufen: WHO. Schutz wird ab Index 3 empfohlen. Vorhersage: Open-Meteo.</string>
     <string name="pg_air_main">Hauptschadstoff: %1$s</string>
     <string name="pg_substances">Schadstoffe</string>
     <string name="pg_ugm3">µg/m³</string>
-    <string name="pg_legend_day_mean">Tagesmittel</string>
     <string name="pg_legend_who">WHO-Richtwert</string>
     <string name="pg_of_norm">%1$d %% des WHO-Richtwerts</string>
     <string name="pg_days_3">3 Tage</string>
@@ -788,16 +768,13 @@
         <item>Ozon</item>
         <item>Schwefeldioxid</item>
     </string-array>
-    <string name="pg_peak_max">Maximum</string>
     <string name="pg_peak_worst">Schlechteste Stunde</string>
-    <string name="pg_peak_line">%1$s: %2$s %3$s</string>
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Richtung</string>
     <string name="pg_wind_note">Windstärke in Worten: Beaufort-Skala (Met Office). Geschwindigkeit in 10 m Höhe, Böen: stärkste Böe der Stunde. Der Pfeil zeigt, wohin der Wind weht. Vorhersage: Open-Meteo.</string>
     <string name="pg_mm_h">mm/h</string>
     <string name="pg_rain_dry">trocken</string>
     <string name="pg_rain_drizzle">Nieselregen</string>
-    <string name="pg_week_day_total">Am Tag</string>
     <string name="radar_title">Nächste 2 Stunden</string>
     <string name="radar_source">DWD-Radar</string>
     <string name="radar_raining">Es regnet gerade</string>
@@ -825,4 +802,35 @@
     <string name="crash_later">Nicht senden</string>
     <string name="crash_share">Teilen</string>
     <string name="crash_mail">Per Mail</string>
+
+    <!-- Единый вид, доски 4–7 -->
+    <string name="pg_uv_no_protect_day">Kein Schutz nötig</string>
+    <string name="pg_uv_from">Schutz ab %1$d</string>
+    <string name="pg_uv_none">nein</string>
+    <string name="pg_days_humidity">Luftfeuchte in 7 Tagen</string>
+    <string name="pg_week_same">%1$s die ganze Woche</string>
+    <string name="pg_uv_week_none">Kein Schutz nötig, er beginnt ab %1$d</string>
+    <string name="pg_uv_week_need">Schutz nötig, er beginnt ab %1$d</string>
+    <string name="pg_humidity_week">Tagsüber, nachts %1$s bis %2$s</string>
+    <string name="shadow_length">Schattenlänge: %1$s-fache Höhe</string>
+    <string name="moon_visible">Sichtbar von %1$s bis %2$s</string>
+    <string name="moon_lit">%1$s beleuchtet</string>
+    <string name="moon_day_of_cycle">Tag %1$d des Zyklus</string>
+    <string name="radar_dry_line">Kein Niederschlag in den nächsten 2 Stunden</string>
+    <string name="pg_rain_spell">von %1$s bis %2$s, %3$s</string>
+    <string name="pg_week_total_chance">Tagessumme, Chance</string>
+    <string name="pg_pollen_checked">Geprüft</string>
+    <string name="pg_pollen_clean">Keine Pollen\n%1$s, %2$s</string>
+    <string name="pg_pollen_clean_today">Heute keine Pollen</string>
+    <string name="pg_pollen_clean_short">Frei bis %1$s, %2$s</string>
+    <string name="pg_pollen_none_today">Heute nicht: %1$s</string>
+    <string name="pg_pollen_cell_none">keine</string>
+    <plurals name="shadow_heights">
+        <item quantity="one">Schattenlänge: %1$d-fache Höhe</item>
+        <item quantity="other">Schattenlänge: %1$d-fache Höhe</item>
+    </plurals>
+    <plurals name="pg_pollen_and_more">
+        <item quantity="one">%1$s und %2$d weitere Art</item>
+        <item quantity="other">%1$s und %2$d weitere Arten</item>
+    </plurals>
 </resources>

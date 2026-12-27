@@ -62,20 +62,19 @@ class StringsResourcesTest {
         "precip_day_parts", "alert_starts_in", "alert_from", "alert_from_tomorrow", "alert_until", "alert_until_tomorrow",
         "alert_until_day", "alert_day_today_mid", "alert_day_tomorrow_mid", "rain_strength", "rain_named", "metric_up_to",
         // Страницы подробностей (0.8.72): подписи легенд, шкал и частей суток, слова в середине фразы.
-        "metric_at", "metric_legend_wind", "metric_legend_gusts", "metric_legend_blows",
-        "metric_legend_humidity", "metric_gusts_short",
+        "metric_at", "metric_legend_wind", "metric_legend_gusts", "metric_gusts_short",
         "metric_daytime_hours", "metric_night_hours",
         "metric_parts_when", "metric_and", "metric_beaufort", "metric_calm", "metric_hurricane", "metric_marker_now",
         "metric_marker_gusts", "metric_vis_fog", "metric_vis_far", "rain_intensity", "rain_chance",
-        // «Солнце и Луна» (0.8.77): подписи легенды полосы света.
-        "light_day", "light_golden", "light_blue", "light_twilight", "light_night",
-        // Продолжение после крупного процента освещённости: «89 % освещено, 12-й день цикла».
-        "moon_lit_line",
+        // «Луна»: вторая строка под освещённостью в английском и немецком начинается со слова («day 15 of the cycle»).
+        "moon_day_of_cycle",
         // Страницы давления, УФ, воздуха и пыльцы (0.8.80): легенды, единицы, подписи в середине строки.
-        "pg_legend_past", "pg_legend_forecast", "pg_legend_ahead", "pg_pressure_short", "pg_ugm3", "pg_legend_day_mean", "pg_legend_who",
+        "pg_legend_past", "pg_legend_forecast", "pg_legend_ahead", "pg_pressure_short", "pg_ugm3", "pg_legend_who",
         "pg_in_alerts",
         // Ветер, осадки, влажность (0.8.83): единица «мм/ч», «сухо» в центре круга осадков.
         "pg_mm_h", "pg_rain_dry", "pg_rain_drizzle",
+        // Единый вид: подпись порога на графике УФ, «нет» в ячейках списков, время дождя под главным словом.
+        "pg_uv_from", "pg_uv_none", "pg_pollen_cell_none", "pg_rain_spell",
         // Фраза недели на «Прогнозе»: дни и слова «сегодня», «завтра» стоят в середине фразы («Дождь в понедельник»).
         "week_today", "week_tomorrow", "week_days_on",
         "week_days_from", "week_days_to", "week_from_today", "week_from_tomorrow", "week_most_days", "week_every_day", "week_warmest",

@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -24,11 +26,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.forecast.LightPhase
+import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Manrope
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.drawGlowPath
 import io.github.dumahuch.pogodaapp.ui.drawHalo
+import io.github.dumahuch.pogodaapp.ui.hue
+import io.github.dumahuch.pogodaapp.ui.hueEdge
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -41,22 +46,19 @@ import kotlin.math.sqrt
  * аппаратная отрисовка не поддерживает, а слой с размытием на каждый график дороже.
  */
 
-/** Цвета (RGB): солнце, луна и свет суток на полосе. Читаемость меток сверяет `SunMoonShapeTest`. */
+/** Цвета (RGB): метки, луна и свет суток на полосе. Читаемость меток сверяет `SunMoonShapeTest`. */
 internal object SunMoonColors {
-    const val SUN = 0xF2B01E
     const val SUN_ICON = 0x3B2A00
-    const val MOON_LINE = 0x8DB4F0
     const val MOON_FILL = 0x2F5FB3
-    const val MOON_ICON = 0xFFFFFF
     const val MOON_LIT = 0xE9EEF6
     const val GOLD_TEXT = 0xF5C451
 
-    const val NIGHT = 0x141D36
-    const val ASTRONOMICAL = 0x26335F
-    const val NAUTICAL = 0x34528F
-    const val BLUE = 0x4F82D9
-    const val GOLDEN = 0xF2B01E
-    const val DAY = 0xF4E6BC
+    const val NIGHT = 0x1E2A55
+    const val ASTRONOMICAL = 0x3A4680
+    const val NAUTICAL = 0x5B6FB8
+    const val BLUE = 0x4F8BEA
+    const val GOLDEN = 0xEFA21E
+    const val DAY = 0xBFE0F2
 
     fun of(phase: LightPhase): Int = when (phase) {
         LightPhase.Night -> NIGHT
@@ -98,21 +100,26 @@ internal object BellShape {
 
 /**
  * Кривая пути солнца (днём) или ночи (метка луны). [fraction] сколько пройдено от 0 до 1; пусто, если метки нет
- * (другой день). Весь путь сплошная линия цвета пути ([ArcColors], Дима 14.12.2026: вместо пунктира): пройденная часть
+ * (другой день). Весь путь сплошная линия цвета Солнца или Луны переходом (макет «Единый вид», доска 5): пройденная часть
  * яркая, светится, под ней лёгкая заливка; оставшаяся и хвосты тусклее и тают у краёв. Метка и заливка берут цвет своей
  * точки.
  */
 @Composable
 internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
-    val stops = remember(daytime) { ArcColors.stops(daytime).map { (at, value) -> at to rgb(value) }.toTypedArray() }
-    // Цвет всего пути по ширине карточки: концы тают в прозрачность, внутри тот же градиент, что у пройденной части.
-    val aheadStops = remember(daytime) {
-        val inner = ArcColors.stops(daytime).map { (at, value) -> BellShape.xAt(at) to rgb(value) }
-        val first = inner.first().second
-        val last = inner.last().second
-        (listOf(0f to first.copy(alpha = 0f), EDGE_FADE to first) + inner + listOf(1f - EDGE_FADE to last, 1f to last.copy(alpha = 0f))).toTypedArray()
+    val hue = palette.hue(if (daytime) DataHue.Sun else DataHue.Moon)
+    // Цвет всего пути по ширине карточки: концы тают в прозрачность, внутри тот же переход, что у пройденной части.
+    val aheadStops = remember(hue) {
+        arrayOf(
+            0f to hue.from.copy(alpha = 0f),
+            EDGE_FADE to hue.from,
+            BellShape.LEFT to hue.from,
+            BellShape.RIGHT to hue.to,
+            1f - EDGE_FADE to hue.to,
+            1f to hue.to.copy(alpha = 0f),
+        )
     }
+    val edge = palette.hueEdge(hue)
     val icon = remember(daytime) {
         (if (daytime) LineIcons.Sun else LineIcons.Moon).paths.map { PathParser().parsePathString(it).toPath() }
     }
@@ -138,13 +145,6 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
             1f to ink.copy(alpha = 0f),
         )
         drawLine(fade, Offset(0f, horizon), Offset(w, horizon), strokeWidth = 1.dp.toPx(), alpha = HORIZON_ALPHA)
-        // На светлом небе жёлтая и сиреневая линии сливались со стеклом (1,1–1,4 : 1), а затемнённое солнце стало бы коричневым:
-        // цвет прежний, под ним чуть более широкая линия цвета текста. На тёмном небе её нет.
-        val rim = DAY_RIM_ALPHA * (1f - palette.smoke.coerceIn(0f, 1f))
-        val rimExtra = DAY_RIM_DP.dp.toPx() * 2
-        if (rim > 0f) {
-            drawPath(full, fade, alpha = rim, style = Stroke(width = AHEAD_WIDTH_DP.dp.toPx() + rimExtra, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
         drawPath(
             full,
             Brush.horizontalGradient(*aheadStops, startX = 0f, endX = w),
@@ -154,9 +154,9 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
         val x1 = w * BellShape.LEFT
         val x2 = w * BellShape.RIGHT
         // Цвет точки пути, где стоит метка (без метки не нужен).
-        val color = rgb(ArcColors.at(daytime, fraction ?: 0.5f))
+        val color = lerp(hue.from, hue.to, (fraction ?: 0.5f).coerceIn(0f, 1f))
         if (fraction != null) {
-            val lineBrush = Brush.horizontalGradient(*stops, startX = x1, endX = x2)
+            val lineBrush = Brush.horizontalGradient(listOf(hue.from, hue.to), startX = x1, endX = x2)
             val xp = w * BellShape.xAt(fraction)
             val passed = Path().apply {
                 moveTo(x1, y(x1))
@@ -174,10 +174,7 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
                 close()
             }
             drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)), top, horizon))
-            if (rim > 0f) {
-                drawPath(passed, ink, alpha = rim, style = Stroke(PASSED_WIDTH_DP.dp.toPx() + rimExtra, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            drawGlowPath(passed, lineBrush, PASSED_WIDTH_DP.dp.toPx())
+            drawGlowPath(passed, lineBrush, PASSED_WIDTH_DP.dp.toPx(), edge)
         }
         drawCircle(ink.copy(alpha = 0.9f), END_DOT_DP.dp.toPx(), Offset(x1, horizon))
         drawCircle(ink.copy(alpha = 0.9f), END_DOT_DP.dp.toPx(), Offset(x2, horizon))
@@ -193,13 +190,19 @@ internal fun BellCurve(fraction: Float?, daytime: Boolean, modifier: Modifier = 
     }
 }
 
+/** Значок на метке: на светлом круге тёмный, на тёмном белый. */
+internal fun markerInk(fill: Color): Color = if (fill.luminance() > MARKER_LIGHT) rgb(SunMoonColors.SUN_ICON) else Color.White
+
+/** Яркость круга, выше которой тёмный значок читается лучше белого. */
+private const val MARKER_LIGHT = 0.23f
+
 /**
  * Метка: ореол и светлый ободок, залитый круг и пиктограмма. Солнце заливается цветом своей точки пути [pathColor],
  * месяц синим; ореол у обоих цвета пути.
  */
 private fun DrawScope.drawMarker(at: Offset, pathColor: Color, daytime: Boolean, icon: List<Path>, radius: Float) {
     val fill = if (daytime) pathColor else rgb(SunMoonColors.MOON_FILL)
-    val ink = rgb(if (daytime) SunMoonColors.SUN_ICON else SunMoonColors.MOON_ICON)
+    val ink = markerInk(fill)
     drawHalo(at, pathColor, radius * HALO_SCALE)
     drawCircle(Color.White.copy(alpha = 0.92f), radius + 1.5.dp.toPx(), at)
     drawCircle(fill, radius, at)
@@ -282,14 +285,6 @@ internal fun stripStops(phases: List<LightPhase>): List<Pair<Float, Color>> {
 /** Ширина перехода между фазами в шагах полосы (шаг 10 минут). */
 private const val BLEND_STEPS = 1.2f
 
-/** Образец цвета фазы (легенда, лента событий): скруглённый прямоугольник без свечения. */
-@Composable
-internal fun PhaseSwatch(phase: LightPhase, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        drawRoundRect(rgb(SunMoonColors.of(phase)), Offset.Zero, size, CornerRadius(minOf(size.width, size.height) / 2.5f))
-    }
-}
-
 /** Цвет текста золотого и синего часа: на тёмном небе светлый, на светлом тёмный (читаемость). */
 @Composable
 internal fun goldInk(): Color = rgb(if (LocalPogodaPalette.current.darkInk) GOLD_ON_LIGHT else SunMoonColors.GOLD_TEXT)
@@ -338,8 +333,5 @@ private const val AHEAD_ALPHA = 0.4f
 private const val AHEAD_ALPHA_DAY = 0.7f
 private const val PASSED_WIDTH_DP = 2.4f
 
-/** Линия цвета текста под кривой на светлом небе: на сколько выступает с каждой стороны и её прозрачность. */
-private const val DAY_RIM_DP = 0.8f
-private const val DAY_RIM_ALPHA = 0.45f
 private const val OTHER_DAY_ALPHA = 0.75f
 private const val AHEAD_WIDTH_DP = 1.8f

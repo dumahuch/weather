@@ -26,9 +26,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.onSizeChanged
@@ -46,6 +48,8 @@ import io.github.dumahuch.pogodaapp.forecast.fitArcHeight
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.TextRole
+import io.github.dumahuch.pogodaapp.ui.dataTone
+import io.github.dumahuch.pogodaapp.ui.drawHalo
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.components.DetailsSkeleton
 import io.github.dumahuch.pogodaapp.ui.components.FitText
@@ -67,7 +71,6 @@ import io.github.dumahuch.pogodaapp.ui.pages.LocalWideTiles
 import io.github.dumahuch.pogodaapp.ui.pages.PollenTile
 import io.github.dumahuch.pogodaapp.ui.pages.PressureTile
 import io.github.dumahuch.pogodaapp.ui.pages.UvTile
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.Forecast
@@ -221,15 +224,14 @@ private fun DetailsContent(
 ) {
     val now = LocalScreenClock.current()
     val today = remember(forecast, now) { now.atZone(forecast.zone).toLocalDate() }
-    val details = remember(forecast, now) { forecast.detailsAt(now) }
     val trend = remember(forecast, now) { PressureOutlook.trend(forecast.hourDetails, now) }
-    // Каждая плитка открывает свою страницу; на плитке тот же символ, что на странице (0.8.80).
+    // Каждая плитка открывает свою страницу; на плитке тот же рисунок, что на странице, только проще.
     // Ветер и влажность с 0.8.70 открываются с «Главной» своими страницами (решение Димы 20.11): здесь их плиток нет.
     val tiles = listOf<@Composable (Modifier) -> Unit>(
         { AirTile(air, { onOpenPage(DetailPage.Air) }, it) },
         { PollenTile(pollen, today, { onOpenPage(DetailPage.Pollen) }, it) },
-        { PressureTile(details, trend, { onOpenPage(DetailPage.Pressure) }, it) },
-        { UvTile(details, { onOpenPage(DetailPage.Uv) }, it) },
+        { PressureTile(forecast, now, trend, { onOpenPage(DetailPage.Pressure) }, it) },
+        { UvTile(forecast, now, { onOpenPage(DetailPage.Uv) }, it) },
     )
     // Одна колонка: плитка во всю ширину, символ справа от числа (макет 11.12.2026).
     CompositionLocalProvider(LocalWideTiles provides (columns == 1)) {
@@ -273,32 +275,32 @@ internal fun BigValue(value: String, unit: String? = null) {
     }
 }
 
-@Composable
-internal fun SubText(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = pogodaText(12.5f, 500, color = LocalPogodaPalette.current.ink2, lineHeight = 1.35f), modifier = modifier)
-}
-
 /** Три точки нагрузки: закрашено столько, до какой ступени дошла нагрузка, промежуточная ступень закрашена наполовину. */
 @Composable
 internal fun PollenDots(level: PollenLevel, description: String, modifier: Modifier = Modifier) {
     val palette = LocalPogodaPalette.current
+    val color = palette.warning
+    val edge = palette.dataTone(color)
     Canvas(modifier.size(width = 35.dp, height = 9.dp).semantics { contentDescription = description }) {
         val diameter = 9.dp.toPx()
         val radius = diameter / 2
         val gap = 4.dp.toPx()
+        val fill = Brush.verticalGradient(listOf(lerp(color, Color.White, 0.25f), color), startY = 0f, endY = diameter)
         for (step in 1..3) {
             val cx = (step - 1) * (diameter + gap) + radius
             val center = Offset(cx, radius)
-            drawCircle(palette.ink.copy(alpha = 0.20f), radius, center)
             when {
-                level.halves >= 2 * step -> drawCircle(palette.warning, radius, center)
+                level.halves >= 2 * step -> {
+                    drawHalo(center, color, radius * 1.9f)
+                    drawCircle(fill, radius, center)
+                }
                 level.halves == 2 * step - 1 ->
                     clipRect(left = cx - radius, top = 0f, right = cx, bottom = diameter) {
-                        drawCircle(palette.warning, radius, center)
+                        drawCircle(fill, radius, center)
                     }
             }
             // Тонкий контур у каждой точки: пустая точка видна на любом небе.
-            drawCircle(palette.ink.copy(alpha = 0.55f), radius - 0.5.dp.toPx(), center, style = Stroke(width = 1.dp.toPx()))
+            drawCircle(edge, radius - 0.5.dp.toPx(), center, style = Stroke(width = 1.dp.toPx()))
         }
     }
 }

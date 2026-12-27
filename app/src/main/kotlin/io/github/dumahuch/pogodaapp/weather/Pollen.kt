@@ -76,23 +76,25 @@ data class PollenForecast(
     }
 
     /**
-     * Виды для плитки «Пыльца» на [date]: [count] видов с наибольшей нагрузкой, при равенстве в порядке
-     * [DISPLAY_PRIORITY]. Когда нагрузки нет нигде, это четыре главных аллергена (берёза, злаки, полынь, амброзия),
-     * как в макете. Пусто, если на этот день данных нет.
+     * Виды с нагрузкой на [date]: по убыванию нагрузки, при равенстве в порядке [DISPLAY_PRIORITY]. Пустой список, если
+     * пыльцы нет ни у одного вида; null, если на этот день данных нет.
      */
-    fun shown(date: LocalDate, count: Int = SHOWN_KINDS): List<Pair<PollenKind, PollenLevel>>? {
+    fun loaded(date: LocalDate): List<Pair<PollenKind, PollenLevel>>? {
         val day = on(date) ?: return null
-        return DISPLAY_PRIORITY.mapNotNull { kind -> day[kind]?.let { kind to it } }
+        return DISPLAY_PRIORITY.mapNotNull { kind -> day[kind]?.takeIf { it.halves > 0 }?.let { kind to it } }
             .sortedByDescending { it.second }
-            .take(count)
     }
+
+    /**
+     * Последний день подряд начиная с [today], когда пыльцы нет ни у одного вида; null, если сегодня нагрузка есть или
+     * данных на сегодня нет.
+     */
+    fun clearUntil(today: LocalDate): LocalDate? =
+        generateSequence(today) { it.plusDays(1) }.takeWhile { loaded(it)?.isEmpty() == true }.lastOrNull()
 
     companion object {
         /** За сколько дней вперёд даёт уровни файл DWD: сегодня, завтра, послезавтра. */
         const val DAYS_COVERED = 3
-
-        /** Сколько видов показывает плитка. */
-        const val SHOWN_KINDS = 4
 
         /** Порядок при равной нагрузке: сначала самые частые аллергены. */
         val DISPLAY_PRIORITY: List<PollenKind> = listOf(

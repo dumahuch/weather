@@ -124,28 +124,25 @@ class PollenTest {
     }
 
     @Test
-    fun shownKindsAreTheFourStrongest() {
+    fun loadedKindsGoFromTheStrongestAndSkipTheAbsent() {
         val forecast = PollenParser.parse(sample, 92, issuedDay)!!
-        val shown = forecast.shown(issuedDay)!!
-        assertEquals(
-            listOf(PollenKind.Birch, PollenKind.Grass, PollenKind.Alder, PollenKind.Mugwort),
-            shown.map { it.first },
-        )
-        assertEquals(listOf(4, 3, 1, 0), shown.map { it.second.halves })
+        val loaded = forecast.loaded(issuedDay)!!
+        assertEquals(listOf(PollenKind.Birch, PollenKind.Grass, PollenKind.Alder), loaded.map { it.first }.take(3))
+        assertEquals(listOf(4, 3, 1), loaded.map { it.second.halves }.take(3))
+        assertTrue(loaded.all { it.second.halves > 0 })
+        assertNull(forecast.loaded(issuedDay.minusDays(1)))
+        // Сегодня нагрузка есть: «чисто по …» говорить не о чем.
+        assertNull(forecast.clearUntil(issuedDay))
     }
 
     @Test
-    fun withoutAnyLoadTheFourMainAllergensAreShownInMockupOrder() {
-        val json = """{"last_update":"2026-10-28 11:00 Uhr","content":[{"partregion_id":-1,"region_id":20,"Pollen":{
-            "Hasel":{"today":"0","tomorrow":"0","dayafter_to":"0"},"Erle":{"today":"0","tomorrow":"0","dayafter_to":"0"},
-            "Esche":{"today":"0","tomorrow":"0","dayafter_to":"0"},"Birke":{"today":"0","tomorrow":"0","dayafter_to":"0"},
-            "Graeser":{"today":"0","tomorrow":"0","dayafter_to":"0"},"Roggen":{"today":"0","tomorrow":"0","dayafter_to":"0"},
-            "Beifuss":{"today":"0","tomorrow":"0","dayafter_to":"0"},"Ambrosia":{"today":"0","tomorrow":"0","dayafter_to":"0"}}}]}"""
-        val shown = PollenParser.parse(json, 20, issuedDay)!!.shown(issuedDay)!!
-        assertEquals(
-            listOf(PollenKind.Birch, PollenKind.Grass, PollenKind.Mugwort, PollenKind.Ragweed),
-            shown.map { it.first },
-        )
+    fun aCleanSpellRunsUntilTheLastDayWithoutPollen() {
+        fun json(dayAfter: String) = """{"last_update":"2026-10-28 11:00 Uhr","content":[{"partregion_id":-1,"region_id":20,"Pollen":{
+            "Birke":{"today":"0","tomorrow":"0","dayafter_to":"$dayAfter"},"Graeser":{"today":"0","tomorrow":"0","dayafter_to":"0"}}}]}"""
+        val clean = PollenParser.parse(json("0"), 20, issuedDay)!!
+        assertEquals(emptyList<Any>(), clean.loaded(issuedDay))
+        assertEquals(issuedDay.plusDays(2), clean.clearUntil(issuedDay))
+        assertEquals(issuedDay.plusDays(1), PollenParser.parse(json("1"), 20, issuedDay)!!.clearUntil(issuedDay))
     }
 
     @Test

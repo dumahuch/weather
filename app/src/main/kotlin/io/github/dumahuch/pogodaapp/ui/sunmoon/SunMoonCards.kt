@@ -6,17 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +31,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
+import androidx.compose.ui.res.pluralStringResource
+import io.github.dumahuch.pogodaapp.forecast.shadowHeights
+import io.github.dumahuch.pogodaapp.ui.DataHue
+import io.github.dumahuch.pogodaapp.ui.components.LevelDotGap
+import io.github.dumahuch.pogodaapp.ui.components.LevelDotSize
+import io.github.dumahuch.pogodaapp.ui.components.LevelWord
+import io.github.dumahuch.pogodaapp.ui.components.RowLine
+import io.github.dumahuch.pogodaapp.ui.hue
+import io.github.dumahuch.pogodaapp.ui.pages.CardDivider
+import io.github.dumahuch.pogodaapp.ui.pages.CardHeader
+import io.github.dumahuch.pogodaapp.ui.pages.Fact
+import io.github.dumahuch.pogodaapp.ui.pages.Facts
+import kotlin.math.floor
 import io.github.dumahuch.pogodaapp.forecast.CloudLayer
 import io.github.dumahuch.pogodaapp.forecast.LightPhase
 import io.github.dumahuch.pogodaapp.forecast.Span
@@ -59,20 +65,15 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.metric.CardShape
-import io.github.dumahuch.pogodaapp.ui.metric.TileText
-import io.github.dumahuch.pogodaapp.ui.metric.TwoTiles
 import io.github.dumahuch.pogodaapp.ui.metric.longestWord
 import io.github.dumahuch.pogodaapp.ui.metric.widestText
-import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
 import io.github.dumahuch.pogodaapp.ui.pages.Mark
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.Duration
 import java.time.ZoneId
 import kotlin.math.roundToInt
-import kotlin.math.tan
 
 /*
  * Карточки страницы «Солнце и Луна», версия 3 (разбор Димы 21.11.2026: тексты не сливаются в одну кучу, понятные данные
@@ -98,8 +99,8 @@ internal fun CardTitle(title: String, modifier: Modifier = Modifier) {
 
 /**
  * Солнце: сегодня «До заката …» (ночью «До восхода …») и кривая с меткой; в другой день длина дня и кривая без метки.
- * Подписи концов над временем. Плитки: длина дня (ночи) с разницей со вчера; днём полдень и длина теней, ночью когда
- * совсем темно (астрономические сумерки кончились).
+ * Подписи концов над временем. Ниже сведения: длина дня (ночи) с разницей со вчера; днём полдень и длина теней, ночью
+ * когда совсем темно (астрономические сумерки кончились).
  */
 @Composable
 internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
@@ -122,21 +123,20 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
         )
         else -> durationText(day.daylight ?: Duration.ZERO)
     }
+    val hue = LocalPogodaPalette.current.hue(if (night == null) DataHue.Sun else DataHue.Moon)
     Card(padded = false) {
-        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp).semantics(mergeDescendants = true) {}) {
-            CardTitle(title)
-            // «Sonnenuntergang» на узком окне при крупном шрифте не влезает и в строку: шрифт сжимается, слово целое.
-            FitText(big, pogodaText(28f, 300, lineHeight = 1.15f), Modifier.padding(top = 2.dp), minScale = HEADLINE_MIN_SCALE)
-        }
-        if (!polar && run != null) {
-            val lineColor = rgb(ArcColors.at(night == null, 0.5f))
-            MapLegend(
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
+            val legend = if (polar || run == null) {
+                emptyList()
+            } else {
                 listOf(
-                    Triple(Mark.Line, lineColor, stringResource(R.string.pg_legend_past)),
-                    Triple(Mark.Line, lineColor.copy(alpha = 0.4f), stringResource(R.string.pg_legend_ahead)),
-                ),
-                Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
-            )
+                    Triple(Mark.Line, hue.from, stringResource(R.string.pg_legend_past)),
+                    Triple(Mark.Line, hue.from.copy(alpha = 0.4f), stringResource(R.string.pg_legend_ahead)),
+                )
+            }
+            CardHeader(title, legend)
+            // «Sonnenuntergang» на узком окне при крупном шрифте не влезает и в строку: шрифт сжимается, слово целое.
+            FitText(big, TextRole.number(big), Modifier.padding(top = 2.dp), minScale = HEADLINE_MIN_SCALE)
         }
         if (!polar) {
             BellCurve(run?.fraction?.toFloat(), night == null, Modifier.fillMaxWidth().height(CURVE_HEIGHT))
@@ -153,50 +153,49 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
             }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+            CardDivider()
             val change = changeNote(day, yesterday, night = night != null)
             if (night != null) {
                 val evening = ctx.days[night.from.atZone(zone).toLocalDate()]
                 val morning = ctx.days[night.to.atZone(zone).toLocalDate()]
                 val dusk = evening?.setting?.get(SunEdge.Astronomical)
                 val dawn = morning?.rising?.get(SunEdge.Astronomical)
-                TwoTiles(
-                    TileText(stringResource(R.string.sun_moon_night), durationText(Duration.between(night.from, night.to)), change),
-                    TileText(
+                Facts(
+                    Fact(stringResource(R.string.sun_moon_night), durationText(Duration.between(night.from, night.to)), change),
+                    Fact(
                         stringResource(R.string.sun_moon_dark),
                         if (dusk != null && dawn != null) "${clockText(dusk, zone)}–${clockText(dawn, zone)}" else "–",
                         if (dusk != null && dawn != null) stringResource(R.string.sun_moon_dark_note) else null,
                     ),
                 )
             } else {
-                TwoTiles(
-                    TileText(stringResource(R.string.tile_daylight), day.daylight?.let { durationText(it) } ?: "–", change),
-                    TileText(stringResource(R.string.sun_moon_noon), clockText(day.noon, zone), shadowNote(day.noonElevation)),
+                Facts(
+                    Fact(stringResource(R.string.tile_daylight), day.daylight?.let { durationText(it) } ?: "–", change),
+                    Fact(stringResource(R.string.sun_moon_noon), clockText(day.noon, zone), shadowNote(day.noonElevation)),
                 )
             }
         }
     }
 }
 
-private const val HEADLINE_MIN_SCALE = 0.55f
+internal const val HEADLINE_MIN_SCALE = 0.55f
 
 @Composable
 private fun EndTime(label: String, time: String, side: String?, alignment: Alignment.Horizontal, modifier: Modifier) {
     val palette = LocalPogodaPalette.current
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = alignment) {
-        Text(label, style = pogodaText(11.5f, 600, color = palette.ink2), maxLines = 1)
-        Text(time, style = pogodaText(20f, 600, tabular = true), maxLines = 1)
-        side?.let { FitText(it.breakableAtHyphens(), pogodaText(12f, 500, color = palette.ink2).copy(textAlign = if (alignment == Alignment.End) TextAlign.End else TextAlign.Start)) }
+        FitText(label, TextRole.captionStrong(palette.ink2), maxLines = 1)
+        Text(time, style = TextRole.value(), maxLines = 1)
+        side?.let { FitText(it.breakableAtHyphens(), TextRole.caption(palette.ink2).copy(textAlign = if (alignment == Alignment.End) TextAlign.End else TextAlign.Start)) }
     }
 }
 
-/** «Тени в 3,1 раза длиннее предметов» по высоте полуденного солнца; когда солнце не выше 1°, пусто. */
+/** «Длина тени: 4 высоты предмета» по высоте полуденного солнца; у самого горизонта пусто. */
 @Composable
 private fun shadowNote(elevation: Double): String? {
-    if (elevation < 1.0) return null
-    val ratio = 1.0 / tan(Math.toRadians(elevation))
-    val locale = LocalLocale.current.platformLocale
-    val text = if (ratio >= 10) ratio.roundToInt().toString() else String.format(locale, "%.1f", ratio)
-    return stringResource(R.string.shadow_ratio, text)
+    val heights = shadowHeights(elevation) ?: return null
+    if (heights == floor(heights)) return pluralStringResource(R.plurals.shadow_heights, heights.toInt(), heights.toInt())
+    return stringResource(R.string.shadow_length, String.format(LocalLocale.current.platformLocale, "%.1f", heights))
 }
 
 /** «+3 мин за сутки» (короткая строка, помещается в плитку); ночью наоборот: короче день, значит длиннее ночь. */
@@ -222,8 +221,8 @@ internal fun spanClouds(forecast: Forecast, span: Span): SpanClouds? =
 private class LightStep(val phase: LightPhase, val name: String, val note: String?, val span: Span)
 
 /**
- * Свет для съёмки: полоса суток (золотой и синий светятся), переключатель «Утро / Вечер», облака в золотой час
- * плашкой, ниже события по порядку, как идёт свет (метка цвета, название, пояснение, время и длительность).
+ * Свет для съёмки: полоса суток, переключатель «Утро / Вечер», облака в золотой час строкой, ниже события по порядку,
+ * как идёт свет (точка цвета, название, пояснение, время и длительность).
  */
 @Composable
 internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
@@ -258,7 +257,6 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
     val clouds = golden?.let { spanClouds(ctx.forecast, it) }
     Card {
         CardTitle(stringResource(R.string.sun_moon_light))
-        LightLegend(Modifier.padding(top = 8.dp))
         LightStrip(
             phases,
             nowFraction,
@@ -273,20 +271,21 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
             modifier = Modifier.padding(top = 12.dp),
         )
         if (clouds != null) {
-            // Без своей плашки (0.8.148): лишний вложенный слой белил карточку; строка читается как подпись к переключателю.
+            // Строка под переключателем, без своей подложки.
             Column(
                 Modifier
                     .padding(top = 12.dp)
                     .fillMaxWidth()
                     .semantics(mergeDescendants = true) {},
             ) {
-                Text(stringResource(R.string.light_cloud_plaque, percentText(clouds.percent)), style = pogodaText(14f, 700))
-                cloudNote(clouds)?.let { Text(it, style = pogodaText(12f, 500, color = palette.ink2)) }
+                Text(stringResource(R.string.light_cloud_plaque, percentText(clouds.percent)), style = TextRole.strong())
+                cloudNote(clouds)?.let { Text(it, style = TextRole.caption(palette.ink2)) }
             }
         }
-        Column(Modifier.padding(top = 8.dp)) {
+        CardDivider()
+        Column {
             steps.forEachIndexed { index, step ->
-                if (index > 0) Spacer(Modifier.fillMaxWidth().height(1.dp).background(palette.glassLine))
+                if (index > 0) RowLine()
                 StepRow(step, zone)
             }
         }
@@ -296,28 +295,29 @@ internal fun LightCard(ctx: SunMoonContext, day: SunDay) {
 @Composable
 private fun StepRow(step: LightStep, zone: ZoneId) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val palette = LocalPogodaPalette.current
-    val nameStyle = pogodaText(15f, 600)
-    val noteStyle = pogodaText(12f, 500, color = palette.ink2)
+    val noteStyle = TextRole.caption(palette.ink2)
     val span = "${clockText(step.span.from, zone)}–${clockText(step.span.to, zone)}"
     val length = durationText(Duration.between(step.span.from, step.span.to))
-    val timeStyle = pogodaText(15f, 600, tabular = true)
-    val words = maxOf(longestWord(listOf(step.name), nameStyle), longestWord(listOfNotNull(step.note), noteStyle))
+    val timeStyle = TextRole.strong()
+    val indent = LevelDotSize + LevelDotGap
+    val words = maxOf(longestWord(listOf(step.name), TextRole.strong()), longestWord(listOfNotNull(step.note), noteStyle)) + indent
     val times = maxOf(widestText(listOf(span), timeStyle), widestText(listOf(length), noteStyle))
     // Когда слова названия не помещаются рядом со временем, время уходит под них: раньше обрезались и то и другое.
-    val below = words + times + SWATCH_WIDTH + STEP_GAP * 2 > maxWidth
-    // Название шага цветом текста, а не золотым или синим: цветной заголовок на прозрачном стекле не держал контраст 4,5
-    // (замер на снимке 02.12.2026: 4,6 и 4,4). Цвет шага несёт полоска слева и точка в легенде.
+    val below = words + times + STEP_GAP > maxWidth
+    // Цвет шага несёт точка, название цветом текста: цветной заголовок на прозрачном стекле не держал контраст 4,5
+    // (замер на снимке 02.12.2026: 4,6 и 4,4).
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
     ) {
-        PhaseSwatch(step.phase, Modifier.width(SWATCH_WIDTH).fillMaxHeight())
         Column(Modifier.weight(1f)) {
-            FitText(step.name, nameStyle)
-            step.note?.let { Text(it, style = noteStyle) }
-            if (below) {
-                Text(span, style = timeStyle, modifier = Modifier.padding(top = 2.dp))
-                Text(length, style = noteStyle)
+            LevelWord(step.name, rgb(SunMoonColors.of(step.phase)))
+            Column(Modifier.padding(start = indent)) {
+                step.note?.let { Text(it, style = noteStyle) }
+                if (below) {
+                    Text(span, style = timeStyle, modifier = Modifier.padding(top = 2.dp))
+                    Text(length, style = noteStyle)
+                }
             }
         }
         if (!below) {
@@ -329,7 +329,6 @@ private fun StepRow(step: LightStep, zone: ZoneId) = BoxWithConstraints(Modifier
     }
 }
 
-private val SWATCH_WIDTH = 5.dp
 private val STEP_GAP = 12.dp
 
 /**
@@ -347,7 +346,7 @@ private fun Segmented(first: String, second: String, firstSelected: Boolean, onS
             val on = isFirst == firstSelected
             Text(
                 label,
-                style = pogodaText(14f, 700, color = if (on) palette.ink else palette.ink2),
+                style = TextRole.strong(if (on) palette.ink else palette.ink2),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)
@@ -370,29 +369,6 @@ private fun cloudNote(clouds: SpanClouds): String? = when {
         CloudLayer.Mid -> stringResource(R.string.cloud_layer_mid)
         CloudLayer.High -> stringResource(R.string.cloud_layer_high)
         null -> null
-    }
-}
-
-/** Легенда полосы: образцы как в ленте событий (цветные плашки без свечения). */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LightLegend(modifier: Modifier = Modifier) {
-    val palette = LocalPogodaPalette.current
-    val items = listOf(
-        LightPhase.Day to R.string.light_day,
-        LightPhase.Golden to R.string.light_golden,
-        LightPhase.Blue to R.string.light_blue,
-        LightPhase.Nautical to R.string.light_twilight,
-        LightPhase.Night to R.string.light_night,
-    )
-    // Что не поместилось в строку, переносится целиком: на узком окне «Ночь» уезжала за край.
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        items.forEach { (phase, text) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PhaseSwatch(phase, Modifier.size(9.dp))
-                Text(stringResource(text), style = pogodaText(11f, 600, color = palette.ink2), maxLines = 1)
-            }
-        }
     }
 }
 
