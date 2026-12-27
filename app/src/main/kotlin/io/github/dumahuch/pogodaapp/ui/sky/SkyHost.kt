@@ -344,6 +344,9 @@ internal fun SkyHost(
     )
     val base = PogodaPalette.Neutral.mixWith(restored?.palette ?: PogodaPalette.Neutral, snapshotAlpha)
     val palette = base.mixWith(skyPalette ?: base, reveal)
+    // Погоды ещё не было ни разу (нет ни снимка, ни прогноза): небо собирается само, пока настоящее его не накроет.
+    var assembling by remember { mutableStateOf(restored == null && input == null) }
+    if (reveal >= 1f) assembling = false
     LaunchedEffect(palette.darkInk) { onDarkIcons(palette.darkInk) }
 
     // Раз в две минуты, пока приложение на виду и небо настоящее, снимок неба уходит на диск для следующего запуска.
@@ -473,6 +476,7 @@ internal fun SkyHost(
                 lightSky = palette.darkInk,
                 fogMotion = animationsOn && running && !SkyPause.active,
                 reveal = { reveal },
+                assembling = assembling,
                 modifier = Modifier.matchParentSize().then(if (glassBlur) Modifier.skySource(hazeState) else Modifier),
             )
             content()
@@ -498,10 +502,12 @@ private fun SkyBackground(
     lightSky: Boolean,
     fogMotion: Boolean,
     reveal: () -> Float,
+    assembling: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val painter = remember(store, celestial) { DiPainter(store, celestial) }
     Box(modifier.background(PogodaColors.SkyBrush)) {
+        if (assembling) AssemblingSky(Modifier.matchParentSize())
         if (snapshot != null) {
             Box(
                 Modifier

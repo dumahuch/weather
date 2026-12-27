@@ -3,10 +3,7 @@ package io.github.dumahuch.pogodaapp.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -16,10 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -30,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
-import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -49,8 +43,7 @@ private const val PULL_RESISTANCE = 0.5f
 
 private const val SETTLE_MS = 250
 
-private val BadgeSize = 36.dp
-private val BadgeArcSize = 20.dp
+private val BadgeSize = 48.dp
 
 /**
  * Состояние обновления протягиванием. Работает на обычной вложенной прокрутке без пробных функций:
@@ -78,7 +71,7 @@ class PullRefreshState internal constructor(
     /** Сдвиг содержимого вниз в пикселях. Читать только при отрисовке (graphicsLayer), не при компоновке. */
     val offset: Float get() = shift.value
 
-    /** Насколько протянуто до порога, от 0 до 1 (для дуги). */
+    /** Насколько протянуто до порога, от 0 до 1 (для солнца). */
     val progress: Float get() = (shift.value / thresholdPx).coerceIn(0f, 1f)
 
     /** Насколько виден индикатор, от 0 до 1: он проявляется, когда под сдвинутым экраном освободилось место. */
@@ -164,16 +157,16 @@ fun rememberPullRefreshState(refreshing: Boolean, enabled: Boolean, onRefresh: (
 }
 
 /**
- * Индикатор обновления: матовый кружок с дугой. Пока тянут, дуга растёт до полного круга (порог взят);
- * во время обновления дуга вращается. Появляется в освободившемся месте над сдвинутым экраном.
+ * Индикатор обновления: круг с бумажными холмами ([SunBadge]). Пока тянут, солнце поднимается; поднялось целиком, порог
+ * взят. Появляется в освободившемся месте над сдвинутым экраном.
  */
 @Composable
-fun PullRefreshIndicator(state: PullRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) = OnGlass(LocalGlass.current) {
+fun PullRefreshIndicator(state: PullRefreshState, refreshing: Boolean, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.refreshing)
-    val palette = LocalPogodaPalette.current
-    val glass = LocalGlass.current
-    Box(
-        modifier
+    SunBadge(
+        rise = { state.progress },
+        refreshing = refreshing,
+        modifier = modifier
             .size(BadgeSize)
             .graphicsLayer {
                 val visible = state.visibility
@@ -181,26 +174,6 @@ fun PullRefreshIndicator(state: PullRefreshState, refreshing: Boolean, modifier:
                 scaleX = 0.6f + 0.4f * visible
                 scaleY = 0.6f + 0.4f * visible
             }
-            // Кружок почти всё время прозрачен, но рисуется: дождь о него не бьётся.
-            .glassButton(CircleShape, glass, catchRain = false)
             .then(if (refreshing) Modifier.semantics { contentDescription = label } else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (refreshing) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(BadgeArcSize),
-                color = palette.ink,
-                strokeWidth = 2.dp,
-                trackColor = Color.Transparent,
-            )
-        } else {
-            CircularProgressIndicator(
-                progress = { state.progress },
-                modifier = Modifier.size(BadgeArcSize),
-                color = palette.ink,
-                strokeWidth = 2.dp,
-                trackColor = Color.Transparent,
-            )
-        }
-    }
+    )
 }

@@ -110,7 +110,8 @@ internal class DiBitmapStore(private val context: Context) {
         }
     }
 
-    private suspend fun decode(scene: SkyScene): DiSceneBitmaps? = try {
+    /** Читает слои времени суток, не откладывая в хранилище (сборка неба при первом запуске держит свои). */
+    suspend fun decode(scene: SkyScene): DiSceneBitmaps? = try {
         coroutineScope {
             DiSceneBitmaps(DiArt.Layer.entries.map { layer -> async(Dispatchers.IO) { read(DiArt.file(scene, layer)) } }.awaitAll())
         }

@@ -208,7 +208,7 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = 14.dp),
+                .padding(top = 8.dp),
         )
     }
 }
