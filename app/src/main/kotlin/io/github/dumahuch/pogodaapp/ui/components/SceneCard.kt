@@ -87,6 +87,8 @@ fun SceneCard(
     primary: SceneAction,
     modifier: Modifier = Modifier,
     secondary: SceneAction? = null,
+    /** Отдать картинке только то, что осталось от текста и кнопок: для места с известной высотой и без прокрутки. */
+    shrinkPicture: Boolean = false,
 ) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -101,7 +103,7 @@ fun SceneCard(
                 painterResource(scene.wide),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().height(PictureHeight),
+                modifier = (if (shrinkPicture) Modifier.weight(1f, fill = false) else Modifier).fillMaxWidth().height(PictureHeight),
             )
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title, style = pogodaText(18f, 600, color = CardInk, lineHeight = 1.25f), modifier = Modifier.semantics { heading() })

@@ -232,6 +232,22 @@ class AppLaunchTest {
     }
 
     @Test
+    fun settingsSectionsAreDrawnAtNight() = AppRobot().use { robot ->
+        robot.waitFor(text(R.string.hourly_title))
+        robot.show(SkyOverride(solarHour = 1.0, condition = Condition.Clear))
+        robot.click(text(R.string.settings_title))
+        robot.click(text(R.string.settings_notifications))
+        robot.waitFor(text(R.string.settings_group_weather))
+        robot.frames(PAGE_FRAMES)
+        robot.draw("settings-notices-night")
+        robot.click(text(R.string.settings_section_view))
+        robot.click(text(R.string.settings_card_fill))
+        robot.waitFor(text(R.string.settings_fill_dark))
+        robot.frames(PAGE_FRAMES)
+        robot.draw("settings-view-night")
+    }
+
+    @Test
     fun afterACrashItAsksOnceAboutTheReport() {
         val keeper = CrashKeeper(app)
         Thread.sleep(2)

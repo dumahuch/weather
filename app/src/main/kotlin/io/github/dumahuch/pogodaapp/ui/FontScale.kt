@@ -66,6 +66,9 @@ fun hourStripWindowScale(widthDp: Float): Float = when {
  */
 fun isShortMapWindow(heightDp: Float, fontScale: Float): Boolean = heightDp < 520f || (isLargeFont(fontScale) && heightDp < 700f)
 
+/** Входит ли на «Карту» карточка «Радар молчит» вместе с легендой, кнопками слоёв и панелью времени. */
+fun fitsRadarCard(heightDp: Float, fontScale: Float): Boolean = heightDp >= 700f * fontScale
+
 /** Крупный ли шрифт: раскладка для него своя. */
 fun isLargeFont(fontScale: Float): Boolean = fontScale >= LARGE_FONT_SCALE
 

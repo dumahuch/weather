@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.fitsRadarCard
 import io.github.dumahuch.pogodaapp.ui.isShortMapWindow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -165,8 +166,8 @@ internal fun BoxScope.MapControls(
 ) {
     BoxWithConstraints(Modifier.matchParentSize()) {
         val short = isShortMapWindow(maxHeight.value, LocalDensity.current.fontScale)
-        // Карточке «Радар молчит» нужно место: в низком окне вместо неё остаётся строка состояния.
-        val silent = !short && radarSilent(state, baseFailed)
+        // Карточке «Радар молчит» нужно место: в невысоком окне вместо неё остаётся строка состояния.
+        val silent = fitsRadarCard(maxHeight.value, LocalDensity.current.fontScale) && radarSilent(state, baseFailed)
         val panel: @Composable () -> Unit = {
             val status = mapStatus(state, baseFailed).takeUnless { silent }
             TimePanel(
@@ -210,7 +211,7 @@ internal fun BoxScope.MapControls(
                         stringResource(R.string.radar_silent_title),
                         stringResource(R.string.radar_silent_text),
                         primary = SceneAction(stringResource(R.string.retry), onRetry),
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        shrinkPicture = true,
                     )
                 }
                 Column(Modifier.padding(start = MapSides, end = MapSides, bottom = bottomContentPadding())) {
