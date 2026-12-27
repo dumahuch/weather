@@ -44,6 +44,7 @@ import io.github.dumahuch.pogodaapp.ui.hueEdge
 import io.github.dumahuch.pogodaapp.ui.metric.BeaufortColors
 import io.github.dumahuch.pogodaapp.ui.metric.Windmill
 import io.github.dumahuch.pogodaapp.ui.metric.dayBarsDescription
+import io.github.dumahuch.pogodaapp.ui.metric.rainColors
 import io.github.dumahuch.pogodaapp.ui.pages.DayBars
 import io.github.dumahuch.pogodaapp.ui.pages.SparkLine
 import io.github.dumahuch.pogodaapp.ui.pages.byHour
@@ -177,15 +178,15 @@ private fun PrecipitationDayTile(data: DayData, modifier: Modifier) {
     val amounts = remember(data) {
         byHour(data.points, data.forecast.zone, { it.time }) { p -> p.precipitationMm.takeIf { it >= MIN_NOTICEABLE_MM } ?: 0.0 }
     }
-    val hue = LocalPogodaPalette.current.hue(DataHue.Rain)
     val description = dayBarsDescription(amounts)
     DayTile(
         title = stringResource(R.string.tile_precipitation),
         value = dayPrecipitationText(total, locale).ifEmpty { if (kind != null) traceText(locale) else "0" },
         unit = stringResource(R.string.mm_unit),
         word = word,
+        wordDot = if (kind != null) LocalPogodaPalette.current.rainColors()[rainLevel(peak)] else null,
         modifier = modifier,
-        symbol = { DayBars(amounts, hue, description, Modifier.fillMaxWidth(), axisHeight = 16.dp) },
+        symbol = { DayBars(amounts, description, Modifier.fillMaxWidth(), axisHeight = 16.dp) },
     )
 }
 

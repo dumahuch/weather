@@ -10,12 +10,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.drawText
@@ -25,14 +26,13 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.home.RadarView
 import io.github.dumahuch.pogodaapp.home.precipitationText
-import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.TextRole
-import io.github.dumahuch.pogodaapp.ui.drawGlowBar
-import io.github.dumahuch.pogodaapp.ui.hue
-import io.github.dumahuch.pogodaapp.ui.hueEdge
 import io.github.dumahuch.pogodaapp.ui.forecast.axisClockText
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
+import io.github.dumahuch.pogodaapp.ui.pages.MapLegend
+import io.github.dumahuch.pogodaapp.ui.pages.Mark
+import io.github.dumahuch.pogodaapp.ui.pages.drawHourBar
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
 import io.github.dumahuch.pogodaapp.weather.RadarFrame
@@ -95,6 +95,12 @@ internal fun RadarCard(radar: RadarView, now: Instant, zone: ZoneId, drizzleNow:
             val strip = RadarStrip.of(radar.frames, now)
             if (strip.isNotEmpty()) {
                 val dry = RadarStrip.isDry(strip)
+                // Сухо: легенда ступеней ничего не говорит, остаётся ровная линия.
+                if (!dry) {
+                    val words = stringArrayResource(R.array.rain_intensity)
+                    val rainColors = remember(palette) { palette.rainColors() }
+                    MapLegend(words.mapIndexed { i, word -> Triple(Mark.Dot, rainColors[i], word) }, Modifier.padding(top = 12.dp))
+                }
                 RadarBars(strip, locale, dry, Modifier.fillMaxWidth().height(RADAR_BARS_DP.dp).padding(top = 8.dp).clearAndSetSemantics { })
                 RadarAxis(strip, zone)
             }
@@ -116,7 +122,7 @@ private fun DryRadarLine() {
 }
 
 /**
- * Столбики кадров: высота по силе (шкала не ниже [MIN_RADAR_SCALE] мм/ч, как у круга), цвет дождя; сухой кадр
+ * Столбики кадров: высота по силе (шкала не ниже [MIN_RADAR_SCALE] мм/ч, как у круга), цвет ступени; сухой кадр
  * черточкой. Верх шкалы подписан справа над тонкой линией, как у линий на страницах («1,5 мм/ч»).
  */
 @Composable
@@ -126,8 +132,7 @@ private fun RadarBars(strip: List<RadarFrame>, locale: Locale, dry: Boolean, mod
     val max = maxOf(MIN_RADAR_SCALE, strip.maxOf { it.mmPerHour })
     val scale = "${precipitationText(max, locale)} ${stringResource(R.string.pg_mm_h)}"
     val scaleStyle = TextRole.caption(palette.ink2)
-    val hue = palette.hue(DataHue.Rain)
-    val edge = palette.hueEdge(hue)
+    val rainColors = remember(palette) { palette.rainColors() }
     Canvas(modifier) {
         val slot = size.width / RadarStrip.FRAMES
         val bar = slot * BAR_SHARE
@@ -145,8 +150,7 @@ private fun RadarBars(strip: List<RadarFrame>, locale: Locale, dry: Boolean, mod
                 drawRoundRect(palette.ink.copy(alpha = 0.22f), Offset(x, size.height - floor), Size(bar, floor), CornerRadius(floor / 2))
             } else {
                 val h = maxOf(floor * 2, (frame.mmPerHour / max).toFloat().coerceAtMost(1f) * area)
-                val at = Offset(x, size.height - h)
-                drawGlowBar(Brush.verticalGradient(listOf(hue.from, hue.to), startY = at.y, endY = size.height), hue.from, edge, at, Size(bar, h))
+                drawHourBar(palette, rainColors[rainLevel(frame.mmPerHour)], false, Offset(x, size.height - h), Size(bar, h))
             }
         }
     }

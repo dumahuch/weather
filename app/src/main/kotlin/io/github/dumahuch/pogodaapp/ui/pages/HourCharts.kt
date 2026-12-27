@@ -51,6 +51,8 @@ import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.hueEdge
 import io.github.dumahuch.pogodaapp.ui.metric.drawWindArrow
+import io.github.dumahuch.pogodaapp.ui.metric.rainColors
+import io.github.dumahuch.pogodaapp.ui.metric.rainLevel
 import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -225,7 +227,7 @@ private const val BAND_EDGE = 0.55f
 private const val ARROW_STEP = 3
 
 /** Столбик часа: прошедший заливкой с ореолом, прогноз контуром того же цвета. */
-private fun DrawScope.drawHourBar(palette: PogodaPalette, color: Color, forecast: Boolean, at: Offset, bar: Size) {
+internal fun DrawScope.drawHourBar(palette: PogodaPalette, color: Color, forecast: Boolean, at: Offset, bar: Size) {
     if (forecast) {
         val line = 1.5.dp.toPx()
         drawRoundRect(
@@ -406,14 +408,15 @@ internal fun SparkLine(values: List<Double?>, nowIndex: Int?, hue: HuePair, modi
 
 /**
  * Столбики осадков за сутки (строка дня, плитка дня): тонкая линия суток, часы с осадками поднимаются над ней
- * столбиками цвета дождя; сухой день это ровная линия. [axisHeight] место под подписи 0, 12, 24 (плитка дня).
+ * столбиками цвета силы, как на круге суток; сухой день это ровная линия. [axisHeight] место под подписи 0, 12, 24
+ * (плитка дня).
  */
 @Composable
-internal fun DayBars(values: List<Double?>, hue: HuePair, description: String, modifier: Modifier, axisHeight: Dp = 0.dp) {
+internal fun DayBars(values: List<Double?>, description: String, modifier: Modifier, axisHeight: Dp = 0.dp) {
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
     val axis = axisStyle()
-    val edge = palette.hueEdge(hue)
+    val rainColors = remember(palette) { palette.rainColors() }
     Canvas(modifier.height(28.dp + axisHeight).semantics { contentDescription = description }) {
         val bottom = size.height - axisHeight.toPx()
         val max = maxOf(MIN_RAIN_SCALE_MM, values.filterNotNull().maxOrNull() ?: 0.0)
@@ -425,8 +428,7 @@ internal fun DayBars(values: List<Double?>, hue: HuePair, description: String, m
             val value = v ?: 0.0
             if (value <= 0) return@forEachIndexed
             val height = maxOf(5.dp.toPx(), (value / max).toFloat() * (bottom - 4.dp.toPx()))
-            val at = Offset(h * step + (step - w) / 2, bottom - height)
-            drawGlowBar(Brush.verticalGradient(listOf(hue.from, hue.to), startY = at.y, endY = bottom), hue.from, edge, at, Size(w, height))
+            drawHourBar(palette, rainColors[rainLevel(value)], false, Offset(h * step + (step - w) / 2, bottom - height), Size(w, height))
         }
         if (axisHeight > 0.dp) dayAxis(measurer, axis, bottom + 2.dp.toPx())
     }

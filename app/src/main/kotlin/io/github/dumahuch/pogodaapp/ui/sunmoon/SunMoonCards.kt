@@ -33,12 +33,10 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import androidx.compose.ui.res.pluralStringResource
 import io.github.dumahuch.pogodaapp.forecast.shadowHeights
-import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.components.LevelDotGap
 import io.github.dumahuch.pogodaapp.ui.components.LevelDotSize
 import io.github.dumahuch.pogodaapp.ui.components.LevelWord
 import io.github.dumahuch.pogodaapp.ui.components.RowLine
-import io.github.dumahuch.pogodaapp.ui.hue
 import io.github.dumahuch.pogodaapp.ui.pages.CardDivider
 import io.github.dumahuch.pogodaapp.ui.pages.CardHeader
 import io.github.dumahuch.pogodaapp.ui.pages.Fact
@@ -123,15 +121,15 @@ internal fun SunCard(ctx: SunMoonContext, day: SunDay) {
         )
         else -> durationText(day.daylight ?: Duration.ZERO)
     }
-    val hue = LocalPogodaPalette.current.hue(if (night == null) DataHue.Sun else DataHue.Moon)
+    val lineColor = rgb(ArcColors.at(night == null, 0.5f))
     Card(padded = false) {
         Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
             val legend = if (polar || run == null) {
                 emptyList()
             } else {
                 listOf(
-                    Triple(Mark.Line, hue.from, stringResource(R.string.pg_legend_past)),
-                    Triple(Mark.Line, hue.from.copy(alpha = 0.4f), stringResource(R.string.pg_legend_ahead)),
+                    Triple(Mark.Line, lineColor, stringResource(R.string.pg_legend_past)),
+                    Triple(Mark.Line, lineColor.copy(alpha = 0.4f), stringResource(R.string.pg_legend_ahead)),
                 )
             }
             CardHeader(title, legend)

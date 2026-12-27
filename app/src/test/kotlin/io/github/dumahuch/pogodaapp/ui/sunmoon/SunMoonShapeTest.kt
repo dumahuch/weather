@@ -1,8 +1,5 @@
 package io.github.dumahuch.pogodaapp.ui.sunmoon
 
-import androidx.compose.ui.graphics.lerp
-import io.github.dumahuch.pogodaapp.ui.DataHue
-import io.github.dumahuch.pogodaapp.ui.ExtremeTints
 import io.github.dumahuch.pogodaapp.forecast.LightPhase
 import io.github.dumahuch.pogodaapp.sky.Rgb
 import io.github.dumahuch.pogodaapp.sky.contrast
@@ -37,12 +34,12 @@ class SunMoonShapeTest {
 
     @Test
     fun markerIconsReadOnTheirFill() {
-        val suns = listOf(DataHue.Sun.day, DataHue.Sun.night).flatMap { pair -> (0..10).map { lerp(pair.from, pair.to, it / 10f) } }
-        for (fill in suns + rgb(SunMoonColors.MOON_FILL)) {
-            val ratio = ExtremeTints.contrastRatio(markerInk(fill), fill)
-            assertTrue("значок на $fill: $ratio", ratio >= 3f)
-        }
-        // Метка луны в белом ободке отличается от него.
+        val sun = contrast(Rgb.hex(SunMoonColors.SUN_ICON), Rgb.hex(SunMoonColors.SUN))
+        val moon = contrast(Rgb.hex(SunMoonColors.MOON_ICON), Rgb.hex(SunMoonColors.MOON_FILL))
+        assertTrue("солнце $sun", sun >= 4.5)
+        assertTrue("луна $moon", moon >= 4.5)
+        // Метка в белом ободке отличается от него.
+        assertTrue(contrast(Rgb.hex(SunMoonColors.SUN), Rgb.White) >= 1.5)
         assertTrue(contrast(Rgb.hex(SunMoonColors.MOON_FILL), Rgb.White) >= 3.0)
     }
 

@@ -777,7 +777,6 @@
         <item>Ozone</item>
         <item>Sulphur dioxide</item>
     </string-array>
-    <string name="pg_peak_worst">Worst hour</string>
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Direction</string>
     <string name="pg_wind_note">Wind strength in words: Beaufort scale (Met Office). Speed at 10 m, gusts: the strongest gust within the hour. The arrow shows where the wind blows. Forecast: Open-Meteo.</string>
@@ -815,14 +814,8 @@
     <string name="crash_mail">By mail</string>
 
     <!-- Единый вид, доски 4–7 -->
-    <string name="pg_uv_no_protect_day">No protection needed</string>
     <string name="pg_uv_from">protect from %1$d</string>
     <string name="pg_uv_none">no</string>
-    <string name="pg_days_humidity">Humidity over 7 days</string>
-    <string name="pg_week_same">%1$s all week</string>
-    <string name="pg_uv_week_none">No protection needed, it starts at %1$d</string>
-    <string name="pg_uv_week_need">Protection needed, it starts at %1$d</string>
-    <string name="pg_humidity_week">Daytime, at night %1$s to %2$s</string>
     <string name="shadow_length">Shadow length: %1$s× the height</string>
     <string name="moon_visible">Visible from %1$s to %2$s</string>
     <string name="moon_lit">%1$s lit</string>

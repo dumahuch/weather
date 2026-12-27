@@ -93,23 +93,19 @@ internal fun AirPage(ctx: PageState) {
     val isToday = date == ctx.today
     val day = remember(air, date) { hours.filter { it.time.atZone(ctx.zone).toLocalDate() == date } }
     val values = remember(day) { byHour(day, ctx.zone, { it.time }) { h -> h.eaqi?.toDouble() } }
-    val worstHour = remember(air, date) { AirDay.worstHour(hours, date, ctx.zone) }
-    // У сегодняшнего дня индекс «сейчас», у другого его худший час, как в списке дней.
-    val eaqi = if (isToday) air?.eaqi else worstHour?.eaqi
-    val shares = remember(air, date) {
-        Pollutant.entries.mapNotNull { p -> AirDay.daily(hours, date, ctx.zone, p)?.let { p to it / p.guideline } }.toMap()
+    // Число, слово и главное вещество всегда про сегодня: выбранный день показывают график и вещества под ними.
+    val eaqi = air?.eaqi
+    val shares = remember(air, ctx.today) {
+        Pollutant.entries.mapNotNull { p -> AirDay.daily(hours, ctx.today, ctx.zone, p)?.let { p to it / p.guideline } }.toMap()
     }
     val main = AirDay.main(shares)
     NowCard(
-        title = dayCardTitle(isToday),
+        title = stringResource(R.string.now),
         value = eaqi?.toString() ?: "–",
         unit = eaqi?.let { stringResource(R.string.air_unit) },
         word = eaqi?.let { levels[AirLevel.of(it).ordinal] },
         note = when {
             air == null -> stringResource(R.string.air_no_data)
-            !isToday -> worstHour?.let {
-                stringResource(R.string.pg_peak_worst) + " " + stringResource(R.string.metric_at, clockText(it.time, ctx.zone))
-            }
             main != null -> stringResource(R.string.pg_air_main, continuationCase(words[main.ordinal], locale))
             else -> null
         },
