@@ -4,7 +4,7 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Прогноз из памяти, приведённый к текущему моменту (виджет и уведомление, у которых нет пометки «данные N часов назад»).
+ * Прогноз из памяти, приведённый к текущему моменту (первый шаг [NowForecast]).
  *
  * Блок «сейчас» и «сегодня» в сохранённом ответе относятся к моменту запроса. Прошла ночь без сети: вчерашние вечерние градусы
  * и вчерашние максимум с минимумом нельзя выдавать за сегодняшние. Поэтому:
@@ -33,16 +33,19 @@ object ForecastAge {
                 DayRange(hours.maxOf { it.temperature }, hours.minOf { it.temperature })
             }
             ?: return null
-        val feelsLike = forecast.detailsAt(now)?.feelsLikeC ?: hour.temperature
+        val details = forecast.detailsAt(now)
         return forecast.copy(
             current = CurrentWeather(
                 time = hour.time,
                 temperature = hour.temperature,
-                feelsLike = feelsLike,
+                feelsLike = details?.feelsLikeC ?: hour.temperature,
                 condition = hour.condition,
                 isDay = hour.isDay,
                 cloudCover = hour.cloudCover,
-                drizzle = false,
+                drizzle = hour.drizzle,
+                precipitationMm = hour.precipitationMm,
+                humidity = details?.humidity?.toDouble(),
+                windKmh = details?.windKmh,
             ),
             today = range,
         )

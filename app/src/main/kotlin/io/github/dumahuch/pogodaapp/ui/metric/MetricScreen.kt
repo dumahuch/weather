@@ -95,7 +95,7 @@ fun MetricScreen(
             )
         } else {
             val ctx = PageContext(
-                forecast, date, today, now, dates, state.place,
+                forecast, date, today, now, dates, state.place, state.radar,
                 onSelect = { picked ->
                     chosen = picked.toEpochDay()
                     scope.launch { scroll.animateScrollTo(0) }

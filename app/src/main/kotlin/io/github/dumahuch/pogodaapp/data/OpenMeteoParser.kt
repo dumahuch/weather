@@ -3,6 +3,7 @@ package io.github.dumahuch.pogodaapp.data
 import io.github.dumahuch.pogodaapp.weather.CurrentWeather
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.DayRange
+import io.github.dumahuch.pogodaapp.weather.FeelsLike
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import io.github.dumahuch.pogodaapp.weather.HourDetails
@@ -46,15 +47,28 @@ object OpenMeteoParser {
         }
     }
 
-    private fun parseCurrent(current: JSONObject) = CurrentWeather(
-        time = Instant.ofEpochSecond(current.getLong("time")),
-        temperature = current.getDouble("temperature_2m"),
-        feelsLike = current.getDouble("apparent_temperature"),
-        condition = WeatherCodes.toCondition(current.getInt("weather_code")),
-        drizzle = WeatherCodes.isDrizzle(current.getInt("weather_code")),
-        isDay = current.getInt("is_day") == 1,
-        cloudCover = if (current.isNull("cloud_cover")) null else Math.round(current.getDouble("cloud_cover")).toInt().coerceIn(0, 100),
-    )
+    private fun parseCurrent(current: JSONObject): CurrentWeather {
+        fun number(key: String): Double? = if (current.isNull(key)) null else current.getDouble(key)
+        val code = current.getInt("weather_code")
+        val temperature = current.getDouble("temperature_2m")
+        val humidity = number("relative_humidity_2m")
+        val wind = number("wind_speed_10m")
+        val seconds = current.optInt("interval", 0).takeIf { it > 0 } ?: CURRENT_INTERVAL_SECONDS
+        return CurrentWeather(
+            time = Instant.ofEpochSecond(current.getLong("time")),
+            temperature = temperature,
+            // У прогноза, сохранённого до 0.9.3, влажности и ветра здесь нет: их добавит из часа [NowForecast].
+            feelsLike = FeelsLike.of(temperature, wind, humidity),
+            condition = WeatherCodes.toCondition(code),
+            drizzle = WeatherCodes.isDrizzle(code),
+            isDay = current.getInt("is_day") == 1,
+            cloudCover = number("cloud_cover")?.let { Math.round(it).toInt().coerceIn(0, 100) },
+            // Сумма за прошедшие 15 минут в пересчёте на час.
+            precipitationMm = number("precipitation")?.let { it * SECONDS_IN_HOUR / seconds },
+            humidity = humidity,
+            windKmh = wind,
+        )
+    }
 
     private fun parseToday(daily: JSONObject) = DayRange(
         max = daily.getJSONArray("temperature_2m_max").getDouble(0),
@@ -105,7 +119,8 @@ object OpenMeteoParser {
     /**
      * Осадки в ответе относятся к часу, который закончился в указанное время,
      * а точка ленты описывает час, который начинается. Поэтому осадки берутся из следующей записи,
-     * а последняя запись служит только для этого и в ленту не попадает. Вероятность осадков Open-Meteo тоже даёт за
+     * а последняя запись служит только для этого и в ленту не попадает. Код погоды двойной (там же, weather_code: облака и туман
+     * мгновенные, осадки «of the preceding hour»), см. [hourCode]. Вероятность осадков Open-Meteo тоже даёт за
      * прошедший час (https://open-meteo.com/en/docs, precipitation_probability: «of the preceding hour»), сдвиг тот же.
      */
     private fun parseHours(hourly: JSONObject): List<HourPoint> {
@@ -124,11 +139,12 @@ object OpenMeteoParser {
             throw ForecastException("Hourly arrays differ in length")
         }
         return (0 until count - 1).map { i ->
+            val code = hourCode(codes.getInt(i), codes.getInt(i + 1))
             HourPoint(
                 time = Instant.ofEpochSecond(times.getLong(i)),
                 temperature = temperatures.getDouble(i),
-                condition = WeatherCodes.toCondition(codes.getInt(i)),
-                drizzle = WeatherCodes.isDrizzle(codes.getInt(i)),
+                condition = WeatherCodes.toCondition(code),
+                drizzle = WeatherCodes.isDrizzle(code),
                 isDay = isDay.getInt(i) == 1,
                 precipitationMm = precipitation.optNumber(i + 1),
                 cloudCover = cloudCover.numberAt(i)?.let { Math.round(it).toInt().coerceIn(0, 100) },
@@ -141,7 +157,14 @@ object OpenMeteoParser {
     }
 
     /**
-     * Часовые значения «Подробно». Все записи берутся как есть, без сдвига (это мгновенные значения, не суммы).
+     * Код часа между записями [start] и [end]: осадки часа называет [end] (она про прошедший час), облака и туман [start]. Мокрый
+     * [start] это дождь предыдущего часа: если свой час сух, облака берутся из [end].
+     */
+    private fun hourCode(start: Int, end: Int): Int = if (WeatherCodes.isWet(end) || WeatherCodes.isWet(start)) end else start
+
+    /**
+     * Часовые значения «Подробно»: мгновенные берутся как есть, а порывы (наибольший) и УФ (среднее) сервис даёт за прошедший час,
+     * поэтому у часа они из следующей записи, как осадки. «Ощущается как» считается здесь ([FeelsLike]).
      * Ответ старого формата (до 0.4.0) полей не содержит: тогда список пуст и вкладка просит обновить прогноз.
      * Недостающее значение остаётся пустым.
      */
@@ -154,7 +177,7 @@ object OpenMeteoParser {
         val direction = hourly.optJSONArray("wind_direction_10m")
         val gusts = hourly.optJSONArray("wind_gusts_10m")
         val uv = hourly.optJSONArray("uv_index")
-        val feelsLike = hourly.optJSONArray("apparent_temperature")
+        val temperature = hourly.optJSONArray("temperature_2m")
         val dewPoint = hourly.optJSONArray("dew_point_2m")
         val cloudLow = hourly.optJSONArray("cloud_cover_low")
         val cloudMid = hourly.optJSONArray("cloud_cover_mid")
@@ -168,9 +191,9 @@ object OpenMeteoParser {
                 visibilityM = visibility.numberAt(i),
                 windKmh = wind.numberAt(i),
                 windDirection = direction.numberAt(i)?.let { Math.round(it).toInt() },
-                gustKmh = gusts.numberAt(i),
-                uvIndex = uv.numberAt(i),
-                feelsLikeC = feelsLike.numberAt(i),
+                gustKmh = gusts.numberAt(i + 1),
+                uvIndex = uv.numberAt(i + 1),
+                feelsLikeC = temperature.numberAt(i)?.let { FeelsLike.of(it, wind.numberAt(i), humidity.numberAt(i)) },
                 dewPointC = dewPoint.numberAt(i),
                 cloudLowPercent = cloudLow.percentAt(i),
                 cloudMidPercent = cloudMid.percentAt(i),
@@ -202,4 +225,8 @@ object OpenMeteoParser {
 
     /** Пустое значение (null) в осадках считается нулём: час без данных не должен ломать ленту. */
     private fun JSONArray.optNumber(index: Int): Double = if (isNull(index)) 0.0 else getDouble(index)
+
+    /** Шаг блока «сейчас», если ответ его не назвал. */
+    private const val CURRENT_INTERVAL_SECONDS = 900
+    private const val SECONDS_IN_HOUR = 3600.0
 }

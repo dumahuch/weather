@@ -38,6 +38,7 @@ class AppLaunchTest {
         FakeWeb.asked.clear()
         FakeWeb.online = true
         FakeWeb.weatherCode = RAIN
+        FakeWeb.weakRainOutside = false
         // Разрешение на уведомления не выдаётся: их окно система покажет сама, приложение работает и так.
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         places.setLocationEnabled(true)
@@ -92,6 +93,23 @@ class AppLaunchTest {
                 robot.frames(WEATHER_FRAMES)
                 robot.draw("weather-$name")
             }
+        }
+    }
+
+    /** Прогноз сух, а радар видит слабый дождь (Дима 23.12.2026: «показывает сухо, а на улице морось»): шапка, страница и карточка согласны. */
+    @Test
+    fun weakRainOutsideIsShownEverywhere() {
+        FakeWeb.weatherCode = CLOUDY
+        FakeWeb.weakRainOutside = true
+        AppRobot().use { robot ->
+            robot.waitFor("${text(R.string.wx_rain)}:")
+            robot.frames(WEATHER_FRAMES)
+            robot.draw("now-weak-rain")
+            robot.click("${text(R.string.wx_rain)}:")
+            robot.waitForHeading(text(R.string.tile_precipitation))
+            robot.waitFor(text(R.string.radar_raining))
+            robot.frames(PAGE_FRAMES)
+            robot.draw("now-weak-rain-page")
         }
     }
 
@@ -163,6 +181,7 @@ class AppLaunchTest {
 
     private companion object {
         const val RAIN = 63
+        const val CLOUDY = 3
         const val PAGE_FRAMES = 40
         const val WEATHER_FRAMES = 60
 

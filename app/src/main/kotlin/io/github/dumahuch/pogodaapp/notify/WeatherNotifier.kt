@@ -19,12 +19,11 @@ import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.LockScreenForm
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
-import io.github.dumahuch.pogodaapp.sky.seenAs
 import io.github.dumahuch.pogodaapp.ui.home.conditionNameRes
 import io.github.dumahuch.pogodaapp.ui.sky.NowStore
 import io.github.dumahuch.pogodaapp.weather.Forecast
-import io.github.dumahuch.pogodaapp.weather.ForecastAge
 import io.github.dumahuch.pogodaapp.weather.ForecastException
+import io.github.dumahuch.pogodaapp.weather.NowForecast
 import io.github.dumahuch.pogodaapp.weather.Place
 import java.io.File
 import java.time.Instant
@@ -60,22 +59,16 @@ class WeatherNotifier(private val context: Context) {
         val forecast = try {
             OpenMeteoParser.parse(forecastRequest.raw(entry.place.latitude, entry.place.longitude))
         } catch (e: ForecastException) {
-            // Нет сети: показываем сохранённый прогноз, пересчитанный на нынешний час, а не вчерашние градусы.
-            postStored(entry)
-            return
+            // Нет сети: сохранённый прогноз, пересчитанный на нынешний час в [post].
+            parse(entry.raw)
         }
-        post(entry.place, forecast, placeAt = entry.savedAt)
+        if (forecast == null) cancel() else post(entry.place, forecast, placeAt = entry.savedAt)
     }
 
-    /** Сохранённый прогноз с поправкой на возраст ([ForecastAge]); старше суток записи нет совсем. */
-    private fun postStored(entry: ForecastCache.Entry) {
-        val stored = try {
-            OpenMeteoParser.parse(entry.raw)
-        } catch (e: ForecastException) {
-            null
-        }
-        val adjusted = stored?.let { ForecastAge.asOf(it, Instant.now()) }
-        if (adjusted == null) cancel() else post(entry.place, adjusted, placeAt = entry.savedAt)
+    private fun parse(raw: String): Forecast? = try {
+        OpenMeteoParser.parse(raw)
+    } catch (e: ForecastException) {
+        null
     }
 
     /**
@@ -90,11 +83,7 @@ class WeatherNotifier(private val context: Context) {
         }
         val entry = cache.load() ?: return false
         if (!WeatherNotice.fresh(entry.savedAt, Instant.now())) return false
-        val forecast = try {
-            OpenMeteoParser.parse(entry.raw)
-        } catch (e: ForecastException) {
-            return false
-        }
+        val forecast = parse(entry.raw) ?: return false
         post(entry.place, forecast, placeAt = entry.savedAt)
         return true
     }
@@ -114,8 +103,13 @@ class WeatherNotifier(private val context: Context) {
         createChannels()
         val now = Instant.now()
         // Слово, значок и строка осадков по тому, что сейчас видят станция и радар, как на «Главной».
-        val live = NowStore(context).load()?.live(forecasted, place.latitude, place.longitude, now)
-        val forecast = live?.let(forecasted::seenAs) ?: forecasted
+        val seen = NowStore(context).load()?.takeIf { it.isAbout(place.latitude, place.longitude) }
+        val forecast = NowForecast.at(forecasted, seen, now)
+        if (forecast == null) {
+            // Прогноз старше суток: показывать нечего.
+            cancel()
+            return
+        }
         val current = forecast.current
         val locale = context.resources.configuration.locales[0]
         val condition = context.getString(if (current.drizzle) R.string.wx_drizzle else conditionNameRes(current.condition))

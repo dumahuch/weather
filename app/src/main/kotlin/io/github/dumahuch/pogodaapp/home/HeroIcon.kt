@@ -1,6 +1,7 @@
 package io.github.dumahuch.pogodaapp.home
 
 import io.github.dumahuch.pogodaapp.weather.Condition
+import io.github.dumahuch.pogodaapp.weather.RainRules
 
 /**
  * Значок погоды справа от температуры (решение Димы 06.11.2026, step-27; набор переделан по его образцам 07.11.2026,
@@ -33,13 +34,8 @@ const val STRONG_WIND_KMH = 39.0
 
 fun isStrongWind(windKmh: Double?): Boolean = windKmh != null && windKmh >= STRONG_WIND_KMH
 
-/**
- * Осадки за час (мм) от которых у грозы рисуются штрихи дождя (решение Димы 08.11.2026: сухая гроза и гроза с дождём;
- * порог 0,1 мм предложен Claude: это нижняя граница, с которой Open-Meteo считает час с осадками, меньше шум).
- */
-const val STORM_RAIN_MM = 0.1
-
-fun isStormWet(precipitationMm: Double?): Boolean = precipitationMm != null && precipitationMm >= STORM_RAIN_MM
+/** Гроза с дождём (у значка штрихи) или сухая (решение Димы 08.11.2026); порог общий ([RainRules.WET_HOUR_MM]). */
+fun isStormWet(precipitationMm: Double?): Boolean = precipitationMm != null && precipitationMm >= RainRules.WET_HOUR_MM
 
 /**
  * Значок для вида погоды; `null` при ясной погоде без сильного ветра (значка нет). [isDay] выбирает солнце или луну у

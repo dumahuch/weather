@@ -386,7 +386,9 @@
     <string name="settings_about_summary">Data sources and licences</string>
     <string name="about_forecast_title">Forecast and air quality</string>
     <string name="about_forecast_text">Open-Meteo.com, licence CC BY 4.0. Air quality from the CAMS model.</string>
-    <string name="about_dwd_title">Warnings, pollen, rain radar</string>
+    <string name="about_dwd_title">Warnings, pollen, rain radar, weather stations</string>
+    <string name="about_airports_title">Weather now outside Germany</string>
+    <string name="about_airports_text">Airport reports (METAR), Aviation Weather Center, NOAA (aviationweather.gov), public domain.</string>
     <string name="about_places_title">Place search</string>
     <string name="about_places_text">GeoNames (geonames.org), licence CC BY 4.0, via the Open-Meteo geocoding service.</string>
     <string name="about_dwd_text">Deutscher Wetterdienst (DWD). Attribution required by the licence: “Datenbasis: Deutscher Wetterdienst”.</string>
@@ -802,7 +804,7 @@
     <string name="radar_title">Next 2 hours</string>
     <string name="radar_source">DWD radar</string>
     <string name="radar_raining">Raining now</string>
-    <string name="radar_dry_drizzle">No rain on radar, drizzle in the forecast</string>
+    <string name="radar_dry_drizzle">Radar sees no rain, but it is drizzling</string>
     <string name="radar_until">Until %1$s · about %2$s mm</string>
     <string name="radar_loading">Loading radar…</string>
     <string name="radar_failed">Radar unavailable right now</string>

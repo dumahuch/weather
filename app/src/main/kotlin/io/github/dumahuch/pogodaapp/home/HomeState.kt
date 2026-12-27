@@ -4,6 +4,7 @@ import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.AlertSet
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.HourPoint
+import io.github.dumahuch.pogodaapp.weather.NowTrace
 import io.github.dumahuch.pogodaapp.weather.Place
 import io.github.dumahuch.pogodaapp.weather.PollenForecast
 
@@ -41,7 +42,7 @@ sealed interface HomeUiState {
     data object NoData : HomeUiState
 
     /**
-     * Есть прогноз. [offline] означает, что обновить не вышло и показаны сохранённые данные;
+     * Есть прогноз, уже поправленный станцией и радаром ([NowForecast]). [offline] означает, что обновить не вышло и показаны сохранённые данные;
      * [staleHours] сколько полных часов им, 0 если меньше часа. [airQuality] приходит отдельным запросом позже прогноза
      * (и совсем не приходит без сети или за пределами Европы); пусто, пока его нет. [pollen] приходит так же отдельно:
      * индекс пыльцы DWD для района места (только Германия), пусто вне Германии, без сети и пока он не пришёл.
@@ -58,5 +59,8 @@ sealed interface HomeUiState {
         val pollen: PollenForecast? = null,
         val pollenStatus: PollenStatus = PollenStatus.Pending,
         val alerts: AlertSet? = null,
+        val radar: RadarView = RadarView.Loading,
+        /** Как получилось «сейчас»: строки «откуда взято» на экране проверки. */
+        val trace: NowTrace? = null,
     ) : HomeUiState
 }

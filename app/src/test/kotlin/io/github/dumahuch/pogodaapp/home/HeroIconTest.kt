@@ -1,6 +1,7 @@
 package io.github.dumahuch.pogodaapp.home
 
 import io.github.dumahuch.pogodaapp.weather.Condition
+import io.github.dumahuch.pogodaapp.weather.RainRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -69,8 +70,8 @@ class HeroIconTest {
         assertEquals(HeroIcon.StormRain, heroIconFor(Condition.Storm, isDay = false, wet = true))
         assertFalse(isStormWet(null))
         assertFalse(isStormWet(0.0))
-        assertFalse(isStormWet(STORM_RAIN_MM - 0.01))
-        assertTrue(isStormWet(STORM_RAIN_MM))
+        assertFalse(isStormWet(RainRules.WET_HOUR_MM - 0.01))
+        assertTrue(isStormWet(RainRules.WET_HOUR_MM))
         assertTrue(isStormWet(2.4))
     }
 

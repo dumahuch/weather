@@ -57,9 +57,9 @@ class OpenMeteoClientTest {
         val url = OpenMeteoClient().buildUrl(52.3651, 9.7449)
         assertTrue(url, url.startsWith("https://api.open-meteo.com/v1/forecast?latitude=52.365&longitude=9.745"))
         for (part in listOf(
-            "current=temperature_2m,apparent_temperature,weather_code,is_day,cloud_cover",
+            "current=temperature_2m,weather_code,is_day,cloud_cover,precipitation,relative_humidity_2m,wind_speed_10m",
             "hourly=temperature_2m,weather_code,precipitation,is_day,relative_humidity_2m,pressure_msl,visibility," +
-                "wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,apparent_temperature,dew_point_2m," +
+                "wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,dew_point_2m," +
                 "cloud_cover_low,cloud_cover_mid,cloud_cover_high,cloud_cover,precipitation_probability,snowfall,snow_depth",
             "daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max," +
                 "wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunrise,sunset",

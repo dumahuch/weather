@@ -3,9 +3,6 @@ package io.github.dumahuch.pogodaapp.weather
 import java.time.Duration
 import java.time.Instant
 
-/** Один кадр радара над местом: [time] это конец пятиминутки, [mmPerHour] средняя интенсивность в пересчёте на час. */
-data class RadarFrame(val time: Instant, val mmPerHour: Double)
-
 /** Что радар обещает на ближайший час. */
 sealed interface RainOutlook {
     /** Данных на сейчас нет (ответ устарел или пуст): прежнее состояние не меняется. */
@@ -26,11 +23,11 @@ data class RainDecision(val notifyInMinutes: Int?, val cancel: Boolean, val noti
 
 /**
  * «Скоро дождь» (0.7.0, шаг 3; решения Димы 08.11.2026: порог 0,5 мм/ч, окно один час). Чистая логика над кадрами радара
- * DWD с шагом пять минут; сеть и уведомление отдельно (`RainNotifier`).
+ * DWD с шагом пять минут; кадры общие с «Главной» ([Observation]), уведомление отдельно (`RainNotifier`).
  */
 object RainSoon {
-    /** Дождём считается интенсивность не ниже порога, мм/ч. */
-    const val THRESHOLD_MM_PER_HOUR = 0.5
+    /** Уведомление беспокоит только ради дождя не слабее этого, мм/ч (решение Димы 08.11.2026); карточке радара порог обычный. */
+    const val NOTIFY_MM = 0.5
 
     /** Сообщаем о дожде, который начнётся не позже чем через час. */
     val WINDOW: Duration = Duration.ofHours(1)
@@ -41,18 +38,18 @@ object RainSoon {
     /** Одиночный кадр над порогом считается дождём, только если он вдвое сильнее порога; слабее нужны два кадра подряд (шум). */
     private const val SINGLE_FRAME_FACTOR = 2
 
-    fun outlook(frames: List<RadarFrame>, now: Instant, window: Duration = WINDOW): RainOutlook {
+    fun outlook(frames: List<RadarFrame>, now: Instant, window: Duration = WINDOW, thresholdMm: Double = NOTIFY_MM): RainOutlook {
         val sorted = frames.sortedBy { it.time }
         // Кадр с временем T описывает пять минут до T, поэтому «сейчас» это первый кадр, который не раньше текущего момента.
         val currentIndex = sorted.indexOfFirst { !it.time.isBefore(now) }
         if (currentIndex < 0) return RainOutlook.Unknown
-        if (sorted[currentIndex].mmPerHour >= THRESHOLD_MM_PER_HOUR) return RainOutlook.Raining
+        if (sorted[currentIndex].mmPerHour >= thresholdMm) return RainOutlook.Raining
         val horizon = now.plus(window)
         for (index in currentIndex + 1 until sorted.size) {
             val frame = sorted[index]
             val start = frame.time.minus(STEP)
             if (!start.isBefore(horizon)) break
-            if (isRain(frame, sorted.getOrNull(index + 1))) {
+            if (isRain(frame, sorted.getOrNull(index + 1), thresholdMm)) {
                 return RainOutlook.Starts(minutesUntil(now, start))
             }
         }
@@ -71,10 +68,10 @@ object RainSoon {
     /** Минуты для текста: округление вверх до пяти, чтобы не обещать точность, которой у радара и у получасового шага нет. */
     fun roundedMinutes(minutes: Int): Int = (minutes + 4) / 5 * 5
 
-    private fun isRain(frame: RadarFrame, next: RadarFrame?): Boolean = when {
-        frame.mmPerHour < THRESHOLD_MM_PER_HOUR -> false
-        frame.mmPerHour >= THRESHOLD_MM_PER_HOUR * SINGLE_FRAME_FACTOR -> true
-        else -> next != null && next.mmPerHour >= THRESHOLD_MM_PER_HOUR
+    private fun isRain(frame: RadarFrame, next: RadarFrame?, thresholdMm: Double): Boolean = when {
+        frame.mmPerHour < thresholdMm -> false
+        frame.mmPerHour >= thresholdMm * SINGLE_FRAME_FACTOR -> true
+        else -> next != null && next.mmPerHour >= thresholdMm
     }
 
     private fun minutesUntil(now: Instant, start: Instant): Int {

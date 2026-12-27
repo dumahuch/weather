@@ -18,7 +18,7 @@ class ForecastAgeTest {
     private fun forecast(withDays: Boolean = true): Forecast {
         val start = Instant.parse("2026-11-12T00:00:00Z")
         val hours = (0 until 72).map {
-            HourPoint(start.plusSeconds(it * 3600L), temperature = it.toDouble(), condition = Condition.Cloudy, isDay = it % 24 in 7..16, precipitationMm = 0.0, cloudCover = 50)
+            HourPoint(start.plusSeconds(it * 3600L), temperature = it.toDouble(), condition = Condition.Cloudy, isDay = it % 24 in 7..16, precipitationMm = 0.2, cloudCover = 50, drizzle = it == 31)
         }
         val details = hours.map {
             HourDetails(it.time, humidity = 80, pressureHpa = null, visibilityM = null, windKmh = null, windDirection = null, gustKmh = null, uvIndex = null, feelsLikeC = it.temperature - 2.0)
@@ -61,7 +61,8 @@ class ForecastAgeTest {
         assertEquals(29.0, adjusted.current.feelsLike, 0.0)
         assertEquals(Condition.Cloudy, adjusted.current.condition)
         assertTrue(adjusted.current.isDay)
-        assertEquals(false, adjusted.current.drizzle)
+        assertEquals("морось часа не теряется", true, adjusted.current.drizzle)
+        assertEquals(0.2, adjusted.current.precipitationMm!!, 0.0)
         assertEquals(50, adjusted.current.cloudCover)
         assertEquals(DayRange(11.0, 2.0), adjusted.today)
     }

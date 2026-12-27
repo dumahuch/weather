@@ -26,7 +26,7 @@ class OpenMeteoClient(
         val lat = Coordinates.param(latitude)
         val lon = Coordinates.param(longitude)
         return "$baseUrl?latitude=$lat&longitude=$lon" +
-            "&current=temperature_2m,apparent_temperature,weather_code,is_day,cloud_cover" +
+            "&current=temperature_2m,weather_code,is_day,cloud_cover,precipitation,relative_humidity_2m,wind_speed_10m" +
             "&hourly=temperature_2m,weather_code,precipitation,is_day,$HOURLY_DETAIL_FIELDS,cloud_cover,precipitation_probability,snowfall,snow_depth" +
             "&daily=$DAILY_FIELDS" +
             "&wind_speed_unit=kmh" +
@@ -44,11 +44,11 @@ class OpenMeteoClient(
         const val DAYS_REQUESTED = 15
 
         /**
-         * Часовые значения вкладки «Подробно» и панели под лентой часов (мгновенные); видимость в метрах, ветер в км/ч
+         * Часовые значения вкладки «Подробно» и панели под лентой часов ; видимость в метрах, ветер в км/ч
          * (см. wind_speed_unit), температуры в градусах Цельсия, облачность по слоям в процентах («Солнце и Луна», 0.8.77).
          */
         const val HOURLY_DETAIL_FIELDS = "relative_humidity_2m,pressure_msl,visibility,wind_speed_10m," +
-            "wind_direction_10m,wind_gusts_10m,uv_index,apparent_temperature,dew_point_2m," +
+            "wind_direction_10m,wind_gusts_10m,uv_index,dew_point_2m," +
             "cloud_cover_low,cloud_cover_mid,cloud_cover_high"
 
         /** Суточные поля; ветер в км/ч, время восхода и заката в секундах Unix вместе с остальным временем. */

@@ -3,10 +3,10 @@ package io.github.dumahuch.pogodaapp.weather
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 /**
- * Погода в данный момент (модель Open-Meteo, шаг 15 минут).
+ * Погода в данный момент: у прогноза из сети это модель Open-Meteo (шаг 15 минут), после [NowForecast] она же, поправленная
+ * станцией и радаром. Экраны, небо, виджет и уведомления берут «сейчас» только отсюда.
  * [cloudCover] закрытая облаками часть неба в процентах; пусто у сохранённого прогноза версий до 0.6.4.
  */
 data class CurrentWeather(
@@ -18,11 +18,15 @@ data class CurrentWeather(
     val cloudCover: Int? = null,
     /** Код погоды «сейчас» это морось (в [condition] она остаётся дождём): на главной подпись «Морось», значок прежний. */
     val drizzle: Boolean = false,
+    /** Сила осадков, мм/ч; влажность, %, и ветер, км/ч. Пусто у прогноза, сохранённого до 0.9.3 (тогда из часа). */
+    val precipitationMm: Double? = null,
+    val humidity: Double? = null,
+    val windKmh: Double? = null,
 )
 
 /**
- * Один час ленты. Температура и вид погоды относятся к началу часа,
- * осадки (мм) к часу, который начинается в это время. [cloudCover] облачность в процентах (пусто, если модель её не дала).
+ * Один час ленты: час, который начинается в [time]. Температура и облачность на его начало, осадки за весь час, вид погоды про то
+ * же: мокрый код за этот час, облака и туман на его начало. [cloudCover] облачность в процентах (пусто, если модель её не дала).
  * [precipitationProbability] вероятность осадков за этот час в процентах (пусто у прогноза, сохранённого до 0.8.70).
  * [drizzle] код погоды часа это морось (51–57): в [condition] она дождь, а осадков у неё часто десятые доли миллиметра.
  * [snowfallCm] выпавший за час снег в сантиметрах (0 без снега и у прогноза, сохранённого до 0.8.159); [precipitationMm]
@@ -70,7 +74,7 @@ data class DayForecast(
 }
 
 /**
- * Значения часа для вкладки «Подробно» (мгновенные, на начало часа). Любое поле пусто, если модель его не дала.
+ * Значения часа для вкладки «Подробно»: на начало часа, а порывы (наибольший) и УФ (среднее) за час, который начинается. Любое поле пусто, если модель его не дала.
  * Ветер в км/ч, давление приведено к уровню моря (гПа), видимость в метрах.
  */
 data class HourDetails(
@@ -82,7 +86,7 @@ data class HourDetails(
     val windDirection: Int?,
     val gustKmh: Double?,
     val uvIndex: Double?,
-    /** Температура «ощущается как» и точка росы, °C. У прогноза в сохранённом старом формате (до 0.8.43) пусты. */
+    /** Температура «ощущается как» ([FeelsLike]) и точка росы, °C. */
     val feelsLikeC: Double? = null,
     val dewPointC: Double? = null,
     /**
@@ -114,27 +118,9 @@ data class Forecast(
         return hourDetails.getOrNull(index.coerceAtLeast(0))
     }
 
-    /**
-     * Лента «По часам»: до [count] часов, первый из них «сейчас».
-     * Если данные свежие (час первой точки совпадает с часом «сейчас» из блока current),
-     * первая точка берёт температуру и вид погоды оттуда же, откуда и число на экране,
-     * чтобы они не расходились. У устаревших данных (из памяти) лента начинается
-     * с часа, в который попадает [now], и показывает прогноз на этот час.
-     */
-    fun strip(now: Instant, count: Int = STRIP_HOURS): List<HourPoint> {
-        val start = hours.indexOfLast { !it.time.isAfter(now) }.coerceAtLeast(0)
-        val slice = hours.drop(start).take(count)
-        val first = slice.firstOrNull() ?: return slice
-        val currentHour = current.time.atZone(zone).truncatedTo(ChronoUnit.HOURS).toInstant()
-        if (first.time != currentHour) return slice
-        val head = first.copy(
-            temperature = current.temperature,
-            condition = current.condition,
-            isDay = current.isDay,
-            cloudCover = current.cloudCover ?: first.cloudCover,
-        )
-        return listOf(head) + slice.drop(1)
-    }
+    /** Лента «По часам»: до [count] часов, первый из них тот, в который попадает [now]; его значения уже «сейчас» ([NowForecast]). */
+    fun strip(now: Instant, count: Int = STRIP_HOURS): List<HourPoint> =
+        hours.drop(hours.indexOfLast { !it.time.isAfter(now) }.coerceAtLeast(0)).take(count)
 
     /** Часы указанных суток по местному времени (в день перехода на зимнее или летнее время их 25 или 23). */
     fun hoursOf(date: LocalDate): List<HourPoint> = hours.filter { it.time.atZone(zone).toLocalDate() == date }

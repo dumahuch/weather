@@ -5,12 +5,12 @@ import io.github.dumahuch.pogodaapp.forecast.RangeSpan
 import io.github.dumahuch.pogodaapp.forecast.TemperatureRange
 import io.github.dumahuch.pogodaapp.forecast.precipitationCaption
 import io.github.dumahuch.pogodaapp.home.isStrongWind
-import io.github.dumahuch.pogodaapp.sky.NowObservation
-import io.github.dumahuch.pogodaapp.sky.seenAs
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.ForecastAge
+import io.github.dumahuch.pogodaapp.weather.NowForecast
+import io.github.dumahuch.pogodaapp.weather.Observation
 import io.github.dumahuch.pogodaapp.weather.Place
 import java.time.Duration
 import java.time.Instant
@@ -67,18 +67,16 @@ object WidgetModels {
     const val DAYS = 5
 
     /**
-     * Модель по прогнозу из памяти с поправкой на возраст ([ForecastAge.asOf]) и на то, что сейчас видят станция и радар
-     * ([observation]); null, если данные старше суток или нужных часов нет: виджет пишет «Нет данных».
+     * Модель по прогнозу из памяти с поправкой на возраст и на станцию с радаром ([NowForecast])
+     * ([observation], если оно об этом месте); null, если данные старше суток или нужных часов нет: виджет пишет «Нет данных».
      */
-    internal fun ofStored(place: Place, forecast: Forecast, now: Instant, observation: NowObservation? = null): WidgetModel? {
-        val adjusted = ForecastAge.asOf(forecast, now) ?: return null
-        val live = observation?.live(adjusted, place.latitude, place.longitude, now)
-        val model = of(place, live?.let(adjusted::seenAs) ?: adjusted, now).copy(dataAge = ForecastAge.of(forecast, now))
-        if (live == null) return model
-        // Небо виджета берёт осадки и облачность из часа: по наблюдению они другие.
-        return model.copy(hourPrecipitationMm = live.precipitationMm, cloudCoverPercent = live.coverPercent ?: model.cloudCoverPercent)
+    fun ofStored(place: Place, forecast: Forecast, now: Instant, observation: Observation? = null): WidgetModel? {
+        val near = observation?.takeIf { it.isAbout(place.latitude, place.longitude) }
+        val live = NowForecast.at(forecast, near, now) ?: return null
+        return of(place, live, now).copy(dataAge = ForecastAge.of(forecast, now))
     }
 
+    /** Модель по прогнозу, в котором «сейчас» уже поправлено ([NowForecast]). */
     fun of(place: Place, forecast: Forecast, now: Instant): WidgetModel {
         val current = forecast.current
         val today = now.atZone(forecast.zone).toLocalDate()
@@ -106,8 +104,8 @@ object WidgetModels {
             latitude = place.latitude,
             longitude = place.longitude,
             now = now,
-            hourPrecipitationMm = hour?.precipitationMm,
-            cloudCoverPercent = hour?.cloudCover?.toDouble(),
+            hourPrecipitationMm = current.precipitationMm ?: hour?.precipitationMm,
+            cloudCoverPercent = (current.cloudCover ?: hour?.cloudCover)?.toDouble(),
             precipitationChance = todayForecast?.precipitationProbability,
             sunEvent = nextSunEvent(todayForecast, days.firstOrNull(), now),
             dayDrizzle = todayForecast?.isDrizzle == true,

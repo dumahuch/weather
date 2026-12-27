@@ -7,7 +7,9 @@ import io.github.dumahuch.pogodaapp.weather.DayRange
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.HourDetails
 import io.github.dumahuch.pogodaapp.weather.HourPoint
+import io.github.dumahuch.pogodaapp.weather.Observation
 import io.github.dumahuch.pogodaapp.weather.Place
+import io.github.dumahuch.pogodaapp.weather.RadarFrame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -162,5 +164,14 @@ class WidgetModelTest {
     fun rainChanceTakenFromToday() {
         val days = listOf(day(0, 9.0, 2.0).copy(precipitationProbability = 60), day(1, 8.0, 1.0))
         assertEquals(60, WidgetModels.of(place, forecast(days), now).precipitationChance)
+    }
+
+    @Test
+    fun widgetShowsWhatTheRadarSeesOnlyForItsOwnPlace() {
+        val dry = forecast(listOf(day(0, 9.0, 3.0)))
+        val frames = listOf(RadarFrame(now.minusSeconds(300), 0.4), RadarFrame(now, 0.4))
+        val seen = Observation(place.latitude, place.longitude, now, null, frames)
+        assertEquals(Condition.Rain, WidgetModels.ofStored(place, dry, now, seen)!!.condition)
+        assertEquals(WidgetModels.ofStored(place, dry, now), WidgetModels.ofStored(place, dry, now, seen.copy(latitude = place.latitude + 0.2)))
     }
 }

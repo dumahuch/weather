@@ -1,5 +1,8 @@
 package io.github.dumahuch.pogodaapp.data
 
+import io.github.dumahuch.pogodaapp.weather.Reading
+import io.github.dumahuch.pogodaapp.weather.StationNow
+import io.github.dumahuch.pogodaapp.weather.StationWeather
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -7,21 +10,6 @@ import org.json.JSONObject
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
-
-/**
- * Что сейчас видит ближайшая метеостанция DWD: облачность (%), средний ветер за 10 минут (км/ч), время записи и расстояние
- * до станции (м), видимость (м), осадки по осадкомеру за последние 10 и 60 минут (мм). Любое значение может отсутствовать:
- * не каждая автоматическая станция меряет облачность или осадки.
- */
-data class StationNow(
-    val coverPercent: Double?,
-    val windKmh: Double?,
-    val at: Instant,
-    val distanceM: Double?,
-    val visibilityM: Double? = null,
-    val rain10Mm: Double? = null,
-    val rain60Mm: Double? = null,
-)
 
 /**
  * Текущая погода на станциях DWD через Bright Sky (https://api.brightsky.dev/current_weather, описание:
@@ -46,40 +34,58 @@ class BrightSkyStationClient(
     }
 }
 
-/** Разбор ответа `/current_weather`: `{"weather":{…},"sources":[{"distance":…},…]}`. Повреждённый ответ даёт null. */
+/**
+ * Разбор ответа `/current_weather`: `{"weather":{…,"fallback_source_ids":{поле:id}},"sources":[{"id","distance"},…]}`.
+ * Чего нет у ближайшей станции, сервис берёт у следующей, поэтому у каждого показания своё расстояние (в Ганновере осадкомер в
+ * 5,4 км, а температура и облачность в 11,1). Повреждённый ответ даёт null.
+ */
 object StationParser {
-
-    private const val MS_TO_KMH = 3.6
+    private const val KELVIN = 273.15
 
     fun parse(json: String): StationNow? = if (JsonGuard.tooDeep(json)) null else try {
         val root = JSONObject(json)
         val weather = root.getJSONObject("weather")
-        val at = (weather.opt("timestamp") as? String)?.let(::timeOf)
-        if (at == null) {
-            null
-        } else {
-            val source = weather.opt("source_id")
-            val sources = root.optJSONArray("sources")
-            var distance: Double? = null
-            if (sources != null) {
-                for (i in 0 until sources.length()) {
-                    val s = sources.optJSONObject(i) ?: continue
-                    if (distance == null || s.opt("id") == source) distance = number(s, "distance")
-                }
-            }
-            StationNow(
-                coverPercent = number(weather, "cloud_cover")?.coerceIn(0.0, 100.0),
-                windKmh = number(weather, "wind_speed_10")?.let { (it * MS_TO_KMH).coerceAtLeast(0.0) },
-                at = at,
-                distanceM = distance,
-                visibilityM = number(weather, "visibility")?.takeIf { it >= 0 },
-                rain10Mm = number(weather, "precipitation_10")?.takeIf { it >= 0 },
-                rain60Mm = number(weather, "precipitation_60")?.takeIf { it >= 0 },
-            )
-        }
+        (weather.opt("timestamp") as? String)?.let(::timeOf)?.let { read(root, weather, it) }
     } catch (e: JSONException) {
         null
     }
+
+    private fun read(root: JSONObject, weather: JSONObject, at: Instant): StationNow {
+        val list = root.optJSONArray("sources")
+        val sources = (0 until (list?.length() ?: 0)).mapNotNull { list?.optJSONObject(it) }.associateBy { it.opt("id") }
+        val fallback = weather.optJSONObject("fallback_source_ids")
+        fun sourceOf(key: String) = sources[fallback?.opt(key) ?: weather.opt("source_id")]
+        fun <T> from(key: String, value: T): Reading<T> {
+            val source = sourceOf(key)
+            return Reading(value, source?.let { number(it, "distance") })
+        }
+        fun reading(key: String, convert: (Double) -> Double? = { it }): Reading<Double>? =
+            number(weather, key)?.let(convert)?.let { from(key, it) }
+        fun amount(key: String) = reading(key) { value -> value.takeIf { it >= 0 } }
+        return StationNow(
+            at = at,
+            name = (sourceOf("temperature")?.opt("station_name") as? String)?.take(MAX_NAME),
+            weather = weatherOf(weather.opt("condition"))?.let { from("condition", it) },
+            temperatureC = reading("temperature") { it - KELVIN },
+            coverPercent = reading("cloud_cover") { it.coerceIn(0.0, 100.0) },
+            visibilityM = amount("visibility"),
+            rain10Mm = amount("precipitation_10"),
+            rain60Mm = amount("precipitation_60"),
+        )
+    }
+
+    private fun weatherOf(condition: Any?): StationWeather? = when (condition) {
+        "dry" -> StationWeather.Dry
+        "fog" -> StationWeather.Fog
+        "rain" -> StationWeather.Rain
+        "sleet" -> StationWeather.Sleet
+        "snow" -> StationWeather.Snow
+        "hail" -> StationWeather.Hail
+        "thunderstorm" -> StationWeather.Storm
+        else -> null
+    }
+
+    private const val MAX_NAME = 60
 
     private fun number(obj: JSONObject, key: String): Double? =
         (obj.opt(key) as? Number)?.toDouble()?.takeIf { it.isFinite() }

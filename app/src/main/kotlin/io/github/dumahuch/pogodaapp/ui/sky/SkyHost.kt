@@ -114,9 +114,7 @@ internal data class SkyInput(
     val temperatureC: Double? = null,
     /** Облачность по ярусам (низкие, средние, высокие): перистые светлее и тоньше туч. */
     val layers: CloudLayers? = null,
-    /** Вид погоды поправили наблюдения ([live]: радар или осадкомер): шапка показывает его же. */
-    val observed: Boolean = false,
-    /** Сейчас морось (код прогноза, поправленный наблюдениями в [live]). */
+    /** Сейчас морось. */
     val drizzle: Boolean = false,
     /** Снежный покров сейчас (см, пусто без данных) и снег, выпавший за последние часы (см): от них сугробы на карточках. */
     val snowDepthCm: Double? = null,
@@ -124,19 +122,18 @@ internal data class SkyInput(
 )
 
 /**
- * Небо показывается только когда есть прогноз. Вид погоды и облачность на сейчас (как у шапки; облачность на текущие
- * 15 минут, без неё из первого часа ленты), осадки из первого часа ленты; наблюдения добавляет [live].
+ * Небо показывается только когда есть прогноз. Погода «сейчас» та же, что у шапки: станцию и радар в неё уже внёс
+ * [io.github.dumahuch.pogodaapp.weather.NowForecast].
  */
-internal fun HomeUiState.skyInput(): SkyInput? {
+internal fun HomeUiState.skyInput(now: Instant): SkyInput? {
     val content = this as? HomeUiState.Content ?: return null
-    val now = Instant.now()
     val details = content.forecast.detailsAt(now)
     return SkyInput(
         latitude = content.place.latitude,
         longitude = content.place.longitude,
         condition = content.forecast.current.condition,
         drizzle = content.forecast.current.drizzle,
-        precipitationMm = content.strip.firstOrNull()?.precipitationMm,
+        precipitationMm = content.forecast.current.precipitationMm,
         cloudCoverPercent = (content.forecast.current.cloudCover ?: content.strip.firstOrNull()?.cloudCover)?.toDouble(),
         windKmh = details?.windKmh,
         windFromDegrees = details?.windDirection,

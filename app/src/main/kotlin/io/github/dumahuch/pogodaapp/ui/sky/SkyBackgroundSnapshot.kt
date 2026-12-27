@@ -23,7 +23,7 @@ import java.time.Instant
 /**
  * Снимок неба из фона (решение Димы 14.11.2026): фоновая задача, которая и так обновляет виджет и уведомление, пишет и снимок
  * для следующего запуска приложения. Так после долгого перерыва приложение открывается со снимком «сейчас», а не вчерашнего вечера,
- * и между снимком и настоящим небом нет скачка. Небо считается по сохранённому прогнозу, как на главном экране; подложек под
+ * и между снимком и настоящим небом нет скачка. Небо считается по сохранённым прогнозу и наблюдению, как на главном экране; подложек под
  * блоками в таком снимке нет (приложение не открыто, границ блоков не знает).
  */
 internal class SkyBackgroundSnapshot(private val context: Context) {
@@ -64,7 +64,7 @@ internal class SkyBackgroundSnapshot(private val context: Context) {
         } catch (e: ForecastException) {
             return null
         }
-        return WidgetModels.of(entry.place, forecast, now)
+        return WidgetModels.ofStored(entry.place, forecast, now, NowStore(context).load())
     }
 
     private fun drawSky(model: WidgetModel, width: Int, height: Int): Bitmap {
