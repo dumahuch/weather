@@ -356,7 +356,6 @@
     <string name="settings_map_preload_wifi">Только по Wi-Fi</string>
     <string name="settings_map_morning">Заранее в фоне</string>
     <string name="settings_map_morning_hint">После каждого нового прогноза (раз в 3 часа) по Wi-Fi, около 15 МБ, чтобы карта открывалась быстро. Если карту не открывали больше суток, фон останавливается.</string>
-    <string name="settings_icons">Значки погоды</string>
     <string name="settings_icons_glass">Стеклянные</string>
     <string name="settings_icons_outline">Контурные</string>
 
@@ -504,14 +503,16 @@
     <string name="widget_bg_title">Фон</string>
     <string name="widget_bg_glass">Стекло</string>
     <string name="widget_bg_none">Без фона</string>
-    <string name="widget_opacity">Непрозрачность фона: %1$d %%</string>
+    <string name="widget_opacity">Плотность</string>
     <string name="widget_bg_sky">Небо</string>
-    <string name="widget_shade">Затемнение: %1$d %%</string>
+    <string name="widget_shade">Затемнение</string>
     <string name="widget_detail_title">Сведения</string>
     <string name="widget_detail_minimum">Минимум</string>
     <string name="widget_detail_normal">Обычно</string>
     <string name="widget_detail_full">Подробно</string>
-    <string name="widget_icons_none_on_sky">На небе значка нет: погоду показывает само небо.</string>
+    <string name="widget_icon_title">Значок</string>
+    <string name="widget_icon_glass">Стеклянный</string>
+    <string name="widget_icon_outline">Контурный</string>
     <string name="widget_done">Готово</string>
     <string name="settings_notify_summary">Погода на завтра</string>
     <string name="settings_notify_summary_hint">Тихо, может опоздать на 10 минут</string>

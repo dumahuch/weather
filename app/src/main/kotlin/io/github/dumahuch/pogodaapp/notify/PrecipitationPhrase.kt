@@ -14,8 +14,12 @@ internal fun precipitationPhrase(context: Context, caption: PrecipitationCaption
         is PrecipitationCaption.Today -> if (caption.allDay) {
             context.getString(R.string.precip_today_all_day)
         } else {
-            val names = context.resources.getStringArray(R.array.precip_day_parts)
-            val list = ListFormatter.getInstance(locale).format(caption.labels.map { names[it.ordinal] })
-            context.getString(R.string.precip_today_parts, list)
+            context.getString(R.string.precip_today_parts, dayPartsList(context, caption, locale))
         }
     }
+
+/** Части суток перечнем: «утром и вечером». Виджет 4×1 пишет их без слова «Осадки» под названием погоды. */
+internal fun dayPartsList(context: Context, caption: PrecipitationCaption.Today, locale: Locale): String {
+    val names = context.resources.getStringArray(R.array.precip_day_parts)
+    return ListFormatter.getInstance(locale).format(caption.labels.map { names[it.ordinal] })
+}

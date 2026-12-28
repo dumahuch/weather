@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.util.Log
 import android.util.SizeF
@@ -105,12 +106,16 @@ class WidgetUpdater(private val context: Context) {
     /** Перерисовка по сохранённому прогнозу, без сети. Без сохранённого прогноза виджет пишет «Нет данных». */
     fun renderAll(ids: IntArray = widgetIds()) {
         if (ids.isEmpty()) return
-        val entry = cache.load()
-        val forecast = entry?.let { parse(it.raw) }
-        val now = Instant.now()
-        val model = if (entry != null && forecast != null) WidgetModels.ofStored(entry.place, forecast, now, NowStore(context).load()) else null
-        val withAlert = model?.copy(alertLevel = WidgetAlerts.levelAt(preferences.getString(ALERTS_KEY, null), now))
-        for (id in ids) render(id, withAlert)
+        val model = model()
+        for (id in ids) render(id, model)
+    }
+
+    /** Модель по сохранённому прогнозу и предупреждению или null, если показывать нечего. */
+    internal fun model(now: Instant = Instant.now()): WidgetModel? {
+        val entry = cache.load() ?: return null
+        val forecast = parse(entry.raw) ?: return null
+        val model = WidgetModels.ofStored(entry.place, forecast, now, NowStore(context).load()) ?: return null
+        return model.copy(alertLevel = WidgetAlerts.levelAt(preferences.getString(ALERTS_KEY, null), now))
     }
 
     private fun parse(raw: String): Forecast? = try {
@@ -119,17 +124,22 @@ class WidgetUpdater(private val context: Context) {
         null
     }
 
-    private fun render(id: Int, model: WidgetModel?) {
+    /** Размер виджета [id] в dp и раскладка, которую он выбирает. */
+    internal fun frame(id: Int): WidgetFrame {
         val options = manager.getAppWidgetOptions(id)
         val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val widthDp = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, DEFAULT_DP)
         val heightDp = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, DEFAULT_DP)
         val cover = manager.getAppWidgetInfo(id)?.provider?.className == CoverWidgetProvider::class.java.name
         val layout = if (cover) WidgetLayouts.pickForCover(widthDp, heightDp) else WidgetLayouts.pick(widthDp, heightDp)
-        WidgetSizes.remember(preferences, id, layout, widthDp, heightDp, systemSizes(options))
+        return WidgetFrame(layout, widthDp.coerceAtLeast(1), heightDp.coerceAtLeast(1))
+    }
+
+    /** Картинка виджета размера [frame] в плотности экрана, но не тяжелее предела памяти. */
+    internal fun bitmap(model: WidgetModel?, frame: WidgetFrame, style: WidgetStyle): Bitmap {
         val density = context.resources.displayMetrics.density
-        var widthPx = (widthDp * density).roundToInt().coerceAtLeast(1)
-        var heightPx = (heightDp * density).roundToInt().coerceAtLeast(1)
+        var widthPx = (frame.widthDp * density).roundToInt().coerceAtLeast(1)
+        var heightPx = (frame.heightDp * density).roundToInt().coerceAtLeast(1)
         // Картинка в виджете ограничена памятью: сверх предела рисуем мельче, система растянет.
         val bytes = widthPx.toLong() * heightPx * BYTES_PER_PIXEL
         if (bytes > MAX_BITMAP_BYTES) {
@@ -137,11 +147,15 @@ class WidgetUpdater(private val context: Context) {
             widthPx = (widthPx * shrink).roundToInt().coerceAtLeast(1)
             heightPx = (heightPx * shrink).roundToInt().coerceAtLeast(1)
         }
-        val settings = AppSettings(PreferencesSettingsStorage(context))
-        val pxPerDp = widthPx.toFloat() / widthDp.coerceAtLeast(1)
-        val bitmap = WidgetRenderer(context).render(model, layout, widthPx, heightPx, pxPerDp, WidgetStyleStore(context).read(id), settings.iconStyle.value)
+        val icons = AppSettings(PreferencesSettingsStorage(context)).iconStyle.value
+        return WidgetRenderer(context).render(model, frame.layout, widthPx, heightPx, widthPx.toFloat() / frame.widthDp, style, icons)
+    }
+
+    private fun render(id: Int, model: WidgetModel?) {
+        val frame = frame(id)
+        WidgetSizes.remember(preferences, id, frame.layout, frame.widthDp, frame.heightDp, systemSizes(manager.getAppWidgetOptions(id)))
         val views = RemoteViews(context.packageName, R.layout.widget_weather)
-        views.setImageViewBitmap(R.id.widget_image, bitmap)
+        views.setImageViewBitmap(R.id.widget_image, bitmap(model, frame, WidgetStyleStore(context).read(id)))
         views.setContentDescription(R.id.widget_image, description(model))
         openApp()?.let { views.setOnClickPendingIntent(R.id.widget_root, it) }
         manager.updateAppWidget(id, views)
@@ -190,3 +204,6 @@ class WidgetUpdater(private val context: Context) {
         }
     }
 }
+
+/** Раскладка и размер одного виджета в dp. */
+internal data class WidgetFrame(val layout: WidgetLayout, val widthDp: Int, val heightDp: Int)

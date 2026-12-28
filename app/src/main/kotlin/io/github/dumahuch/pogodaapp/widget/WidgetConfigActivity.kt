@@ -17,9 +17,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,15 +27,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
@@ -49,13 +46,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.settings.AppSettings
@@ -65,20 +68,20 @@ import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaColors
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
-import io.github.dumahuch.pogodaapp.ui.components.LineIconView
-import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
+import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.pogodaText
-import io.github.dumahuch.pogodaapp.ui.settings.GroupHeading
+import io.github.dumahuch.pogodaapp.ui.settings.Segmented
 import io.github.dumahuch.pogodaapp.ui.sky.SkyBackgroundSnapshot
 import io.github.dumahuch.pogodaapp.ui.sky.SkySnapshotStorage
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /**
- * Настройка виджета при добавлении (и позже, виджет объявлен «reconfigurable»): сколько сведений (слайдер из трёх делений),
- * фон «Небо», «Стекло» или «Без фона» (затемнение неба или непрозрачность стекла) и набор значков (на небе значка нет).
+ * Настройка виджета при добавлении (и позже, виджет объявлен «reconfigurable», доска 16 макета): сверху сам виджет в своём
+ * размере, он меняется вместе с выбором; сколько сведений, фон «Небо», «Стекло» или «Без фона», затемнение неба или
+ * плотность стекла и набор значков (на небе значка нет). Переключатели те же, что в настройках приложения.
  * Выбор хранится для каждого виджета отдельно ([WidgetStyleStore]). Если человек вышел без «Готово», система не добавляет
  * виджет. Окно открывает лаунчер, поэтому активность объявлена доступной снаружи (только для действия настройки).
  *
@@ -110,7 +113,7 @@ class WidgetConfigActivity : ComponentActivity() {
         val appIcons = AppSettings(PreferencesSettingsStorage(this)).iconStyle.value
         setContent {
             PogodaTheme {
-                ConfigScreen(initial = store.read(widgetId), appIcons = appIcons, palette = palette) { style ->
+                ConfigScreen(widgetId, initial = store.read(widgetId), appIcons = appIcons, palette = palette) { style ->
                     store.write(widgetId, style)
                     setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
                     WidgetUpdater.renderInBackground(this, intArrayOf(widgetId))
@@ -141,6 +144,7 @@ private fun Context.isOurWidget(widgetId: Int): Boolean =
 /** Небо приложения на весь экран (без снимка градиент неба) и форма поверх него цветами палитры этого неба. */
 @Composable
 private fun ConfigScreen(
+    widgetId: Int,
     initial: WidgetStyle,
     appIcons: WeatherIconStyle,
     palette: PogodaPalette,
@@ -154,126 +158,154 @@ private fun ConfigScreen(
             Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium, modifier = Modifier.fillMaxSize())
         }
         CompositionLocalProvider(LocalContentColor provides palette.ink, LocalPogodaPalette provides palette) {
-            ConfigForm(initial, appIcons, palette, onDone)
+            ConfigForm(widgetId, initial, appIcons, palette, onDone)
         }
     }
 }
 
 @Composable
-private fun ConfigForm(initial: WidgetStyle, appIcons: WeatherIconStyle, palette: PogodaPalette, onDone: (WidgetStyle) -> Unit) {
-    var background by remember { mutableStateOf(initial.background) }
-    val opacity = remember {
-        SliderState(initial.opacity.toFloat(), 0, WidgetStyle.MIN_OPACITY.toFloat()..WidgetStyle.MAX_OPACITY.toFloat())
-    }
-    val shade = remember {
-        SliderState(initial.shade.toFloat(), 0, WidgetStyle.MIN_SHADE.toFloat()..WidgetStyle.MAX_SHADE.toFloat())
-    }
-    var detail by remember { mutableStateOf(initial.detail) }
-    var icons by remember { mutableStateOf(initial.icons ?: appIcons) }
-    val panel = RoundedCornerShape(PANEL_RADIUS)
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = palette.accent,
-        activeTrackColor = palette.accent,
-        inactiveTrackColor = palette.accentSoft,
-    )
+private fun ConfigForm(widgetId: Int, initial: WidgetStyle, appIcons: WeatherIconStyle, palette: PogodaPalette, onDone: (WidgetStyle) -> Unit) {
+    var style by remember { mutableStateOf(initial.copy(icons = initial.icons ?: appIcons)) }
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PageTitle(stringResource(R.string.widget_config_title), date = null)
         Column(
-            // Панель по высоте содержимого (fill = false): с весом по умолчанию она тянулась до кнопки и низ оставался пустым.
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .fillMaxWidth()
-                .clip(panel)
-                .background(palette.glass)
-                .border(1.dp, palette.glassLine, panel)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GroupHeading(stringResource(R.string.widget_detail_title), first = true)
-            DetailSlider(detail, sliderColors, FormSides) { detail = it }
-            GroupHeading(stringResource(R.string.widget_bg_title))
-            BackgroundOption(R.string.widget_bg_sky, background == WidgetBackground.Sky, palette) { background = WidgetBackground.Sky }
-            BackgroundOption(R.string.widget_bg_glass, background == WidgetBackground.Glass, palette) { background = WidgetBackground.Glass }
-            BackgroundOption(R.string.widget_bg_none, background == WidgetBackground.None, palette) { background = WidgetBackground.None }
-            when (background) {
-                WidgetBackground.Sky -> {
-                    Text(stringResource(R.string.widget_shade, shade.value.roundToInt()), style = OptionStyle, modifier = FormSides)
-                    Slider(state = shade, onValueChange = { shade.value = it }, modifier = FormSides, colors = sliderColors)
-                    Text(stringResource(R.string.widget_icons_none_on_sky), style = pogodaText(13f, 400, color = palette.ink2), modifier = FormSides)
-                }
-                WidgetBackground.Glass -> {
-                    Text(stringResource(R.string.widget_opacity, opacity.value.roundToInt()), style = OptionStyle, modifier = FormSides)
-                    Slider(state = opacity, onValueChange = { opacity.value = it }, modifier = FormSides, colors = sliderColors)
-                }
-                WidgetBackground.None -> Unit
-            }
-            if (background != WidgetBackground.Sky) {
-                GroupHeading(stringResource(R.string.settings_icons))
-                BackgroundOption(R.string.settings_icons_glass, icons == WeatherIconStyle.Glass, palette) { icons = WeatherIconStyle.Glass }
-                BackgroundOption(R.string.settings_icons_outline, icons == WeatherIconStyle.Outline, palette) { icons = WeatherIconStyle.Outline }
-            }
+            Preview(widgetId, style)
+            ConfigPanel(style, palette) { style = it }
         }
         Button(
-            onClick = {
-                onDone(WidgetStyle(background, opacity.value.roundToInt(), shade.value.roundToInt(), detail, icons.takeIf { it != appIcons }))
-            },
+            // Набор значков запоминается, только если он отличается от общего в настройках приложения.
+            onClick = { onDone(style.copy(icons = style.icons?.takeIf { it != appIcons })) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = palette.buttonBackground, contentColor = palette.ink),
-            // Кромка как у кнопок приложения: заливка кнопки неба слабая, без кромки «Готово» читалось как простой текст.
+            colors = ButtonDefaults.buttonColors(containerColor = DoneFill, contentColor = ComposeColor.White),
+            // Кромка отделяет тёмную кнопку от ночного неба.
             border = BorderStroke(1.dp, palette.glassLine),
         ) {
-            Text(stringResource(R.string.widget_done), style = pogodaText(15f, 600))
+            Text(stringResource(R.string.widget_done), style = pogodaText(15f, 600, color = ComposeColor.White))
         }
     }
 }
 
-/** Слайдер из трёх делений «Минимум, Обычно, Подробно»: подписи под ним, выбранная жирная. */
+/** Виджет в своём размере на нейтральной подложке (обои телефона приложению недоступны); крупный уменьшен, чтобы влезал. */
 @Composable
-private fun DetailSlider(detail: WidgetDetail, colors: SliderColors, modifier: Modifier, onChange: (WidgetDetail) -> Unit) {
-    val labels = listOf(R.string.widget_detail_minimum, R.string.widget_detail_normal, R.string.widget_detail_full)
-    val state = remember {
-        SliderState(detail.ordinal.toFloat(), WidgetDetail.entries.size - 2, 0f..(WidgetDetail.entries.size - 1).toFloat())
+private fun Preview(widgetId: Int, style: WidgetStyle) {
+    val context = LocalContext.current
+    // Пока рисуется новая картинка, остаётся прежняя.
+    val picture by produceState<Pair<ImageBitmap, WidgetFrame>?>(null, style) {
+        value = withContext(Dispatchers.Default) { renderPreview(context, widgetId, style) } ?: value
     }
-    Column(modifier) {
-        Slider(
-            state = state,
-            onValueChange = {
-                state.value = it
-                onChange(WidgetDetail.fromIndex(it.roundToInt()))
-            },
-            colors = colors,
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            labels.forEachIndexed { index, label ->
-                Text(stringResource(label), style = pogodaText(13f, if (index == detail.ordinal) 700 else 500))
-            }
-        }
-    }
-}
-
-/** Вариант с галочкой у выбранного, как в настройках приложения. */
-@Composable
-private fun BackgroundOption(label: Int, selected: Boolean, palette: PogodaPalette, onSelect: () -> Unit) {
-    Row(
+    val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * PREVIEW_SHARE).toDp() }
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .clip(RoundedCornerShape(PANEL_RADIUS))
+            .background(PreviewBack)
+            .padding(16.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(label), style = if (selected) pogodaText(16f, 600) else OptionStyle, modifier = Modifier.weight(1f))
-        if (selected) LineIconView(LineIcons.Check, 22.dp, palette.accent) else Spacer(Modifier.size(22.dp))
+        picture?.let { (image, frame) ->
+            val k = minOf(1f, this.maxWidth.value / frame.widthDp, maxHeight.value / frame.heightDp)
+            Image(
+                bitmap = image,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                filterQuality = FilterQuality.Medium,
+                modifier = Modifier.size((frame.widthDp * k).dp, (frame.heightDp * k).dp),
+            )
+        }
     }
 }
 
-/** Поля содержимого панели и стиль строки. */
-private val FormSides = Modifier.padding(horizontal = 16.dp)
-private val OptionStyle = pogodaText(16f, 500)
+private fun renderPreview(context: Context, widgetId: Int, style: WidgetStyle): Pair<ImageBitmap, WidgetFrame>? = try {
+    val updater = WidgetUpdater(context.applicationContext)
+    val frame = updater.frame(widgetId)
+    updater.bitmap(updater.model(), frame, style).asImageBitmap() to frame
+} catch (e: RuntimeException) {
+    Log.w("PogodaWidget", "Не удалось нарисовать виджет для окна настройки", e)
+    null
+}
+
+/** Переключатели на стеклянной панели. */
+@Composable
+private fun ConfigPanel(style: WidgetStyle, palette: PogodaPalette, onChange: (WidgetStyle) -> Unit) {
+    val panel = RoundedCornerShape(PANEL_RADIUS)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(panel)
+            .background(palette.glass)
+            .border(1.dp, palette.glassLine, panel)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Label(stringResource(R.string.widget_detail_title))
+        Segmented(
+            labels = listOf(R.string.widget_detail_minimum, R.string.widget_detail_normal, R.string.widget_detail_full).map { stringResource(it) },
+            selected = style.detail.ordinal,
+            onSelect = { onChange(style.copy(detail = WidgetDetail.fromIndex(it))) },
+        )
+        Label(stringResource(R.string.widget_bg_title))
+        Segmented(
+            labels = listOf(R.string.widget_bg_sky, R.string.widget_bg_glass, R.string.widget_bg_none).map { stringResource(it) },
+            selected = style.background.ordinal,
+            onSelect = { onChange(style.copy(background = WidgetBackground.entries[it])) },
+        )
+        when (style.background) {
+            WidgetBackground.Sky -> PercentSlider(R.string.widget_shade, style.shade, WidgetStyle.MIN_SHADE, WidgetStyle.MAX_SHADE, palette) {
+                onChange(style.copy(shade = it))
+            }
+            WidgetBackground.Glass -> PercentSlider(R.string.widget_opacity, style.opacity, WidgetStyle.MIN_OPACITY, WidgetStyle.MAX_OPACITY, palette) {
+                onChange(style.copy(opacity = it))
+            }
+            WidgetBackground.None -> Unit
+        }
+        if (style.background != WidgetBackground.Sky) {
+            Label(stringResource(R.string.widget_icon_title))
+            Segmented(
+                labels = listOf(R.string.widget_icon_glass, R.string.widget_icon_outline).map { stringResource(it) },
+                selected = if (style.icons == WeatherIconStyle.Outline) 1 else 0,
+                onSelect = { onChange(style.copy(icons = if (it == 1) WeatherIconStyle.Outline else WeatherIconStyle.Glass)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Label(text: String) {
+    Text(text, style = pogodaText(14f, 600), modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+}
+
+/** Движок с названием слева и процентом справа. */
+@Composable
+private fun PercentSlider(title: Int, value: Int, from: Int, to: Int, palette: PogodaPalette, onChange: (Int) -> Unit) {
+    val name = stringResource(title)
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(name, style = pogodaText(14f, 600))
+        Text(percentText(value), style = pogodaText(14f, 500))
+    }
+    val state = remember(title) { SliderState(value.toFloat(), 0, from.toFloat()..to.toFloat()) }
+    Slider(
+        state = state,
+        onValueChange = {
+            state.value = it
+            onChange(it.roundToInt())
+        },
+        modifier = Modifier.semantics { contentDescription = name },
+        colors = SliderDefaults.colors(thumbColor = palette.accent, activeTrackColor = palette.accent, inactiveTrackColor = palette.accentSoft),
+    )
+}
 
 /** Скругление панели с настройками: как у карточек приложения. */
 private val PANEL_RADIUS = 24.dp
+
+/** Подложка под виджетом и тёмная заливка кнопки «Готово». */
+private val PreviewBack = Brush.verticalGradient(listOf(ComposeColor(0xFF4A5C78), ComposeColor(0xFF232C3D)))
+private val DoneFill = ComposeColor(0xFF14202E)
+
+/** Наибольшая доля высоты окна под картинку виджета. */
+private const val PREVIEW_SHARE = 0.34f

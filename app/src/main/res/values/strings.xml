@@ -358,7 +358,6 @@
     <string name="settings_map_preload_wifi">Wi-Fi only</string>
     <string name="settings_map_morning">Load in the background</string>
     <string name="settings_map_morning_hint">After each new forecast run (every 3 hours) on Wi-Fi, about 15 MB, so the map opens quickly. Stops if you have not opened the map for more than a day.</string>
-    <string name="settings_icons">Weather icons</string>
     <string name="settings_icons_glass">Glass</string>
     <string name="settings_icons_outline">Outline</string>
 
@@ -509,14 +508,16 @@
     <string name="widget_bg_title">Background</string>
     <string name="widget_bg_glass">Glass</string>
     <string name="widget_bg_none">No background</string>
-    <string name="widget_opacity">Background opacity: %1$d %%</string>
+    <string name="widget_opacity">Opacity</string>
     <string name="widget_bg_sky">Sky</string>
-    <string name="widget_shade">Shading: %1$d %%</string>
+    <string name="widget_shade">Shading</string>
     <string name="widget_detail_title">Information</string>
     <string name="widget_detail_minimum">Minimal</string>
     <string name="widget_detail_normal">Usual</string>
     <string name="widget_detail_full">Detailed</string>
-    <string name="widget_icons_none_on_sky">On the sky background there is no icon: the sky shows the weather.</string>
+    <string name="widget_icon_title">Icon</string>
+    <string name="widget_icon_glass">Glass</string>
+    <string name="widget_icon_outline">Outline</string>
     <string name="widget_done">Done</string>
     <string name="settings_notify_summary">Tomorrow’s weather</string>
     <string name="settings_notify_summary_hint">Silent, may be 10 minutes late</string>

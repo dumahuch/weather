@@ -4,7 +4,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Расчёты малых виджетов (1×1, 2×1, 1×2, 2×2; решения Димы 08.12.2026, claude/topics/widget-small.md). Всё в настоящих dp
+ * Расчёты малых виджетов (1×1, 2×1, 1×2, 2×2; решения Димы 08.12.2026, claude/topics/widget-small.md; доска 14). Всё в dp
  * виджета: текст не мельче [MIN_TEXT], что не помещается, убирается, а не уменьшается. Ширину текста меряет рисовальщик
  * и передаёт сюда функцией, поэтому логика без Android: [SmallPlanTest].
  */
@@ -71,15 +71,16 @@ internal object SmallPlan {
     /** Строка столбика 1×2: высота и очередь на выход, когда места мало (0 не уходит никогда, больше уходит раньше). */
     data class Row(val height: Float, val drop: Int)
 
-    /** Что поместилось в столбик: номера строк по порядку, есть ли дни внизу, промежуток и верх первой строки. */
-    data class Column(val keep: List<Int>, val days: Boolean, val gap: Float, val top: Float)
+    /** Что поместилось в столбик: номера строк по порядку, есть ли дни внизу и верх каждой оставшейся строки. */
+    data class Column(val keep: List<Int>, val days: Boolean, val tops: List<Float>)
 
     /**
-     * Столбик 1×2 по центру высоты [room] с равными промежутками [MIN_GAP]…[MAX_GAP]. Если просят дни ([daysHeight], «Подробно»),
-     * им уступают строки с очередью [DROP_FOR_DAYS] и выше (город, восход или закат); если и так не помещаются, дней нет и
-     * эти строки возвращаются. Дальше, пока не помещается, уходят строки с самой большой очередью.
+     * Столбик 1×2 высоты [room]. Первые [split] строк прижаты к верху, остальные к низу (доска 14); если всё прижато к верху
+     * ([split] = числу строк), столбик стоит по центру с равными промежутками [MIN_GAP]…[MAX_GAP], так же, когда внизу дни
+     * ([daysHeight], «Подробно»): им уступают строки с очередью [DROP_FOR_DAYS] и выше (город, восход или закат); если и так
+     * не помещаются, дней нет и эти строки возвращаются. Дальше, пока не помещается, уходят строки с самой большой очередью.
      */
-    fun column(rows: List<Row>, room: Float, daysHeight: Float?): Column {
+    fun column(rows: List<Row>, room: Float, daysHeight: Float?, split: Int = rows.size): Column {
         fun need(keep: List<Int>): Float = keep.sumOf { rows[it].height.toDouble() }.toFloat() + MIN_GAP * (keep.size - 1).coerceAtLeast(0)
         val all = rows.indices.toList()
         if (daysHeight != null) {
@@ -90,7 +91,7 @@ internal object SmallPlan {
                 if (rows[worst].drop < DROP_FOR_DAYS) break
                 keep = keep - worst
             }
-            if (need(keep) <= roomAbove) return place(rows, keep, roomAbove, true)
+            if (need(keep) <= roomAbove) return Column(keep, true, centred(rows, keep, roomAbove))
         }
         var keep = all
         while (need(keep) > room) {
@@ -98,13 +99,27 @@ internal object SmallPlan {
             if (rows[worst].drop == 0) break
             keep = keep - worst
         }
-        return place(rows, keep, room, false)
+        return Column(keep, false, if (split >= rows.size) centred(rows, keep, room) else pinned(rows, keep, room, split))
     }
 
-    private fun place(rows: List<Row>, keep: List<Int>, room: Float, days: Boolean): Column {
+    private fun centred(rows: List<Row>, keep: List<Int>, room: Float): List<Float> {
         val content = keep.sumOf { rows[it].height.toDouble() }.toFloat()
         val gap = ((room - content) / (keep.size + 1)).coerceIn(MIN_GAP, MAX_GAP)
-        return Column(keep, days, gap, (room - content - gap * (keep.size - 1)) / 2)
+        var y = (room - content - gap * (keep.size - 1)) / 2
+        return keep.map { i -> y.also { y += rows[i].height + gap } }
+    }
+
+    private fun pinned(rows: List<Row>, keep: List<Int>, room: Float, split: Int): List<Float> {
+        val bottom = keep.filter { it >= split }
+        var top = 0f
+        var low = room - bottom.sumOf { rows[it].height.toDouble() }.toFloat() - MIN_GAP * (bottom.size - 1).coerceAtLeast(0)
+        return keep.map { i ->
+            if (i < split) {
+                top.also { top += rows[i].height + MIN_GAP }
+            } else {
+                low.also { low += rows[i].height + MIN_GAP }
+            }
+        }
     }
 
     /** Строки с этой очередью и выше уходят ради дней в «Подробно». */

@@ -47,7 +47,7 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    /** Рисует небо на весь холст [w]×[h] (единицы макета); [unit] сколько пикселей холста в одной единице (от него зависит, как сильно уменьшать картинки). */
+    /** Рисует небо на весь холст [w]×[h] (у виджета dp); [unit] сколько пикселей холста в одной единице (от него зависит, как сильно уменьшать картинки). */
     fun draw(canvas: Canvas, w: Float, h: Float, unit: Float, model: WidgetModel) {
         val state = widgetSkyState(model)
         val look = state.look(SkyDrift.position(state.pan, SkyDrift.START_PHASE))
@@ -313,7 +313,7 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
         val count = (if (snow) SNOW_FLAKES else if (drizzle) DRIZZLE_DOTS else RAIN_STREAKS) * (w * h / (REFERENCE * REFERENCE)).coerceIn(0.4f, 4f)
         fillPaint.color = Color.argb(if (snow) 150 else 80, 255, 255, 255)
         fillPaint.style = Paint.Style.STROKE
-        fillPaint.strokeWidth = if (snow) 0f else 2f
+        fillPaint.strokeWidth = if (snow) 0f else RAIN_WIDTH
         fillPaint.strokeCap = Paint.Cap.ROUND
         var seed = 12345L
         for (i in 0 until count.toInt()) {
@@ -323,7 +323,7 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
             val y = (seed % 10_000) / 10_000f * h
             if (snow || drizzle) {
                 fillPaint.style = Paint.Style.FILL
-                canvas.drawCircle(x, y, if (snow) 2.5f + (i % 3) else DRIZZLE_RADIUS + 0.4f * (i % 2), fillPaint)
+                canvas.drawCircle(x, y, if (snow) SNOW_RADIUS + SNOW_STEP * (i % 3) else DRIZZLE_RADIUS + DRIZZLE_STEP * (i % 2), fillPaint)
             } else {
                 canvas.drawLine(x, y, x - RAIN_SLANT, y + RAIN_LENGTH, fillPaint)
             }
@@ -368,11 +368,16 @@ internal class WidgetSky(private val context: Context, private val screen: Boole
         const val MOON_GLOW_ALPHA = 0.28
         const val RAIN_STREAKS = 70
         const val DRIZZLE_DOTS = 110
-        const val DRIZZLE_RADIUS = 1.3f
+        const val DRIZZLE_RADIUS = 0.45f
+        const val DRIZZLE_STEP = 0.13f
+        const val SNOW_RADIUS = 0.8f
+        const val SNOW_STEP = 0.33f
+        const val RAIN_WIDTH = 0.7f
         const val SNOW_FLAKES = 60
-        const val RAIN_LENGTH = 26f
-        const val RAIN_SLANT = 8f
-        const val REFERENCE = 444f
+        const val RAIN_LENGTH = 8.5f
+        const val RAIN_SLANT = 2.6f
+        /** Сторона окна (dp), для которой задано число капель; крупнее окно, больше капель. */
+        const val REFERENCE = 145f
     }
 }
 
