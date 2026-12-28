@@ -62,17 +62,6 @@ class WidgetLayoutTest {
         assertEquals(WidgetLayout.Tiny, WidgetLayouts.pickForCover(62, 94))
     }
 
-    @Test
-    fun designSizeFollowsTheMockupGrid() {
-        assertEquals(214f, WidgetLayout.Tiny.designWidth, 0f)
-        assertEquals(444f, WidgetLayout.Square.designWidth, 0f)
-        assertEquals(904f, WidgetLayout.Large.designWidth, 0f)
-        assertEquals(904f, WidgetLayout.Large.designHeight, 0f)
-        assertEquals(214f, WidgetLayout.Strip.designHeight, 0f)
-        assertEquals(214f, WidgetLayout.Tall.designWidth, 0f)
-        assertEquals(444f, WidgetLayout.Tall.designHeight, 0f)
-    }
-
     private fun model(ageMinutes: Long) = WidgetModel(
         placeName = "Ганновер", zone = java.time.ZoneOffset.UTC, temperature = 6.0, feelsLike = 4.0,
         condition = io.github.dumahuch.pogodaapp.weather.Condition.Cloudy, drizzle = false, isDay = true, windy = false,

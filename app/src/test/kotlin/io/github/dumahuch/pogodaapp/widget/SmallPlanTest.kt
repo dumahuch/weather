@@ -70,7 +70,14 @@ class SmallPlanTest {
         val rows = listOf(SmallPlan.Row(60f, 0), SmallPlan.Row(20f, 3), SmallPlan.Row(20f, 1), SmallPlan.Row(20f, 2))
         val col = SmallPlan.column(rows, 100f, null)
         assertEquals(listOf(0, 2), col.keep)
-        assertEquals(SmallPlan.MIN_GAP, col.gap, 0.001f)
-        assertEquals((100f - 80f - SmallPlan.MIN_GAP) / 2, col.top, 0.001f)
+        val top = (100f - 80f - SmallPlan.MIN_GAP) / 2
+        assertEquals(listOf(top, top + 60f + SmallPlan.MIN_GAP), col.tops)
+    }
+
+    @Test
+    fun columnPinsTheTopAndTheBottomGroups() {
+        val rows = listOf(SmallPlan.Row(30f, 0), SmallPlan.Row(16f, 0), SmallPlan.Row(18f, 0), SmallPlan.Row(16f, 1))
+        val col = SmallPlan.column(rows, 170f, null, split = 2)
+        assertEquals(listOf(0f, 30f + SmallPlan.MIN_GAP, 170f - 34f - SmallPlan.MIN_GAP, 170f - 16f), col.tops)
     }
 }

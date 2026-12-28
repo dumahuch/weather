@@ -354,7 +354,6 @@
     <string name="settings_map_preload_wifi">Nur über WLAN</string>
     <string name="settings_map_morning">Im Hintergrund vorladen</string>
     <string name="settings_map_morning_hint">Nach jedem neuen Vorhersagelauf (alle 3 Stunden) per WLAN, etwa 15 MB, damit sich die Karte schnell öffnet. Stoppt, wenn die Karte länger als einen Tag nicht geöffnet wurde.</string>
-    <string name="settings_icons">Wettersymbole</string>
     <string name="settings_icons_glass">Glas</string>
     <string name="settings_icons_outline">Kontur</string>
 
@@ -500,14 +499,16 @@
     <string name="widget_bg_title">Hintergrund</string>
     <string name="widget_bg_glass">Glas</string>
     <string name="widget_bg_none">Ohne Hintergrund</string>
-    <string name="widget_opacity">Hintergrund-Deckkraft: %1$d %%</string>
+    <string name="widget_opacity">Deckkraft</string>
     <string name="widget_bg_sky">Himmel</string>
-    <string name="widget_shade">Abdunkelung: %1$d %%</string>
+    <string name="widget_shade">Abdunkelung</string>
     <string name="widget_detail_title">Angaben</string>
     <string name="widget_detail_minimum">Minimal</string>
     <string name="widget_detail_normal">Normal</string>
     <string name="widget_detail_full">Ausführlich</string>
-    <string name="widget_icons_none_on_sky">Auf dem Himmel gibt es kein Symbol: Der Himmel zeigt das Wetter.</string>
+    <string name="widget_icon_title">Symbol</string>
+    <string name="widget_icon_glass">Glas</string>
+    <string name="widget_icon_outline">Kontur</string>
     <string name="widget_done">Fertig</string>
     <string name="settings_notify_summary">Wetter für morgen</string>
     <string name="settings_notify_summary_hint">Leise, bis zu 10 Minuten später möglich</string>
