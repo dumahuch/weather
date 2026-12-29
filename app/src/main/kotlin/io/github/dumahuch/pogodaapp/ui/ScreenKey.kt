@@ -1,5 +1,7 @@
 package io.github.dumahuch.pogodaapp.ui
 
+import io.github.dumahuch.pogodaapp.ui.components.AppTab
+
 /**
  * Слой окна: страница вкладки, подробности дня поверх «Прогноза», страница показателя поверх «Главной», страница плитки
  * поверх «Подробно» ([io.github.dumahuch.pogodaapp.ui.pages.DetailPage], номер в [ScreenKey.metric]), места, настройки.
@@ -48,4 +50,14 @@ internal fun transitionKind(from: ScreenKey, to: ScreenKey): TransitionKind = wh
     from.layer != Layer.Tab || to.layer != Layer.Tab -> TransitionKind.Fade
     // Вкладки само окно переключает мгновенно; их движение ведёт [TabMotion] (прежняя вкладка гаснет картинкой поверх новой).
     else -> TransitionKind.None
+}
+
+/**
+ * Уходит ли небо из фокуса (доска 13): на страницах поверх вкладки и на всех вкладках, кроме «Главной», да. На «Карте» неба
+ * не видно, и оно остаётся каким было (`null`). [heading] вкладка, на которую идёт смена.
+ */
+internal fun skyGoesSoft(screen: ScreenKey, heading: AppTab): Boolean? = when {
+    screen.layer != Layer.Tab -> true
+    heading == AppTab.Map -> null
+    else -> heading != AppTab.Home
 }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -78,6 +79,7 @@ import io.github.dumahuch.pogodaapp.ui.places.PlacesUiState
 import io.github.dumahuch.pogodaapp.ui.settings.SettingsScreen
 import io.github.dumahuch.pogodaapp.ui.settings.UpdateActions
 import io.github.dumahuch.pogodaapp.ui.settings.VersionEntry
+import io.github.dumahuch.pogodaapp.ui.sky.LocalSkyFocus
 import io.github.dumahuch.pogodaapp.ui.sky.SkyCover
 import io.github.dumahuch.pogodaapp.ui.sky.SkyPause
 import io.github.dumahuch.pogodaapp.ui.sky.rememberAnimationsEnabled
@@ -332,6 +334,11 @@ fun PogodaApp(
     val scope = rememberCoroutineScope()
     // Куда идёт смена: плашка внизу едет туда сразу по нажатию.
     var tabHeading by remember { mutableStateOf<AppTab?>(null) }
+
+    // Небо резкое только на «Главной» (доска 13); под «Картой» его не видно, и там оно не меняется.
+    val skyFocus = LocalSkyFocus.current
+    val soft = skyGoesSoft(screen, tabHeading ?: tab)
+    SideEffect { if (soft != null) skyFocus?.soft = soft }
 
     fun showTab(target: AppTab) {
         tab = target

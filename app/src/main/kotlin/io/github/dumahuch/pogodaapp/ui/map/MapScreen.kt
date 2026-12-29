@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.fitsRadarCard
 import io.github.dumahuch.pogodaapp.ui.isShortMapWindow
 import androidx.compose.ui.Alignment
@@ -77,7 +78,6 @@ import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Place
 import java.time.Instant
 import java.time.LocalDate
@@ -268,7 +268,7 @@ private fun LayerName(layer: MapLayer, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth()) {
         Text(
             stringResource(layer.label()),
-            style = pogodaText(13f, 600, color = palette.ink),
+            style = TextRole.captionStrong(palette.ink),
             modifier = Modifier
                 .glassButton(CapsuleShape, glass)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -404,13 +404,13 @@ private fun TimePanel(
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 sentenceCase(formatter.format(state.time.atZone(zone)), locale),
-                style = pogodaText(20f, 700, color = palette.ink, tabular = true),
+                style = TextRole.headline(palette.ink).copy(fontFeatureSettings = "tnum"),
                 modifier = Modifier.padding(end = 8.dp),
             )
             if (side != null) {
                 Text(
                     side,
-                    style = pogodaText(11.5f, 500, color = if (status == null && forecast) palette.accent else palette.ink2),
+                    style = TextRole.caption(if (status == null && forecast) palette.accent else palette.ink2),
                     modifier = Modifier
                         .align(Alignment.CenterVertically)
                         .then(if (status != null && onRetry != null) Modifier.clickable(onClick = onRetry) else Modifier),
@@ -471,7 +471,7 @@ private fun SourceLine(modifier: Modifier = Modifier) {
         append(" ")
         withLink(LinkAnnotation.Url(CC_BY_URL, links)) { append("CC BY 4.0") }
     }
-    Text(text, style = pogodaText(11f, 500, color = palette.ink2, lineHeight = 1.45f), modifier = modifier.padding(vertical = 4.dp))
+    Text(text, style = TextRole.caption(palette.ink2), modifier = modifier.padding(vertical = 4.dp))
 }
 
 private const val DWD_URL = "https://www.dwd.de"

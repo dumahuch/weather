@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.ui.HuePair
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.dataEdge
 import io.github.dumahuch.pogodaapp.ui.dataTone
 import io.github.dumahuch.pogodaapp.ui.drawGlowBar
@@ -51,7 +52,6 @@ import io.github.dumahuch.pogodaapp.ui.forecast.axisHourText
 import io.github.dumahuch.pogodaapp.ui.forecast.hourClockText
 import io.github.dumahuch.pogodaapp.ui.hueEdge
 import io.github.dumahuch.pogodaapp.ui.metric.drawWindArrow
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -77,10 +77,10 @@ private fun chartSize(dp: Float): TextUnit {
 }
 
 @Composable
-private fun axisStyle(): TextStyle = pogodaText(11f, 500, color = LocalPogodaPalette.current.ink2).copy(fontSize = chartSize(11f))
+private fun axisStyle(): TextStyle = TextRole.caption(LocalPogodaPalette.current.ink2).copy(fontSize = chartSize(12f))
 
 @Composable
-private fun pointStyle(): TextStyle = pogodaText(12f, 600, color = LocalPogodaPalette.current.ink, tabular = true).copy(fontSize = chartSize(12f))
+private fun pointStyle(): TextStyle = TextRole.captionStrong(LocalPogodaPalette.current.ink).copy(fontSize = chartSize(12f))
 
 /** Подписи часов под графиком: 00:00, 06:00, 12:00, 18:00, 24:00 (с минутами, чтобы не принять за дату). */
 private fun DrawScope.hourAxis(measurer: TextMeasurer, style: TextStyle, y: Float) {

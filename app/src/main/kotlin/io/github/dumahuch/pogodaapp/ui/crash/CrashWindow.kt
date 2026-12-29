@@ -19,9 +19,9 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.crash.CrashKeeper
 import io.github.dumahuch.pogodaapp.crash.DeveloperContact
 import io.github.dumahuch.pogodaapp.crash.PendingCrash
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.PlateButton
 import io.github.dumahuch.pogodaapp.ui.components.PlateWindow
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
@@ -64,16 +64,16 @@ internal fun CrashWindow(crash: PendingCrash, onMail: (() -> Unit)?, onShare: ()
         onClose = onClose,
         buttons = listOfNotNull(PlateButton(later, onClose), PlateButton(share, onShare), onMail?.let { PlateButton(mail, it) }),
     ) { plate ->
-        Text(stringResource(R.string.crash_text, at), style = pogodaText(15f, 400, color = plate.ink, lineHeight = 1.4f))
-        Text(stringResource(R.string.crash_privacy), style = pogodaText(13f, 400, color = plate.ink2, lineHeight = 1.4f))
+        Text(stringResource(R.string.crash_text, at), style = TextRole.body(plate.ink))
+        Text(stringResource(R.string.crash_privacy), style = TextRole.caption(plate.ink2))
         Text(
             stringResource(if (open) R.string.crash_hide_report else R.string.crash_show_report),
-            style = pogodaText(13f, 600, color = plate.accent),
+            style = TextRole.captionStrong(plate.accent),
             modifier = Modifier.clickable(role = Role.Button) { open = !open },
         )
         if (open) {
             SelectionContainer {
-                Text(crash.report, style = pogodaText(11f, 400, color = plate.ink2, lineHeight = 1.4f).copy(fontFamily = FontFamily.Monospace))
+                Text(crash.report, style = TextRole.caption(plate.ink2).copy(fontFamily = FontFamily.Monospace))
             }
         }
     }

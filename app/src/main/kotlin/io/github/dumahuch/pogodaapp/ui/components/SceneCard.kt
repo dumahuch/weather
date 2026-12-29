@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 
 /*
  * Карточки ошибок со сценкой (макет «Единый вид», доски 17 и 18, приняты Димой 27.12.2026): сверху или слева нарисованная
@@ -106,8 +106,8 @@ fun SceneCard(
                 modifier = (if (shrinkPicture) Modifier.weight(1f, fill = false) else Modifier).fillMaxWidth().height(PictureHeight),
             )
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, style = pogodaText(18f, 600, color = CardInk, lineHeight = 1.25f), modifier = Modifier.semantics { heading() })
-                Text(text, style = pogodaText(14f, 500, color = CardInk2, lineHeight = 1.45f))
+                Text(title, style = TextRole.headline(CardInk), modifier = Modifier.semantics { heading() })
+                Text(text, style = TextRole.body(CardInk2))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SceneButton(primary, CardInk, Color.White)
                     if (secondary != null) SceneButton(secondary, QuietButton, CardInk)
@@ -146,8 +146,8 @@ fun SideSceneCard(scene: Scene, title: String, text: String, action: SceneAction
                     .padding(horizontal = 14.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(title, style = pogodaText(16f, 600, color = CardInk, lineHeight = 1.25f), modifier = Modifier.semantics { heading() })
-                Text(text, style = pogodaText(13f, 500, color = CardInk, lineHeight = 1.4f))
+                Text(title, style = TextRole.value(CardInk), modifier = Modifier.semantics { heading() })
+                Text(text, style = TextRole.body(CardInk))
                 SceneButton(action, CardInk, Color.White, SideButtonHeight)
             }
         }
@@ -171,7 +171,7 @@ private fun SceneButton(action: SceneAction, fill: Color, ink: Color, height: Dp
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(action.label, style = pogodaText(14f, 600, color = ink))
+            Text(action.label, style = TextRole.strong(ink))
         }
     }
 }

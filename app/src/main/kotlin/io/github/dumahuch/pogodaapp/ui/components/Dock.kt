@@ -36,8 +36,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.rememberAnimationsEnabled
 
 /** Вкладки приложения в порядке нижней панели. */
@@ -67,7 +67,7 @@ fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modi
     val glass = LocalGlass.current
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val style = pogodaText(14f, 600)
+    val style = TextRole.strong()
     val labelText = stringResource(selected.label)
     BoxWithConstraints(modifier) {
         val labelWidth = with(density) { measurer.measure(labelText, style, softWrap = false, maxLines = 1).size.width.toDp() }
@@ -118,7 +118,7 @@ private fun DockButton(tab: AppTab, selected: Boolean, showLabel: Boolean, onCli
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(8.dp))
-                Text(label, style = pogodaText(14f, 600), maxLines = 1, softWrap = false)
+                Text(label, style = TextRole.strong(), maxLines = 1, softWrap = false)
             }
         }
     }

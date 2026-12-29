@@ -45,3 +45,6 @@ internal object TextRole {
     /** Знаки, которые есть в файле шрифта цифр. */
     private const val DIGIT_SIGNS = "%+,-.°− "
 }
+
+/** Роль крупнее или мельче вместе с окном («Главная» на широком окне): размер и межстрочный в одной доле. */
+internal fun TextStyle.scaled(factor: Float): TextStyle = copy(fontSize = fontSize * factor, lineHeight = lineHeight * factor)

@@ -152,45 +152,14 @@ fun ForecastScreen(
 internal fun upcomingDays(forecast: Forecast, today: LocalDate): List<DayForecast> =
     forecast.days.dropWhile { it.date.isBefore(today) }
 
-/** Крупный заголовок страницы и справа от него дата; при крупном шрифте дата под заголовком (им вдвоём тесно). */
+/** Крупный заголовок страницы и под ним дата (доска 13): длинным заголовкам она не мешает. */
 @Composable
 internal fun PageTitle(title: String, date: String?, modifier: Modifier = Modifier) {
-    val palette = LocalPogodaPalette.current
-    val titleStyle = TextRole.Screen
-    val dateStyle = TextRole.body(palette.ink2)
-    val measurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Дата рядом с заголовком, только если между ними остаётся просвет («Sonne & Mond» и дата на окне 360 dp стояли
-        // вплотную, 24.12.2026); иначе и при крупном шрифте она под заголовком.
-        val room = with(LocalDensity.current) { (maxWidth - TitleDateGap).roundToPx() }
-        val below = largeFont() ||
-            (date != null && measurer.measure(title, titleStyle).size.width + measurer.measure(date, dateStyle).size.width > room)
-        if (below) {
-            Column(Modifier.fillMaxWidth().heightIn(min = 40.dp)) {
-                Text(title, style = titleStyle, modifier = Modifier.semantics { heading() })
-                if (date != null) Text(date, style = dateStyle)
-            }
-        } else {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Text(title, style = titleStyle, modifier = Modifier.semantics { heading() })
-                if (date != null) {
-                    Text(
-                        date,
-                        style = dateStyle,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                }
-            }
-        }
+    Column(modifier.fillMaxWidth().heightIn(min = 40.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = TextRole.Screen, modifier = Modifier.semantics { heading() })
+        if (date != null) Text(date, style = TextRole.body(LocalPogodaPalette.current.ink2))
     }
 }
-
-/** Наименьший просвет между заголовком страницы и датой в одной строке. */
-private val TitleDateGap = 12.dp
 
 /** Есть ли вторая неделя: дней больше семи. Иначе переключателя нет, а по нажатию на неё была бы пустая карточка. */
 internal fun hasNextWeek(daysCount: Int): Boolean = daysCount > WEEK_DAYS

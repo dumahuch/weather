@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.ui
 
+import io.github.dumahuch.pogodaapp.ui.components.AppTab
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -59,5 +60,18 @@ class ScreenKeyTest {
     fun sameWindowAndOddPairs() {
         assertEquals(TransitionKind.None, transitionKind(home, home))
         assertEquals(TransitionKind.Fade, transitionKind(places, settings))
+    }
+
+    @Test
+    fun skyIsSharpOnlyOnHomeAndStaysAsItWasUnderTheMap() {
+        assertEquals(false, skyGoesSoft(home, AppTab.Home))
+        assertEquals(true, skyGoesSoft(details, AppTab.Details))
+        assertEquals(true, skyGoesSoft(forecast, AppTab.Forecast))
+        // Страницы поверх «Главной»: места, настройки, страница дня.
+        assertEquals(true, skyGoesSoft(places, AppTab.Home))
+        assertEquals(true, skyGoesSoft(settings, AppTab.Home))
+        assertEquals(true, skyGoesSoft(day, AppTab.Forecast))
+        // «Карта» неба не показывает: возврат с неё на «Прогноз» не должен начинаться с резкого неба.
+        assertEquals(null, skyGoesSoft(map, AppTab.Map))
     }
 }

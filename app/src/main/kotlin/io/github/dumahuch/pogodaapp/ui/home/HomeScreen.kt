@@ -46,6 +46,7 @@ import io.github.dumahuch.pogodaapp.ui.ExtremeTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.QuietInk
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
@@ -61,7 +62,7 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
 import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
-import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.scaled
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourSnow
@@ -300,7 +301,7 @@ private fun TopRow(
                     LineIconView(icon, 18.dp, palette.ink)
                     Text(
                         name,
-                        style = pogodaText(15f, 600),
+                        style = TextRole.strong(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -325,7 +326,7 @@ private fun TopRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         LineIconView(LineIcons.Pin, 18.dp, palette.ink)
-                        Text(stringResource(R.string.places_pin), style = pogodaText(15f, 600), maxLines = 1)
+                        Text(stringResource(R.string.places_pin), style = TextRole.strong(), maxLines = 1)
                     }
                 }
             }
@@ -372,7 +373,7 @@ private fun ExtremeValue(icon: LineIcon, text: String, palette: PogodaPalette, w
     val number = QuietInk.text(ExtremeTints.text(palette.ink, palette.smoke, warm, palette.infoBackdrop), palette.infoBackdrop)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         LineIconView(icon, 16.dp * textScale, arrow, strokeWidth = 2f)
-        Text(text, style = pogodaText(17f * textScale, 600, color = number, tabular = true), maxLines = 1)
+        Text(text, style = TextRole.value(number).scaled(textScale), maxLines = 1)
     }
 }
 

@@ -33,9 +33,10 @@ import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.QuietInk
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
-import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.scaled
 import io.github.dumahuch.pogodaapp.weather.Condition
 import kotlin.math.roundToInt
 
@@ -93,11 +94,11 @@ internal fun DayBlock(
         ) {
             Box(Modifier.weight(HERO_COLUMN_SHARE)) { hero(Modifier) }
             Column(Modifier.weight(1f - HERO_COLUMN_SHARE).then(sideModifier).padding(start = 8.dp)) {
-                Text(face.title, style = pogodaText(if (expanded) 38f else 28f, 600))
+                Text(face.title, style = TextRole.headline().scaled(if (expanded) WIDE_TITLE else WIDE_TITLE_LOW))
                 HighLowRow(face.max, face.min, Modifier.padding(top = 6.dp), textScale = if (expanded) 1.5f else 1.25f)
                 Text(
                     text = face.note,
-                    style = pogodaText(if (expanded) 17f else 15f, 400, color = noteColor, lineHeight = 1.4f),
+                    style = TextRole.body(noteColor).scaled(if (expanded) WIDE_NOTE else 1f),
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 CaptionRow(face.captions, Modifier.padding(top = 8.dp), onOpen = onOpenMetric)
@@ -113,14 +114,14 @@ internal fun DayBlock(
         ) {
             Text(
                 face.title,
-                style = pogodaText(21f, 600),
+                style = TextRole.headline(),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 10.dp),
             )
             HighLowRow(face.max, face.min, Modifier.padding(top = 6.dp))
             Text(
                 text = face.note,
-                style = pogodaText(13f, 400, color = noteColor, lineHeight = 1.4f),
+                style = TextRole.body(noteColor),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp),
             )
@@ -283,3 +284,8 @@ internal fun comparisonText(comparison: DayComparison): String {
 /** Солнечные часы, между которыми на экране проверки считается день (для значка у температуры). */
 private const val DAY_FROM_HOUR = 6.0
 private const val DAY_TO_HOUR = 18.0
+
+/** Широкое окно: название и фраза крупнее в стольких долях своей роли (раскрытое и низкое). */
+private const val WIDE_TITLE = 2f
+private const val WIDE_TITLE_LOW = 1.5f
+private const val WIDE_NOTE = 1.2f

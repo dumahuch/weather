@@ -37,7 +37,6 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.selection.selectableGroup
@@ -70,8 +69,8 @@ internal fun ActionOption(title: String, hint: String, enabled: Boolean, onClick
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        FitText(title, pogodaText(16f, if (accent) 600 else 500, color = dimmed(titleColor, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
-        if (hint.isNotEmpty()) FitText(hint, pogodaText(13f, 400, color = dimmed(palette.ink2, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
+        FitText(title, TextRole.strong(dimmed(titleColor, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
+        if (hint.isNotEmpty()) FitText(hint, TextRole.caption(dimmed(palette.ink2, enabled)), minScale = FIT_MIN_SCALE_SETTINGS)
     }
 }
 
@@ -82,8 +81,8 @@ internal fun SourceLine(title: String, text: String) {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(title, style = pogodaText(16f, 500))
-        Text(text, style = pogodaText(13f, 400, color = LocalPogodaPalette.current.ink2))
+        Text(title, style = TextRole.strong())
+        Text(text, style = TextRole.caption(LocalPogodaPalette.current.ink2))
     }
 }
 

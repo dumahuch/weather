@@ -35,9 +35,9 @@ import io.github.dumahuch.pogodaapp.map.TemperatureField
 import io.github.dumahuch.pogodaapp.map.WindField
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.glassButton
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -124,7 +124,7 @@ private fun ScaleLegend(
                 for ((label, position) in marks) {
                     Text(
                         label,
-                        style = pogodaText(11f, 500, color = palette.ink, tabular = true),
+                        style = TextRole.caption(palette.ink),
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.offset(y = barHeight * (1f - position) - 7.dp * fontScale),
@@ -132,7 +132,7 @@ private fun ScaleLegend(
                 }
             }
         }
-        Text(unit, style = pogodaText(11f, 500, color = palette.ink2))
+        Text(unit, style = TextRole.caption(palette.ink2))
     }
 }
 
@@ -153,7 +153,7 @@ private fun LyingLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
             Box(Modifier.fillMaxWidth().height(8.dp).background(Brush.horizontalGradient(colors.asReversed()), RoundedCornerShape(4.dp)))
             // Каждая подпись серединой у своего значения, крайние прижаты внутрь полосы. Если соседние сходятся
             // (узкое окно и крупный шрифт), остаются подписи через одну.
-            val style = pogodaText(11f, 500, color = palette.ink, tabular = true)
+            val style = TextRole.caption(palette.ink)
             val measurer = rememberTextMeasurer()
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val width = constraints.maxWidth
@@ -169,7 +169,7 @@ private fun LyingLegend(colors: List<Color>, marks: List<Pair<String, Float>>, u
                 }
             }
         }
-        Text(unit, style = pogodaText(11f, 500, color = palette.ink2))
+        Text(unit, style = TextRole.caption(palette.ink2))
     }
 }
 

@@ -32,7 +32,7 @@ import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
-import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.TextRole
 
 /** Высота окна: доля высоты экрана; остальное прокрутка внутри окна. */
 private const val WINDOW_HEIGHT_SHARE = 0.85f
@@ -68,7 +68,7 @@ internal fun PlateWindow(
                 .border(1.dp, plate.glassLine, shape)
                 .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 8.dp),
         ) {
-            Text(title, style = pogodaText(20f, 600, color = plate.ink), modifier = Modifier.semantics { heading() })
+            Text(title, style = TextRole.headline(plate.ink), modifier = Modifier.semantics { heading() })
             Column(
                 Modifier
                     .weight(1f, fill = false)
@@ -89,7 +89,7 @@ internal fun PlateWindow(
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(button.label, style = pogodaText(15f, 600, color = plate.accent))
+                        Text(button.label, style = TextRole.strong(plate.accent))
                     }
                 }
             }

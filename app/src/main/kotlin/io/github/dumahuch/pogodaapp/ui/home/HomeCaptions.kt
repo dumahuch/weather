@@ -53,12 +53,12 @@ import io.github.dumahuch.pogodaapp.ui.CaptionTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.QuietInk
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.ICON_FILL_ALPHA
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.largeFont
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.Condition
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -232,7 +232,7 @@ private fun sharedStacked(own: Boolean): Boolean {
 /** Сколько места (px) нужно показателю со значком слева: отступы, значок, промежуток и текст (у слов самое длинное слово). */
 @Composable
 private fun captionSideWidth(item: Caption, measurer: TextMeasurer, color: Color, padding: Dp): Int {
-    val style = captionStyle(item, color, large = false)
+    val style = captionStyle(item, color)
     val textPx = if (item.wide) {
         item.text.split(' ').maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
     } else {
@@ -347,7 +347,7 @@ private fun CaptionIcon(item: Caption) {
 private fun CaptionText(item: Caption, color: Color, large: Boolean, onLayout: (TextLayoutResult) -> Unit = {}) {
     Text(
         item.text,
-        style = captionStyle(item, color, large),
+        style = captionStyle(item, color),
         textAlign = TextAlign.Center,
         maxLines = if (item.wide) 3 else if (large) 2 else 1,
         onTextLayout = onLayout,
@@ -355,10 +355,10 @@ private fun CaptionText(item: Caption, color: Color, large: Boolean, onLayout: (
 }
 
 /** Стиль цифры или слов показателя. */
-private fun captionStyle(item: Caption, color: Color, large: Boolean) = if (item.wide) {
-    pogodaText(14f, 400, color = color, lineHeight = 1.2f)
+private fun captionStyle(item: Caption, color: Color) = if (item.wide) {
+    TextRole.body(color)
 } else {
-    pogodaText(17f, 400, color = color, tabular = true, lineHeight = if (large) 1.15f else 1.25f)
+    TextRole.value(color)
 }
 
 /** Отступ показателя слева и справа, когда значок стоит рядом с цифрой. */

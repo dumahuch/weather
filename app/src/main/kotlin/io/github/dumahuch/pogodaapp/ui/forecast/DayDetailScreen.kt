@@ -29,6 +29,7 @@ import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.components.bottomContentPadding
@@ -41,7 +42,6 @@ import io.github.dumahuch.pogodaapp.ui.home.HourlyStrip
 import io.github.dumahuch.pogodaapp.ui.home.SmallWeatherGlyph
 import io.github.dumahuch.pogodaapp.ui.home.conditionName
 import io.github.dumahuch.pogodaapp.ui.pages.SourceNote
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import java.time.LocalDate
 
@@ -100,14 +100,14 @@ fun DayDetailScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     SmallWeatherGlyph(day.condition, isDay = true, wet = isStormWet(day.precipitationMm), size = 64.dp, drizzle = day.isDrizzle)
                     Column {
-                        Text(conditionName(day.condition), style = pogodaText(21f, 600, lineHeight = 1.2f))
+                        Text(conditionName(day.condition), style = TextRole.headline())
                         // Максимум и минимум как на «Главной»: стрелки с оттенком, без слов (решение Димы 26.11.2026).
                         HighLowRow(day.max, day.min, Modifier.padding(top = 4.dp))
                     }
                 }
                 Text(
                     dayPhrase(state.forecast, day),
-                    style = pogodaText(15f, 500, lineHeight = 1.4f),
+                    style = TextRole.body(),
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }

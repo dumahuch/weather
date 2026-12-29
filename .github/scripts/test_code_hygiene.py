@@ -54,6 +54,11 @@ class HygieneTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("строк", out)
 
+    def test_text_size_outside_roles_fails(self):
+        code, out = self.check(code="fun a() = pogodaText(15f, 600)\nval s = a()\n")
+        self.assertEqual(code, 1)
+        self.assertIn("вне десяти ролей", out)
+
 
 if __name__ == "__main__":
     unittest.main()

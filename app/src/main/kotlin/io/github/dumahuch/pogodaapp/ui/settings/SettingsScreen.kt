@@ -62,7 +62,6 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.update.UpdateStatus
 import io.github.dumahuch.pogodaapp.update.UpdateUi
@@ -232,7 +231,7 @@ fun SettingsScreen(
             if (notificationsBlocked) {
                 Text(
                     stringResource(R.string.settings_notify_blocked),
-                    style = pogodaText(14f, 500, lineHeight = 1.35f),
+                    style = TextRole.body(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRing(RoundedCornerShape(Radius.Medium))
@@ -335,7 +334,7 @@ fun SettingsScreen(
             noticeError?.let {
                 Text(
                     stringResource(R.string.settings_notify_error, it),
-                    style = pogodaText(12f, 400, color = LocalPogodaPalette.current.ink2),
+                    style = TextRole.caption(LocalPogodaPalette.current.ink2),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -449,9 +448,9 @@ private fun SectionCard(
                     horizontalArrangement = Arrangement.spacedBy(if (largeFont()) 6.dp else 12.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        FitText(title, pogodaText(17f, 600), minScale = FIT_MIN_SCALE_SETTINGS)
+                        FitText(title, TextRole.value(), minScale = FIT_MIN_SCALE_SETTINGS)
                         // Две строки и при обычном шрифте (при крупном три): в узком окне длинная строка иначе молча обрезалась.
-                        FitText(summary, pogodaText(13f, 400, color = palette.ink2), maxLines = if (largeFont()) 3 else 2, minScale = FIT_MIN_SCALE_SETTINGS)
+                        FitText(summary, TextRole.caption(palette.ink2), maxLines = if (largeFont()) 3 else 2, minScale = FIT_MIN_SCALE_SETTINGS)
                     }
                     LineIconView(LineIcons.ChevronDown, 22.dp, palette.ink2, Modifier.rotate(angle))
                 }

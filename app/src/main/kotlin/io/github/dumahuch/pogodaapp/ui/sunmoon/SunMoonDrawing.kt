@@ -233,7 +233,7 @@ internal fun LightStrip(phases: List<LightPhase>, nowFraction: Float?, nowLabel:
             Size(w, stripHeight),
             CornerRadius(radius),
         )
-        val textStyle = labelStyle.copy(fontSize = 11.dp.toSp())
+        val textStyle = labelStyle.copy(fontSize = 12.dp.toSp())
         listOf(0, 6, 12, 18, 24).forEach { hour ->
             val text = measurer.measure(hour.mod(24).toString().padStart(2, '0'), textStyle)
             val x = (w * hour / 24f - text.size.width / 2f).coerceIn(0f, w - text.size.width)

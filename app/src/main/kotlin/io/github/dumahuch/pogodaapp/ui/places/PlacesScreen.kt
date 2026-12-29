@@ -60,6 +60,7 @@ import io.github.dumahuch.pogodaapp.places.placeRegionLine
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.Scene
 import io.github.dumahuch.pogodaapp.ui.components.SceneAction
 import io.github.dumahuch.pogodaapp.ui.components.SideSceneCard
@@ -76,7 +77,6 @@ import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import kotlinx.coroutines.flow.drop
 
 /** Всё, что показывает экран мест. Собирается из состояния модели главного экрана. */
@@ -194,7 +194,7 @@ private fun ListPage(
             } else {
                 stringResource(R.string.places_count, ui.pinned.size, PlacesLogic.MAX_PINNED)
             },
-            style = pogodaText(13f, 500, color = if (full) palette.warning else palette.ink2, lineHeight = 1.4f),
+            style = TextRole.caption(if (full) palette.warning else palette.ink2),
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         WideButton(
@@ -240,12 +240,7 @@ private fun SearchPage(
                         PlacesMessage.LocateFailed -> R.string.places_locate_failed
                     },
                 ),
-                style = pogodaText(
-                    13f,
-                    500,
-                    color = if (message == PlacesMessage.Locating) palette.ink2 else palette.warning,
-                    lineHeight = 1.4f,
-                ),
+                style = TextRole.caption(if (message == PlacesMessage.Locating) palette.ink2 else palette.warning),
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
@@ -271,7 +266,7 @@ private fun SearchPage(
         }
         Text(
             stringResource(R.string.places_geonames),
-            style = pogodaText(11.5f, 500, color = palette.ink2),
+            style = TextRole.caption(palette.ink2),
             modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
@@ -320,7 +315,7 @@ private fun ResultsCard(
 private fun InfoLine(text: String) {
     Text(
         text,
-        style = pogodaText(14f, 500, color = LocalPogodaPalette.current.ink, lineHeight = 1.45f),
+        style = TextRole.body(LocalPogodaPalette.current.ink),
         modifier = Modifier.padding(horizontal = 4.dp),
     )
 }
@@ -339,11 +334,11 @@ private fun SuggestionRow(item: PlaceSuggestion, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(item.name, style = pogodaText(16f, 600, lineHeight = 1.3f))
+        Text(item.name, style = TextRole.value())
         if (region.isNotEmpty()) {
             Text(
                 region,
-                style = pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f),
+                style = TextRole.caption(palette.ink2),
             )
         }
     }
@@ -387,9 +382,9 @@ private fun PlaceRow(
             LineIconView(icon, 22.dp, if (selected) palette.accent else palette.ink2)
             Column(Modifier.weight(1f)) {
                 // «Villingen-Schwenningen», «Ленинградская»: длинное слово чуть сжимается, а не рвётся.
-                FitText(title.breakableAtHyphens(), pogodaText(16f, 600, lineHeight = 1.3f), minScale = PLACE_MIN_SCALE)
+                FitText(title.breakableAtHyphens(), TextRole.value(), minScale = PLACE_MIN_SCALE)
                 if (subtitle != null) {
-                    FitText(subtitle.breakableAtHyphens(), pogodaText(13f, 500, color = palette.ink2, lineHeight = 1.35f))
+                    FitText(subtitle.breakableAtHyphens(), TextRole.caption(palette.ink2))
                 }
             }
             if (selected) LineIconView(LineIcons.Check, 20.dp, palette.accent)
@@ -438,7 +433,7 @@ private fun WideButton(icon: LineIcon, label: String, onClick: () -> Unit) = OnG
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         LineIconView(icon, 20.dp, palette.ink)
-        Text(label, style = pogodaText(15f, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = TextRole.strong(), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -479,7 +474,7 @@ private fun SearchField(
             BasicTextField(
                 state = state,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = pogodaText(15f, 600, color = palette.ink),
+                textStyle = TextRole.strong(palette.ink),
                 cursorBrush = SolidColor(palette.accent),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
@@ -491,7 +486,7 @@ private fun SearchField(
                         if (text.isEmpty()) {
                             Text(
                                 stringResource(R.string.places_search_hint),
-                                style = pogodaText(15f, 500, color = palette.ink2),
+                                style = TextRole.body(palette.ink2),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

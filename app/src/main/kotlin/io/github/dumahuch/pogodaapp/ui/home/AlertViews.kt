@@ -44,6 +44,7 @@ import io.github.dumahuch.pogodaapp.forecast.continuationCase
 import io.github.dumahuch.pogodaapp.ui.AlertHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.Glass
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
@@ -58,7 +59,6 @@ import io.github.dumahuch.pogodaapp.ui.components.hazeCardBlur
 import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
 import io.github.dumahuch.pogodaapp.ui.largeFont
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.AlertKind
 import io.github.dumahuch.pogodaapp.weather.AlertLevel
 import io.github.dumahuch.pogodaapp.weather.AlertWhen
@@ -215,19 +215,19 @@ internal fun AlertCard(
                 fillAlpha = ICON_PLATE_FILL,
                 glow = true,
             )
-            val timeStyle = pogodaText(13f, 600, color = palette.ink, tabular = true)
+            val timeStyle = TextRole.captionStrong(palette.ink)
             if (large) {
                 // Крупный шрифт: заголовок и уровень переносятся, время отдельной строкой под ними (макет 11.12.2026).
                 Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-                    Text(title, style = pogodaText(15f, 600, color = palette.ink, lineHeight = 1.25f))
-                    Text(level, style = pogodaText(12f, 500, color = palette.ink, lineHeight = 1.3f))
+                    Text(title, style = TextRole.strong(palette.ink))
+                    Text(level, style = TextRole.caption(palette.ink))
                     if (time.isNotEmpty()) Text(time, style = timeStyle)
                 }
             } else {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = pogodaText(15f, 600, color = palette.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = TextRole.strong(palette.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // «Уровень 4, экстремальная непогода» рядом с длинным временем переносится, а не обрезается.
-                    FitText(level, pogodaText(12f, 500, color = palette.ink))
+                    FitText(level, TextRole.caption(palette.ink))
                 }
                 // Время по центру плашки, на одной линии со значком, а не на строке заголовка (Дима 25.11.2026).
                 if (time.isNotEmpty()) Text(time, style = timeStyle, maxLines = 1)
@@ -269,7 +269,7 @@ internal fun AlertMoreRow(text: String, onClick: () -> Unit, modifier: Modifier 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text, style = pogodaText(13f, 600, color = palette.ink), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = TextRole.strong(palette.ink), maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
