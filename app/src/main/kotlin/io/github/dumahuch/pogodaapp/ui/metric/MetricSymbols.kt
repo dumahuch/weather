@@ -319,7 +319,6 @@ internal fun Windmill(speedKmh: Int?, size: Dp, modifier: Modifier = Modifier) {
     )
     val tower = palette.ink.copy(alpha = 0.38f)
     val hubColor = palette.ink
-    val hue = palette.hue(DataHue.Wind)
     Box(modifier.size(size).semantics { contentDescription = speedKmh?.toString() ?: "" }) {
         Canvas(Modifier.matchParentSize()) {
             val k = this.size.minDimension / 100f
@@ -347,12 +346,8 @@ internal fun Windmill(speedKmh: Int?, size: Dp, modifier: Modifier = Modifier) {
                 cubicTo(53f * k, 14f * k, 54f * k, 30f * k, hub.x, hub.y)
                 close()
             }
-            val paint = Brush.linearGradient(listOf(hue.from, hue.to), start = hub, end = Offset(hub.x, 4f * k))
             for (i in 0 until 3) {
-                rotate(i * 120f + 20f, hub) {
-                    drawPath(blade, paint)
-                    drawPath(blade, hue.to, style = Stroke(0.8f * k))
-                }
+                rotate(i * 120f + 20f, hub) { drawPath(blade, hubColor) }
             }
             drawCircle(hubColor, 4.5f * k, hub)
         }
