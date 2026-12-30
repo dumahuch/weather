@@ -7,7 +7,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ObserverModifierNode
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.relocation.bringIntoView
 import io.github.dumahuch.pogodaapp.tour.TourTarget
@@ -46,14 +48,24 @@ private data class TourAnchorElement(val target: TourTarget) : ModifierNodeEleme
     }
 }
 
-internal class TourAnchorNode(var target: TourTarget) : Modifier.Node(), LayoutAwareModifierNode, CompositionLocalConsumerModifierNode {
+internal class TourAnchorNode(var target: TourTarget) :
+    Modifier.Node(),
+    LayoutAwareModifierNode,
+    CompositionLocalConsumerModifierNode,
+    ObserverModifierNode {
     private var coordinates: LayoutCoordinates? = null
     private var anchors: TourAnchors? = null
 
     val placed: LayoutCoordinates? get() = coordinates?.takeIf { isAttached && it.isAttached }
 
-    override fun onAttach() {
-        anchors = currentValueOf(LocalTourAnchors)?.also { it.add(this) }
+    override fun onAttach() = onObservedReadsChanged()
+
+    override fun onObservedReadsChanged() = observeReads {
+        val now = currentValueOf(LocalTourAnchors)
+        if (now === anchors) return@observeReads
+        anchors?.remove(this)
+        now?.add(this)
+        anchors = now
     }
 
     override fun onDetach() {
