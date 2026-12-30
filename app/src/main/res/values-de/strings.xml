@@ -373,7 +373,7 @@
     <string name="settings_section_view">Darstellung</string>
     <string name="settings_section_about">Über die App</string>
     <string name="about_version_title">Version</string>
-    <string name="settings_about_summary">Datenquellen und Lizenzen</string>
+    <string name="settings_about_summary">Rundgang, Neues, Quellen</string>
     <string name="about_forecast_title">Vorhersage und Luftqualität</string>
     <string name="about_forecast_text">Open-Meteo.com, Lizenz CC BY 4.0. Luftqualität aus dem CAMS-Modell.</string>
     <string name="about_dwd_title">Warnungen, Pollen, Radar, Stationen</string>
@@ -824,4 +824,53 @@
         <item quantity="one">%1$s und %2$d weitere Art</item>
         <item quantity="other">%1$s und %2$d weitere Arten</item>
     </plurals>
+
+    <!-- Rundgang und Neues: wie ein Freund es erzählt -->
+    <string name="tour_offer_title">Soll ich dir kurz alles zeigen?</string>
+    <string name="tour_offer_text">Dauert eine Minute, direkt an deinem Wetter. Falls du es dir anders überlegst: In den „Einstellungen“ findest du es immer.</string>
+    <string name="tour_offer_yes">Na los</string>
+    <string name="tour_offer_no">Schaff ich allein</string>
+    <string name="tour_next">Weiter</string>
+    <string name="tour_back">Zurück</string>
+    <string name="tour_done">Fertig</string>
+    <string name="tour_close">Rundgang schließen</string>
+    <string name="tour_progress">Tipp %1$d von %2$d</string>
+    <string name="tour_chapter_desktop">Startbildschirm</string>
+    <string name="tour_place_title">Wetter gibt’s nicht nur bei dir</string>
+    <string name="tour_place_text">Tipp auf den Namen und such dir eine Stadt: deine, die von Mama oder die vom Urlaub. Fünf kannst du anheften, dann musst du nicht jedes Mal suchen.</string>
+    <string name="tour_captions_title">Die Zahlen kann man antippen</string>
+    <string name="tour_captions_text">Die stehen da nicht nur zur Zierde. Tipp auf Luftfeuchte, Wind oder Niederschlag und du siehst alles der Reihe nach, eine Woche im Voraus.</string>
+    <string name="tour_hour_title">Schau in jede Stunde rein</string>
+    <string name="tour_hour_text">Tipp drauf, und sie verrät dir, wie es sich anfühlt, wie stark die Böen sind und was der Luftdruck macht. Mehr Stunden gibt’s beim Wischen zur Seite.</string>
+    <string name="tour_rain_title">Das ist kein Aquarium</string>
+    <string name="tour_rain_text">Das ist Regen. Je höher das Wasser, desto mehr kommt runter. Oben steht, wann es losgeht, die Wäsche kriegst du also noch rein.</string>
+    <string name="tour_tomorrow_title">Und morgen?</string>
+    <string name="tour_tomorrow_text">Wisch das Wetter nach links, schon ist es da. Nach rechts geht’s zurück zu heute.</string>
+    <string name="tour_tile_title">Hinter der Kachel steckt eine ganze Seite</string>
+    <string name="tour_tile_text">Tipp auf irgendeine: Da gibt’s den Verlauf nach Stunden, die Woche und in normalen Worten, was die Zahlen bedeuten.</string>
+    <string name="tour_days_title">Tage kann man auch antippen</string>
+    <string name="tour_days_text">Tipp auf Samstag und entscheide, ob gegrillt wird. Du willst noch weiter schauen? Oben gibt’s die zweite Woche.</string>
+    <string name="tour_layers_title">Was soll auf die Karte?</string>
+    <string name="tour_layers_text">Wolken mit Regen, nur Regen, Hitze oder Wind. Auf der Karte verlaufen? Der unterste Knopf bringt dich zurück.</string>
+    <string name="tour_time_title">Spul das Wetter vor</string>
+    <string name="tour_time_text">Zieh an der Skala oder drück auf Abspielen: Du siehst sofort, ob die Wolke zu dir kommt oder vorbeizieht.</string>
+    <string name="tour_notices_title">Lass dich vom Handy warnen</string>
+    <string name="tour_notices_text">Vor Unwetter warnt es schon und sagt dir auch, was morgen kommt. Dazu noch Regen in der nächsten Stunde und Pollen? Hier einschalten.</string>
+    <string name="tour_widget_title">Wetter direkt auf dem Startbildschirm</string>
+    <string name="tour_widget_text">Halte den Finger auf eine leere Stelle, wähl „Widgets“ und such PogodaApp. Dann musst du die App gar nicht mehr öffnen.</string>
+    <string name="tour_about_title">Alles wieder vergessen?</string>
+    <string name="tour_about_text">Kommt vor. Unter „Über die App“ kannst du das noch mal durchgehen oder schauen, was neu ist.</string>
+    <string name="news_title">Was ist neu</string>
+    <string name="news_version">Version %1$s</string>
+    <string name="news_ok">Alles klar</string>
+    <string name="news_tour">Zeig mir alles</string>
+    <string name="news_rain_title">Der Regen läuft jetzt ein</string>
+    <string name="news_rain_text">Wortwörtlich: als Wasser unten in „Stündlich“. Je höher, desto nasser wird’s draußen.</string>
+    <string name="news_pages_title">Seiten frisch gekämmt</string>
+    <string name="news_pages_text">Luftdruck, UV, Luft, Feuchte und Wind: Zahl, ein paar Worte und Diagramm beieinander. Kein Suchen mehr.</string>
+    <string name="news_widgets_title">Neue Widgets</string>
+    <string name="news_widgets_text">Große Zahl, Tage in einer Reihe. Und du siehst, was rauskommt, noch bevor du es ablegst.</string>
+    <string name="about_tour_title">Rundgang durch die App</string>
+    <string name="about_tour_text">Eine Minute, und du kennst dich aus</string>
+    <string name="about_news_text">Womit Version %1$s angibt</string>
 </resources>

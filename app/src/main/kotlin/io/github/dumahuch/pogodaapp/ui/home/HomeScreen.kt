@@ -41,6 +41,7 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.temperatureText
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.ExtremeTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
@@ -64,6 +65,8 @@ import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
 import io.github.dumahuch.pogodaapp.ui.scaled
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
+import io.github.dumahuch.pogodaapp.ui.tour.LocalTour
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourSnow
 import kotlinx.coroutines.delay
@@ -113,12 +116,16 @@ fun HomeScreen(
     alertsAll: Boolean = false,
     days: PagerState = rememberHomeDays(state),
 ) {
+    val touring = LocalTour.current?.show != null
     val pull = rememberPullRefreshState(
         refreshing = refreshing,
-        // Пока идёт первая загрузка или нет разрешения, тянуть нечего.
-        enabled = state is HomeUiState.Content ||
-            state == HomeUiState.NoData ||
-            state == HomeUiState.LocationUnavailable,
+        // Пока идёт первая загрузка или нет разрешения, тянуть нечего. Знакомство само прокручивает страницу к показываемому,
+        // и такая прокрутка не должна оттягивать экран, как палец.
+        enabled = !touring && (
+            state is HomeUiState.Content ||
+                state == HomeUiState.NoData ||
+                state == HomeUiState.LocationUnavailable
+            ),
         onRefresh = actions.onRefresh,
     )
     val layout = remember { HomeLayout() }
@@ -175,7 +182,7 @@ fun HomeScreen(
                             if (checkSnow) HourSnow.checkStrip(state.strip) else state.strip
                         }
                         HourlyFrame(
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp).tourAnchor(TourTarget.Hours),
                             note = rainAheadText(strip, state.forecast.zone),
                         ) {
                             val report = remember(layout) {
@@ -192,6 +199,7 @@ fun HomeScreen(
                                     details = state.forecast.hourDetails,
                                     windowScale = hourStripWindowScale(viewportWidth.value),
                                     glyphScale = hourGlyphWindowScale(viewportWidth.value),
+                                    guided = true,
                                 )
                             }
                         }
@@ -280,6 +288,7 @@ private fun TopRow(
                 Modifier
                     .heightIn(min = 48.dp)
                     .weight(1f, fill = false)
+                    .tourAnchor(TourTarget.Place)
                     .focusRing(CapsuleShape)
                     .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                     .semantics { if (preview) stateDescription = previewLabel },

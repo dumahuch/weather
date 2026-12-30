@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -71,6 +72,7 @@ import io.github.dumahuch.pogodaapp.home.hourPanelOf
 import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.roundTemperature
 import io.github.dumahuch.pogodaapp.home.temperatureText
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
@@ -89,6 +91,8 @@ import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.CardTitle
 import io.github.dumahuch.pogodaapp.ui.surfaceSelected
 import io.github.dumahuch.pogodaapp.ui.surfaceSelectedLine
+import io.github.dumahuch.pogodaapp.ui.tour.FollowTourHours
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourDetails
 import io.github.dumahuch.pogodaapp.weather.HourPoint
@@ -157,6 +161,8 @@ fun HourlyStrip(
     details: List<HourDetails> = emptyList(),
     windowScale: Float = 1f,
     glyphScale: Float = 1f,
+    /** Лента «Главной»: её показывает знакомство с приложением. */
+    guided: Boolean = false,
 ) {
     if (points.isEmpty()) return
     val nowLabel = stringResource(R.string.now)
@@ -185,6 +191,7 @@ fun HourlyStrip(
     var selectedTime by rememberSaveable { mutableStateOf<Long?>(null) }
     val selectedIndex = selectedTime?.let { key -> points.indexOfFirst { it.time.epochSecond == key } }
         ?.takeIf { it >= 0 && panels[it] != null }
+    if (guided) FollowTourHours(points, { panels[it] != null }, scroll, column) { selectedTime = it }
     // Тёмная фигура часа и панели исчезает плавно, пока панель сворачивается: колонку она помнит.
     val lastIndex = remember { LastIndex() }
     if (selectedIndex != null) lastIndex.value = selectedIndex
@@ -214,6 +221,16 @@ fun HourlyStrip(
                 if (wet) {
                     val amounts = points.mapIndexed { index, point -> hourAmountText(point, unit = HourWater.showsUnit(points, index)) }
                     WaterLayer(points, amounts, StripInset, Modifier.matchParentSize(), k, textScale, column)
+                    val rain = HourWater.telling(points)
+                    if (guided && rain != null) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .offset(x = column * rain.first)
+                                .size(column * rain.count(), RainZone * k)
+                                .tourAnchor(TourTarget.Rain),
+                        )
+                    }
                 }
                 CurveLayer(curve, Modifier.matchParentSize(), k, glyphShift, column)
                 Row(Modifier.matchParentSize()) {
@@ -280,6 +297,9 @@ internal fun CurveLayer(
         for (i in curve.indices) drawCircle(brush, radius = CURVE_DOT * unit, center = Offset(x(i), y(i)))
     }
 }
+
+/** Вода с подписями над ней: это место показывает знакомство. */
+private val RainZone = 56.dp
 
 /** Толщина линии температуры и точка часа на ней, единицы колонки. */
 private const val CURVE_WIDTH = 2.4f

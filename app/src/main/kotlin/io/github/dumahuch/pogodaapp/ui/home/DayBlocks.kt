@@ -29,6 +29,7 @@ import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.isStrongWind
 import io.github.dumahuch.pogodaapp.home.temperatureDigits
 import io.github.dumahuch.pogodaapp.home.temperatureText
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
@@ -37,6 +38,7 @@ import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
 import io.github.dumahuch.pogodaapp.ui.scaled
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.weather.Condition
 import kotlin.math.roundToInt
 
@@ -68,6 +70,7 @@ internal fun DayBlock(
     frame: DayFrame,
     heroModifier: Modifier = Modifier,
     sideModifier: Modifier = Modifier,
+    captionsModifier: Modifier = Modifier,
     onOpenMetric: (Metric) -> Unit = {},
 ) {
     val palette = LocalPogodaPalette.current
@@ -101,7 +104,7 @@ internal fun DayBlock(
                     style = TextRole.body(noteColor).scaled(if (expanded) WIDE_NOTE else 1f),
                     modifier = Modifier.padding(top = 4.dp),
                 )
-                CaptionRow(face.captions, Modifier.padding(top = 8.dp), onOpen = onOpenMetric)
+                CaptionRow(face.captions, Modifier.padding(top = 8.dp).then(captionsModifier), onOpen = onOpenMetric)
             }
         }
         return
@@ -126,7 +129,7 @@ internal fun DayBlock(
                 modifier = Modifier.padding(top = 4.dp),
             )
             // Отступ 8 dp: у самих показателей отступ по высоте стал на 4 dp больше (см. [CaptionRow]), строка стоит там же.
-            CaptionRow(face.captions, Modifier.padding(top = 8.dp), onOpen = onOpenMetric)
+            CaptionRow(face.captions, Modifier.padding(top = 8.dp).then(captionsModifier), onOpen = onOpenMetric)
         }
     }
 }
@@ -203,6 +206,7 @@ internal fun TodayBlock(
         frame,
         heroModifier,
         sideModifier,
+        Modifier.tourAnchor(TourTarget.Captions),
         onOpenMetric,
     )
 }

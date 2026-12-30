@@ -377,7 +377,7 @@
     <string name="settings_section_view">Appearance</string>
     <string name="settings_section_about">About</string>
     <string name="about_version_title">Version</string>
-    <string name="settings_about_summary">Data sources and licences</string>
+    <string name="settings_about_summary">Tour, what’s new, sources</string>
     <string name="about_forecast_title">Forecast and air quality</string>
     <string name="about_forecast_text">Open-Meteo.com, licence CC BY 4.0. Air quality from the CAMS model.</string>
     <string name="about_dwd_title">Warnings, pollen, rain radar, weather stations</string>
@@ -835,4 +835,53 @@
         <item quantity="one">%1$s and %2$d more species</item>
         <item quantity="other">%1$s and %2$d more species</item>
     </plurals>
+
+    <!-- Tour and what is new: the way a friend would tell it -->
+    <string name="tour_offer_title">Want a quick look around?</string>
+    <string name="tour_offer_text">It takes a minute, right on your own weather. If you change your mind, it’s always there in Settings.</string>
+    <string name="tour_offer_yes">Go on then</string>
+    <string name="tour_offer_no">I’ll manage</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_back">Back</string>
+    <string name="tour_done">Done</string>
+    <string name="tour_close">Close the tour</string>
+    <string name="tour_progress">Tip %1$d of %2$d</string>
+    <string name="tour_chapter_desktop">Home screen</string>
+    <string name="tour_place_title">Weather isn’t just where you are</string>
+    <string name="tour_place_text">Tap the name and find any city: yours, your mum’s or the one you’re off to on holiday. You can pin five, so there’s no searching all over again.</string>
+    <string name="tour_captions_title">You can tap the numbers</string>
+    <string name="tour_captions_text">They’re not just for show. Poke humidity, wind or rain and you’ll see it all laid out, a week ahead.</string>
+    <string name="tour_hour_title">Peek into any hour</string>
+    <string name="tour_hour_text">Tap it and it’ll tell you how it feels, how strong the gusts are and what the pressure is up to. Swipe sideways for more hours.</string>
+    <string name="tour_rain_title">It’s not an aquarium</string>
+    <string name="tour_rain_text">It’s rain. The higher the water, the harder it pours. The line above says when it starts, so you’ll still save the laundry.</string>
+    <string name="tour_tomorrow_title">What about tomorrow?</string>
+    <string name="tour_tomorrow_text">Swipe the weather left and there it is. Swipe right and you’re back in today.</string>
+    <string name="tour_tile_title">There’s a whole page behind the tile</string>
+    <string name="tour_tile_text">Tap any of them: there’s an hourly chart, the week and what the numbers mean, in plain words.</string>
+    <string name="tour_days_title">Days can be tapped too</string>
+    <string name="tour_days_text">Poke Saturday and decide whether the barbecue is on. Need to look further? The second week is up top.</string>
+    <string name="tour_layers_title">What to draw on the map</string>
+    <string name="tour_layers_text">Clouds with rain, just rain, heat or wind. Wandered off too far? The bottom button brings you back.</string>
+    <string name="tour_time_title">Fast-forward the weather</string>
+    <string name="tour_time_text">Drag the scale or hit play: you’ll see right away whether that cloud is heading for you or missing you.</string>
+    <string name="tour_notices_title">Let your phone warn you</string>
+    <string name="tour_notices_text">It already tells you about rough weather and what tomorrow brings. Want rain in the next hour and pollen too? Switch them on here.</string>
+    <string name="tour_widget_title">Weather right on your home screen</string>
+    <string name="tour_widget_text">Hold your finger on an empty spot, choose Widgets and find PogodaApp. Then you needn’t open the app at all.</string>
+    <string name="tour_about_title">Forgotten it all?</string>
+    <string name="tour_about_text">It happens. In About you can go through this again or see what’s new.</string>
+    <string name="news_title">What’s new</string>
+    <string name="news_version">Version %1$s</string>
+    <string name="news_ok">Got it</string>
+    <string name="news_tour">Show me around</string>
+    <string name="news_rain_title">Rain now fills up</string>
+    <string name="news_rain_text">Literally: it’s water at the bottom of Hourly. The higher it is, the wetter it gets outside.</string>
+    <string name="news_pages_title">Pages got a haircut</string>
+    <string name="news_pages_text">Pressure, UV, air, humidity and wind: the number, a few words and a chart side by side. No digging.</string>
+    <string name="news_widgets_title">New widgets</string>
+    <string name="news_widgets_text">A big number, days in a row. And you see what you’ll get before you place it.</string>
+    <string name="about_tour_title">A tour of the app</string>
+    <string name="about_tour_text">A minute and you’ll feel at home</string>
+    <string name="about_news_text">What version %1$s is showing off</string>
 </resources>

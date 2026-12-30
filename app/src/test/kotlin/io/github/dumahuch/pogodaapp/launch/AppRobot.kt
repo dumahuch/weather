@@ -26,7 +26,9 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.ViewModelProvider
 import io.github.dumahuch.pogodaapp.MainActivity
 import io.github.dumahuch.pogodaapp.sky.SkyOverride
+import io.github.dumahuch.pogodaapp.tour.TourStep
 import io.github.dumahuch.pogodaapp.ui.sky.SkyCheckModel
+import io.github.dumahuch.pogodaapp.ui.tour.TourModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.robolectric.Robolectric
@@ -57,6 +59,10 @@ internal class AppRobot : AutoCloseable {
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(FRAME)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        // На телефоне открытое окно получает фокус само; без него приложение считает, что поверх него вопрос системы. Корень
+        // окна появляется с первым кадром.
+        frames(1)
+        controller.windowFocusChanged(true)
     }
 
     /** Ждёт, пока на экране не появится [text] (надпись или описание целиком либо их часть). */
@@ -95,6 +101,14 @@ internal class AppRobot : AutoCloseable {
         ViewModelProvider(controller.get())[SkyCheckModel::class.java].set(look)
         frames(2)
     }
+
+    /** Показывает сразу подсказку [step], минуя прежние: «Карту» на компьютере открыть нечем. */
+    fun jumpTo(step: TourStep) {
+        ViewModelProvider(controller.get())[TourModel::class.java].open(TourStep.entries, step.ordinal)
+        frames(2)
+    }
+
+    fun hasTag(tag: String): Boolean = nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == tag }
 
     /** Приложение ушло с экрана и вернулось. */
     fun leaveAndReturn() {

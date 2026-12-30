@@ -46,6 +46,7 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.PressureOutlook
 import io.github.dumahuch.pogodaapp.forecast.fitArcHeight
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.dataTone
@@ -67,6 +68,7 @@ import io.github.dumahuch.pogodaapp.ui.pages.PollenTile
 import io.github.dumahuch.pogodaapp.ui.pages.PressureTile
 import io.github.dumahuch.pogodaapp.ui.pages.UvTile
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.Place
@@ -209,7 +211,7 @@ private fun DetailsContent(
     val tiles = listOf<@Composable (Modifier) -> Unit>(
         { AirTile(air, { onOpenPage(DetailPage.Air) }, it) },
         { PollenTile(pollen, today, { onOpenPage(DetailPage.Pollen) }, it) },
-        { PressureTile(forecast, now, trend, { onOpenPage(DetailPage.Pressure) }, it) },
+        { PressureTile(forecast, now, trend, { onOpenPage(DetailPage.Pressure) }, it.tourAnchor(TourTarget.Tile)) },
         { UvTile(forecast, now, { onOpenPage(DetailPage.Uv) }, it) },
     )
     // Одна колонка: плитка во всю ширину, символ справа от числа (макет 11.12.2026).

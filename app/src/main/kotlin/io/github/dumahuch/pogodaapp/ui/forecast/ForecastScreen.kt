@@ -51,6 +51,7 @@ import io.github.dumahuch.pogodaapp.forecast.dayAmountText
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.isStormWet
 import io.github.dumahuch.pogodaapp.home.temperatureText
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.TextRole
@@ -73,6 +74,7 @@ import io.github.dumahuch.pogodaapp.ui.home.conditionName
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.ui.sunmoon.rgb
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.weather.DayForecast
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import java.time.LocalDate
@@ -134,7 +136,7 @@ fun ForecastScreen(
                         val onSwitch = onWeek.takeIf { hasNextWeek(upcoming.size) }
                         // Карточка с переключателем остаётся и тогда, когда дней второй недели слишком мало для фразы.
                         if (summary != null || onSwitch != null) WeekSummaryCard(summary, todayDate, shownWeek, onSwitch)
-                        DaysCard(days = upcoming, week = shownWeek, onOpenDay = onOpenDay)
+                        DaysCard(days = upcoming, week = shownWeek, onOpenDay = onOpenDay, modifier = Modifier.tourAnchor(TourTarget.Days))
                     }
                 }
             }

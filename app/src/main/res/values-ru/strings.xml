@@ -375,7 +375,7 @@
     <string name="settings_section_view">Вид</string>
     <string name="settings_section_about">О приложении</string>
     <string name="about_version_title">Версия</string>
-    <string name="settings_about_summary">Источники данных и лицензии</string>
+    <string name="settings_about_summary">Знакомство, что нового, источники</string>
     <string name="about_forecast_title">Прогноз и воздух</string>
     <string name="about_forecast_text">Open-Meteo.com, лицензия CC BY 4.0. Воздух по модели CAMS.</string>
     <string name="about_dwd_title">Предупреждения, пыльца, радар, станции</string>
@@ -834,4 +834,53 @@
         <item quantity="many">%1$s и ещё %2$d видов</item>
         <item quantity="other">%1$s и ещё %2$d вида</item>
     </plurals>
+
+    <!-- Знакомство с приложением и «Что нового»: как друг рассказывает другу (Дима 30.12.2026) -->
+    <string name="tour_offer_title">Показать, где тут что?</string>
+    <string name="tour_offer_text">Это на минутку, прямо на твоей погоде. Передумаешь — всегда найдёшь в «Настройках».</string>
+    <string name="tour_offer_yes">Давай</string>
+    <string name="tour_offer_no">Сам разберусь</string>
+    <string name="tour_next">Дальше</string>
+    <string name="tour_back">Назад</string>
+    <string name="tour_done">Готово</string>
+    <string name="tour_close">Закрыть знакомство</string>
+    <string name="tour_progress">Подсказка %1$d из %2$d</string>
+    <string name="tour_chapter_desktop">Рабочий стол</string>
+    <string name="tour_place_title">Погода не только у тебя</string>
+    <string name="tour_place_text">Нажми на название и найди любой город: свой, мамин или тот, где отпуск. Пять можно закрепить, чтобы не искать заново.</string>
+    <string name="tour_captions_title">Цифры нажимаются</string>
+    <string name="tour_captions_text">Они тут не для красоты. Ткни во влажность, ветер или осадки и увидишь всё по порядку, на неделю вперёд.</string>
+    <string name="tour_hour_title">Загляни в любой час</string>
+    <string name="tour_hour_text">Нажми на него, и он расскажет, как ощущается, какие порывы и что с давлением. А ленту листай вбок.</string>
+    <string name="tour_rain_title">Это не аквариум</string>
+    <string name="tour_rain_text">Это дождь. Чем выше вода, тем сильнее льёт. Наверху написано, когда начнётся, так что бельё успеешь снять.</string>
+    <string name="tour_tomorrow_title">А что завтра?</string>
+    <string name="tour_tomorrow_text">Смахни погоду влево, и вот оно. Смахнёшь вправо — вернёшься в сегодня.</string>
+    <string name="tour_tile_title">За плиткой целая страница</string>
+    <string name="tour_tile_text">Нажми на любую: там график по часам, неделя и объяснение человеческими словами, что значат эти цифры.</string>
+    <string name="tour_days_title">Дни тоже нажимаются</string>
+    <string name="tour_days_text">Ткни в субботу и реши, быть ли шашлыкам. Надо заглянуть подальше — наверху есть вторая неделя.</string>
+    <string name="tour_layers_title">Что рисовать на карте</string>
+    <string name="tour_layers_text">Облака с дождём, один дождь, жару или ветер. Уехал по карте далеко — нижняя кнопка вернёт к тебе.</string>
+    <string name="tour_time_title">Перемотай погоду</string>
+    <string name="tour_time_text">Тяни шкалу или жми «играть»: сразу видно, туча идёт к тебе или мимо.</string>
+    <string name="tour_notices_title">Пусть телефон предупредит</string>
+    <string name="tour_notices_text">Про непогоду и что ждёт завтра он уже расскажет. Нужны ещё дождь в ближайший час и пыльца — включай тут.</string>
+    <string name="tour_widget_title">Погода прямо на столе</string>
+    <string name="tour_widget_text">Подержи палец на пустом месте экрана, выбери «Виджеты» и найди PogodaApp. И приложение можно вообще не открывать.</string>
+    <string name="tour_about_title">Всё забыл?</string>
+    <string name="tour_about_text">Бывает. В «О приложении» можно пройти это ещё раз или глянуть, что нового.</string>
+    <string name="news_title">Что нового</string>
+    <string name="news_version">Версия %1$s</string>
+    <string name="news_ok">Ясно</string>
+    <string name="news_tour">Покажи всё</string>
+    <string name="news_rain_title">Дождь теперь наливается</string>
+    <string name="news_rain_text">Буквально: вода на дне «По часам». Чем выше, тем мокрее будет на улице.</string>
+    <string name="news_pages_title">Страницы причесали</string>
+    <string name="news_pages_text">Давление, УФ, воздух, влажность и ветер: число, пара слов и график рядом. Копать не надо.</string>
+    <string name="news_widgets_title">Новые виджеты</string>
+    <string name="news_widgets_text">Цифра крупная, дни в строчку. И видно, что получится, ещё до того как поставишь.</string>
+    <string name="about_tour_title">Знакомство с приложением</string>
+    <string name="about_tour_text">Минутка, и ты тут как дома</string>
+    <string name="about_news_text">Чем похвастается версия %1$s</string>
 </resources>

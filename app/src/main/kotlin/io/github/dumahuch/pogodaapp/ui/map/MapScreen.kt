@@ -37,6 +37,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.Radius
 import io.github.dumahuch.pogodaapp.ui.TextRole
@@ -78,6 +79,7 @@ import io.github.dumahuch.pogodaapp.ui.components.glassButton
 import io.github.dumahuch.pogodaapp.ui.components.glassCard
 import io.github.dumahuch.pogodaapp.ui.dimmed
 import io.github.dumahuch.pogodaapp.ui.focusRing
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.weather.Place
 import java.time.Instant
 import java.time.LocalDate
@@ -289,7 +291,7 @@ private fun MapButtons(layer: MapLayer, canLocate: Boolean, onLocate: () -> Unit
         LayerButton(MapLayer.Wind, LineIcons.Wind, selected = layer == MapLayer.Wind, onLayer)
     }
     if (inRow) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).tourAnchor(TourTarget.MapLayers), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
             layers()
             Spacer(Modifier.width(4.dp))
             LocateButton(canLocate, onLocate)
@@ -297,7 +299,7 @@ private fun MapButtons(layer: MapLayer, canLocate: Boolean, onLocate: () -> Unit
     } else {
         // Сдвиг на прозрачное поле кнопки: её видимый край стоит на том же поле, что край панели.
         Column(
-            Modifier.offset(x = ButtonInset),
+            Modifier.offset(x = ButtonInset).tourAnchor(TourTarget.MapLayers),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -394,6 +396,7 @@ private fun TimePanel(
     Column(
         Modifier
             .fillMaxWidth()
+            .tourAnchor(TourTarget.MapTime)
             .glassCard(RoundedCornerShape(Radius.Large), glass)
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
     ) {

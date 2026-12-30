@@ -37,10 +37,12 @@ import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.forecast.Tomorrow
 import io.github.dumahuch.pogodaapp.forecast.tomorrowOf
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.focusRing
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -85,7 +87,7 @@ internal fun HomeDays(
 ) {
     val tomorrow = rememberTomorrow(state)
     val heroSize = Modifier.onSizeChanged { layout.hero = it.height }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().tourAnchor(TourTarget.Weather), horizontalAlignment = Alignment.CenterHorizontally) {
         val captions = remember { CaptionsShare() }
         CompositionLocalProvider(LocalCaptionsShare provides captions) {
             HorizontalPager(

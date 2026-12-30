@@ -10,7 +10,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.crash.CrashKeeper
 import io.github.dumahuch.pogodaapp.data.ForecastCache
+import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import io.github.dumahuch.pogodaapp.sky.SkyOverride
+import io.github.dumahuch.pogodaapp.tour.Greeter
 import io.github.dumahuch.pogodaapp.weather.Condition
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,6 +47,8 @@ class AppLaunchTest {
         FakeWeb.weakRainOutside = false
         FakeWeb.noCities = false
         FakeWeb.warnings = false
+        // Знакомство и «Что нового» проверяет TourLaunchTest, здесь человек их уже видел.
+        PreferencesSettingsStorage(app).write(Greeter.KEY, Long.MAX_VALUE.toString())
         // Разрешение на уведомления не выдаётся: их окно система покажет сама, приложение работает и так.
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         places.setLocationEnabled(true)
@@ -79,6 +83,17 @@ class AppLaunchTest {
         robot.page(open = text(R.string.place_current), title = text(R.string.places_title))
         robot.leaveAndReturn()
         robot.waitFor(text(R.string.hourly_title))
+    }
+
+    /** Нажали другую вкладку и сразу прежнюю: остаётся прежняя. До 30.12.2026 недоигранная смена всё равно уводила. */
+    @Test
+    fun aTabChangedBackAtOnceStays() = AppRobot().use { robot ->
+        robot.waitFor(text(R.string.hourly_title))
+        robot.click(text(R.string.tab_forecast))
+        robot.click(text(R.string.tab_home))
+        robot.frames(PAGE_FRAMES)
+        assertTrue(robot.has(text(R.string.hourly_title)))
+        robot.page(open = text(R.string.tile_humidity), title = text(R.string.tile_humidity))
     }
 
     private fun AppRobot.page(open: String, title: String) {
