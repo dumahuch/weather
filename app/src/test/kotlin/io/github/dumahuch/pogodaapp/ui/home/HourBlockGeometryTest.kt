@@ -17,9 +17,10 @@ class HourBlockGeometryTest {
     private val tabRadius = 14f
     private val bodyRadius = 18f
     private val fillet = 14f
+    private val snap = 10.5f
 
     private fun at(columnLeft: Float) = HourBlockGeometry.edges(
-        columnLeft, columnLeft + column, bodyLeft, bodyRight, inset, tabRadius, bodyRadius, fillet,
+        columnLeft, columnLeft + column, bodyLeft, bodyRight, inset, tabRadius, bodyRadius, fillet, snap,
     )
 
     @Test
@@ -31,6 +32,17 @@ class HourBlockGeometryTest {
         assertEquals(bodyRadius, e.rightCorner, 1e-6f)
         assertEquals(fillet, e.rightFillet, 1e-6f)
         assertEquals(bodyLeft + column - inset, e.tabRight, 1e-6f)
+    }
+
+    @Test
+    fun edgeColumnAtRestLeavesNoStep() {
+        // Лента отступает от панели на 8, вкладка от колонки на 2: зазор 10 в покое даёт прямой край.
+        val first = at(bodyLeft + 8f)!!
+        assertEquals(bodyLeft, first.tabLeft, 1e-6f)
+        assertEquals(0f, first.leftFillet, 1e-6f)
+        val last = at(bodyRight - column - 8f)!!
+        assertEquals(bodyRight, last.tabRight, 1e-6f)
+        assertEquals(0f, last.rightFillet, 1e-6f)
     }
 
     @Test
@@ -58,8 +70,8 @@ class HourBlockGeometryTest {
     @Test
     fun shapeChangesContinuouslyWhileTheStripScrolls() {
         val step = 0.25f
-        // Подтягивание вкладки к краю делает её до 7 % быстрее прокрутки, скачков нет.
-        val limit = step * 1.1f
+        // Подтягивание вкладки к краю делает её до полутора раз быстрее прокрутки, скачков нет.
+        val limit = step * 1.5f
         var previous: HourBlockEdges? = null
         var x = bodyLeft - column - 10f
         while (x <= bodyRight + 10f) {

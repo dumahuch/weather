@@ -61,8 +61,10 @@ internal fun Modifier.hourBlock(
     val bottom = strip + bodyHeight
     val radius = minOf(BodyRadius.toPx(), bodyHeight / 2)
     val fillet = minOf(Fillet.toPx(), bodyHeight / 2)
+    // Зазор крайней колонки в покое и полпикселя на округление: у первого и последнего часа вкладка вровень с панелью.
+    val snap = inset - bodyInset + TabInset.toPx() + 0.5f
     val edges = HourBlockGeometry.edges(
-        columnLeft, columnLeft + column, bodyLeft, bodyRight, TabInset.toPx(), TabRadius.toPx(), radius, fillet,
+        columnLeft, columnLeft + column, bodyLeft, bodyRight, TabInset.toPx(), TabRadius.toPx(), radius, fillet, snap,
     )
     if (edges == null) {
         draw(Path().apply { addRoundRect(RoundRect(bodyLeft, strip, bodyRight, bottom, CornerRadius(radius))) })
