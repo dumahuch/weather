@@ -87,6 +87,17 @@ internal class SkyStill(private val graphics: GraphicsContext) {
     /** Приложение вернулось на экран: готовых пикселей у картинок может не быть, записать их заново. */
     fun renew() = gates.reset()
 
+    /**
+     * Картинки служат только резкому небу [sharp]. Небо не в фокусе рисуется в слой с 1/16 точек, и там они не нужны, а
+     * перенос буфера в другой слой и обратно стоил пустого кадра: буфер, которого в прошлом кадре на экране не было, отдаёт
+     * точки только к следующему (найдено 30.12.2026). Когда небо снова резкое, картинки записываются заново.
+     */
+    fun whenSharp(sharp: Boolean): SkyStill? {
+        if (sharp) return this
+        renew()
+        return null
+    }
+
     fun drop() {
         backLayer?.let(graphics::releaseGraphicsLayer)
         ridgesLayer?.let(graphics::releaseGraphicsLayer)

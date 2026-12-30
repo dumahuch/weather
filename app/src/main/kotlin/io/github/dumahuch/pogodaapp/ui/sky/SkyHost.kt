@@ -233,6 +233,7 @@ internal fun SkyHost(
     val parallax = remember { SkyParallax() }
     val focus = remember { SkyFocus() }
     val focusAmount = focus.amount()
+    val sharp = remember(focusAmount) { derivedStateOf { focusAmount.value <= 0f } }
     LaunchedEffect(parallax) { parallax.settle() }
     var hostSize by remember { mutableStateOf(IntSize.Zero) }
     // Положение верха хозяина в окне: от него считается небо в линзах капель.
@@ -468,6 +469,7 @@ internal fun SkyHost(
                 store = store,
                 celestial = celestial,
                 still = still,
+                sharp = { sharp.value },
                 lift = { height -> DiArt.liftOf(parallax.scrollPx.toDouble(), height) },
                 snapshot = restored?.image,
                 snapshotAlpha = { snapshotAlpha },
@@ -497,6 +499,7 @@ private fun SkyBackground(
     store: DiBitmapStore,
     celestial: CelestialBitmaps,
     still: SkyStill,
+    sharp: () -> Boolean,
     lift: (heightPx: Double) -> Double,
     snapshot: ImageBitmap?,
     snapshotAlpha: () -> Float,
@@ -538,7 +541,7 @@ private fun SkyBackground(
                             this,
                             sky.look(SkyDrift.position(sky.pan, phase()), lift(size.height.toDouble())),
                             lightning(),
-                            still.takeIf { SkyProbe.still },
+                            still.takeIf { SkyProbe.still }?.whenSharp(sharp()),
                             clouds = SkyProbe.clouds,
                             ridges = SkyProbe.ridges,
                         )

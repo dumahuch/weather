@@ -7,6 +7,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -39,6 +40,9 @@ internal val LocalSkyFocus = staticCompositionLocalOf<SkyFocus?> { null }
 @Composable
 internal fun SkyFocus.amount(): State<Float> = animateFloatAsState(if (soft) 1f else 0f, tween(FOCUS_MILLIS), label = "skyFocus")
 
+/** Слой размытого неба появится на экране впервые (или заново). Не состояние Compose: читается и меняется при рисовании. */
+private class FreshLayer(var value: Boolean = true)
+
 /**
  * Небо не в фокусе без лишней работы видеокарты: пока [amount] больше нуля, оно рисуется в слой в [SHRINK] раза меньше по
  * каждой стороне (в 16 раз меньше точек, чем резкое), там размывается и растягивается на место. Поверх ложится вуаль:
@@ -47,9 +51,11 @@ internal fun SkyFocus.amount(): State<Float> = animateFloatAsState(if (soft) 1f 
 @Composable
 internal fun Modifier.softSky(amount: () -> Float, darkInk: () -> Boolean): Modifier {
     val layer = rememberGraphicsLayer()
+    val fresh = remember { FreshLayer() }
     return drawWithContent {
         val share = amount()
         if (share <= 0f) {
+            fresh.value = true
             drawContent()
             return@drawWithContent
         }
@@ -62,6 +68,12 @@ internal fun Modifier.softSky(amount: () -> Float, darkInk: () -> Boolean): Modi
             scale(down.x, down.y, pivot = Offset.Zero) { this@drawWithContent.drawContent() }
         }
         scale(1f / down.x, 1f / down.y, pivot = Offset.Zero) { drawLayer(layer) }
+        // Слой, которого в прошлом кадре на экране не было, отдаёт свои точки только к следующему: без резкого неба поверх
+        // на один кадр проступал светлый фон-подложка (найдено 30.12.2026). Размытия в этом кадре ещё почти нет.
+        if (fresh.value) {
+            fresh.value = false
+            drawContent()
+        }
         val dark = darkInk()
         val veil = if (dark) LightVeil else DarkVeil
         val (top, middle, bottom) = if (dark) LIGHT_VEIL_ALPHAS else DARK_VEIL_ALPHAS

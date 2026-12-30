@@ -142,6 +142,44 @@ class AppLaunchTest {
         checkFrames("вернулись")
     }
 
+    /**
+     * То же на внутренних страницах, где небо не в фокусе: переход туда и обратно и страница, открытая до первого неба. До
+     * 30.12.2026 на один кадр пропадало всё небо, во втором случае заднее небо с холмами. Меряется середина яркостей по
+     * всему кадру: карточки едут, и отдельная точка попадает то на букву, то на кромку.
+     */
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun theSoftNightSkyIsThereOnEveryFrame() {
+        val night = SkyOverride(solarHour = 1.0, condition = Condition.Clear)
+        fun AppRobot.light() = draw("night-frame") { picture ->
+            val points = (1..19).flatMap { y -> (1..9).map { x -> picture.getPixel(picture.width * x / 10, picture.height * y / 20) } }
+            points.map(Color::luminance).sorted()[points.size / 2]
+        }
+        fun AppRobot.checkFrames(moment: String) = repeat(FOCUS_FRAMES) { frame ->
+            val light = light()
+            assertTrue("$moment, кадр $frame: светлота $light", light < NIGHT_LUMINANCE)
+        }
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.hourly_title))
+            robot.show(night)
+            robot.waitUntil("ночное небо") { robot.light() < NIGHT_LUMINANCE }
+            robot.frames(WEATHER_FRAMES)
+            robot.click(text(R.string.settings_title))
+            robot.checkFrames("открыли настройки")
+            robot.back()
+            robot.checkFrames("вернулись")
+        }
+        AppRobot().use { robot ->
+            robot.click(text(R.string.settings_title))
+            robot.show(night)
+            // Небо проявилось, но ещё ни разу не нарисовано: его картинки создаются уже на внутренней странице.
+            robot.frames(REVEAL_FRAMES)
+            robot.checkFrames("настройки сразу после запуска")
+            robot.back()
+            robot.checkFrames("вернулись с них")
+        }
+    }
+
     @Test
     fun withoutNetworkItSaysSoAndRecovers() {
         FakeWeb.online = false
@@ -276,6 +314,12 @@ class AppLaunchTest {
         /** Кадров с запасом на все шаги готовой картинки неба: напрямую, запись, готовая. */
         const val STILL_FRAMES = 4
         const val NIGHT_LUMINANCE = 0.1f
+
+        /** Кадров по два на снимок: с запасом на уход неба из фокуса (0,3 с). */
+        const val FOCUS_FRAMES = 16
+
+        /** Кадров с запасом, чтобы картины прочитались и небо проявилось (0,6 с). */
+        const val REVEAL_FRAMES = 150
 
         val WEATHERS = mapOf(
             "clear" to 0, "partly" to 2, "cloudy" to 3, "fog" to 45, "drizzle" to 53, "rain" to RAIN, "snow" to 73, "storm" to 95,
