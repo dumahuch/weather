@@ -70,4 +70,7 @@ class GreeterTest {
         }
         assertEquals(NewsBook.releases.map { it.code }.sortedDescending(), NewsBook.releases.map { it.code })
     }
+
+    @Test
+    fun whoeverHasSeenEverythingIsToldNothing() = assertNull(NewsBook.between(Long.MAX_VALUE, 9_007, book))
 }

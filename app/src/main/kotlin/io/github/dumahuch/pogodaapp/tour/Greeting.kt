@@ -33,7 +33,7 @@ object NewsBook {
 
     /** Новости версий новее [after] и не новее [upTo]; пусто, если рассказывать нечего. */
     fun between(after: Long, upTo: Long, book: List<NewsRelease> = releases): News? {
-        val fresh = book.filter { it.code in (after + 1)..upTo }
+        val fresh = book.filter { it.code > after && it.code <= upTo }
         val newest = fresh.firstOrNull() ?: return null
         return News(newest.version, fresh.flatMap { it.items }.take(MAX_ITEMS))
     }
