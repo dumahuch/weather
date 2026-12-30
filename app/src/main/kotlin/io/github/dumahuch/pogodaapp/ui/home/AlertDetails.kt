@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.forecast.clockText
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.weather.AlertLevel
 import io.github.dumahuch.pogodaapp.weather.AlertWhen
 import io.github.dumahuch.pogodaapp.weather.WeatherAlert
@@ -58,17 +58,17 @@ internal fun AlertDetails(alert: WeatherAlert, area: String?, now: Instant, zone
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(stringResource(R.string.alert_original), style = pogodaText(12.5f, 600, color = palette.ink2))
-        Text(if (english) alert.headlineEn else alert.headlineDe, style = pogodaText(13f, 700, color = palette.ink, lineHeight = 1.35f))
+        Text(stringResource(R.string.alert_original), style = TextRole.captionStrong(palette.ink2))
+        Text(if (english) alert.headlineEn else alert.headlineDe, style = TextRole.cardTitle(palette.ink))
         val description = if (english) alert.descriptionEn else alert.descriptionDe
-        if (description.isNotEmpty()) Text(description, style = pogodaText(13.5f, 400, color = palette.ink, lineHeight = 1.5f))
+        if (description.isNotEmpty()) Text(description, style = TextRole.body(palette.ink))
         val instruction = if (english) alert.instructionEn else alert.instructionDe
-        if (!instruction.isNullOrEmpty()) Text(instruction, style = pogodaText(13.5f, 400, color = palette.ink, lineHeight = 1.5f))
+        if (!instruction.isNullOrEmpty()) Text(instruction, style = TextRole.body(palette.ink))
     }
     val issued = alert.issued
     Text(
         if (issued == null) stringResource(R.string.alert_source) else stringResource(R.string.alert_issued, moment(issued, now, zone)),
-        style = pogodaText(12.5f, 500, color = palette.ink2, lineHeight = 1.4f),
+        style = TextRole.caption(palette.ink2),
     )
 }
 
@@ -85,7 +85,7 @@ private fun LevelMeter(level: AlertLevel) {
         }
         Text(
             stringResource(R.string.alert_level_of, level.number),
-            style = pogodaText(13f, 600, color = palette.ink),
+            style = TextRole.captionStrong(palette.ink),
         )
     }
 }
@@ -95,11 +95,11 @@ private fun InfoRow(label: String, value: String, labelWidth: Dp) {
     val palette = LocalPogodaPalette.current
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, style = InfoLabelStyle.copy(color = palette.ink2), modifier = Modifier.width(labelWidth))
-        Text(value, style = pogodaText(13.5f, 600, color = palette.ink, lineHeight = 1.35f), modifier = Modifier.weight(1f))
+        Text(value, style = TextRole.strong(palette.ink), modifier = Modifier.weight(1f))
     }
 }
 
-private val InfoLabelStyle = pogodaText(13.5f, 500, lineHeight = 1.35f)
+private val InfoLabelStyle = TextRole.body()
 
 /** День для начала строки: «Сегодня», «Завтра» или «Пт». */
 @Composable

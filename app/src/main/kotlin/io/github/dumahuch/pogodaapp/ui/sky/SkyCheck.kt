@@ -49,7 +49,7 @@ import io.github.dumahuch.pogodaapp.home.PollenStatus
 import io.github.dumahuch.pogodaapp.sky.SkyOverride
 import io.github.dumahuch.pogodaapp.sky.SkyScene
 import io.github.dumahuch.pogodaapp.sky.SkyState
-import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.NowTrace
 import io.github.dumahuch.pogodaapp.weather.PollenLevel
@@ -190,14 +190,14 @@ private fun CollapsedBar(meter: FrameMeter, onExpand: () -> Unit, onClose: () ->
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.check_title), style = pogodaText(14f, 700, color = PanelText))
+            Text(stringResource(R.string.check_title), style = TextRole.cardTitle(PanelText))
             Text(
                 stringResource(
                     R.string.check_frames_short,
                     meter.summary.median.format(1),
                     meter.summary.perSecond.format(1),
                 ),
-                style = pogodaText(12f, 500, color = PanelTextDim, tabular = true),
+                style = TextRole.caption(PanelTextDim),
                 maxLines = 1,
             )
         }
@@ -248,14 +248,14 @@ private fun ExpandedPanel(
         ) {
             Text(
                 stringResource(R.string.check_title),
-                style = pogodaText(16f, 700, color = PanelText),
+                style = TextRole.value(PanelText),
                 modifier = Modifier.weight(1f),
             )
             CheckButton(stringResource(R.string.check_collapse), selected = false, onClick = onCollapse)
             CheckButton(stringResource(R.string.check_close), selected = false, onClick = onClose)
         }
         if (input == null) {
-            Text(stringResource(R.string.check_no_forecast), style = pogodaText(13f, 500, color = PanelTextDim))
+            Text(stringResource(R.string.check_no_forecast), style = TextRole.caption(PanelTextDim))
         }
         NowSourcesSection(trace)
         // Сразу под шапкой: так ряд виден без прокрутки панели (на медленном эмуляторе прокрутка ненадёжна).
@@ -648,12 +648,12 @@ private fun Context.findActivity(): Activity? {
 
 @Composable
 internal fun Caption(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = pogodaText(12f, 700, color = PanelTextDim), modifier = modifier.padding(top = 4.dp))
+    Text(text, style = TextRole.captionStrong(PanelTextDim), modifier = modifier.padding(top = 4.dp))
 }
 
 @Composable
 internal fun Info(text: String) {
-    Text(text, style = pogodaText(12f, 500, color = PanelText, tabular = true))
+    Text(text, style = TextRole.caption(PanelText))
 }
 
 /** Кнопки рядами по [columns] штук; в неполном ряду пустые места дополняются, чтобы кнопки были одной ширины. */
@@ -678,6 +678,6 @@ private fun CheckButton(text: String, selected: Boolean, onClick: () -> Unit, mo
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = pogodaText(13f, if (selected) 700 else 500, color = PanelText), maxLines = 1)
+        Text(text, style = if (selected) TextRole.captionStrong(PanelText) else TextRole.caption(PanelText), maxLines = 1)
     }
 }

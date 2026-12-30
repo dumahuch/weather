@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 
 /*
  * Карточки ошибок со сценкой (макет «Единый вид», доски 17 и 18, приняты Димой 27.12.2026): сверху или слева нарисованная
@@ -52,22 +52,23 @@ enum class Scene(@param:DrawableRes val wide: Int, @param:DrawableRes val side: 
     PlaceLost(R.drawable.scene_place_lost),
     Radar(R.drawable.scene_radar),
     CityNotFound(R.drawable.scene_city_not_found, R.drawable.side_city_not_found),
+    Welcome(R.drawable.scene_welcome),
 }
 
 /** Действие на карточке: подпись и что делать. */
 class SceneAction(val label: String, val onClick: () -> Unit)
 
-private val SceneShape = RoundedCornerShape(24.dp)
+internal val SceneShape = RoundedCornerShape(24.dp)
 private val SideShape = RoundedCornerShape(22.dp)
-private val CardFill = Color.White
+internal val SceneFill = Color.White
 private val SideFill = Color.White.copy(alpha = 0.66f)
-private val CardInk = Color(0xFF14202E)
-private val CardInk2 = Color(0xFF44525F)
-private val QuietButton = Color(0xFFDDE5EA)
+internal val SceneInk = Color(0xFF14202E)
+internal val SceneInk2 = Color(0xFF44525F)
+internal val SceneQuiet = Color(0xFFDDE5EA)
 
-/** Высота картинки; шире [MaxWidth] карточка не растёт, чтобы картинка не обрезалась сверху и снизу. */
+/** Высота картинки; шире [SceneMaxWidth] карточка не растёт, чтобы картинка не обрезалась сверху и снизу. */
 private val PictureHeight = 170.dp
-private val MaxWidth = 420.dp
+internal val SceneMaxWidth = 420.dp
 private val SideWidth = 110.dp
 private val SideMinHeight = 176.dp
 
@@ -93,11 +94,11 @@ fun SceneCard(
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
-                .widthIn(max = MaxWidth)
+                .widthIn(max = SceneMaxWidth)
                 .fillMaxWidth()
                 .shadow(8.dp, SceneShape)
                 .clip(SceneShape)
-                .background(CardFill),
+                .background(SceneFill),
         ) {
             Image(
                 painterResource(scene.wide),
@@ -106,11 +107,11 @@ fun SceneCard(
                 modifier = (if (shrinkPicture) Modifier.weight(1f, fill = false) else Modifier).fillMaxWidth().height(PictureHeight),
             )
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, style = pogodaText(18f, 600, color = CardInk, lineHeight = 1.25f), modifier = Modifier.semantics { heading() })
-                Text(text, style = pogodaText(14f, 500, color = CardInk2, lineHeight = 1.45f))
+                Text(title, style = TextRole.headline(SceneInk), modifier = Modifier.semantics { heading() })
+                Text(text, style = TextRole.body(SceneInk2))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SceneButton(primary, CardInk, Color.White)
-                    if (secondary != null) SceneButton(secondary, QuietButton, CardInk)
+                    SceneButton(primary, SceneInk, Color.White)
+                    if (secondary != null) SceneButton(secondary, SceneQuiet, SceneInk)
                 }
             }
         }
@@ -146,9 +147,9 @@ fun SideSceneCard(scene: Scene, title: String, text: String, action: SceneAction
                     .padding(horizontal = 14.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(title, style = pogodaText(16f, 600, color = CardInk, lineHeight = 1.25f), modifier = Modifier.semantics { heading() })
-                Text(text, style = pogodaText(13f, 500, color = CardInk, lineHeight = 1.4f))
-                SceneButton(action, CardInk, Color.White, SideButtonHeight)
+                Text(title, style = TextRole.value(SceneInk), modifier = Modifier.semantics { heading() })
+                Text(text, style = TextRole.body(SceneInk))
+                SceneButton(action, SceneInk, Color.White, SideButtonHeight)
             }
         }
     }
@@ -156,7 +157,7 @@ fun SideSceneCard(scene: Scene, title: String, text: String, action: SceneAction
 
 /** Кнопка карточки: рисуется не ниже [height], нажимается областью не меньше 48 dp. */
 @Composable
-private fun SceneButton(action: SceneAction, fill: Color, ink: Color, height: Dp = ButtonHeight) {
+internal fun SceneButton(action: SceneAction, fill: Color, ink: Color, height: Dp = ButtonHeight) {
     Box(
         Modifier
             .heightIn(min = 48.dp)
@@ -171,7 +172,7 @@ private fun SceneButton(action: SceneAction, fill: Color, ink: Color, height: Dp
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(action.label, style = pogodaText(14f, 600, color = ink))
+            Text(action.label, style = TextRole.strong(ink))
         }
     }
 }

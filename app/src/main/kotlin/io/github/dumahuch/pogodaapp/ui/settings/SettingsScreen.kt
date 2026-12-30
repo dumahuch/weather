@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.ui.settings
 
 import androidx.compose.ui.platform.LocalLocale
 import io.github.dumahuch.pogodaapp.forecast.continuationCase
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.components.scrollEdgeFade
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.largeFont
@@ -62,8 +63,8 @@ import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
 import io.github.dumahuch.pogodaapp.ui.focusRing
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.update.UpdateStatus
 import io.github.dumahuch.pogodaapp.update.UpdateUi
 import io.github.dumahuch.pogodaapp.weather.AlertFilter
@@ -227,12 +228,13 @@ fun SettingsScreen(
             },
             expanded = open == SECTION_NOTIFICATIONS,
             onToggle = { toggleSection(SECTION_NOTIFICATIONS) },
+            modifier = Modifier.tourAnchor(TourTarget.Notices),
         ) {
             // Уведомления запрещены в системе: выключатели ничего не дадут, нажатие ведёт в системные настройки (аудит У1).
             if (notificationsBlocked) {
                 Text(
                     stringResource(R.string.settings_notify_blocked),
-                    style = pogodaText(14f, 500, lineHeight = 1.35f),
+                    style = TextRole.body(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRing(RoundedCornerShape(Radius.Medium))
@@ -335,7 +337,7 @@ fun SettingsScreen(
             noticeError?.let {
                 Text(
                     stringResource(R.string.settings_notify_error, it),
-                    style = pogodaText(12f, 400, color = LocalPogodaPalette.current.ink2),
+                    style = TextRole.caption(LocalPogodaPalette.current.ink2),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -357,7 +359,9 @@ fun SettingsScreen(
             summary = stringResource(R.string.settings_about_summary),
             expanded = open == SECTION_ABOUT,
             onToggle = { toggleSection(SECTION_ABOUT) },
+            modifier = Modifier.tourAnchor(TourTarget.About),
         ) {
+            TourLines()
             WriteLine()
             SourceLine(stringResource(R.string.about_forecast_title), stringResource(R.string.about_forecast_text))
             // Слово в слово по условию лицензии DWD (подпись нужна при любом использовании данных): не переводится.
@@ -429,13 +433,14 @@ private fun SectionCard(
     summary: String,
     expanded: Boolean,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glass = LocalGlass.current
     val palette = glass.palette
     val angle by animateFloatAsState(if (expanded) 180f else 0f, label = "settings-arrow")
     OnGlass(glass) {
-        GlassCardBox(CardShape, glass, Modifier.fillMaxWidth()) {
+        GlassCardBox(CardShape, glass, modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
                 Row(
                     Modifier
@@ -449,9 +454,9 @@ private fun SectionCard(
                     horizontalArrangement = Arrangement.spacedBy(if (largeFont()) 6.dp else 12.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        FitText(title, pogodaText(17f, 600), minScale = FIT_MIN_SCALE_SETTINGS)
+                        FitText(title, TextRole.value(), minScale = FIT_MIN_SCALE_SETTINGS)
                         // Две строки и при обычном шрифте (при крупном три): в узком окне длинная строка иначе молча обрезалась.
-                        FitText(summary, pogodaText(13f, 400, color = palette.ink2), maxLines = if (largeFont()) 3 else 2, minScale = FIT_MIN_SCALE_SETTINGS)
+                        FitText(summary, TextRole.caption(palette.ink2), maxLines = if (largeFont()) 3 else 2, minScale = FIT_MIN_SCALE_SETTINGS)
                     }
                     LineIconView(LineIcons.ChevronDown, 22.dp, palette.ink2, Modifier.rotate(angle))
                 }

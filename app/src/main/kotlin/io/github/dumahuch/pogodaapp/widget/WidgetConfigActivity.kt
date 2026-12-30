@@ -70,7 +70,7 @@ import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
 import io.github.dumahuch.pogodaapp.ui.forecast.PageTitle
 import io.github.dumahuch.pogodaapp.ui.forecast.percentText
-import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.settings.Segmented
 import io.github.dumahuch.pogodaapp.ui.sky.SkyBackgroundSnapshot
 import io.github.dumahuch.pogodaapp.ui.sky.SkySnapshotStorage
@@ -186,7 +186,7 @@ private fun ConfigForm(widgetId: Int, initial: WidgetStyle, appIcons: WeatherIco
             // Кромка отделяет тёмную кнопку от ночного неба.
             border = BorderStroke(1.dp, palette.glassLine),
         ) {
-            Text(stringResource(R.string.widget_done), style = pogodaText(15f, 600, color = ComposeColor.White))
+            Text(stringResource(R.string.widget_done), style = TextRole.strong(ComposeColor.White))
         }
     }
 }
@@ -277,7 +277,7 @@ private fun ConfigPanel(style: WidgetStyle, palette: PogodaPalette, onChange: (W
 
 @Composable
 private fun Label(text: String) {
-    Text(text, style = pogodaText(14f, 600), modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+    Text(text, style = TextRole.strong(), modifier = Modifier.padding(top = 4.dp).semantics { heading() })
 }
 
 /** Движок с названием слева и процентом справа. */
@@ -285,8 +285,8 @@ private fun Label(text: String) {
 private fun PercentSlider(title: Int, value: Int, from: Int, to: Int, palette: PogodaPalette, onChange: (Int) -> Unit) {
     val name = stringResource(title)
     Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(name, style = pogodaText(14f, 600))
-        Text(percentText(value), style = pogodaText(14f, 500))
+        Text(name, style = TextRole.strong())
+        Text(percentText(value), style = TextRole.body())
     }
     val state = remember(title) { SliderState(value.toFloat(), 0, from.toFloat()..to.toFloat()) }
     Slider(

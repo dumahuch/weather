@@ -55,6 +55,8 @@ import io.github.dumahuch.pogodaapp.places.PinResult
 import io.github.dumahuch.pogodaapp.places.PinnedForecastCaches
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
+import io.github.dumahuch.pogodaapp.tour.Greeter
+import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.PogodaApp
 import io.github.dumahuch.pogodaapp.ui.PogodaTheme
@@ -84,6 +86,11 @@ import io.github.dumahuch.pogodaapp.ui.sky.TapSequence
 import io.github.dumahuch.pogodaapp.ui.sky.sampleAlerts
 import io.github.dumahuch.pogodaapp.ui.sky.samplePollen
 import io.github.dumahuch.pogodaapp.ui.sky.skyInput
+import io.github.dumahuch.pogodaapp.ui.tour.LocalTour
+import io.github.dumahuch.pogodaapp.ui.tour.LocalTourAnchors
+import io.github.dumahuch.pogodaapp.ui.tour.TourAnchors
+import io.github.dumahuch.pogodaapp.ui.tour.TourLayer
+import io.github.dumahuch.pogodaapp.ui.tour.TourModel
 import io.github.dumahuch.pogodaapp.update.UpdateCenter
 import io.github.dumahuch.pogodaapp.update.UpdateInstaller
 import io.github.dumahuch.pogodaapp.update.UpdateJobs
@@ -127,6 +134,16 @@ class MainActivity : ComponentActivity() {
 
     /** Экран проверки неба: открыт ли и что подставлено вместо настоящих времени и погоды. */
     private val skyCheck: SkyCheckModel by viewModels()
+
+    /** Знакомство с приложением и «Что нового». */
+    private val tour: TourModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val info = packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+                TourModel(Greeter(PreferencesSettingsStorage(applicationContext), info.longVersionCode, updated = info.lastUpdateTime > info.firstInstallTime))
+            }
+        }
+    }
 
     /** Настройки приложения (тень карточек); выбор хранится в папке приложения. */
     private val settings: AppSettings by lazy { AppSettings(PreferencesSettingsStorage(applicationContext)) }
@@ -325,7 +342,10 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     Box(Modifier.fillMaxSize()) {
+                        val tourAnchors = remember { TourAnchors() }
                         CompositionLocalProvider(
+                            LocalTour provides tour,
+                            LocalTourAnchors provides tourAnchors,
                             LocalScreenClock provides screenClock,
                             LocalWeatherIconStyle provides iconStyle,
                             LocalHeroConditionOverride provides override.condition,
@@ -380,6 +400,7 @@ class MainActivity : ComponentActivity() {
                                 onUpdateRequestDone = { updateRequest = false },
                             )
                         }
+                        TourLayer(tour, tourAnchors, free = !checkOpen, darkInk = LocalPogodaPalette.current.darkInk, onDarkIcons = ::setDarkBarIcons)
                         CrashPrompt()
                         if (checkOpen) {
                             SkyCheckPanel(

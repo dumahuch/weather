@@ -17,9 +17,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.Radius
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 
 /** Строка «Нет сети, данные N ч назад» под сводкой погоды (оранжевая подсветка, как в макете). */
 @Composable
@@ -41,7 +41,7 @@ fun OfflinePill(title: String, age: String, modifier: Modifier = Modifier) {
                 append(", ")
                 append(age)
             },
-            style = pogodaText(12.5f, 500, lineHeight = 1.3f),
+            style = TextRole.caption(),
         )
     }
 }

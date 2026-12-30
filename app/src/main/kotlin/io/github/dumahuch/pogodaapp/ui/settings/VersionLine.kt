@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.TextRole
 
 /** Номер версии для экрана «О приложении» и действие скрытого входа на экран проверки неба (семь нажатий подряд). */
 class VersionEntry(val label: String, val onTap: () -> Unit)
@@ -31,7 +31,7 @@ internal fun VersionLine(version: VersionEntry) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(stringResource(R.string.about_version_title), style = pogodaText(16f, 500))
-        Text(version.label, style = pogodaText(13f, 400, color = LocalPogodaPalette.current.ink2))
+        Text(stringResource(R.string.about_version_title), style = TextRole.strong())
+        Text(version.label, style = TextRole.caption(LocalPogodaPalette.current.ink2))
     }
 }

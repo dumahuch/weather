@@ -34,6 +34,7 @@ import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.sky.Moon
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.FitText
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
 import io.github.dumahuch.pogodaapp.ui.components.OnGlass
@@ -52,7 +53,6 @@ import io.github.dumahuch.pogodaapp.ui.metric.weekDayColumn
 import io.github.dumahuch.pogodaapp.ui.metric.weekHeadStyle
 import io.github.dumahuch.pogodaapp.ui.metric.widestText
 import io.github.dumahuch.pogodaapp.ui.pages.SourceNote
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.Place
@@ -179,12 +179,12 @@ private fun WeekCard(ctx: SunMoonContext, dates: List<LocalDate>, onSelect: (Loc
     val sunHead = stringResource(R.string.week_sun)
     val goldenHead = stringResource(R.string.golden_hour)
     val moonHead = stringResource(R.string.moon_title)
-    val sunStyle = pogodaText(14.5f, 600, tabular = true)
+    val sunStyle = TextRole.strong()
     val goldenColumn = maxOf(
-        columnWidth(rows.map { it.golden }, pogodaText(15f, 700, tabular = true), goldenHead, GOLDEN_COLUMN),
-        widestText(rows.mapNotNull { it.clouds }, pogodaText(11f, 500, tabular = true)),
+        columnWidth(rows.map { it.golden }, TextRole.strong(), goldenHead, GOLDEN_COLUMN),
+        widestText(rows.mapNotNull { it.clouds }, TextRole.caption()),
     )
-    val moonColumn = columnWidth(rows.map { it.moon }, pogodaText(12.5f, 600, tabular = true), moonHead, MOON_COLUMN)
+    val moonColumn = columnWidth(rows.map { it.moon }, TextRole.captionStrong(), moonHead, MOON_COLUMN)
     DaysCard(
         dates = dates,
         today = ctx.today,
@@ -205,16 +205,16 @@ private fun WeekCard(ctx: SunMoonContext, dates: List<LocalDate>, onSelect: (Loc
         middle = { index, modifier ->
             Column(modifier) {
                 Text(rows[index].sun, style = sunStyle, maxLines = 1)
-                rows[index].daylight?.let { Text(it, style = pogodaText(11f, 500, color = palette.ink2)) }
+                rows[index].daylight?.let { Text(it, style = TextRole.caption(palette.ink2)) }
             }
         },
     ) { index ->
         val row = rows[index]
         Column(Modifier.width(goldenColumn), horizontalAlignment = Alignment.End) {
-            Text(row.golden, style = pogodaText(15f, 700, tabular = true), maxLines = 1)
-            row.clouds?.let { Text(it, style = pogodaText(11f, 500, color = palette.ink2, tabular = true), maxLines = 1) }
+            Text(row.golden, style = TextRole.strong(), maxLines = 1)
+            row.clouds?.let { Text(it, style = TextRole.caption(palette.ink2), maxLines = 1) }
         }
-        Text(row.moon, style = pogodaText(12.5f, 600, color = palette.ink2, tabular = true), modifier = Modifier.width(moonColumn), textAlign = TextAlign.Center, maxLines = 1)
+        Text(row.moon, style = TextRole.captionStrong(palette.ink2), modifier = Modifier.width(moonColumn), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 

@@ -41,11 +41,13 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.temperatureText
+import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.CapsuleShape
 import io.github.dumahuch.pogodaapp.ui.ExtremeTints
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.PogodaPalette
 import io.github.dumahuch.pogodaapp.ui.QuietInk
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.LineIcon
 import io.github.dumahuch.pogodaapp.ui.components.LineIconView
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
@@ -61,8 +63,10 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.hourGlyphWindowScale
 import io.github.dumahuch.pogodaapp.ui.hourStripWindowScale
 import io.github.dumahuch.pogodaapp.ui.pages.DetailPage
-import io.github.dumahuch.pogodaapp.ui.pogodaText
+import io.github.dumahuch.pogodaapp.ui.scaled
 import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
+import io.github.dumahuch.pogodaapp.ui.tour.LocalTour
+import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.weather.Condition
 import io.github.dumahuch.pogodaapp.weather.HourSnow
 import kotlinx.coroutines.delay
@@ -112,12 +116,16 @@ fun HomeScreen(
     alertsAll: Boolean = false,
     days: PagerState = rememberHomeDays(state),
 ) {
+    val touring = LocalTour.current?.show != null
     val pull = rememberPullRefreshState(
         refreshing = refreshing,
-        // Пока идёт первая загрузка или нет разрешения, тянуть нечего.
-        enabled = state is HomeUiState.Content ||
-            state == HomeUiState.NoData ||
-            state == HomeUiState.LocationUnavailable,
+        // Пока идёт первая загрузка или нет разрешения, тянуть нечего. Знакомство само прокручивает страницу к показываемому,
+        // и такая прокрутка не должна оттягивать экран, как палец.
+        enabled = !touring && (
+            state is HomeUiState.Content ||
+                state == HomeUiState.NoData ||
+                state == HomeUiState.LocationUnavailable
+            ),
         onRefresh = actions.onRefresh,
     )
     val layout = remember { HomeLayout() }
@@ -174,7 +182,7 @@ fun HomeScreen(
                             if (checkSnow) HourSnow.checkStrip(state.strip) else state.strip
                         }
                         HourlyFrame(
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp).tourAnchor(TourTarget.Hours),
                             note = rainAheadText(strip, state.forecast.zone),
                         ) {
                             val report = remember(layout) {
@@ -191,6 +199,7 @@ fun HomeScreen(
                                     details = state.forecast.hourDetails,
                                     windowScale = hourStripWindowScale(viewportWidth.value),
                                     glyphScale = hourGlyphWindowScale(viewportWidth.value),
+                                    guided = true,
                                 )
                             }
                         }
@@ -279,6 +288,7 @@ private fun TopRow(
                 Modifier
                     .heightIn(min = 48.dp)
                     .weight(1f, fill = false)
+                    .tourAnchor(TourTarget.Place)
                     .focusRing(CapsuleShape)
                     .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                     .semantics { if (preview) stateDescription = previewLabel },
@@ -300,7 +310,7 @@ private fun TopRow(
                     LineIconView(icon, 18.dp, palette.ink)
                     Text(
                         name,
-                        style = pogodaText(15f, 600),
+                        style = TextRole.strong(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -325,7 +335,7 @@ private fun TopRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         LineIconView(LineIcons.Pin, 18.dp, palette.ink)
-                        Text(stringResource(R.string.places_pin), style = pogodaText(15f, 600), maxLines = 1)
+                        Text(stringResource(R.string.places_pin), style = TextRole.strong(), maxLines = 1)
                     }
                 }
             }
@@ -372,7 +382,7 @@ private fun ExtremeValue(icon: LineIcon, text: String, palette: PogodaPalette, w
     val number = QuietInk.text(ExtremeTints.text(palette.ink, palette.smoke, warm, palette.infoBackdrop), palette.infoBackdrop)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         LineIconView(icon, 16.dp * textScale, arrow, strokeWidth = 2f)
-        Text(text, style = pogodaText(17f * textScale, 600, color = number, tabular = true), maxLines = 1)
+        Text(text, style = TextRole.value(number).scaled(textScale), maxLines = 1)
     }
 }
 

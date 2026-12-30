@@ -51,6 +51,13 @@ class HourWaterTest {
     }
 
     @Test
+    fun theTourShowsTheBiggestRainInSight() {
+        assertNull(HourWater.telling(strip(0.0, 0.0)))
+        assertEquals("слабый сейчас, сильный следом", 2..4, HourWater.telling(strip(0.05, 0.0, 0.4, 1.6, 2.4, 0.0)))
+        assertEquals("всё далеко: ближайший", 7..7, HourWater.telling(strip(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.0, 5.0)))
+    }
+
+    @Test
     fun theUnitStandsAtTheFirstHourOfEachRainAndWhereSnowBegins() {
         val hours = strip(0.2, 0.1, 0.0, 0.4) + hour(4, mm = 2.0, condition = Condition.Snow, snowCm = 1.4) + hour(5, mm = 1.0, condition = Condition.Snow, snowCm = 0.7)
         assertEquals(listOf(true, false, true, true, false), listOf(0, 1, 3, 4, 5).map { HourWater.showsUnit(hours, it) })

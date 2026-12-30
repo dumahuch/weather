@@ -20,9 +20,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
+import io.github.dumahuch.pogodaapp.ui.TextRole
 import io.github.dumahuch.pogodaapp.ui.components.PlateButton
 import io.github.dumahuch.pogodaapp.ui.components.PlateWindow
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import java.io.IOException
 
 /** Файлы с полными текстами лицензий шрифтов, значков и библиотек (`assets/licenses`); копии `third_party/`, их сверяет `LicenseFilesTest`. */
@@ -45,11 +45,11 @@ internal fun LicensesLine() {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(stringResource(R.string.about_licenses_title), style = pogodaText(16f, 500))
-        Text(stringResource(R.string.about_licenses_text), style = pogodaText(13f, 400, color = palette.ink2))
+        Text(stringResource(R.string.about_licenses_title), style = TextRole.strong())
+        Text(stringResource(R.string.about_licenses_text), style = TextRole.caption(palette.ink2))
         Text(
             stringResource(R.string.about_licenses_show),
-            style = pogodaText(13f, 600, color = palette.accent),
+            style = TextRole.captionStrong(palette.accent),
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -72,7 +72,7 @@ private fun LicensesWindow(onClose: () -> Unit) {
                 license.forEach { part ->
                     Text(
                         part.text,
-                        style = if (part.heading) pogodaText(12f, 700, color = plate.ink, lineHeight = 1.4f) else pogodaText(12f, 400, color = plate.ink2, lineHeight = 1.4f),
+                        style = if (part.heading) TextRole.captionStrong(plate.ink) else TextRole.caption(plate.ink2),
                     )
                 }
             }

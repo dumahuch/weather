@@ -10,7 +10,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.crash.CrashKeeper
 import io.github.dumahuch.pogodaapp.data.ForecastCache
+import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
 import io.github.dumahuch.pogodaapp.sky.SkyOverride
+import io.github.dumahuch.pogodaapp.tour.Greeter
 import io.github.dumahuch.pogodaapp.weather.Condition
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,6 +47,8 @@ class AppLaunchTest {
         FakeWeb.weakRainOutside = false
         FakeWeb.noCities = false
         FakeWeb.warnings = false
+        // Знакомство и «Что нового» проверяет TourLaunchTest, здесь человек их уже видел.
+        PreferencesSettingsStorage(app).write(Greeter.KEY, Long.MAX_VALUE.toString())
         // Разрешение на уведомления не выдаётся: их окно система покажет сама, приложение работает и так.
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         places.setLocationEnabled(true)
@@ -79,6 +83,17 @@ class AppLaunchTest {
         robot.page(open = text(R.string.place_current), title = text(R.string.places_title))
         robot.leaveAndReturn()
         robot.waitFor(text(R.string.hourly_title))
+    }
+
+    /** Нажали другую вкладку и сразу прежнюю: остаётся прежняя. До 30.12.2026 недоигранная смена всё равно уводила. */
+    @Test
+    fun aTabChangedBackAtOnceStays() = AppRobot().use { robot ->
+        robot.waitFor(text(R.string.hourly_title))
+        robot.click(text(R.string.tab_forecast))
+        robot.click(text(R.string.tab_home))
+        robot.frames(PAGE_FRAMES)
+        assertTrue(robot.has(text(R.string.hourly_title)))
+        robot.page(open = text(R.string.tile_humidity), title = text(R.string.tile_humidity))
     }
 
     private fun AppRobot.page(open: String, title: String) {
@@ -140,6 +155,44 @@ class AppLaunchTest {
         checkFrames("небо пересчитано")
         robot.leaveAndReturn()
         checkFrames("вернулись")
+    }
+
+    /**
+     * То же на внутренних страницах, где небо не в фокусе: переход туда и обратно и страница, открытая до первого неба. До
+     * 30.12.2026 на один кадр пропадало всё небо, во втором случае заднее небо с холмами. Меряется середина яркостей по
+     * всему кадру: карточки едут, и отдельная точка попадает то на букву, то на кромку.
+     */
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun theSoftNightSkyIsThereOnEveryFrame() {
+        val night = SkyOverride(solarHour = 1.0, condition = Condition.Clear)
+        fun AppRobot.light() = draw("night-frame") { picture ->
+            val points = (1..19).flatMap { y -> (1..9).map { x -> picture.getPixel(picture.width * x / 10, picture.height * y / 20) } }
+            points.map(Color::luminance).sorted()[points.size / 2]
+        }
+        fun AppRobot.checkFrames(moment: String) = repeat(FOCUS_FRAMES) { frame ->
+            val light = light()
+            assertTrue("$moment, кадр $frame: светлота $light", light < NIGHT_LUMINANCE)
+        }
+        AppRobot().use { robot ->
+            robot.waitFor(text(R.string.hourly_title))
+            robot.show(night)
+            robot.waitUntil("ночное небо") { robot.light() < NIGHT_LUMINANCE }
+            robot.frames(WEATHER_FRAMES)
+            robot.click(text(R.string.settings_title))
+            robot.checkFrames("открыли настройки")
+            robot.back()
+            robot.checkFrames("вернулись")
+        }
+        AppRobot().use { robot ->
+            robot.click(text(R.string.settings_title))
+            robot.show(night)
+            // Небо проявилось, но ещё ни разу не нарисовано: его картинки создаются уже на внутренней странице.
+            robot.frames(REVEAL_FRAMES)
+            robot.checkFrames("настройки сразу после запуска")
+            robot.back()
+            robot.checkFrames("вернулись с них")
+        }
     }
 
     @Test
@@ -276,6 +329,12 @@ class AppLaunchTest {
         /** Кадров с запасом на все шаги готовой картинки неба: напрямую, запись, готовая. */
         const val STILL_FRAMES = 4
         const val NIGHT_LUMINANCE = 0.1f
+
+        /** Кадров по два на снимок: с запасом на уход неба из фокуса (0,3 с). */
+        const val FOCUS_FRAMES = 16
+
+        /** Кадров с запасом, чтобы картины прочитались и небо проявилось (0,6 с). */
+        const val REVEAL_FRAMES = 150
 
         val WEATHERS = mapOf(
             "clear" to 0, "partly" to 2, "cloudy" to 3, "fog" to 45, "drizzle" to 53, "rain" to RAIN, "snow" to 73, "storm" to 95,

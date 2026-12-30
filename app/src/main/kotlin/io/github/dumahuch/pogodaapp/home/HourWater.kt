@@ -56,6 +56,12 @@ object HourWater {
         return spells
     }
 
+    /** Дождь, на котором видно, что значит высота воды: самый большой из первых [near] часов, а нет таких, то ближайший. */
+    fun telling(hours: List<HourPoint>, near: Int = NEAR_HOURS): IntRange? {
+        val spells = spells(hours)
+        return spells.filter { it.first < near }.maxByOrNull { spell -> spell.sumOf { height(hours[it]).toDouble() } } ?: spells.firstOrNull()
+    }
+
     /** Подписан ли час сантиметрами снега, а не миллиметрами воды. */
     fun inCentimetres(hour: HourPoint): Boolean = HourSnow.showsSnow(hour.precipitationMm, hour.snowfallCm)
 
@@ -78,6 +84,9 @@ object HourWater {
     }
 
     private const val UNIT_EVERY = 5
+
+    /** Столько часов видно на телефоне сразу. */
+    private const val NEAR_HOURS = 6
 }
 
 /**

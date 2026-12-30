@@ -125,7 +125,8 @@ class LayoutProbe(private val density: Float = LayoutCase.DENSITY) {
         val layout = asShown(results[0], node.size.width)
         // Для наезда берём буквы, а не коробку строки: запас строки над буквами и хвосты под линией у крупных цифр
         // («8°» на «Главной») заходят на соседний текст законно.
-        labels += text to Rect(bounds.left, bounds.top + inkTop(layout), bounds.right, bounds.top + inkBottom(layout))
+        // Ниже видимого края букв нет: их срезала прокрутка внутри карточки, и на кнопки под ней они не наезжают.
+        labels += text to Rect(bounds.left, bounds.top + inkTop(layout), bounds.right, minOf(bounds.top + inkBottom(layout), bounds.bottom))
         // Только однострочные: у перенесённых края строк разные, а соседство по строкам видно по каждой отдельно.
         if (!bounds.isEmpty && layout.lineCount == 1 && text.isNotBlank()) {
             inks += text to Rect(bounds.left + layout.getLineLeft(0), bounds.top + inkTop(layout), bounds.left + layout.getLineRight(0), bounds.top + inkBottom(layout))

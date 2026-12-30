@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.dumahuch.pogodaapp.forecast.Metric
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.home.HourWater
 import io.github.dumahuch.pogodaapp.notify.AlertNotices
 import io.github.dumahuch.pogodaapp.notify.AlertRequest
 import io.github.dumahuch.pogodaapp.places.PlaceChoice
@@ -53,6 +55,8 @@ import io.github.dumahuch.pogodaapp.settings.MapPreload
 import io.github.dumahuch.pogodaapp.settings.NotificationPrefs
 import io.github.dumahuch.pogodaapp.settings.NotificationToggle
 import io.github.dumahuch.pogodaapp.settings.WeatherIconStyle
+import io.github.dumahuch.pogodaapp.tour.TourFacts
+import io.github.dumahuch.pogodaapp.tour.TourScene
 import io.github.dumahuch.pogodaapp.ui.components.AppTab
 import io.github.dumahuch.pogodaapp.ui.components.BottomBar
 import io.github.dumahuch.pogodaapp.ui.components.Glass
@@ -78,9 +82,12 @@ import io.github.dumahuch.pogodaapp.ui.places.PlacesUiState
 import io.github.dumahuch.pogodaapp.ui.settings.SettingsScreen
 import io.github.dumahuch.pogodaapp.ui.settings.UpdateActions
 import io.github.dumahuch.pogodaapp.ui.settings.VersionEntry
+import io.github.dumahuch.pogodaapp.ui.sky.LocalSkyFocus
 import io.github.dumahuch.pogodaapp.ui.sky.SkyCover
 import io.github.dumahuch.pogodaapp.ui.sky.SkyPause
 import io.github.dumahuch.pogodaapp.ui.sky.rememberAnimationsEnabled
+import io.github.dumahuch.pogodaapp.ui.tour.FollowTour
+import io.github.dumahuch.pogodaapp.ui.tour.LocalTour
 import io.github.dumahuch.pogodaapp.update.UpdateUi
 import io.github.dumahuch.pogodaapp.weather.AlertFilter
 import io.github.dumahuch.pogodaapp.weather.AlertKind
@@ -178,9 +185,11 @@ fun PogodaApp(
     // загрузятся. Если его уже нет (DWD уточнил или отменил), открывается предупреждение того же явления или весь список.
     val alertSet = (state as? HomeUiState.Content)?.alerts
     val alertRequestDone by rememberUpdatedState(onAlertRequestDone)
+    val tour = LocalTour.current
     LaunchedEffect(alertRequest, alertSet) {
         val request = alertRequest ?: return@LaunchedEffect
         val shown = alertSet?.shownAt(Instant.now()) ?: return@LaunchedEffect
+        tour?.drop()
         if (placesOpen) closePlaces()
         settingsOpen = false
         openDay = null
@@ -198,6 +207,7 @@ fun PogodaApp(
     val updateRequestDone by rememberUpdatedState(onUpdateRequestDone)
     LaunchedEffect(updateRequest) {
         if (!updateRequest) return@LaunchedEffect
+        tour?.drop()
         if (placesOpen) closePlaces()
         closeAlerts()
         settingsOpen = true
@@ -333,6 +343,11 @@ fun PogodaApp(
     // Куда идёт смена: плашка внизу едет туда сразу по нажатию.
     var tabHeading by remember { mutableStateOf<AppTab?>(null) }
 
+    // Небо резкое только на «Главной» (доска 13); под «Картой» его не видно, и там оно не меняется.
+    val skyFocus = LocalSkyFocus.current
+    val soft = skyGoesSoft(screen, tabHeading ?: tab)
+    SideEffect { if (soft != null) skyFocus?.soft = soft }
+
     fun showTab(target: AppTab) {
         tab = target
         openDay = null
@@ -341,11 +356,18 @@ fun PogodaApp(
         closeAlerts()
     }
 
+    /** Без движения. Недоигранная смена обрывается, иначе она через миг увела бы на свою вкладку. */
+    fun jumpToTab(target: AppTab) {
+        tabMotion.job?.cancel()
+        tabHeading = null
+        showTab(target)
+    }
+
     fun selectTab(target: AppTab) {
         val from = tab
         // Без движения: анимации выключены, нажата та же вкладка или на экране не вкладка (из дня уходит переход «назад»).
         if (!animate || target == from || screen.layer != Layer.Tab) {
-            showTab(target)
+            jumpToTab(target)
             return
         }
         tabMotion.job?.cancel()
@@ -375,12 +397,31 @@ fun PogodaApp(
     }
     LaunchedEffect(tab, places.selection) { homeDays.scrollToPage(TODAY_PAGE) }
 
+    // Знакомство с приложением: оно само открывает экраны, о которых рассказывает.
+    val rainOnStrip = remember(content?.strip) { content?.strip.orEmpty().any(HourWater::isWet) }
+    val atHome = content != null && screen == ScreenKey(Layer.Tab, AppTab.Home.ordinal) && alertRequest == null && !updateRequest
+    SideEffect {
+        tour?.calm = atHome
+        tour?.facts = TourFacts(content != null, content?.forecast?.hourDetails?.isNotEmpty() == true, rainOnStrip, homeDays.pageCount > 1)
+    }
+    FollowTour(tour) { scene ->
+        if (placesOpen) closePlaces()
+        settingsOpen = scene == TourScene.Settings
+        if (scene == TourScene.Settings) jumpToTab(tabOf(scene)) else selectTab(tabOf(scene))
+        if (tabOf(scene) == AppTab.Home) {
+            // Смена вкладки сама ставит «сегодня»: листать после неё.
+            repeat(2) { withFrameNanos { } }
+            homeDays.animateScrollToPage(if (scene == TourScene.HomeTomorrow) TOMORROW_PAGE else TODAY_PAGE)
+        }
+    }
+
     // На карте свои тёмные цвета и стекло без размытия (под стеклом карта, а не небо), вместе с панелью вкладок.
     val skyPalette = LocalPogodaPalette.current
     val skyGlass = LocalGlass.current
     val skyContent = LocalContentColor.current
     val mapGlass = remember { Glass.flat(MapPalette) }
-    Box(modifier.fillMaxSize()) {
+    // Под подсказкой приложение только показывается: для чтения с экрана есть одна карточка.
+    Box(modifier.fillMaxSize().then(if (tour?.show != null) Modifier.clearAndSetSemantics { } else Modifier)) {
         // Колода вкладок с небом вне перехода окон: ниже всех окон, собрана всегда. По просьбе [TabMotion] её кадр
         // записывается в слой для картинки; пока идёт смена вкладки, живая колода спрятана: на экране небо и картинка.
         Box(
@@ -628,6 +669,14 @@ fun PogodaApp(
             }
         }
     }
+}
+
+/** Вкладка, на которой стоит экран подсказки; под настройками лежит «Главная». */
+private fun tabOf(scene: TourScene): AppTab = when (scene) {
+    TourScene.Details -> AppTab.Details
+    TourScene.Forecast -> AppTab.Forecast
+    TourScene.Map -> AppTab.Map
+    else -> AppTab.Home
 }
 
 /** Панель вкладок гаснет и проявляется при входе в места и настройки и выходе из них. */

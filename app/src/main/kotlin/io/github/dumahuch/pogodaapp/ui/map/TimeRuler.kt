@@ -27,12 +27,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import io.github.dumahuch.pogodaapp.map.MapTimeline
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import io.github.dumahuch.pogodaapp.ui.TextRole
 
 /** Ширина одного часа на шкале: вся шкала (около четырёх с половиной часов) занимает почти всю ширину панели. */
 private val HourWidth = 64.dp
@@ -55,7 +55,7 @@ fun TimeRuler(
 ) {
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
-    val labelStyle = pogodaText(11f, 500, tabular = true)
+    val labelStyle = TextRole.caption()
     val ticks = remember(now, zone) { MapTimeline.ticks(now, zone) }
     val anchor = remember(now) { MapTimeline.anchor(now) }
     val range = remember(now) { MapTimeline.range(now) }

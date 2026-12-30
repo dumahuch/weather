@@ -57,7 +57,6 @@ import io.github.dumahuch.pogodaapp.ui.focusRing
 import io.github.dumahuch.pogodaapp.ui.largeFont
 import io.github.dumahuch.pogodaapp.ui.metric.longestWord
 import io.github.dumahuch.pogodaapp.ui.metric.weekDayColumn
-import io.github.dumahuch.pogodaapp.ui.pogodaText
 import io.github.dumahuch.pogodaapp.ui.sunmoon.Card
 
 /*
@@ -258,7 +257,7 @@ internal fun SourceNote(text: String, modifier: Modifier = Modifier) {
     Card(modifier, padded = false) {
         Text(
             text,
-            style = pogodaText(11f, 500, color = LocalPogodaPalette.current.ink2, lineHeight = 1.45f),
+            style = TextRole.caption(LocalPogodaPalette.current.ink2),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
     }
@@ -274,7 +273,7 @@ internal fun WeekHeader(
     extraWidth: Dp,
     beforeRight: Dp? = null,
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val style = pogodaText(11.5f, 600, color = LocalPogodaPalette.current.ink2)
+    val style = TextRole.captionStrong(LocalPogodaPalette.current.ink2)
     // Слово последнего столбца не входит рядом с соседним («Вероятность» при двойном шрифте на 320 dp): оно целиком
     // строкой выше, по правому краю над своим столбцом, а соседняя подпись остаётся строкой ниже (26.12.2026).
     val raised = extra?.takeIf { longestWord(listOf(it), style) > maxWidth - rightWidth - 8.dp }
@@ -372,7 +371,7 @@ internal val LocalWideTiles = staticCompositionLocalOf { false }
 @Composable
 internal fun NoData() {
     BigValue("–")
-    Text(stringResource(R.string.air_no_data), style = pogodaText(12.5f, 500, color = LocalPogodaPalette.current.ink2))
+    Text(stringResource(R.string.air_no_data), style = TextRole.caption(LocalPogodaPalette.current.ink2))
 }
 
 /** Подпись с отступом [indent]; когда самое длинное слово в остаток не входит, заходит левее, над пустым местом столбца дней. */

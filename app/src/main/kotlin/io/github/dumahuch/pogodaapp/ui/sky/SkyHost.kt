@@ -231,6 +231,9 @@ internal fun SkyHost(
     val still = remember(graphicsContext) { SkyStill(graphicsContext) }
     DisposableEffect(still) { onDispose { still.drop() } }
     val parallax = remember { SkyParallax() }
+    val focus = remember { SkyFocus() }
+    val focusAmount = focus.amount()
+    val sharp = remember(focusAmount) { derivedStateOf { focusAmount.value <= 0f } }
     LaunchedEffect(parallax) { parallax.settle() }
     var hostSize by remember { mutableStateOf(IntSize.Zero) }
     // Положение верха хозяина в окне: от него считается небо в линзах капель.
@@ -451,6 +454,7 @@ internal fun SkyHost(
         LocalGlass provides glass,
         LocalContentColor provides palette.ink,
         LocalSkyParallax provides parallax,
+        LocalSkyFocus provides focus,
         // Размытие стекла на 79 % разрешения (по умолчанию Haze): замер 18.11.2026 показал, что 50 % ничего не даёт
         // (кадр 31,2 и 32,7 мс), а зерно крупнее. На экране проверки можно сравнить ([SkyProbe.fullBlur]).
         LocalHazePerformanceMode provides if (SkyProbe.fullBlur) HazePerformanceMode.Balanced else HazePerformanceMode.Performance,
@@ -465,6 +469,7 @@ internal fun SkyHost(
                 store = store,
                 celestial = celestial,
                 still = still,
+                sharp = { sharp.value },
                 lift = { height -> DiArt.liftOf(parallax.scrollPx.toDouble(), height) },
                 snapshot = restored?.image,
                 snapshotAlpha = { snapshotAlpha },
@@ -477,7 +482,10 @@ internal fun SkyHost(
                 fogMotion = animationsOn && running && !SkyPause.active,
                 reveal = { reveal },
                 assembling = assembling,
-                modifier = Modifier.matchParentSize().then(if (glassBlur) Modifier.skySource(hazeState) else Modifier),
+                // Размытие внутренних страниц стоит после источника стекла: карточки берут то небо, что видно на экране.
+                modifier = Modifier.matchParentSize()
+                    .then(if (glassBlur) Modifier.skySource(hazeState) else Modifier)
+                    .softSky(amount = { focusAmount.value }, darkInk = { palette.darkInk }),
             )
             content()
         }
@@ -491,6 +499,7 @@ private fun SkyBackground(
     store: DiBitmapStore,
     celestial: CelestialBitmaps,
     still: SkyStill,
+    sharp: () -> Boolean,
     lift: (heightPx: Double) -> Double,
     snapshot: ImageBitmap?,
     snapshotAlpha: () -> Float,
@@ -532,7 +541,7 @@ private fun SkyBackground(
                             this,
                             sky.look(SkyDrift.position(sky.pan, phase()), lift(size.height.toDouble())),
                             lightning(),
-                            still.takeIf { SkyProbe.still },
+                            still.takeIf { SkyProbe.still }?.whenSharp(sharp()),
                             clouds = SkyProbe.clouds,
                             ridges = SkyProbe.ridges,
                         )
