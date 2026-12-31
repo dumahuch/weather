@@ -26,7 +26,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -35,13 +34,13 @@ import java.net.URL
 import java.time.Instant
 
 /**
- * Снимки «Главной», «Подробно», «Солнца и Луны» и «Прогноза» для README и магазинов на трёх языках. Обычный прогон
+ * Снимки «Главной», «Подробно», «Солнца и Луны» и «Прогноза» для README и магазинов, на немецком: приложение в первую очередь для Германии. Обычный прогон
  * тестов это пропускает: снимает `store/shots.sh`, он задаёт сцену и подменяет часы (libfaketime), чтобы небо, часы в
  * ленте и восход с закатом были от одного и того же времени. Погода выдуманная, место Берлин.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "ru-w412dp-h892dp-420dpi")
+@Config(sdk = [36], qualifiers = "de-w412dp-h892dp-420dpi")
 class StoreShots {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val scene = System.getenv("STORE_SCENE")
@@ -72,56 +71,52 @@ class StoreShots {
 
     @Test
     fun shoot() {
-        for (language in listOf("ru", "de", "en")) {
-            RuntimeEnvironment.setQualifiers("$language-w412dp-h892dp-420dpi")
-            val berlin = if (language == "ru") "Берлин" else "Berlin"
-            FilePinnedPlacesStorage(File(app.filesDir, "pinned_places.json"))
-                .save(listOf(PinnedPlace("berlin", berlin, null, null, LATITUDE, LONGITUDE, language)))
-            AppRobot().use { robot -> robot.scene(language, berlin) }
-        }
+        FilePinnedPlacesStorage(File(app.filesDir, "pinned_places.json"))
+            .save(listOf(PinnedPlace("berlin", BERLIN, null, null, LATITUDE, LONGITUDE, "de")))
+        AppRobot().use { robot -> robot.scene() }
     }
 
-    private fun AppRobot.scene(language: String, berlin: String) {
+    private fun AppRobot.scene() {
         // Место берётся из закреплённых: так в шапке название, а не «Текущее место».
         waitFor(text(R.string.hourly_title))
-        if (!has(berlin)) {
+        if (!has(BERLIN)) {
             click(text(R.string.place_current))
             waitForHeading(text(R.string.places_title))
-            click(berlin)
-            waitFor(berlin)
+            click(BERLIN)
+            waitFor(BERLIN)
             frames(PAGE)
         }
         waitFor(text(R.string.hourly_title))
         frames(SETTLE)
         if (scene != "day") {
             // Капли на стекле копятся полторы минуты (GlassDrops, SOAK_SECONDS): первый снимок запускает отсчёт.
-            draw("$language-$scene")
+            draw(checkNotNull(scene))
             if (scene == "rain") frames(SOAKING)
-            draw("$language-$scene")
+            draw(checkNotNull(scene))
             return
         }
-        widgets(language, berlin)
-        draw("$language-home-day")
+        widgets()
+        draw("home-day")
         click(text(R.string.tab_details))
         waitForHeading(text(R.string.tab_details))
         frames(SETTLE)
-        draw("$language-details")
+        draw("details")
         click(text(R.string.tile_sun_moon))
         waitForHeading(text(R.string.tile_sun_moon))
         frames(SETTLE)
-        draw("$language-sunmoon")
+        draw("sunmoon")
         back()
         frames(PAGE)
         click(text(R.string.tab_forecast))
         waitForHeading(text(R.string.tab_forecast))
         frames(SETTLE)
-        draw("$language-forecast")
+        draw("forecast")
     }
 
     /** Три размера виджета теми же картинками, что приложение кладёт на рабочий стол (сам стол без телефона не нарисовать). */
-    private fun widgets(language: String, berlin: String) {
+    private fun widgets() {
         val forecast = OpenMeteoParser.parse(checkNotNull(FakeWeb.own?.invoke(URL("https://api.open-meteo.com/v1/forecast"))))
-        val model = checkNotNull(WidgetModels.ofStored(Place(LATITUDE, LONGITUDE, berlin), forecast, Instant.now()))
+        val model = checkNotNull(WidgetModels.ofStored(Place(LATITUDE, LONGITUDE, BERLIN), forecast, Instant.now()))
         val density = app.resources.displayMetrics.density
         val out = File("build/launch").apply { mkdirs() }
         for ((name, width, height) in WIDGETS) {
@@ -134,13 +129,13 @@ class StoreShots {
                 WidgetStyle(),
                 WeatherIconStyle.Glass,
             )
-            File(out, "$language-widget-$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "widget-$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
             picture.recycle()
         }
         backgrounds(model)
     }
 
-    /** Небо приложения без интерфейса: подложка картинок для магазинов (store/compose.py). От языка не зависит. */
+    /** Небо приложения без интерфейса: подложка картинок для магазинов (store/compose.py). */
     private fun backgrounds(model: WidgetModel) {
         for ((name, width, height) in BACKGROUNDS) {
             val picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -158,6 +153,7 @@ class StoreShots {
         val WIDGETS = listOf(Triple("wide", 367, 243), Triple("square", 180, 228), Triple("strip", 367, 117))
         val BACKGROUNDS = listOf(Triple("phone", 1080, 1920), Triple("feature", 1024, 500))
         const val BACKGROUND_DP = 411f
+        const val BERLIN = "Berlin"
         const val LATITUDE = 52.52
         const val LONGITUDE = 13.405
         const val PAGE = 40

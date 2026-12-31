@@ -12,9 +12,9 @@
 
 <table>
 <tr>
-<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/1.jpg" width="260" alt="Главный экран в дождь: серое небо с тучами, капли на матовом стекле, 9 градусов и лента по часам с осадками"></td>
-<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/2.jpg" width="260" alt="Главный экран на закате: красно-оранжевое небо, солнце у нарисованных гор, 17 градусов"></td>
-<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/3.jpg" width="260" alt="Главный экран ночью в снег: тёмное небо, снежинки, снег на карточках, минус 5 градусов"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.jpg" width="260" alt="Главный экран в дождь: серое небо с тучами, капли на матовом стекле, 9 градусов и лента по часам с осадками"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.jpg" width="260" alt="Главный экран на закате: красно-оранжевое небо, солнце у нарисованных гор, 17 градусов"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.jpg" width="260" alt="Главный экран ночью в снег: тёмное небо, снежинки, снег на карточках, минус 5 градусов"></td>
 </tr>
 <tr>
 <td align="center">Дождь на стекле</td>
@@ -25,9 +25,9 @@
 
 <table>
 <tr>
-<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/4.jpg" width="260" alt="Вкладка «Подробно»: качество воздуха, пыльца, давление, УФ-индекс и путь солнца"></td>
-<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/5.jpg" width="260" alt="Страница «Солнце и Луна»: дуга солнца, время до заката и свет для съёмки"></td>
-<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/6.jpg" width="260" alt="Вкладка «Прогноз»: сводка словами и семь дней с осадками и температурами"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.jpg" width="260" alt="Вкладка «Подробно»: качество воздуха, пыльца, давление, УФ-индекс и путь солнца"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.jpg" width="260" alt="Страница «Солнце и Луна»: дуга солнца, время до заката и свет для съёмки"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.jpg" width="260" alt="Вкладка «Прогноз»: сводка словами и семь дней с осадками и температурами"></td>
 </tr>
 <tr>
 <td align="center">Подробно</td>
@@ -38,7 +38,7 @@
 
 <table>
 <tr>
-<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/8.jpg" width="260" alt="Виджет на главном экране в трёх размерах: широкий, полоса и квадрат"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.jpg" width="260" alt="Виджет на главном экране в трёх размерах: широкий, полоса и квадрат"></td>
 </tr>
 <tr>
 <td align="center">Один виджет, разные размеры</td>

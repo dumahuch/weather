@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Собирает картинки для README и магазинов из сырых снимков (store/shots.sh) и снимков телефона (store/phone).
 
-Выход: fastlane/metadata/android/<язык>/images/. Нужен Pillow. Номера снимков постоянны: 7 это «Карта», её можно
-снять только с телефона (store/phone/<ru|de|en>-map.png); пока файла нет, номер пропускается.
+Снимки на немецком (приложение в первую очередь для Германии); выход: fastlane/metadata/android/de-DE/images/. Нужен Pillow. Номера снимков постоянны: 7 это «Карта», её можно
+снять только с телефона (store/phone/map.png); пока файла нет, номер пропускается.
 """
 from pathlib import Path
 
@@ -11,9 +11,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "app/build/launch"
 PHONE = ROOT / "store/phone"
-OUT = ROOT / "fastlane/metadata/android"
+OUT = ROOT / "fastlane/metadata/android/de-DE/images"
 FONT = ROOT / "app/src/main/res/font/manrope.ttf"
-LANGUAGES = {"ru": "ru-RU", "de": "de-DE", "en": "en-US"}
 SCREENS = {1: "rain", 2: "sunset", 3: "snow", 4: "details", 5: "sunmoon", 6: "forecast", 7: "map"}
 CANVAS = (1080, 1920)
 SCREEN_HEIGHT = 1800
@@ -60,10 +59,10 @@ def screenshot(source, target):
     save(canvas, target)
 
 
-def widgets(language, target):
+def widgets(target):
     """Три размера виджета (картинки самого приложения) на его же небе."""
     canvas = sky("phone")
-    wide, strip, square = (Image.open(RAW / f"{language}-widget-{name}.png").convert("RGBA") for name in ("wide", "strip", "square"))
+    wide, strip, square = (Image.open(RAW / f"widget-{name}.png").convert("RGBA") for name in ("wide", "strip", "square"))
     gap = 60
     top = (CANVAS[1] - wide.height - strip.height - square.height - 2 * gap) // 2
     for picture in (wide, strip, square):
@@ -72,11 +71,11 @@ def widgets(language, target):
     save(canvas, target)
 
 
-def feature(language, target):
+def feature(target):
     """Обложка 1024×500: название и два экрана."""
     canvas = sky("feature")
     for name, x, y in (("rain", 520, 56), ("sunset", 760, 96)):
-        picture = Image.open(RAW / f"{language}-{name}.png").convert("RGB")
+        picture = Image.open(RAW / f"{name}.png").convert("RGB")
         picture = rounded(picture.resize((216, round(picture.height * 216 / picture.width)), Image.LANCZOS), 18)
         place(canvas, picture, x, y)
     font = ImageFont.truetype(str(FONT), 72)
@@ -90,17 +89,15 @@ def feature(language, target):
 
 
 def main():
-    for language, locale in LANGUAGES.items():
-        images = OUT / locale / "images"
-        shots = images / "phoneScreenshots"
-        for number, name in SCREENS.items():
-            source = PHONE / f"{language}-map.png" if name == "map" else RAW / f"{language}-{name}.png"
-            if name == "map" and not source.exists():
-                print(f"{language}: нет снимка карты, {number} пропущен")
-                continue
-            screenshot(source, shots / f"{number}.jpg")
-        widgets(language, shots / "8.jpg")
-        feature(language, images / "featureGraphic.jpg")
+    shots = OUT / "phoneScreenshots"
+    for number, name in SCREENS.items():
+        source = PHONE / "map.png" if name == "map" else RAW / f"{name}.png"
+        if name == "map" and not source.exists():
+            print(f"нет снимка карты, {number} пропущен")
+            continue
+        screenshot(source, shots / f"{number}.jpg")
+    widgets(shots / "8.jpg")
+    feature(OUT / "featureGraphic.jpg")
 
 
 if __name__ == "__main__":

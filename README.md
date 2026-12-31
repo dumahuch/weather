@@ -12,9 +12,9 @@ It is meant for Germany, runs on open data, and is used by the author and his fr
 
 <table>
 <tr>
-<td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="260" alt="Home screen in rain: grey cloudy sky, drops on frosted glass, 9 degrees and an hourly strip with precipitation"></td>
-<td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="260" alt="Home screen at sunset: red and orange sky, the sun above painted mountains, 17 degrees"></td>
-<td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="260" alt="Home screen on a snowy night: dark sky, snowflakes, snow lying on the cards, minus 5 degrees"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.jpg" width="260" alt="Home screen in rain: grey cloudy sky, drops on frosted glass, 9 degrees and an hourly strip with precipitation"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.jpg" width="260" alt="Home screen at sunset: red and orange sky, the sun above painted mountains, 17 degrees"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.jpg" width="260" alt="Home screen on a snowy night: dark sky, snowflakes, snow lying on the cards, minus 5 degrees"></td>
 </tr>
 <tr>
 <td align="center">Rain on glass</td>
@@ -25,9 +25,9 @@ It is meant for Germany, runs on open data, and is used by the author and his fr
 
 <table>
 <tr>
-<td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="260" alt="Details tab: air quality, pollen, pressure, UV index and the path of the sun"></td>
-<td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="260" alt="Sun and Moon page: the sun arc, time until sunset and light for photography"></td>
-<td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.jpg" width="260" alt="Forecast tab: a summary in words and seven days with precipitation and temperatures"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.jpg" width="260" alt="Details tab: air quality, pollen, pressure, UV index and the path of the sun"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.jpg" width="260" alt="Sun and Moon page: the sun arc, time until sunset and light for photography"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.jpg" width="260" alt="Forecast tab: a summary in words and seven days with precipitation and temperatures"></td>
 </tr>
 <tr>
 <td align="center">Details</td>
@@ -38,7 +38,7 @@ It is meant for Germany, runs on open data, and is used by the author and his fr
 
 <table>
 <tr>
-<td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.jpg" width="260" alt="Home screen widget in three sizes: wide, strip and square"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.jpg" width="260" alt="Home screen widget in three sizes: wide, strip and square"></td>
 </tr>
 <tr>
 <td align="center">One widget, several sizes</td>

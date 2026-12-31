@@ -1,5 +1,5 @@
 ﻿# PogodaApp: снимки «Карты» с телефона для README и магазинов (шаг 279в).
-# Меняет на телефоне только язык самого приложения и вид строки состояния (демонстрационный режим Android);
+# Снимки на немецком. Меняет на телефоне только язык самого приложения и вид строки состояния (демонстрационный режим Android);
 # в конце возвращает как было. Размер и плотность экрана не трогает, ничего не ставит и не удаляет из приложений.
 param([string]$AdbPath = '')
 $ErrorActionPreference = 'Continue'
@@ -50,6 +50,7 @@ $demoBefore = ([string](& $adb -s $phone shell settings get global sysui_demo_al
 
 $ok = $false
 try {
+  & $adb -s $phone shell cmd locale set-app-locales $pkg --locales de-DE 2>&1 | Out-Null
   & $adb -s $phone shell settings put global sysui_demo_allowed 1 2>&1 | Out-Null
   Demo 'enter'
   Demo 'clock -e hhmm 1200'
@@ -59,6 +60,7 @@ try {
   Demo 'network -e mobile hide'
 
   Write-Host ''
+  Write-Host 'Приложение сейчас на немецком, в конце вернётся ваш язык.'
   Write-Host 'Шаг 1. На телефоне: PogodaApp, нажмите название места и выберите Берлин'
   Write-Host '       (если его нет в списке, найдите и откройте через поиск). Останьтесь на «Главной».'
   Read-Host '       Когда экран загрузился, нажмите здесь Enter' | Out-Null
@@ -66,15 +68,9 @@ try {
 
   Write-Host ''
   Write-Host 'Шаг 2. Откройте вкладку «Карта», слой с облаками и дождём. Подвиньте карту так,'
-  Write-Host '       чтобы был виден дождь. Дальше скрипт трижды сменит язык приложения.'
-  Read-Host '       Когда готовы, нажмите Enter' | Out-Null
-  foreach ($pair in @(@('ru', 'ru-RU'), @('de', 'de-DE'), @('en', 'en-US'))) {
-    & $adb -s $phone shell cmd locale set-app-locales $pkg --locales $pair[1] 2>&1 | Out-Null
-    Write-Host ''
-    Write-Host "Язык $($pair[0]): дождитесь карты (если открылась другая вкладка, снова «Карта»), поправьте вид."
-    Read-Host '       Нажмите Enter, и будет снимок' | Out-Null
-    Shot "$($pair[0])-map"
-  }
+  Write-Host '       чтобы был виден дождь.'
+  Read-Host '       Когда карта загрузилась, нажмите Enter' | Out-Null
+  Shot 'map'
   $ok = $true
 }
 catch { Write-Host "ОШИБКА: $_" }
