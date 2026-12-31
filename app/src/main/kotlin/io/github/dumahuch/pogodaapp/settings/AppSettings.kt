@@ -1,6 +1,7 @@
 package io.github.dumahuch.pogodaapp.settings
 
 import android.content.Context
+import io.github.dumahuch.pogodaapp.weather.Area
 import io.github.dumahuch.pogodaapp.weather.AlertFilter
 import io.github.dumahuch.pogodaapp.weather.AlertKind
 import io.github.dumahuch.pogodaapp.weather.PollenKind
@@ -99,7 +100,7 @@ data class NotificationPrefs(
     val summaryMinutes: Int = SUMMARY_DEFAULT_MINUTES,
     /**
      * Кратко на заблокированном экране (желание жены Димы 19.11.2026): только температура и значок погоды, без места и текста.
-     * По умолчанию выключено (решение Димы); это вид записи, а не отдельное уведомление, поэтому в [enabledCount] не входит.
+     * По умолчанию выключено (решение Димы); это вид записи, а не отдельное уведомление, поэтому в [shownIn] не входит.
      */
     val lockScreenCompact: Boolean = false,
     /**
@@ -122,11 +123,17 @@ data class NotificationPrefs(
     /** Фоновое обновление нужно, если нужно уведомление о погоде, предупреждения или «скоро дождь». */
     val background: Boolean get() = wanted || alerts || rainSoon || pollen || summary
 
-    /** Сколько выключателей включено (для строки раздела «Уведомления»); всего их [TOGGLE_COUNT]. */
-    val enabledCount: Int get() = listOf(inShade, inStatusBar, alerts, rainSoon, pollen, summary).count { it }
+    /** Выключатели, которые есть в настройках для области [area]: того, чего для места нет, там не показывают и не считают. */
+    fun shownIn(area: Area): List<Boolean> = listOfNotNull(
+        inShade,
+        inStatusBar,
+        alerts.takeIf { area == Area.Germany },
+        rainSoon.takeIf { area == Area.Germany },
+        pollen.takeIf { area != Area.Elsewhere },
+        summary,
+    )
 
     companion object {
-        const val TOGGLE_COUNT = 6
         const val SUMMARY_DEFAULT_MINUTES = 20 * 60
         const val MINUTES_IN_DAY = 24 * 60
     }

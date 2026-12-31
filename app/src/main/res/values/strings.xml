@@ -213,6 +213,7 @@
         <item>Rye</item>
         <item>Mugwort</item>
         <item>Ragweed</item>
+        <item>Olive</item>
     </string-array>
     <string-array name="pollen_levels">
         <item>None</item>
@@ -373,13 +374,14 @@
     <string name="settings_notify_rain_hint">An hour ahead, by radar, from 0.5\u00A0mm/\u2060h</string>
     <string name="settings_notify_pollen">Pollen</string>
     <string name="settings_notify_pollen_hint">Once a day, from a moderate load</string>
+    <string name="settings_notify_pollen_hint_europe">Once a day, at a high load</string>
     <string name="settings_pollen_kinds">Which pollen</string>
     <string name="settings_section_view">Appearance</string>
     <string name="settings_section_about">About</string>
     <string name="about_version_title">Version</string>
     <string name="settings_about_summary">Tour, what’s new, sources</string>
     <string name="about_forecast_title">Forecast and air quality</string>
-    <string name="about_forecast_text">Open-Meteo.com, licence CC BY 4.0. Air quality from the CAMS model.</string>
+    <string name="about_forecast_text">Open-Meteo.com, licence CC BY 4.0. Air quality, and pollen outside Germany, from the CAMS model.</string>
     <string name="about_dwd_title">Warnings, pollen, rain radar, weather stations</string>
     <string name="about_airports_title">Weather now outside Germany</string>
     <string name="about_airports_text">Airport reports (METAR), Aviation Weather Center, NOAA (aviationweather.gov), public domain.</string>
@@ -389,9 +391,11 @@
     <string name="settings_summary_off">All off</string>
     <string name="settings_summary_on">%1$d of %2$d on</string>
     <string name="settings_icons_home">Icons on Home</string>
-    <string name="settings_group_alerts">DWD warnings, Germany only</string>
+    <string name="settings_group_alerts">DWD warnings</string>
+    <string name="settings_alerts_none">No warnings are connected for this place</string>
     <string name="settings_alert_other">Other</string>
-    <string name="settings_group_rain">Rain and pollen, Germany only</string>
+    <string name="settings_group_rain">Rain and pollen</string>
+    <string name="settings_group_allergy">Allergy</string>
     <string name="settings_notify_place">Place: the one last opened in the app</string>
     <string name="settings_group_weather">Weather at hand</string>
     <string name="settings_group_lock">On the lock screen</string>
@@ -422,7 +426,7 @@
     <string name="channel_weather_rain">Rain soon</string>
     <string name="channel_weather_rain_hint">DWD radar (Germany). Rain expected within the hour.</string>
     <string name="channel_weather_pollen">Pollen</string>
-    <string name="channel_weather_pollen_hint">DWD pollen index (Germany). Once a day.</string>
+    <string name="channel_weather_pollen_hint">Pollen load. Once a day.</string>
     <string name="notify_pollen_title">Pollen today</string>
     <string name="notify_rain_title">Rain soon</string>
     <string name="notify_rain_now">Rain is expected to start in the next few minutes</string>
@@ -751,7 +755,8 @@
     <string name="pg_pollen_none">None</string>
     <string name="pg_pollen_more">Also: %1$s</string>
     <string name="pg_in_alerts">in notifications</string>
-    <string name="pg_pollen_note">Load: index of the German Weather Service (DWD) from 0 to 3 with intermediate steps. Germany only, updated around 11:00. Datenbasis: Deutscher Wetterdienst.</string>
+    <string name="pg_pollen_note">Load: index of the German Weather Service (DWD) from 0 to 3 with intermediate steps. Updated around 11:00. Datenbasis: Deutscher Wetterdienst.</string>
+    <string name="pg_pollen_note_europe">Load: daily mean of pollen grains per m³ from the CAMS model via Open-Meteo, Europe only. Levels by the limits of the German Weather Service (DWD), olive by the Spanish Aerobiology Network.</string>
     <string name="pg_tomorrow">Tomorrow</string>
     <string-array name="pg_pollutant_names">
         <item>PM2.5</item>

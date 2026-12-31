@@ -22,4 +22,10 @@ class TourStepsTest {
         listOf(TourStep.Place, TourStep.MapLayers, TourStep.MapTime, TourStep.Notices, TourStep.Widget, TourStep.About),
         tourSteps(TourFacts()),
     )
+
+    @Test
+    fun abroadNothingIsSaidAboutTheMapAndGermanNotices() {
+        val steps = tourSteps(everything.copy(germany = false))
+        assertEquals(TourStep.entries - listOf(TourStep.MapLayers, TourStep.MapTime, TourStep.Notices), steps)
+    }
 }

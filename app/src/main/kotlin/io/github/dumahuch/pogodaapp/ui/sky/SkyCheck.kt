@@ -466,7 +466,7 @@ private fun PollenSection(pollen: PollenCheck?, sample: Boolean, onSample: (Bool
                 stringResource(
                     when (pollen.status) {
                         PollenStatus.Pending -> R.string.check_pollen_pending
-                        PollenStatus.OutsideGermany -> R.string.check_pollen_outside
+                        PollenStatus.NotCovered -> R.string.check_pollen_none
                         PollenStatus.Unavailable -> R.string.check_pollen_unavailable
                         PollenStatus.Loaded -> R.string.check_pollen_loaded
                     },
@@ -475,7 +475,14 @@ private fun PollenSection(pollen: PollenCheck?, sample: Boolean, onSample: (Bool
         )
         val forecast = pollen.forecast
         if (forecast != null) {
-            Info(stringResource(R.string.check_pollen_region, forecast.regionKey, forecast.issued.toString()))
+            val region = forecast.regionKey
+            Info(
+                if (region != null) {
+                    stringResource(R.string.check_pollen_region, region, forecast.issued.toString())
+                } else {
+                    stringResource(R.string.check_pollen_model, forecast.issued.toString())
+                },
+            )
             val kinds = stringArrayResource(R.array.pollen_kinds)
             val today = forecast.on(pollen.today)
             val text = if (today == null) {

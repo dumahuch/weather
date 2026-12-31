@@ -10,12 +10,15 @@ import io.github.dumahuch.pogodaapp.AppVersion
 import io.github.dumahuch.pogodaapp.MainActivity
 import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.data.DwdPollenClient
+import io.github.dumahuch.pogodaapp.data.EuropePollenParser
 import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.OpenMeteoParser
+import io.github.dumahuch.pogodaapp.data.OpenMeteoPollenClient
 import io.github.dumahuch.pogodaapp.data.PollenParser
 import io.github.dumahuch.pogodaapp.location.AssetPollenRegionLocator
 import io.github.dumahuch.pogodaapp.settings.AppSettings
 import io.github.dumahuch.pogodaapp.settings.PreferencesSettingsStorage
+import io.github.dumahuch.pogodaapp.weather.Coverage
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import io.github.dumahuch.pogodaapp.weather.PollenKind
 import io.github.dumahuch.pogodaapp.weather.PollenLevel
@@ -27,8 +30,9 @@ import java.time.ZoneId
 
 /**
  * Уведомление о пыльце (0.7.0, шаг 4): та же фоновая задача, что у погоды, предупреждений и «скоро дождь». Не чаще чем раз в
- * три часа и только с 7 до 21 часа смотрит индекс DWD для района, где последнее место приложения; если у выбранных видов на
- * сегодня нагрузка не ниже «от средней до высокой», шлёт одно уведомление за день. Только Германия.
+ * три часа и только с 7 до 21 часа смотрит пыльцу там, где последнее место приложения (в Германии индекс DWD для района, в
+ * остальной Европе модель CAMS); если у выбранных видов на сегодня нагрузка не ниже «от средней до высокой», шлёт одно
+ * уведомление за день. У модели промежуточных ступеней нет, поэтому там это «высокая».
  */
 class PollenNotifier(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -45,8 +49,8 @@ class PollenNotifier(private val context: Context) {
         }
         val entry = cache.load() ?: return
         val region = AssetPollenRegionLocator(context).keyOf(entry.place.latitude, entry.place.longitude)
-        if (region == null) {
-            // Индекс DWD только для Германии; за границей прежнее уведомление к месту не относится.
+        if (region == null && !Coverage.inCamsEurope(entry.place.latitude, entry.place.longitude)) {
+            // Пыльцы для места нет; прежнее уведомление к нему не относится.
             cancelAll()
             return
         }
@@ -57,14 +61,19 @@ class PollenNotifier(private val context: Context) {
         }
         val now = Instant.now()
         if (!PollenNotice.due(now, zone, settings.pollenCheckedAt(), settings.pollenNotifiedOn())) return
+        val userAgent = "PogodaApp/${AppVersion.read(context).name}"
         val raw = try {
-            DwdPollenClient(userAgent = "PogodaApp/${AppVersion.read(context).name}").fetchRaw()
+            if (region != null) {
+                DwdPollenClient(userAgent = userAgent).fetchRaw()
+            } else {
+                OpenMeteoPollenClient(userAgent = userAgent).fetchRaw(entry.place.latitude, entry.place.longitude)
+            }
         } catch (e: ForecastException) {
             return
         }
         settings.setPollenCheckedAt(now)
         val today = now.atZone(zone).toLocalDate()
-        val forecast = PollenParser.parse(raw, region, today) ?: return
+        val forecast = (if (region != null) PollenParser.parse(raw, region, today) else EuropePollenParser.parse(raw, now)) ?: return
         val hits = PollenNotice.hits(forecast, today, settings.pollenKinds.value)
         // Без разрешения на уведомления день не помечаем: сообщим при следующей проверке, когда оно появится.
         if (hits.isEmpty() || !manager.areNotificationsEnabled()) return

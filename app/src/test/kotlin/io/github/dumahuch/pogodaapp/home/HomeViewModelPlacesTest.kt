@@ -500,10 +500,10 @@ class HomeViewModelPlacesTest {
     }
 
     @Test
-    fun pollenStatusOutsideGermanyWhenThePlaceIsNotInAnyRegion() {
+    fun pollenStatusNotCoveredOutsideGermanyWithoutTheEuropeSource() {
         val model = viewModel(pollen = FakePollen(pollenJson("1")), regions = FakeRegions(null))
         model.onResumed(permissionGranted = true)
-        assertEquals(PollenStatus.OutsideGermany, model.content().pollenStatus)
+        assertEquals(PollenStatus.NotCovered, model.content().pollenStatus)
         assertNull(model.content().pollen)
     }
 

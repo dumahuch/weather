@@ -59,6 +59,7 @@ import io.github.dumahuch.pogodaapp.tour.TourFacts
 import io.github.dumahuch.pogodaapp.tour.TourScene
 import io.github.dumahuch.pogodaapp.ui.components.AppTab
 import io.github.dumahuch.pogodaapp.ui.components.BottomBar
+import io.github.dumahuch.pogodaapp.ui.components.tabsFor
 import io.github.dumahuch.pogodaapp.ui.components.Glass
 import io.github.dumahuch.pogodaapp.ui.components.LocalRainLedgesLive
 import io.github.dumahuch.pogodaapp.ui.components.LocalGlass
@@ -89,6 +90,7 @@ import io.github.dumahuch.pogodaapp.ui.sky.rememberAnimationsEnabled
 import io.github.dumahuch.pogodaapp.ui.tour.FollowTour
 import io.github.dumahuch.pogodaapp.ui.tour.LocalTour
 import io.github.dumahuch.pogodaapp.update.UpdateUi
+import io.github.dumahuch.pogodaapp.weather.Area
 import io.github.dumahuch.pogodaapp.weather.AlertFilter
 import io.github.dumahuch.pogodaapp.weather.AlertKind
 import io.github.dumahuch.pogodaapp.weather.PollenKind
@@ -137,6 +139,7 @@ fun PogodaApp(
     onNotification: (NotificationToggle, Boolean) -> Unit,
     onLockScreen: (LockScreenForm) -> Unit,
     notificationsBlocked: Boolean,
+    homeArea: Area,
     onOpenNotificationSettings: () -> Unit,
     onSummaryTime: (Int) -> Unit,
     pollenKinds: Set<PollenKind>,
@@ -295,6 +298,7 @@ fun PogodaApp(
 
     // Какое окно на экране: от него зависит анимация перехода (см. [transitionKind]).
     val content = state as? HomeUiState.Content
+    val germany = rememberGermany(content, tab) { tab = AppTab.Home }
     val screen = when {
         settingsOpen -> ScreenKey(Layer.Settings)
         placesOpen -> ScreenKey(Layer.Places)
@@ -402,7 +406,7 @@ fun PogodaApp(
     val atHome = content != null && screen == ScreenKey(Layer.Tab, AppTab.Home.ordinal) && alertRequest == null && !updateRequest
     SideEffect {
         tour?.calm = atHome
-        tour?.facts = TourFacts(content != null, content?.forecast?.hourDetails?.isNotEmpty() == true, rainOnStrip, homeDays.pageCount > 1)
+        tour?.facts = TourFacts(content != null, content?.forecast?.hourDetails?.isNotEmpty() == true, rainOnStrip, homeDays.pageCount > 1, germany)
     }
     FollowTour(tour) { scene ->
         if (placesOpen) closePlaces()
@@ -551,6 +555,7 @@ fun PogodaApp(
                         onAlertMinLevel = onAlertMinLevel,
                         onAlertKind = onAlertKind,
                         noticeError = noticeError,
+                        homeArea = homeArea,
                         update = update,
                         updateActions = updateActions,
                         openUpdates = openUpdates,
@@ -662,6 +667,7 @@ fun PogodaApp(
                 ) { if (it == EnterExitState.Visible) 1f else 0f }
                 val fadeOf = remember(barFade) { { barFade.value } }
                 BottomBar(
+                    tabs = tabsFor(germany),
                     selected = tabHeading ?: tab,
                     onSelect = { selectTab(it) },
                     rainFade = fadeOf,
@@ -669,14 +675,6 @@ fun PogodaApp(
             }
         }
     }
-}
-
-/** Вкладка, на которой стоит экран подсказки; под настройками лежит «Главная». */
-private fun tabOf(scene: TourScene): AppTab = when (scene) {
-    TourScene.Details -> AppTab.Details
-    TourScene.Forecast -> AppTab.Forecast
-    TourScene.Map -> AppTab.Map
-    else -> AppTab.Home
 }
 
 /** Панель вкладок гаснет и проявляется при входе в места и настройки и выходе из них. */

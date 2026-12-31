@@ -2,9 +2,9 @@ package io.github.dumahuch.pogodaapp.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.dumahuch.pogodaapp.data.AirQualityParser
 import io.github.dumahuch.pogodaapp.data.AirQualitySource
 import io.github.dumahuch.pogodaapp.data.AlertsSource
+import io.github.dumahuch.pogodaapp.data.EuropePollenSource
 import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.ForecastSource
 import io.github.dumahuch.pogodaapp.data.GeocodingSource
@@ -28,7 +28,7 @@ import io.github.dumahuch.pogodaapp.places.PlaceSuggestion
 import io.github.dumahuch.pogodaapp.places.PlacesLogic
 import io.github.dumahuch.pogodaapp.places.lookup
 import io.github.dumahuch.pogodaapp.places.PlacesMessage
-import io.github.dumahuch.pogodaapp.weather.AirQuality
+import io.github.dumahuch.pogodaapp.weather.Area
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.ForecastException
 import io.github.dumahuch.pogodaapp.weather.NowForecast
@@ -65,9 +65,9 @@ import java.util.Locale
  *  4. название места ищется параллельно с запросом прогноза и появляется, когда готово, прогноз его не ждёт;
  *  5. место неизвестно совсем: карточка «Не удалось определить место»;
  *  6. обновление удалось: свежие данные; не удалось: сохранённые с пометкой «нет сети», а если их нет, «нет данных».
- * Качество воздуха для вкладки «Подробно» запрашивается отдельно от прогноза, после него и без ожидания: его сбой или
- * отсутствие (нет сети, не Европа) ничего не ломает, плитка показывает прочерк. Так же отдельно и без ожидания
- * загружается пыльца DWD ([PollenFeed]); вне Германии, без сети и без файла границ плитка показывает «Нет данных».
+ * Качество воздуха для вкладки «Подробно» запрашивается отдельно от прогноза, после него и без ожидания ([AirFeed]): его
+ * сбой ничего не ломает, плитка показывает прочерк, а там, где воздух не считают, плитки нет. Так же отдельно и без
+ * ожидания загружается пыльца ([PollenFeed]) и определяется область места ([AreaFeed]).
  * Официальные предупреждения DWD (с версии 0.6.0) приходят тем же путём, отдельно от прогноза и без ожидания ([AlertFeed]).
  * Обновление протягиванием ([refresh]) делает то же самое сразу, без оглядки на 15 минут, и поднимает флаг [refreshing],
  * по которому экран показывает индикатор.
@@ -96,6 +96,7 @@ class HomeViewModel(
     private val observer: ObservationSource? = null,
     savedObservation: () -> Observation? = { null },
     keepObservation: (Observation) -> Unit = {},
+    europePollen: EuropePollenSource? = null,
     /** Где читаются файлы и разбирается JSON: главный поток для этого не годится (в тестах подставляется тестовый). */
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -144,12 +145,14 @@ class HomeViewModel(
 
     private var basis: Shown? = null
 
-    /** Последнее полученное качество воздуха: для какой точки, когда и что. Живёт [AIR_VALID_FOR], дальше не показывается. */
-    private class AirEntry(val point: GeoPoint, val at: Instant, val quality: AirQuality)
+    private val airFeed = AirFeed(air, clock, worker)
 
-    private var airEntry: AirEntry? = null
+    private val pollenFeed = PollenFeed(pollenSource, europePollen, pollenRegions, clock, worker)
 
-    private val pollenFeed = PollenFeed(pollenSource, pollenRegions, clock, worker)
+    private val areaFeed = AreaFeed(pollenRegions, worker)
+
+    /** Область места самого телефона: для настроек уведомлений. */
+    val homeArea: StateFlow<Area> get() = areaFeed.home
 
     private val alertFeed = AlertFeed(alerts, pollenRegions, worker)
 
@@ -409,6 +412,7 @@ class HomeViewModel(
 
     /** [persist] false у просмотра: ни сохранённой копии прогноза, ни чтения её, место ещё не закреплено. */
     private suspend fun loadPinned(place: PinnedPlace, persist: Boolean) = coroutineScope {
+        learnArea(place.point, current = false)
         observations.restore(place.point)
         observe(place.point)
         val store = if (persist) pinnedCaches?.cacheFor(place.id) else null
@@ -443,7 +447,10 @@ class HomeViewModel(
 
     private suspend fun loadCurrent() = coroutineScope {
         val (cached, cachedForecast) = withContext(worker) { loadStored(cache) }
-        cached?.let { observations.restore(it.place.point) }
+        cached?.let {
+            observations.restore(it.place.point)
+            learnArea(it.place.point, current = true)
+        }
         if (mutableState.value !is HomeUiState.Content) {
             mutableState.value = if (cached != null && cachedForecast != null) {
                 content(cached.place, cachedForecast, cached.savedAt, offline = false)
@@ -477,6 +484,7 @@ class HomeViewModel(
         alreadyPublished: Boolean,
     ): Boolean {
         observe(point)
+        learnArea(point, current = true)
         // Сохранённое название годится, только если записано на нынешнем языке: после смены языка (и у старых файлов) оно спрашивается заново.
         val knownName = cached?.takeIf { it.place.name != null && it.nameLanguage == language() && nearby(it.place, point) }?.place?.name
         val lookup: Deferred<String?>? = if (knownName == null) async { nameOrNull(point) } else null
@@ -588,22 +596,21 @@ class HomeViewModel(
 
     /** Запрашивает качество воздуха вне области задач загрузки: индикатор обновления его не ждёт. */
     private fun fetchAirQuality(point: GeoPoint) {
-        val source = air ?: return
         viewModelScope.launch {
-            val quality: AirQuality? = try {
-                val raw = source.fetchRaw(point.latitude, point.longitude)
-                withContext(worker) { AirQualityParser.parse(raw, clock.instant()) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
-            if (quality == null) return@launch
-            airEntry = AirEntry(point, clock.instant(), quality)
+            if (!airFeed.fetch(point)) return@launch
             val shown = mutableState.value
             if (shown is HomeUiState.Content && nearby(shown.place, point)) {
-                mutableState.value = shown.copy(airQuality = quality)
+                mutableState.value = shown.copy(airQuality = airFeed.qualityFor(point) ?: shown.airQuality, airCovered = airFeed.coveredFor(point))
             }
+        }
+    }
+
+    /** Область места тоже определяется в стороне: читает файл границ, показ прогноза этого не ждёт. */
+    private fun learnArea(point: GeoPoint, current: Boolean) {
+        viewModelScope.launch {
+            val area = areaFeed.learn(point, current)
+            val shown = mutableState.value
+            if (shown is HomeUiState.Content && nearby(shown.place, point)) mutableState.value = shown.copy(area = area)
         }
     }
 
@@ -644,12 +651,6 @@ class HomeViewModel(
 
     private val Place.point: GeoPoint get() = GeoPoint(latitude, longitude)
 
-    private fun airFor(place: Place): AirQuality? {
-        val entry = airEntry ?: return null
-        val fresh = Duration.between(entry.at, clock.instant()) < AIR_VALID_FOR
-        return if (fresh && nearby(place, entry.point)) entry.quality else null
-    }
-
     private fun content(place: Place, forecast: Forecast, savedAt: Instant, offline: Boolean): HomeUiState.Content {
         basis = Shown(place, forecast, savedAt, offline)
         val now = clock.instant()
@@ -662,7 +663,9 @@ class HomeViewModel(
             strip = live.strip(now),
             offline = offline,
             staleHours = Duration.between(savedAt, now).toHours().toInt().coerceAtLeast(0),
-            airQuality = airFor(place),
+            airQuality = airFeed.qualityFor(point),
+            airCovered = airFeed.coveredFor(point),
+            area = areaFeed.of(point),
             pollen = pollenFeed.forecastFor(point),
             pollenStatus = pollenFeed.statusFor(point),
             alerts = alertFeed.setFor(point),
@@ -690,8 +693,5 @@ class HomeViewModel(
 
         /** Сколько миллисекунд индикатор обновления остаётся на экране минимум. */
         const val MIN_REFRESH_SHOWN_MS = 700L
-
-        /** Качество воздуха старше этого срока не показывается: индекс меняется по часам. */
-        val AIR_VALID_FOR: Duration = Duration.ofHours(3)
     }
 }

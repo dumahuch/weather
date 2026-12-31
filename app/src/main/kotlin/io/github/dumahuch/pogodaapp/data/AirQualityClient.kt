@@ -48,8 +48,19 @@ class OpenMeteoAirQualityClient(
 object AirQualityParser {
 
     /**
-     * Индекс часа, в который попадает [now]. Пусто, если в ответе нет индекса (за пределами Европы сервис отдаёт
-     * пустые значения) или ответ не разобран: плитка тогда показывает прочерк, остальное не страдает.
+     * Ответ разобран, но индекса в нём нет совсем: для этого места воздух не считают (в отличие от ошибки, после которой
+     * стоит спросить снова).
+     */
+    fun notCovered(json: String): Boolean = !JsonGuard.tooDeep(json) && try {
+        val values = JSONObject(json).getJSONObject("hourly").getJSONArray("european_aqi")
+        values.length() > 0 && (0 until values.length()).all { values.isNull(it) }
+    } catch (e: JSONException) {
+        false
+    }
+
+    /**
+     * Индекс часа, в который попадает [now]. Пусто, если в ответе нет индекса ([notCovered] или в нём нет этого часа) или
+     * ответ не разобран.
      */
     fun parse(json: String, now: Instant): AirQuality? = if (JsonGuard.tooDeep(json)) null else try {
         val hourly = JSONObject(json).getJSONObject("hourly")

@@ -212,6 +212,7 @@
         <item>Рожь</item>
         <item>Полынь</item>
         <item>Амброзия</item>
+        <item>Олива</item>
     </string-array>
     <string-array name="pollen_levels">
         <item>Нет</item>
@@ -371,13 +372,14 @@
     <string name="settings_notify_rain_hint">За час, по радару, от 0,5\u00A0мм/\u2060ч</string>
     <string name="settings_notify_pollen">Пыльца</string>
     <string name="settings_notify_pollen_hint">Раз в день, если нагрузка от средней</string>
+    <string name="settings_notify_pollen_hint_europe">Раз в день, если нагрузка высокая</string>
     <string name="settings_pollen_kinds">Какая пыльца</string>
     <string name="settings_section_view">Вид</string>
     <string name="settings_section_about">О приложении</string>
     <string name="about_version_title">Версия</string>
     <string name="settings_about_summary">Знакомство, что нового, источники</string>
     <string name="about_forecast_title">Прогноз и воздух</string>
-    <string name="about_forecast_text">Open-Meteo.com, лицензия CC BY 4.0. Воздух по модели CAMS.</string>
+    <string name="about_forecast_text">Open-Meteo.com, лицензия CC BY 4.0. Воздух, а вне Германии и пыльца, по модели CAMS.</string>
     <string name="about_dwd_title">Предупреждения, пыльца, радар, станции</string>
     <string name="about_airports_title">Погода сейчас вне Германии</string>
     <string name="about_airports_text">Сводки аэропортов (METAR), Aviation Weather Center, NOAA (aviationweather.gov), в свободном доступе.</string>
@@ -387,9 +389,11 @@
     <string name="settings_summary_off">Всё выключено</string>
     <string name="settings_summary_on">Включено %1$d из %2$d</string>
     <string name="settings_icons_home">Значки на «Главной»</string>
-    <string name="settings_group_alerts">Предупреждения DWD, только Германия</string>
+    <string name="settings_group_alerts">Предупреждения DWD</string>
+    <string name="settings_alerts_none">Для этого места предупреждения не подключены</string>
     <string name="settings_alert_other">Прочее</string>
-    <string name="settings_group_rain">Дождь и пыльца, только Германия</string>
+    <string name="settings_group_rain">Дождь и пыльца</string>
+    <string name="settings_group_allergy">Аллергия</string>
     <string name="settings_notify_place">Место: последнее, что было открыто в приложении</string>
     <string name="settings_group_weather">Погода под рукой</string>
     <string name="settings_group_lock">На заблокированном экране</string>
@@ -417,7 +421,7 @@
     <string name="channel_weather_rain">Скоро дождь</string>
     <string name="channel_weather_rain_hint">Радар DWD (Германия). Дождь ожидается в ближайший час.</string>
     <string name="channel_weather_pollen">Пыльца</string>
-    <string name="channel_weather_pollen_hint">Индекс пыльцы DWD (Германия). Раз в день.</string>
+    <string name="channel_weather_pollen_hint">Нагрузка пыльцой. Раз в день.</string>
     <string name="notify_pollen_title">Пыльца сегодня</string>
     <string name="notify_rain_title">Скоро дождь</string>
     <string name="notify_rain_now">Дождь начнётся в ближайшие минуты</string>
@@ -748,7 +752,8 @@
     <string name="pg_pollen_none">Нет</string>
     <string name="pg_pollen_more">Ещё: %1$s</string>
     <string name="pg_in_alerts">в уведомлениях</string>
-    <string name="pg_pollen_note">Нагрузка: индекс Немецкой метеослужбы (DWD) от 0 до 3 с промежуточными ступенями. Только Германия, обновляется около 11:00. Datenbasis: Deutscher Wetterdienst.</string>
+    <string name="pg_pollen_note">Нагрузка: индекс Немецкой метеослужбы (DWD) от 0 до 3 с промежуточными ступенями. Обновляется около 11:00. Datenbasis: Deutscher Wetterdienst.</string>
+    <string name="pg_pollen_note_europe">Нагрузка: среднее за сутки число зёрен пыльцы в м³ по модели CAMS через Open-Meteo, только Европа. Ступени по порогам Немецкой метеослужбы (DWD), для оливы по порогам Испанской сети аэробиологии.</string>
     <string name="pg_tomorrow">Завтра</string>
     <string-array name="pg_pollutant_names">
         <item>PM2,5</item>

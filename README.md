@@ -63,8 +63,9 @@ It is meant for Germany, runs on open data, and is used by the author and his fr
 
 | Data | Source | Licence / terms |
 |---|---|---|
-| Forecast, air quality | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), free for non-commercial use only |
-| Pollen, radar, map layers | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
+| Forecast | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), free for non-commercial use only |
+| Air quality, pollen outside Germany (Europe) | CAMS ENSEMBLE model, delivered through [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | [CC BY 4.0](https://open-meteo.com/en/licence) |
+| Pollen in Germany, radar, map layers | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
 | Warnings, current observations | DWD, delivered through [Bright Sky](https://brightsky.dev/) | DWD terms apply to the data; Bright Sky code is MIT |
 | Current weather outside Germany | Airport reports (METAR), [Aviation Weather Center, NOAA](https://aviationweather.gov/) | US government data, public domain |
 | Place search | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), data from [GeoNames](https://www.geonames.org/) | CC BY 4.0 |
@@ -87,7 +88,7 @@ It is more convenient to install through [Obtainium](https://github.com/ImranR98
 ## Good to know
 
 - A forecast is only a forecast. Don't base decisions that affect life or safety on it; rely on the official DWD warnings.
-- Warnings, pollen and radar work only for Germany. Abroad, the app shows the forecast and air quality; the rest reads "no data" for now.
+- Warnings, "rain soon" and the radar map work only for Germany. Abroad, the app shows the forecast, air quality and, in Europe, pollen; what is not available for a place is hidden.
 - The app is written by one person with the help of AI, so it has bugs. If something breaks, open an [issue](../../issues).
 
 ## Building from source

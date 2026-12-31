@@ -4,18 +4,19 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /**
- * Восемь видов пыльцы, которые даёт индекс опасности пыльцы DWD (Pollenflug-Gefahrenindex). Порядок объявления
- * совпадает с порядком названий в ресурсах (`pollen_kinds`) и менять его нельзя.
+ * Виды пыльцы из обоих источников: индекс DWD по Германии ([dwdKey]) и модель CAMS по Европе ([camsKey]); null, если источник
+ * вида не даёт. Порядок объявления совпадает с порядком названий в ресурсах (`pollen_kinds`) и менять его нельзя.
  */
-enum class PollenKind(val dwdKey: String) {
-    Hazel("Hasel"),
-    Alder("Erle"),
-    Ash("Esche"),
-    Birch("Birke"),
-    Grass("Graeser"),
-    Rye("Roggen"),
-    Mugwort("Beifuss"),
-    Ragweed("Ambrosia"),
+enum class PollenKind(val dwdKey: String?, val camsKey: String?) {
+    Hazel("Hasel", null),
+    Alder("Erle", "alder_pollen"),
+    Ash("Esche", null),
+    Birch("Birke", "birch_pollen"),
+    Grass("Graeser", "grass_pollen"),
+    Rye("Roggen", null),
+    Mugwort("Beifuss", "mugwort_pollen"),
+    Ragweed("Ambrosia", "ragweed_pollen"),
+    Olive(null, "olive_pollen"),
 }
 
 /**
@@ -54,16 +55,20 @@ value class PollenLevel(val halves: Int) : Comparable<PollenLevel> {
 }
 
 /**
- * Прогноз пыльцы DWD для одного из 27 районов: уровни на сегодня, завтра и послезавтра по каждому виду.
+ * Прогноз пыльцы: уровни на сегодня, завтра и послезавтра по каждому виду.
+ * В Германии это файл DWD для одного из 27 районов: [regionKey] это `partregion_id`, а у районов без частей `region_id`.
  * «Сегодня» в файле это день выпуска [issued] (файл выходит раз в сутки около 11 часов по местному времени),
  * поэтому утром следующего дня до нового выпуска «завтра» из файла и есть сегодняшний день.
- * [regionKey] это `partregion_id`, а у районов без частей `region_id` (так DWD нумерует 27 районов).
+ * В остальной Европе это модель CAMS для самой точки ([regionKey] null).
  */
 data class PollenForecast(
-    val regionKey: Int,
+    val regionKey: Int?,
     val issued: LocalDate,
     private val levels: Map<PollenKind, List<PollenLevel?>>,
 ) {
+    /** Виды, по которым источник вообще что-то дал: только о них можно сказать «нет». */
+    val kinds: List<PollenKind> get() = DISPLAY_PRIORITY.filter { kind -> levels[kind]?.any { it != null } == true }
+
     /** Уровни на [date]; пусто, если файл не охватывает этот день (старше выпуска или дальше, чем на три дня). */
     fun on(date: LocalDate): Map<PollenKind, PollenLevel>? {
         val offset = ChronoUnit.DAYS.between(issued, date).toInt()
@@ -93,7 +98,7 @@ data class PollenForecast(
         generateSequence(today) { it.plusDays(1) }.takeWhile { loaded(it)?.isEmpty() == true }.lastOrNull()
 
     companion object {
-        /** За сколько дней вперёд даёт уровни файл DWD: сегодня, завтра, послезавтра. */
+        /** За сколько дней вперёд показываются уровни (столько даёт файл DWD): сегодня, завтра, послезавтра. */
         const val DAYS_COVERED = 3
 
         /** Порядок при равной нагрузке: сначала самые частые аллергены. */
@@ -102,6 +107,7 @@ data class PollenForecast(
             PollenKind.Grass,
             PollenKind.Mugwort,
             PollenKind.Ragweed,
+            PollenKind.Olive,
             PollenKind.Alder,
             PollenKind.Hazel,
             PollenKind.Ash,

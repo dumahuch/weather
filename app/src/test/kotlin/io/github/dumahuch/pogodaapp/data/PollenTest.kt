@@ -149,7 +149,7 @@ class PollenTest {
     fun dwdKeysMatchTheFileNames() {
         assertEquals(
             listOf("Hasel", "Erle", "Esche", "Birke", "Graeser", "Roggen", "Beifuss", "Ambrosia"),
-            PollenKind.entries.map { it.dwdKey },
+            PollenKind.entries.mapNotNull { it.dwdKey },
         )
     }
 }

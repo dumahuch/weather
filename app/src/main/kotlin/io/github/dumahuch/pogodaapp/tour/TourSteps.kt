@@ -47,6 +47,8 @@ data class TourFacts(
     /** На ленте часов есть дождь или снег. */
     val rain: Boolean = false,
     val tomorrow: Boolean = false,
+    /** Место в Германии: только там есть «Карта», предупреждения и «скоро дождь». */
+    val germany: Boolean = true,
 )
 
 fun tourSteps(facts: TourFacts): List<TourStep> = TourStep.entries.filter { step ->
@@ -55,6 +57,7 @@ fun tourSteps(facts: TourFacts): List<TourStep> = TourStep.entries.filter { step
         TourStep.Hour, TourStep.Tile -> facts.forecast && facts.details
         TourStep.Rain -> facts.forecast && facts.rain
         TourStep.Tomorrow -> facts.forecast && facts.tomorrow
+        TourStep.MapLayers, TourStep.MapTime, TourStep.Notices -> facts.germany
         else -> true
     }
 }
