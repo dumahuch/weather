@@ -6,7 +6,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -29,7 +28,6 @@ import io.github.dumahuch.pogodaapp.ui.Manrope
 import io.github.dumahuch.pogodaapp.ui.components.LineIcons
 import io.github.dumahuch.pogodaapp.ui.drawGlowPath
 import io.github.dumahuch.pogodaapp.ui.drawHalo
-import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
@@ -47,7 +45,6 @@ internal object SunMoonColors {
     const val MOON_LINE = 0x8DB4F0
     const val MOON_FILL = 0x2F5FB3
     const val MOON_ICON = 0xFFFFFF
-    const val MOON_LIT = 0xE9EEF6
     const val GOLD_TEXT = 0xF5C451
 
     const val NIGHT = 0x1E2A55
@@ -286,34 +283,6 @@ private const val BLEND_STEPS = 1.2f
 internal fun goldInk(): Color = rgb(if (LocalPogodaPalette.current.darkInk) GOLD_ON_LIGHT else SunMoonColors.GOLD_TEXT)
 
 private const val GOLD_ON_LIGHT = 0x8A5A00
-
-/**
- * Фаза луны: тусклый диск и освещённая часть (терминатор эллипсом). [litOnRight]: у растущей луны в северном полушарии
- * свет справа, у убывающей слева; в южном наоборот.
- */
-@Composable
-internal fun MoonGlyph(illumination: Double, litOnRight: Boolean, modifier: Modifier = Modifier) {
-    val palette = LocalPogodaPalette.current
-    Canvas(modifier) {
-        val r = size.minDimension / 2f * 0.86f
-        val c = center
-        val lit = rgb(SunMoonColors.MOON_LIT)
-        drawCircle(palette.ink.copy(alpha = 0.10f), r, c)
-        drawCircle(palette.ink.copy(alpha = 0.18f), r, c, style = Stroke(1.dp.toPx()))
-        val k = illumination.toFloat().coerceIn(0f, 1f)
-        if (k < 0.01f) return@Canvas
-        val rx = abs(2f * k - 1f) * r
-        val disc = Rect(c.x - r, c.y - r, c.x + r, c.y + r)
-        val terminator = Rect(c.x - rx, c.y - r, c.x + rx, c.y + r)
-        val path = Path().apply {
-            // Правая половина диска сверху вниз, затем терминатор снизу вверх: влево (больше половины) или вправо (серп).
-            arcTo(disc, -90f, 180f, true)
-            arcTo(terminator, 90f, if (k > 0.5f) 180f else -180f, false)
-            close()
-        }
-        scale(if (litOnRight) 1f else -1f, 1f, pivot = c) { drawPath(path, lit) }
-    }
-}
 
 private const val MARKER_DP = 9f
 private const val HALO_SCALE = 2f

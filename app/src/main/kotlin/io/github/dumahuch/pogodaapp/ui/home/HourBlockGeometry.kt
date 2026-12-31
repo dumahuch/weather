@@ -22,9 +22,10 @@ internal object HourBlockGeometry {
      * элемент, а там два плохо сросшихся»). Раньше у крайней колонки вкладка стояла на 2 dp правее края панели, а у панели
      * был скруглённый угол: между ними оставалась ступенька с вырезом.
      *
-     * Правила. Боковой зазор между краем вкладки и краем панели: пока он меньше [inset], вкладка упирается в край панели
-     * (стоит вровень, левый край идёт одной прямой от верхнего угла вкладки до нижнего угла панели). От [inset] до
-     * [bodyRadius] + [fillet] отступ вкладки от колонки плавно растёт от нуля до [inset], дальше он обычный. Радиус верхнего
+     * Правила. Боковой зазор между краем вкладки и краем панели: пока он не больше [snap], вкладка упирается в край панели
+     * (стоит вровень, левый край идёт одной прямой от верхнего угла вкладки до нижнего угла панели). [snap] не меньше
+     * зазора крайней колонки в покое, иначе у первого часа остаётся ступенька (Дима 30.12.2026). От [snap] до
+     * [bodyRadius] + [fillet] зазор плавно растёт от нуля до обычного, дальше он обычный. Радиус верхнего
      * угла панели и внутреннего скругления с каждой стороны уменьшаются вместе с зазором, поэтому форма меняется непрерывно,
      * пока лента прокручивается. Колонка, ушедшая за край панели, ужимает вкладку; когда от неё ничего не осталось, результат
      * `null` и рисуется одна панель.
@@ -42,10 +43,11 @@ internal object HourBlockGeometry {
         tabRadius: Float,
         bodyRadius: Float,
         fillet: Float,
+        snap: Float,
     ): HourBlockEdges? {
         val reach = bodyRadius + fillet
-        val left = bodyLeft + snapped(columnLeft + inset - bodyLeft, inset, reach)
-        val right = bodyRight - snapped(bodyRight - (columnRight - inset), inset, reach)
+        val left = bodyLeft + snapped(columnLeft + inset - bodyLeft, snap, reach)
+        val right = bodyRight - snapped(bodyRight - (columnRight - inset), snap, reach)
         if (right - left <= 0f) return null
         val leftGap = left - bodyLeft
         val rightGap = bodyRight - right
@@ -62,11 +64,10 @@ internal object HourBlockGeometry {
         )
     }
 
-    /** Зазор от края панели до края вкладки после «прилипания»; `gap` зазор с обычным отступом [inset] от колонки. */
-    private fun snapped(gap: Float, inset: Float, reach: Float): Float {
-        if (gap <= inset) return 0f
-        val span = reach - inset
-        val pull = if (span > 0f) 1f - minOf(1f, (gap - inset) / span) else 0f
-        return gap - inset * pull
+    /** Зазор от края панели до края вкладки после «прилипания»; `gap` зазор с обычным отступом от колонки. */
+    private fun snapped(gap: Float, snap: Float, reach: Float): Float = when {
+        gap <= snap -> 0f
+        gap >= reach -> gap
+        else -> (gap - snap) * reach / (reach - snap)
     }
 }
