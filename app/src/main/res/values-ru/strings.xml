@@ -748,7 +748,7 @@
     <string name="pg_days_uv">Пик УФ за 7 дней</string>
     <string name="pg_days_wind">Самый сильный ветер за 7 дней</string>
     <string name="pg_air_time_note">Время прогнозное, возможна погрешность около ±2 часов.</string>
-    <string name="pg_air_note">Индекс EAQI и его ступени: Европейское агентство по окружающей среде (EEA). Нормы веществ: рекомендации ВОЗ 2021, средние за сутки, у озона за 8 часов. Данные: модель CAMS через Open-Meteo, только Европа.</string>
+    <string name="pg_air_note">Индекс EAQI и его ступени: Европейское агентство по окружающей среде (EEA). Нормы веществ: рекомендации ВОЗ 2021, средние за сутки, у озона за 8 часов. Данные: модели CAMS через Open-Meteo, европейская и глобальная.</string>
     <string name="pg_pollen_none">Нет</string>
     <string name="pg_pollen_more">Ещё: %1$s</string>
     <string name="pg_in_alerts">в уведомлениях</string>

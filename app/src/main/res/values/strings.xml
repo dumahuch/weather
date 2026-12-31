@@ -751,7 +751,7 @@
     <string name="pg_days_uv">UV peak over 7 days</string>
     <string name="pg_days_wind">Strongest wind over 7 days</string>
     <string name="pg_air_time_note">The time is a forecast and may be off by about ±2 hours.</string>
-    <string name="pg_air_note">EAQI index and its levels: European Environment Agency (EEA). Pollutant guidelines: WHO 2021, daily means, ozone over 8 hours. Data: CAMS model via Open-Meteo, Europe only.</string>
+    <string name="pg_air_note">EAQI index and its levels: European Environment Agency (EEA). Pollutant guidelines: WHO 2021, daily means, ozone over 8 hours. Data: CAMS models via Open-Meteo, European and global.</string>
     <string name="pg_pollen_none">None</string>
     <string name="pg_pollen_more">Also: %1$s</string>
     <string name="pg_in_alerts">in notifications</string>

@@ -742,7 +742,7 @@
     <string name="pg_days_uv">UV-Spitze in 7 Tagen</string>
     <string name="pg_days_wind">Stärkster Wind in 7 Tagen</string>
     <string name="pg_air_time_note">Die Uhrzeit ist eine Prognose, Abweichung von etwa ±2 Stunden möglich.</string>
-    <string name="pg_air_note">Index EAQI und seine Stufen: Europäische Umweltagentur (EEA). Richtwerte der Schadstoffe: WHO 2021, Tagesmittel, bei Ozon über 8 Stunden. Daten: Modell CAMS über Open-Meteo, nur Europa.</string>
+    <string name="pg_air_note">Index EAQI und seine Stufen: Europäische Umweltagentur (EEA). Richtwerte der Schadstoffe: WHO 2021, Tagesmittel, bei Ozon über 8 Stunden. Daten: CAMS-Modelle über Open-Meteo, europäisch und global.</string>
     <string name="pg_pollen_none">Keine</string>
     <string name="pg_pollen_more">Außerdem: %1$s</string>
     <string name="pg_in_alerts">in Benachrichtigungen</string>
