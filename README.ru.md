@@ -8,6 +8,43 @@
 
 Приложение делается для Германии, работает на открытых данных; пользуются им автор и его друзья. Личный проект, а не продукт.
 
+## Как выглядит
+
+<table>
+<tr>
+<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/1.jpg" width="260" alt="Главный экран в дождь: серое небо с тучами, капли на матовом стекле, 9 градусов и лента по часам с осадками"></td>
+<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/2.jpg" width="260" alt="Главный экран на закате: красно-оранжевое небо, солнце у нарисованных гор, 17 градусов"></td>
+<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/3.jpg" width="260" alt="Главный экран ночью в снег: тёмное небо, снежинки, снег на карточках, минус 5 градусов"></td>
+</tr>
+<tr>
+<td align="center">Дождь на стекле</td>
+<td align="center">Ясный закат</td>
+<td align="center">Снежная ночь</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/4.jpg" width="260" alt="Вкладка «Подробно»: качество воздуха, пыльца, давление, УФ-индекс и путь солнца"></td>
+<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/5.jpg" width="260" alt="Страница «Солнце и Луна»: дуга солнца, время до заката и свет для съёмки"></td>
+<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/6.jpg" width="260" alt="Вкладка «Прогноз»: сводка словами и семь дней с осадками и температурами"></td>
+</tr>
+<tr>
+<td align="center">Подробно</td>
+<td align="center">Солнце и Луна</td>
+<td align="center">Прогноз на неделю</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="fastlane/metadata/android/ru-RU/images/phoneScreenshots/8.jpg" width="260" alt="Виджет на главном экране в трёх размерах: широкий, полоса и квадрат"></td>
+</tr>
+<tr>
+<td align="center">Один виджет, разные размеры</td>
+</tr>
+</table>
+
 ## Что умеет
 
 - **Погода как среда.** Нарисованное небо, которое меняется со временем суток и настоящей погодой, а поверх него спокойный интерфейс из матового стекла. Дождь стекает по стеклу, на нём оседают туман и иней, морось выглядит как морось.
