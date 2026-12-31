@@ -1,0 +1,41 @@
+name: Проба Open-Meteo (шаг 280)
+on:
+  push:
+    branches: [probe-280]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Запросы
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error
+          base = "https://air-quality-api.open-meteo.com/v1/air-quality?"
+          pollen = "hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,ragweed_pollen,olive_pollen&timezone=auto&timeformat=unixtime"
+          air = "hourly=european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone,sulphur_dioxide&timezone=auto&timeformat=unixtime&forecast_days=2"
+          places = {"paris": "latitude=48.86&longitude=2.35", "newyork": "latitude=40.71&longitude=-74.01"}
+          asks = []
+          for name, at in places.items():
+              asks.append((name + " air", at + "&" + air))
+              asks.append((name + " pollen now", at + "&" + pollen + "&forecast_days=3"))
+          asks.append(("paris pollen july", places["paris"] + "&" + pollen + "&start_date=2026-07-01&end_date=2026-07-02"))
+          for label, query in asks:
+              try:
+                  with urllib.request.urlopen(base + query, timeout=30) as reply:
+                      data = json.load(reply)
+                  hourly = data["hourly"]
+                  lines = ["hours=%d offset=%s" % (len(hourly["time"]), data.get("utc_offset_seconds"))]
+                  for key, values in hourly.items():
+                      if key == "time":
+                          continue
+                      known = [v for v in values if v is not None]
+                      lines.append("%s null=%d min=%s max=%s" % (key, len(values) - len(known), min(known, default=None), max(known, default=None)))
+              except urllib.error.HTTPError as error:
+                  lines = ["HTTP %d %s" % (error.code, error.read()[:300].decode(errors="replace"))]
+              except Exception as error:
+                  lines = ["ERROR %r" % error]
+              print("::notice title=%s::%s" % (label, "%0A".join(lines)))
+          PY
