@@ -147,7 +147,7 @@ internal fun WindPage(ctx: PageContext) {
     // Сильнейший порыв и сильнейший ветер подписаны на графике.
     val gustLabel = gustHour?.let {
         val value = gusts[it]!!
-        PointLabel(it, value, "${stringResource(R.string.metric_up_to, "${value.roundToInt()} $kmh")} ${stringResource(R.string.metric_at, hourClockText(it))}")
+        PointLabel(it, value, "${stringResource(R.string.metric_up_to, "${value.roundToInt()}\u00A0$kmh")} ${stringResource(R.string.metric_at, hourClockText(it))}")
     }
     val peakLabel = peakHour?.let { PointLabel(it, speeds[it]!!, speeds[it]!!.roundToInt().toString()) }
     NowCard(
@@ -158,7 +158,7 @@ internal fun WindPage(ctx: PageContext) {
         wordDot = step?.let { BeaufortColors[it] },
         note = listOfNotNull(
             direction?.let { directions[CompassPoint.of(it).ordinal] },
-            gustShown?.let { stringResource(R.string.metric_gusts_short, "$it $kmh") },
+            gustShown?.let { stringResource(R.string.metric_gusts_short, "$it\u00A0$kmh") },
         ).joinToString(", ").ifEmpty { null },
         symbol = { Windmill(shown, WINDMILL_DP.dp) },
     ) {
@@ -181,7 +181,7 @@ internal fun WindPage(ctx: PageContext) {
             HourLine(
                 speeds, ctx.nowIndex, hue, 0.0, top, listOfNotNull(gustLabel, peakLabel), Modifier.padding(top = 8.dp),
                 band = gusts, arrows = arrows,
-                description = "${stringResource(R.string.tile_wind_now)}, ${hourlyTitle(ctx)}: ${known.min().roundToInt()}–${known.max().roundToInt()} $kmh",
+                description = "${stringResource(R.string.tile_wind_now)}, ${hourlyTitle(ctx)}: ${known.min().roundToInt()}–${known.max().roundToInt()}\u00A0$kmh",
             )
         }
     }
@@ -237,7 +237,7 @@ internal fun WindPage(ctx: PageContext) {
 
     val perDay = remember(forecast, ctx.dates) { ctx.dates.map { MetricDays.detailsOf(forecast.hourDetails, zone, it) } }
     val highs = perDay.map { day -> day.mapNotNull { it.windKmh }.maxOrNull()?.roundToInt() }
-    val highTexts = highs.map { high -> high?.let { "$it $kmh" } ?: "–" }
+    val highTexts = highs.map { high -> high?.let { "$it\u00A0$kmh" } ?: "–" }
     // Число не отрывается от своего предлога: «Böen / bis 118», а не «bis» отдельно от «118».
     val gustTexts = perDay.map { day ->
         day.mapNotNull { it.gustKmh }.maxOrNull()?.roundToInt()?.toString()?.let { stringResource(R.string.metric_gusts_short, it).replace(" $it", "\u00A0$it") }
@@ -373,7 +373,7 @@ internal fun RainPage(ctx: PageContext) {
         ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.isDrizzle == true }
     }
     val dry = stringResource(R.string.pg_rain_dry)
-    val totalTexts = ctx.dates.indices.map { i -> dayAmountText(totals[i], drizzleDays[i], locale).let { if (it.isEmpty()) dry else "$it $mm" } }
+    val totalTexts = ctx.dates.indices.map { i -> dayAmountText(totals[i], drizzleDays[i], locale).let { if (it.isEmpty()) dry else "$it\u00A0$mm" } }
     val chanceTexts = ctx.dates.map { d -> forecast.days.firstOrNull { it.date == d }?.precipitationProbability?.let(::percentText) ?: "–" }
     val hourlyHead = stringResource(R.string.hourly_title)
     val totalHead = stringResource(R.string.pg_week_total_chance)
@@ -406,7 +406,7 @@ private val BARS_MIN = 60.dp
 internal fun dayBarsDescription(values: List<Double?>): String {
     val peak = values.withIndex().filter { (it.value ?: 0.0) >= MIN_NOTICEABLE_MM }.maxByOrNull { it.value ?: 0.0 }
         ?: return stringResource(R.string.a11y_rain_none)
-    val amount = "${dayPrecipitationText(peak.value ?: 0.0, LocalLocale.current.platformLocale)} ${stringResource(R.string.mm_unit)}"
+    val amount = "${dayPrecipitationText(peak.value ?: 0.0, LocalLocale.current.platformLocale)}\u00A0${stringResource(R.string.mm_unit)}"
     return stringResource(R.string.a11y_rain_peak, hourClockText(peak.index), amount)
 }
 
@@ -473,7 +473,7 @@ internal fun HumidityPage(ctx: PageContext) {
             CardHeader(hourlyTitle(ctx), pastFutureLegend(ctx.isToday, hue))
             HourLine(
                 values, ctx.nowIndex, hue, bottom, bottom + span, labels, Modifier.padding(top = 8.dp),
-                description = "${stringResource(R.string.tile_humidity)}, ${hourlyTitle(ctx)}: ${low.roundToInt()}–${high.roundToInt()} %",
+                description = "${stringResource(R.string.tile_humidity)}, ${hourlyTitle(ctx)}: ${low.roundToInt()}–${high.roundToInt()}\u00A0%",
             )
         }
     }
@@ -483,7 +483,7 @@ internal fun HumidityPage(ctx: PageContext) {
         Card {
             CardTitle(stringResource(R.string.metric_visibility))
             Row(Modifier.padding(top = 4.dp, bottom = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${visibilityText(sight, locale)} $km", style = TextRole.headline(), maxLines = 1)
+                Text("${visibilityText(sight, locale)}\u00A0$km", style = TextRole.headline(), maxLines = 1)
                 Text(continuationCase(visibilityLevels[level.ordinal], locale), style = TextRole.body(palette.ink2))
             }
             VisibilityScale(level.ordinal, VisibilityLevel.entries.size)

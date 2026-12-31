@@ -146,4 +146,32 @@ class StringsResourcesTest {
             .map { it.name }
         assertEquals("в немецком «Sie» вместо «du»: $offenders", emptyList<String>(), offenders)
     }
+
+    /** Число и единица не расходятся по разным строкам: «50 км/ | ч», «2 | Std.» (Дима 31.12.2026). */
+    @Test
+    fun numbersStayWithTheirUnits() {
+        val loose = Regex("""(\d|%(\d\$)?[sd]) (km|mm|cm|hPa|Std\.|Min\.|h\b|min\b|км|мм|см|ч\b|мин\b|гПа|%%)|%(\d\$)?d %(\d\$)?s""")
+        val wrong = ArrayList<String>()
+        for ((language, dir) in languages) {
+            for (entry in load(dir).values) {
+                for (value in entry.values) {
+                    if (loose.containsMatchIn(value)) wrong += "$language/${entry.name}: обычный пробел перед единицей"
+                    // в файле знак записан как \u2060: после «км/» без него строка тоже переносится
+                    if (Regex("""(km|mm|км|мм)/(h|ч)""").containsMatchIn(value)) wrong += "$language/${entry.name}: нет \\u2060 после «/»"
+                }
+            }
+        }
+        assertTrue("$wrong", wrong.isEmpty())
+    }
+
+    /** То же для чисел, которые соединяет с единицей сам код: только неразрывный пробел. */
+    @Test
+    fun codeJoinsNumbersAndUnitsWithANoBreakSpace() {
+        val loose = Regex("""[}\w] (\$(kmh|mm|mmH|km|unit|short)\b|\$\{(context\.getString|stringResource)\(R\.string\.\w+_(unit|short|mm_h)\b)|\$(\w+|\{[^}]*\}) %""")
+        val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("app/src/main/kotlin")
+        val wrong = root.walk().filter { it.extension == "kt" }.flatMap { file ->
+            file.readLines().filter { loose.containsMatchIn(it) }.map { "${file.name}: ${it.trim()}" }
+        }.toList()
+        assertTrue("$wrong", wrong.isEmpty())
+    }
 }

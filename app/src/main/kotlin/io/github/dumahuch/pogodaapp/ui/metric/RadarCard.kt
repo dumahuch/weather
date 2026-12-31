@@ -135,7 +135,7 @@ private fun RadarBars(strip: List<RadarFrame>, locale: Locale, dry: Boolean, mod
     val palette = LocalPogodaPalette.current
     val measurer = rememberTextMeasurer()
     val max = maxOf(MIN_RADAR_SCALE, strip.maxOf { it.mmPerHour })
-    val scale = "${precipitationText(max, locale)} ${stringResource(R.string.pg_mm_h)}"
+    val scale = "${precipitationText(max, locale)}\u00A0${stringResource(R.string.pg_mm_h)}"
     val scaleStyle = TextRole.caption(palette.ink2)
     val hue = palette.hue(DataHue.Rain)
     val edge = palette.hueEdge(hue)

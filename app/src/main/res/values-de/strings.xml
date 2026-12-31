@@ -16,10 +16,10 @@
     <string name="hourly_title">Stündlich</string>
 
     <string name="offline_title">Kein Netz</string>
-    <string name="data_age_under_hour">Daten von vor weniger als 1 Std.</string>
+    <string name="data_age_under_hour">Daten von vor weniger als 1\u00A0Std.</string>
     <plurals name="data_age_hours">
-        <item quantity="one">Daten von vor %d Std.</item>
-        <item quantity="other">Daten von vor %d Std.</item>
+        <item quantity="one">Daten von vor %d\u00A0Std.</item>
+        <item quantity="other">Daten von vor %d\u00A0Std.</item>
     </plurals>
 
     <string name="place_lost_title">Standort im Nebel verloren</string>
@@ -173,19 +173,19 @@
 
     <string name="mm_unit">mm</string>
     <string name="cm_unit">cm</string>
-    <string name="kmh_unit">km/h</string>
+    <string name="kmh_unit">km/\u2060h</string>
     <string name="tile_precipitation">Niederschlag</string>
     <string name="tile_wind">Wind, max.</string>
     <string name="tile_uv">UV-Index</string>
     <string name="tile_daylight">Tageslicht</string>
-    <string name="gusts_up_to">Böen bis %1$d %2$s</string>
-    <!-- Böen mit dem Beaufort-Wort der Böe (Zeile nur ab 20 km/h und über der Stufe des mittleren Winds) -->
+    <string name="gusts_up_to">Böen bis %1$d\u00A0%2$s</string>
+    <!-- Böen mit dem Beaufort-Wort der Böe (Zeile nur ab 20 km/\u2060h und über der Stufe des mittleren Winds) -->
     <string name="uv_low">Niedrig</string>
     <string name="uv_moderate">Mäßig</string>
     <string name="uv_high">Hoch</string>
     <string name="uv_very_high">Sehr hoch</string>
     <string name="uv_extreme">Extrem</string>
-    <string name="hours_minutes">%1$d Std. %2$d Min.</string>
+    <string name="hours_minutes">%1$d\u00A0Std.\u00A0%2$d\u00A0Min.</string>
 
     <string name="details_missing_title">Noch keine aktuellen Details</string>
     <string name="details_missing_text">Aktualisiere die Vorhersage, um Luft, Wind, Luftdruck und mehr zu sehen. Dafür wird eine Internetverbindung benötigt.</string>
@@ -213,12 +213,12 @@
     </string-array>
     <string-array name="pollen_levels">
         <item>Keine</item>
-        <item>Keine bis geringe</item>
-        <item>Geringe</item>
-        <item>Geringe bis mittlere</item>
-        <item>Mittlere</item>
-        <item>Mittlere bis hohe</item>
-        <item>Hohe</item>
+        <item>Keine bis gering</item>
+        <item>Gering</item>
+        <item>Gering bis mittel</item>
+        <item>Mittel</item>
+        <item>Mittel bis hoch</item>
+        <item>Hoch</item>
     </string-array>
     <string name="tile_wind_now">Wind</string>
     <string-array name="wind_points_short">
@@ -259,7 +259,7 @@
     </string-array>
     <string name="hour_show_details">Details anzeigen</string>
     <string name="hour_panel_header">%1$s, %2$s</string>
-    <!-- Сила ветра по шкале Бофорта, ступени 0-12 по средней скорости (км/ч): 0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118. -->
+    <!-- Сила ветра по шкале Бофорта, ступени 0-12 по средней скорости (км/\u2060ч): 0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118. -->
     <string-array name="beaufort_names">
         <item>Windstill</item>
         <item>Leiser Zug</item>
@@ -366,7 +366,7 @@
     <string name="settings_notify_alerts">Warnungen senden</string>
     <string name="settings_notify_alerts_hint">Stufe 3 und 4 kommen immer und mit Ton</string>
     <string name="settings_notify_rain">Bald Regen</string>
-    <string name="settings_notify_rain_hint">Eine Stunde vorher, laut Radar, ab 0,5 mm/h</string>
+    <string name="settings_notify_rain_hint">Eine Stunde vorher, laut Radar, ab 0,5\u00A0mm/\u2060h</string>
     <string name="settings_notify_pollen">Pollen</string>
     <string name="settings_notify_pollen_hint">Einmal am Tag, ab mittlerer Belastung</string>
     <string name="settings_pollen_kinds">Welche Pollen</string>
@@ -419,7 +419,7 @@
     <string name="notify_pollen_title">Pollen heute</string>
     <string name="notify_rain_title">Bald Regen</string>
     <string name="notify_rain_now">Regen beginnt in den nächsten Minuten</string>
-    <string name="notify_rain_in">Regen beginnt in etwa %1$d Min.</string>
+    <string name="notify_rain_in">Regen beginnt in etwa %1$d\u00A0Min.</string>
     <string name="channel_weather_shade">Wetter in der Benachrichtigungsleiste</string>
     <string name="channel_weather_shade_hint">Aktuelles Wetter unten in der Benachrichtigungsleiste. Ohne Ton und ohne Symbol in der Statusleiste.</string>
 
@@ -445,7 +445,7 @@
     </string-array>
     <string name="alert_level_line">Stufe %1$d, %2$s</string>
     <string name="alert_level_of">%1$d von 4</string>
-    <string name="alert_starts_in">in %1$d Min.</string>
+    <string name="alert_starts_in">in %1$d\u00A0Min.</string>
     <string name="alert_from">ab %1$s</string>
     <string name="alert_from_tomorrow">morgen ab %1$s</string>
     <string name="alert_from_day">%2$s ab %1$s</string>
@@ -477,9 +477,9 @@
     <string name="map_play">Abspielen</string>
     <string name="map_pause">Pause</string>
     <string name="map_locate">Meinen Ort zeigen</string>
-    <string name="map_legend_unit">mm/h</string>
+    <string name="map_legend_unit">mm/\u2060h</string>
     <string name="map_legend_unit_temperature">°C</string>
-    <string name="map_legend_unit_wind">km/h</string>
+    <string name="map_legend_unit_wind">km/\u2060h</string>
     <string name="map_time_scale">Zeitleiste</string>
     <string name="map_no_connection">Keine Verbindung zum DWD. Tippe zum Wiederholen</string>
     <string name="map_radar_failed">Der Radar antwortet nicht. Tippe zum Wiederholen</string>
@@ -548,7 +548,7 @@
     <string name="settings_update_latest_checked">Geprüft %1$s</string>
     <string name="settings_update_install">%1$s installieren</string>
     <string name="settings_update_install_hint">Download %1$s MB. Die App schließt sich zum Aktualisieren</string>
-    <string name="settings_update_downloading">Download: %1$d %%</string>
+    <string name="settings_update_downloading">Download: %1$d\u00A0%%</string>
     <string name="settings_update_installing">Wird installiert. Die App schließt sich</string>
     <string name="settings_update_permission">Erlaube in den Telefoneinstellungen die Installation aus dieser App und tippe noch einmal</string>
     <string name="settings_update_failed">Fehlgeschlagen: %1$s</string>
@@ -608,7 +608,7 @@
     <string name="metric_marker_now">jetzt</string>
     <string name="metric_marker_gusts">Böen</string>
     <string name="metric_vis_fog">Nebel</string>
-    <string name="metric_vis_far">über 40 km</string>
+    <string name="metric_vis_far">über 40\u00A0km</string>
     <string name="metric_fog">Nebel</string>
     <string name="metric_no_rain_ahead">In den nächsten Tagen keiner erwartet</string>
     <string-array name="rain_intensity">
@@ -645,7 +645,7 @@
     <string name="sun_moon_until_sunrise">Sonnenaufgang in %1$s</string>
     <string name="sun_moon_polar_day">Die Sonne geht nicht unter</string>
     <string name="sun_moon_polar_night">Die Sonne geht nicht auf</string>
-    <string name="minutes_only">%1$d Min.</string>
+    <string name="minutes_only">%1$d\u00A0Min.</string>
     <string name="sun_moon_same">Wie gestern</string>
     <string name="sun_moon_noon">Sonnenmittag</string>
     <string name="sun_moon_light">Licht zum Fotografieren</string>
@@ -653,9 +653,9 @@
     <string name="sun_moon_evening">Abends</string>
     <string name="blue_hour">Blaue Stunde</string>
     <string name="golden_hour">Goldene Stunde</string>
-    <string name="cloud_layer_low">Vor allem tief, bis 3 km</string>
-    <string name="cloud_layer_mid">Vor allem mittelhoch, 3–8 km</string>
-    <string name="cloud_layer_high">Vor allem hoch, über 8 km</string>
+    <string name="cloud_layer_low">Vor allem tief, bis 3\u00A0km</string>
+    <string name="cloud_layer_mid">Vor allem mittelhoch, 3–8\u00A0km</string>
+    <string name="cloud_layer_high">Vor allem hoch, über 8\u00A0km</string>
     <string name="cloud_clear">Klar</string>
     <string name="sun_moon_note">Goldene Stunde: Sonne zwischen −4° und +6° über dem Horizont, blaue: zwischen −6° und −4°. Sonnen- und Mondstand werden auf dem Telefon berechnet; Wolken zur goldenen Stunde und Vorhersage: Open-Meteo.</string>
     <string name="moon_title">Mond</string>
@@ -709,7 +709,7 @@
     </plurals>
 
     <!-- «Солнце и Луна» (0.8.79) -->
-    <string name="sun_moon_change">%1$s Min. seit gestern</string>
+    <string name="sun_moon_change">%1$s\u00A0Min. seit gestern</string>
 
     <!-- Страницы давления, УФ, воздуха и пыльцы (0.8.80). -->
     <string name="pg_legend_past">vergangen</string>
@@ -721,10 +721,10 @@
     <string name="pg_pressure_3h_steady">Keine Änderung in 3 Stunden</string>
     <string name="pg_week_course">Im Tagesverlauf</string>
     <string name="pg_week_noon">Mittag</string>
-    <string name="pg_pressure_note">Der Luftdruck ist auf Meereshöhe umgerechnet. Unter 1000 hPa niedrig, über 1025 hPa hoch; die Mitte der Skala liegt bei etwa 1013 hPa, der Standardatmosphäre. Vorhersage: Open-Meteo.</string>
+    <string name="pg_pressure_note">Der Luftdruck ist auf Meereshöhe umgerechnet. Unter 1000\u00A0hPa niedrig, über 1025\u00A0hPa hoch; die Mitte der Skala liegt bei etwa 1013\u00A0hPa, der Standardatmosphäre. Vorhersage: Open-Meteo.</string>
     <string name="pg_uv_protect">Schutz nötig von %1$s bis %2$s</string>
     <string name="pg_uv_no_protect">Heute kein Schutz nötig</string>
-    <string name="pg_hours_short">%1$d Std.</string>
+    <string name="pg_hours_short">%1$d\u00A0Std.</string>
     <string name="pg_week_uv">UV</string>
     <string name="pg_week_protect">Schutz</string>
     <string name="pg_uv_note">UV-Index und seine fünf Stufen: WHO. Schutz wird ab Index 3 empfohlen. Vorhersage: Open-Meteo.</string>
@@ -732,7 +732,7 @@
     <string name="pg_substances">Schadstoffe</string>
     <string name="pg_ugm3">µg/m³</string>
     <string name="pg_legend_who">WHO-Richtwert</string>
-    <string name="pg_of_norm">%1$d %% des WHO-Richtwerts</string>
+    <string name="pg_of_norm">%1$d\u00A0%% des WHO-Richtwerts</string>
     <string name="pg_days_3">3 Tage</string>
     <string name="pg_days_worst">Schlechteste Stunde in 5 Tagen</string>
     <string name="pg_days_uv">UV-Spitze in 7 Tagen</string>
@@ -762,19 +762,19 @@
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Richtung</string>
     <string name="pg_wind_note">Windstärke in Worten: Beaufort-Skala (Met Office). Geschwindigkeit in 10 m Höhe, Böen: stärkste Böe der Stunde. Der Pfeil zeigt, wohin der Wind weht. Vorhersage: Open-Meteo.</string>
-    <string name="pg_mm_h">mm/h</string>
+    <string name="pg_mm_h">mm/\u2060h</string>
     <string name="pg_rain_dry">trocken</string>
     <string name="pg_rain_drizzle">Nieselregen</string>
     <string name="radar_title">Nächste 2 Stunden</string>
     <string name="radar_source">DWD-Radar</string>
     <string name="radar_raining">Es regnet gerade</string>
     <string name="radar_dry_drizzle">Radar sieht keinen Regen, aber es nieselt</string>
-    <string name="radar_until">Bis %1$s, etwa %2$s mm</string>
+    <string name="radar_until">Bis %1$s, etwa %2$s\u00A0mm</string>
     <string name="radar_loading">Radar wird geladen…</string>
     <string name="radar_silent_title">Das Radar schweigt</string>
     <string name="radar_silent_text">Der Deutsche Wetterdienst hat nicht geantwortet. Der Rest der Vorhersage ist da.</string>
     <string name="radar_axis_now">Jetzt</string>
-    <string name="pg_rain_note">Stärke: AMS (leicht bis 2,5 mm pro Stunde, mäßig bis 7,6, stark darüber). Wahrscheinlichkeit: Niederschlag über 0,1 mm in der Stunde, aus 30 Ensemble-Läufen. Innerer Bogen des Kreises: Tag golden, Nacht tiefblau. Vorhersage: Open-Meteo. Radar: DWD-Bilder im Fünf-Minuten-Takt, Balkenhöhe in mm/h, der obere Rand der Skala steht am Diagramm.</string>
+    <string name="pg_rain_note">Stärke: AMS (leicht bis 2,5\u00A0mm pro Stunde, mäßig bis 7,6, stark darüber). Wahrscheinlichkeit: Niederschlag über 0,1\u00A0mm in der Stunde, aus 30 Ensemble-Läufen. Innerer Bogen des Kreises: Tag golden, Nacht tiefblau. Vorhersage: Open-Meteo. Radar: DWD-Bilder im Fünf-Minuten-Takt, Balkenhöhe in mm/\u2060h, der obere Rand der Skala steht am Diagramm.</string>
     <string name="pg_week_feels">Gefühl</string>
     <string name="pg_humidity_note">Gefühl nach Taupunkt: NWS (bis 13 °C angenehm, bis 18 °C spürbar feucht, darüber schwül). Sichtweite: sechs Stufen des Met Office. Vorhersage: Open-Meteo.</string>
     <string name="a11y_rain_peak">Niederschlag nach Stunden: am meisten um %1$s, %2$s</string>

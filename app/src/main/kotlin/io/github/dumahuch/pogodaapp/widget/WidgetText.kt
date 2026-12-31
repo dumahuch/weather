@@ -75,12 +75,12 @@ internal class WidgetText(private val context: Context, private val m: WidgetMod
 
     fun age(hours: Int): String = sentenceCase(context.resources.getQuantityString(R.plurals.data_age_hours, hours, hours), locale)
 
-    private fun wind(): String? = m.windKmh?.let { "${it.roundToInt()} ${context.getString(R.string.kmh_unit)}" }
+    private fun wind(): String? = m.windKmh?.let { "${it.roundToInt()}\u00A0${context.getString(R.string.kmh_unit)}" }
 
     private fun precipitation(): String {
         val mm = m.precipitationMm ?: return DASH
         val text = dayAmountText(mm, m.dayDrizzle, locale).ifEmpty { "0" }
-        return "$text ${context.getString(R.string.mm_unit)}"
+        return "$text\u00A0${context.getString(R.string.mm_unit)}"
     }
 
     private companion object {

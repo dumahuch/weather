@@ -162,10 +162,10 @@ internal fun RainRing(
     val hue = palette.hue(DataHue.Rain)
     val edge = palette.hueEdge(hue)
     val selectedValue = values.getOrNull(selected) ?: 0.0
-    val amount = if (selectedValue > 0) "${valueText(selectedValue)} $unit" else dryText
+    val amount = if (selectedValue > 0) "${valueText(selectedValue)}\u00A0$unit" else dryText
     val info = listOfNotNull(amount, chanceText).joinToString(", ")
     val strongest = values.indices.filter { (values[it] ?: 0.0) > 0 }.maxByOrNull { values[it]!! }
-    val strongestText = strongest?.let { "${valueText(values[it]!!)} $unit" }
+    val strongestText = strongest?.let { "${valueText(values[it]!!)}\u00A0$unit" }
     val description = "${hourClockText(selected)}, $info"
     Canvas(modifier.semantics { contentDescription = description }) {
         val c = center
