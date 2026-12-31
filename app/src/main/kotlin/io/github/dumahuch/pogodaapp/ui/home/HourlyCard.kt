@@ -434,7 +434,7 @@ internal fun hourAmountText(hour: HourPoint, unit: Boolean = true): String? {
     if (!HourWater.isWet(hour)) return null
     val amount = HourWater.amount(hour, LocalLocale.current.platformLocale)
     if (!unit) return amount
-    return "$amount ${stringResource(if (HourWater.inCentimetres(hour)) R.string.cm_unit else R.string.mm_unit)}"
+    return "$amount\u00A0${stringResource(if (HourWater.inCentimetres(hour)) R.string.cm_unit else R.string.mm_unit)}"
 }
 
 /** «Дождь с 20:00, слабый», «Снег в 17:00, сильный»; пусто, если ждать нечего ([RainAhead]). */

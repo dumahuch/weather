@@ -246,15 +246,20 @@ private const val BAR_LIGHT = 0.28f
 
 /** Пунктир порога («защита с 3») и подпись над ним слева. */
 private fun DrawScope.drawThreshold(palette: PogodaPalette, measurer: TextMeasurer, style: TextStyle, text: String, y: Float) {
+    thresholdLine(palette, 0f, size.width, y)
+    val layout = measurer.measure(text, style)
+    drawText(layout, topLeft = Offset(0f, y - layout.size.height - 1.dp.toPx()))
+}
+
+/** Пунктир порога от [from] до [to]; им же рисуется образец в подписи плитки. */
+private fun DrawScope.thresholdLine(palette: PogodaPalette, from: Float, to: Float, y: Float) {
     drawLine(
         palette.ink.copy(alpha = 0.45f),
-        Offset(0f, y),
-        Offset(size.width, y),
+        Offset(from, y),
+        Offset(to, y),
         1.dp.toPx(),
         pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
     )
-    val layout = measurer.measure(text, style)
-    drawText(layout, topLeft = Offset(0f, y - layout.size.height - 1.dp.toPx()))
 }
 
 /**
@@ -329,7 +334,10 @@ internal fun HourBars(
 /** Час суток под точкой касания [x] на холсте шириной [width]. */
 private fun hourAt(x: Float, width: Float): Int = floor(x / width * HOURS).toInt().coerceIn(0, HOURS - 1)
 
-/** Столбики на плитке: как на странице, но без подписи пика и выбора; ось 0, 12, 24. */
+/**
+ * Столбики на плитке: как на странице, но без подписи пика и выбора; ось 0, 12, 24. Подпись порога стоит над рисунком
+ * с образцом пунктира: у самой линии на узкой плитке на неё наезжали столбики (31.12.2026).
+ */
 @Composable
 internal fun MiniBars(
     values: List<Double?>,
@@ -344,11 +352,15 @@ internal fun MiniBars(
     val axis = axisStyle()
     Canvas(modifier.fillMaxWidth().height(64.dp)) {
         val baseline = size.height - 16.dp.toPx()
-        val top = 8.dp.toPx()
+        val label = measurer.measure(threshold.second, axis)
+        val top = label.size.height + 2.dp.toPx()
         val max = maxOf(scaleMax, values.filterNotNull().maxOrNull() ?: 0.0)
         fun y(v: Double) = (baseline - v / max * (baseline - top)).toFloat()
         drawLine(palette.ink.copy(alpha = 0.2f), Offset(0f, baseline), Offset(size.width, baseline), 1.dp.toPx())
-        drawThreshold(palette, measurer, axis, threshold.second, y(threshold.first))
+        thresholdLine(palette, 0f, size.width, y(threshold.first))
+        val sample = 12.dp.toPx()
+        thresholdLine(palette, 0f, sample, label.size.height / 2f)
+        drawText(label, topLeft = Offset(sample + 4.dp.toPx(), 0f))
         val slot = size.width / HOURS
         val w = minOf(slot * 0.6f, 4.dp.toPx())
         values.forEachIndexed { i, v ->

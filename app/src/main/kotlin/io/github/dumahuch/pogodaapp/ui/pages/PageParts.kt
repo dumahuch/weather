@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -112,7 +114,7 @@ internal fun NowCard(
             }
         }
         if (symbol != null) {
-            SymbolBeside(symbol, Modifier.fillMaxWidth().padding(top = 2.dp)) { head() }
+            SymbolBeside(symbol, Modifier.fillMaxWidth().padding(top = 2.dp), minText = MIN_TEXT_BESIDE) { head() }
         } else {
             Box(Modifier.padding(top = 2.dp)) { head() }
         }
@@ -123,24 +125,45 @@ internal fun NowCard(
 /**
  * Текст [text] слева и [symbol] справа, пока самое длинное слово помещается рядом с символом; иначе символ уходит под
  * текст, а тексту достаётся вся ширина («Экстремальный», «tagsüber» на узком окне и при крупном шрифте, 24.12.2026).
+ * [minText]: уже этого столбец рядом с символом не делается, иначе длинная фраза встаёт по слову в строку (31.12.2026).
+ * У символа с шириной [symbolWidth] под текстом она во всю ширину; с [centered] символ рядом стоит по середине высоты.
  */
 @Composable
-private fun SymbolBeside(symbol: @Composable () -> Unit, modifier: Modifier, text: @Composable () -> Unit) {
+internal fun SymbolBeside(
+    symbol: @Composable () -> Unit,
+    modifier: Modifier,
+    minText: TextUnit = 0.sp,
+    symbolWidth: Dp? = null,
+    centered: Boolean = false,
+    text: @Composable () -> Unit,
+) {
     Layout(listOf(text, { Box { symbol() } }), modifier) { (texts, symbols), constraints ->
         val free = constraints.copy(minWidth = 0, minHeight = 0)
-        val picture = symbols.first().measure(free)
         val width = constraints.maxWidth
-        val room = if (picture.width == 0) width else width - picture.width - SymbolGap.roundToPx()
+        val gap = SymbolGap.roundToPx()
+        val fixed = symbolWidth?.roundToPx()?.coerceAtMost(width)
+        val natural = if (fixed == null) symbols.first().measure(free) else null
+        val taken = fixed ?: natural!!.width
+        val room = if (taken == 0) width else width - taken - gap
         val words = texts.first()
-        val beside = words.minIntrinsicWidth(Constraints.Infinity) <= room
+        val needed = maxOf(words.minIntrinsicWidth(Constraints.Infinity), if (taken == 0) 0 else minText.roundToPx())
+        val beside = needed <= room
+        val picture = natural ?: symbols.first().measure(
+            Constraints.fixedWidth(if (beside) fixed!! else width),
+        )
         val column = words.measure(free.copy(maxWidth = if (beside) room else width))
-        val height = if (beside) maxOf(column.height, picture.height) else column.height + picture.height
+        val height = if (beside) maxOf(column.height, picture.height) else column.height + gap + picture.height
         layout(width, height) {
-            column.placeRelative(0, 0)
-            picture.placeRelative(width - picture.width, if (beside) 0 else column.height)
+            column.placeRelative(0, if (beside && centered) (height - column.height) / 2 else 0)
+            val top = if (!beside) column.height + gap else if (centered) (height - picture.height) / 2 else 0
+            // Под текстом рисунок по середине ширины, рядом у правого края.
+            picture.placeRelative(if (beside) width - picture.width else (width - picture.width) / 2, top)
         }
     }
 }
+
+/** Уже этого (в единицах шрифта) столбец слов рядом с рисунком в карточке «Сейчас» не нужен. */
+private val MIN_TEXT_BESIDE = 120.sp
 
 private val SymbolGap = 8.dp
 

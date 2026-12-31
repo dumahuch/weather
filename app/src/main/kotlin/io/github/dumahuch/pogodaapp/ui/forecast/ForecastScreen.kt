@@ -376,7 +376,7 @@ private fun probabilityLine(day: DayForecast): String? = day.precipitationProbab
 
 /** Количество осадков с единицей или [dry]. */
 private fun amountLine(day: DayForecast, locale: Locale, unit: String, dry: String): String =
-    dayAmountText(day.precipitationMm, day.isDrizzle, locale).let { if (it.isEmpty()) dry else "$it $unit" }
+    dayAmountText(day.precipitationMm, day.isDrizzle, locale).let { if (it.isEmpty()) dry else "$it\u00A0$unit" }
 
 private val ProbabilityStyle = TextRole.strong()
 private val AmountStyle = TextRole.caption()

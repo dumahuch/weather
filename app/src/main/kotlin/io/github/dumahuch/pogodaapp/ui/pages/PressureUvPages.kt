@@ -159,7 +159,7 @@ internal fun PressurePage(ctx: PageState) {
         val low = values.indices.filter { values[it] != null }.minBy { values[it]!! }
         listOf(high to true, low to false).map { (hour, above) ->
             val value = values[hour]!!
-            PointLabel(hour, value, "${value.roundToInt()} $short ${stringResource(R.string.metric_at, hourClockText(hour))}", above)
+            PointLabel(hour, value, "${value.roundToInt()}\u00A0$short ${stringResource(R.string.metric_at, hourClockText(hour))}", above)
         }
     }
     NowCard(
@@ -175,7 +175,7 @@ internal fun PressurePage(ctx: PageState) {
             val (low, high) = pressureScale(known)
             HourLine(
                 values, nowSlot(ctx), hue, low, high, labels, Modifier.padding(top = 12.dp),
-                description = "${stringResource(R.string.tile_pressure)}, ${hourlyTitle(ctx)}: ${known.min().roundToInt()}–${known.max().roundToInt()} $short",
+                description = "${stringResource(R.string.tile_pressure)}, ${hourlyTitle(ctx)}: ${known.min().roundToInt()}–${known.max().roundToInt()}\u00A0$short",
             )
         }
     }

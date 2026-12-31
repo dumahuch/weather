@@ -166,18 +166,19 @@ internal fun CaptionRow(items: List<Caption>, modifier: Modifier = Modifier, onO
     val text = QuietInk.text(palette.ink, palette.infoBackdrop)
     val divider = text.copy(alpha = 0.3f)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Значок рядом с цифрой в одну строку, пока в ней помещаются все значки, цифры и самые длинные слова об осадках:
-        // сначала равными третями, длинному слову колонка шире (S25 Ultra, 360 dp, «Ganztägig», 24.12.2026), в тесноте
-        // с меньшими полями. Не вошло и так (или крупный шрифт): столбиками (17.12.2026: «14 км/» на окне 320 dp).
+        // Значок рядом с цифрой в одну строку, пока в ней помещаются все значки, цифры и слова об осадках: сначала равными
+        // третями, длинным словам колонка шире (S25 Ultra, 360 dp, «Ganztägig», 24.12.2026), в тесноте с меньшими полями.
+        // Сперва фраза целиком в одну строку («Die ganze Nacht», 31.12.2026), не вошла так: переносится по словам.
+        // Не вошло и так (или крупный шрифт): столбиками (17.12.2026: «14 км/» на окне 320 dp).
         val measurer = rememberTextMeasurer()
         val available = with(LocalDensity.current) { (maxWidth - 2.dp).roundToPx() }
         var padding = CAPTION_SIDE_PADDING
         var columns: List<Int>? = null
         if (!largeFont()) {
-            columns = captionColumns(items.map { captionSideWidth(it, measurer, text, padding) }, available)
-            if (columns == null) {
-                padding = CAPTION_TIGHT_PADDING
-                columns = captionColumns(items.map { captionSideWidth(it, measurer, text, padding) }, available)
+            for ((wholePhrase, sides) in CAPTION_TRIES) {
+                padding = sides
+                columns = captionColumns(items.map { captionSideWidth(it, measurer, text, sides, wholePhrase) }, available)
+                if (columns != null) break
             }
         }
         CaptionLayout(items, text, divider, columns.takeUnless { sharedStacked(columns == null) }, padding, onOpen)
@@ -229,11 +230,14 @@ private fun sharedStacked(own: Boolean): Boolean {
     return own || share.stacked.any { it.value }
 }
 
-/** Сколько места (px) нужно показателю со значком слева: отступы, значок, промежуток и текст (у слов самое длинное слово). */
+/**
+ * Сколько места (px) нужно показателю со значком слева: отступы, значок, промежуток и текст (у слов при [wholePhrase]
+ * вся фраза в одну строку, иначе самое длинное слово).
+ */
 @Composable
-private fun captionSideWidth(item: Caption, measurer: TextMeasurer, color: Color, padding: Dp): Int {
+private fun captionSideWidth(item: Caption, measurer: TextMeasurer, color: Color, padding: Dp, wholePhrase: Boolean): Int {
     val style = captionStyle(item, color)
-    val textPx = if (item.wide) {
+    val textPx = if (item.wide && !wholePhrase) {
         item.text.split(' ').maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
     } else {
         measurer.measure(item.text, style, softWrap = false, maxLines = 1).size.width
@@ -366,6 +370,14 @@ private val CAPTION_SIDE_PADDING = 6.dp
 
 /** То же в тесной строке и при столбиках. */
 private val CAPTION_TIGHT_PADDING = 4.dp
+
+/** По порядку: фраза целиком или по словам, обычные поля или тесные. */
+private val CAPTION_TRIES = listOf(
+    true to CAPTION_SIDE_PADDING,
+    true to CAPTION_TIGHT_PADDING,
+    false to CAPTION_SIDE_PADDING,
+    false to CAPTION_TIGHT_PADDING,
+)
 
 /** Промежуток между значком и цифрой. */
 private val CAPTION_ICON_GAP = 5.dp

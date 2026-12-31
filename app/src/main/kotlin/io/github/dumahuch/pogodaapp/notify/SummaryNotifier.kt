@@ -122,7 +122,7 @@ class SummaryNotifier(private val context: Context) {
     private fun rainLine(outlook: TomorrowOutlook, zone: ZoneId, locale: Locale): String {
         val window = outlook.rain ?: return context.getString(R.string.notify_summary_rain_none)
         val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone)
-        val amount = "${dayAmountText(window.totalMm, window.kind == PrecipitationKind.Drizzle, locale).ifEmpty { "0" }} ${context.getString(R.string.mm_unit)}"
+        val amount = "${dayAmountText(window.totalMm, window.kind == PrecipitationKind.Drizzle, locale).ifEmpty { "0" }}\u00A0${context.getString(R.string.mm_unit)}"
         return context.getString(R.string.notify_summary_rain_yes, kindName(window.kind), clock.format(window.from), clock.format(window.to), amount)
     }
 

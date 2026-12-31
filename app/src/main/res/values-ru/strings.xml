@@ -175,19 +175,19 @@
 
     <string name="mm_unit">мм</string>
     <string name="cm_unit">см</string>
-    <string name="kmh_unit">км/ч</string>
+    <string name="kmh_unit">км/\u2060ч</string>
     <string name="tile_precipitation">Осадки</string>
     <string name="tile_wind">Ветер, макс.</string>
     <string name="tile_uv">УФ-индекс</string>
     <string name="tile_daylight">Световой день</string>
-    <string name="gusts_up_to">Порывы до %1$d %2$s</string>
-    <!-- Порывы со словом по шкале Бофорта (строка только от 20 км/ч и выше ступени среднего ветра) -->
+    <string name="gusts_up_to">Порывы до %1$d\u00A0%2$s</string>
+    <!-- Порывы со словом по шкале Бофорта (строка только от 20 км/\u2060ч и выше ступени среднего ветра) -->
     <string name="uv_low">Низкий</string>
     <string name="uv_moderate">Умеренный</string>
     <string name="uv_high">Высокий</string>
     <string name="uv_very_high">Очень высокий</string>
     <string name="uv_extreme">Экстремальный</string>
-    <string name="hours_minutes">%1$d ч %2$d мин</string>
+    <string name="hours_minutes">%1$d\u00A0ч\u00A0%2$d\u00A0мин</string>
 
     <string name="details_missing_title">Текущих подробностей пока нет</string>
     <string name="details_missing_text">Обнови прогноз, чтобы увидеть воздух, ветер, давление и остальное. Для этого нужен интернет.</string>
@@ -261,7 +261,7 @@
     </string-array>
     <string name="hour_show_details">Показать подробности</string>
     <string name="hour_panel_header">%1$s, %2$s</string>
-    <!-- Сила ветра по шкале Бофорта, ступени 0-12 по средней скорости (км/ч): 0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118. -->
+    <!-- Сила ветра по шкале Бофорта, ступени 0-12 по средней скорости (км/\u2060ч): 0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118. -->
     <string-array name="beaufort_names">
         <item>Штиль</item>
         <item>Тихий ветер</item>
@@ -368,7 +368,7 @@
     <string name="settings_notify_alerts">Присылать предупреждения</string>
     <string name="settings_notify_alerts_hint">Уровни 3 и 4 приходят всегда и со звуком</string>
     <string name="settings_notify_rain">Скоро дождь</string>
-    <string name="settings_notify_rain_hint">За час, по радару, от 0,5 мм/ч</string>
+    <string name="settings_notify_rain_hint">За час, по радару, от 0,5\u00A0мм/\u2060ч</string>
     <string name="settings_notify_pollen">Пыльца</string>
     <string name="settings_notify_pollen_hint">Раз в день, если нагрузка от средней</string>
     <string name="settings_pollen_kinds">Какая пыльца</string>
@@ -421,7 +421,7 @@
     <string name="notify_pollen_title">Пыльца сегодня</string>
     <string name="notify_rain_title">Скоро дождь</string>
     <string name="notify_rain_now">Дождь начнётся в ближайшие минуты</string>
-    <string name="notify_rain_in">Дождь начнётся примерно через %1$d мин</string>
+    <string name="notify_rain_in">Дождь начнётся примерно через %1$d\u00A0мин</string>
     <string name="channel_weather_shade">Погода в шторке уведомлений</string>
     <string name="channel_weather_shade_hint">Погода сейчас внизу шторки уведомлений. Без звука и без значка в строке состояния.</string>
 
@@ -447,7 +447,7 @@
     </string-array>
     <string name="alert_level_line">Уровень %1$d, %2$s</string>
     <string name="alert_level_of">%1$d из 4</string>
-    <string name="alert_starts_in">через %1$d мин</string>
+    <string name="alert_starts_in">через %1$d\u00A0мин</string>
     <string name="alert_from">с %1$s</string>
     <string name="alert_from_tomorrow">завтра с %1$s</string>
     <string name="alert_from_day">%2$s с %1$s</string>
@@ -481,9 +481,9 @@
     <string name="map_play">Играть</string>
     <string name="map_pause">Пауза</string>
     <string name="map_locate">Показать моё место</string>
-    <string name="map_legend_unit">мм/ч</string>
+    <string name="map_legend_unit">мм/\u2060ч</string>
     <string name="map_legend_unit_temperature">°C</string>
-    <string name="map_legend_unit_wind">км/ч</string>
+    <string name="map_legend_unit_wind">км/\u2060ч</string>
     <string name="map_time_scale">Шкала времени</string>
     <string name="map_no_connection">Нет связи с DWD. Нажми, чтобы повторить</string>
     <string name="map_radar_failed">Радар не ответил. Нажми, чтобы повторить</string>
@@ -552,7 +552,7 @@
     <string name="settings_update_latest_checked">Проверено %1$s</string>
     <string name="settings_update_install">Установить %1$s</string>
     <string name="settings_update_install_hint">Скачается %1$s МБ. Приложение закроется и обновится</string>
-    <string name="settings_update_downloading">Скачивание: %1$d %%</string>
+    <string name="settings_update_downloading">Скачивание: %1$d\u00A0%%</string>
     <string name="settings_update_installing">Установка. Приложение закроется</string>
     <string name="settings_update_permission">Разреши установку из этого приложения в настройках телефона и нажми ещё раз</string>
     <string name="settings_update_failed">Не удалось: %1$s</string>
@@ -596,8 +596,8 @@
     <string name="metric_gusts_short">порывы до %1$s</string>
     <string name="metric_daytime_tile">Днём</string>
     <string name="metric_night_tile">Ночью</string>
-    <string name="metric_daytime_hours">с 12 до 18 ч</string>
-    <string name="metric_night_hours">с 0 до 6 ч</string>
+    <string name="metric_daytime_hours">с 12 до 18\u00A0ч</string>
+    <string name="metric_night_hours">с 0 до 6\u00A0ч</string>
     <string-array name="metric_parts_when">
         <item>ночью</item>
         <item>утром</item>
@@ -612,7 +612,7 @@
     <string name="metric_marker_now">сейчас</string>
     <string name="metric_marker_gusts">порывы</string>
     <string name="metric_vis_fog">туман</string>
-    <string name="metric_vis_far">более 40 км</string>
+    <string name="metric_vis_far">более 40\u00A0км</string>
     <string name="metric_fog">Туман</string>
     <string name="metric_no_rain_ahead">В ближайшие дни не ожидаются</string>
     <string-array name="rain_intensity">
@@ -628,7 +628,7 @@
     </string-array>
     <string name="metric_comfortable">Комфортно</string>
     <string name="km_unit">км</string>
-    <string name="pressure_unit">мм рт. ст.</string>
+    <string name="pressure_unit">мм\u00A0рт.\u00A0ст.</string>
     <string-array name="visibility_levels">
         <item>Очень плохая</item>
         <item>Плохая</item>
@@ -649,7 +649,7 @@
     <string name="sun_moon_until_sunrise">До восхода %1$s</string>
     <string name="sun_moon_polar_day">Солнце не заходит</string>
     <string name="sun_moon_polar_night">Солнце не восходит</string>
-    <string name="minutes_only">%1$d мин</string>
+    <string name="minutes_only">%1$d\u00A0мин</string>
     <string name="sun_moon_same">Как вчера</string>
     <string name="sun_moon_noon">Полдень</string>
     <string name="sun_moon_light">Свет для съёмки</string>
@@ -657,9 +657,9 @@
     <string name="sun_moon_evening">Вечер</string>
     <string name="blue_hour">Синий час</string>
     <string name="golden_hour">Золотой час</string>
-    <string name="cloud_layer_low">В основном низкие, до 3 км</string>
-    <string name="cloud_layer_mid">В основном средние, 3–8 км</string>
-    <string name="cloud_layer_high">В основном высокие, выше 8 км</string>
+    <string name="cloud_layer_low">В основном низкие, до 3\u00A0км</string>
+    <string name="cloud_layer_mid">В основном средние, 3–8\u00A0км</string>
+    <string name="cloud_layer_high">В основном высокие, выше 8\u00A0км</string>
     <string name="cloud_clear">Ясно</string>
     <string name="sun_moon_note">Золотой час: Солнце от −4° до +6° над горизонтом, синий: от −6° до −4°. Положение Солнца и Луны считается на телефоне; облака в золотой час и прогноз: Open-Meteo.</string>
     <string name="moon_title">Луна</string>
@@ -715,7 +715,7 @@
     </plurals>
 
     <!-- «Солнце и Луна» (0.8.79) -->
-    <string name="sun_moon_change">%1$s мин за сутки</string>
+    <string name="sun_moon_change">%1$s\u00A0мин за сутки</string>
 
     <!-- Страницы давления, УФ, воздуха и пыльцы (0.8.80). -->
     <string name="pg_legend_past">прошло</string>
@@ -727,10 +727,10 @@
     <string name="pg_pressure_3h_steady">Без изменений за 3 часа</string>
     <string name="pg_week_course">Ход за день</string>
     <string name="pg_week_noon">Полдень</string>
-    <string name="pg_pressure_note">Давление приведено к уровню моря. Ниже 1000 гПа (750 мм) пониженное, выше 1025 гПа (769 мм) повышенное; середина шкалы около 1013 гПа (760 мм), стандартная атмосфера. Прогноз: Open-Meteo.</string>
+    <string name="pg_pressure_note">Давление приведено к уровню моря. Ниже 1000\u00A0гПа (750\u00A0мм) пониженное, выше 1025\u00A0гПа (769\u00A0мм) повышенное; середина шкалы около 1013\u00A0гПа (760\u00A0мм), стандартная атмосфера. Прогноз: Open-Meteo.</string>
     <string name="pg_uv_protect">Защита нужна с %1$s до %2$s</string>
     <string name="pg_uv_no_protect">Защита сегодня не нужна</string>
-    <string name="pg_hours_short">%1$d ч</string>
+    <string name="pg_hours_short">%1$d\u00A0ч</string>
     <string name="pg_week_uv">УФ</string>
     <string name="pg_week_protect">Защита</string>
     <string name="pg_uv_note">УФ-индекс и пять ступеней: ВОЗ. Защита рекомендуется с индекса 3. Прогноз: Open-Meteo.</string>
@@ -738,7 +738,7 @@
     <string name="pg_substances">Вещества</string>
     <string name="pg_ugm3">мкг/м³</string>
     <string name="pg_legend_who">норма ВОЗ</string>
-    <string name="pg_of_norm">%1$d %% нормы ВОЗ</string>
+    <string name="pg_of_norm">%1$d\u00A0%% нормы ВОЗ</string>
     <string name="pg_days_3">3 дня</string>
     <string name="pg_days_worst">Худший час за 5 дней</string>
     <string name="pg_days_uv">Пик УФ за 7 дней</string>
@@ -768,19 +768,19 @@
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Направление</string>
     <string name="pg_wind_note">Сила ветра словами: шкала Бофорта (Met Office). Скорость на высоте 10 м, порывы: самый сильный порыв за час. Стрелка показывает, куда дует ветер. Прогноз: Open-Meteo.</string>
-    <string name="pg_mm_h">мм/ч</string>
+    <string name="pg_mm_h">мм/\u2060ч</string>
     <string name="pg_rain_dry">сухо</string>
     <string name="pg_rain_drizzle">морось</string>
     <string name="radar_title">Ближайшие 2 часа</string>
     <string name="radar_source">Радар DWD</string>
     <string name="radar_raining">Сейчас идёт дождь</string>
     <string name="radar_dry_drizzle">Радар дождя не видит, но идёт морось</string>
-    <string name="radar_until">До %1$s, около %2$s мм</string>
+    <string name="radar_until">До %1$s, около %2$s\u00A0мм</string>
     <string name="radar_loading">Радар загружается…</string>
     <string name="radar_silent_title">Радар молчит</string>
     <string name="radar_silent_text">Немецкая метеослужба не ответила. Остальной прогноз на месте.</string>
     <string name="radar_axis_now">Сейчас</string>
-    <string name="pg_rain_note">Сила осадков: AMS (слабые до 2,5 мм в час, умеренные до 7,6, сильные больше). Вероятность: осадки больше 0,1 мм за час по 30 расчётам ансамбля моделей. Дуга внутри круга: день золотой, ночь тёмно-синяя. Прогноз: Open-Meteo. Радар: кадры DWD по пять минут, высота столбика в мм/ч, верх шкалы подписан на графике.</string>
+    <string name="pg_rain_note">Сила осадков: AMS (слабые до 2,5\u00A0мм в час, умеренные до 7,6, сильные больше). Вероятность: осадки больше 0,1\u00A0мм за час по 30 расчётам ансамбля моделей. Дуга внутри круга: день золотой, ночь тёмно-синяя. Прогноз: Open-Meteo. Радар: кадры DWD по пять минут, высота столбика в мм/\u2060ч, верх шкалы подписан на графике.</string>
     <string name="pg_week_feels">Ощущается</string>
     <string name="pg_humidity_note">Ощущение по точке росы: NWS (до 13 °C комфортно, до 18 °C ощутимо влажно, выше душно). Видимость: шесть ступеней Met Office. Прогноз: Open-Meteo.</string>
     <string name="a11y_rain_peak">Осадки по часам: больше всего в %1$s, %2$s</string>

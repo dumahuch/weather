@@ -19,10 +19,10 @@
     <string name="hourly_title">Hourly</string>
 
     <string name="offline_title">Offline</string>
-    <string name="data_age_under_hour">data from under 1 h ago</string>
+    <string name="data_age_under_hour">data from under 1\u00A0h ago</string>
     <plurals name="data_age_hours">
-        <item quantity="one">data from %d h ago</item>
-        <item quantity="other">data from %d h ago</item>
+        <item quantity="one">data from %d\u00A0h ago</item>
+        <item quantity="other">data from %d\u00A0h ago</item>
     </plurals>
 
     <string name="place_lost_title">Your location got lost in the fog</string>
@@ -176,19 +176,19 @@
 
     <string name="mm_unit">mm</string>
     <string name="cm_unit">cm</string>
-    <string name="kmh_unit">km/h</string>
+    <string name="kmh_unit">km/\u2060h</string>
     <string name="tile_precipitation">Precipitation</string>
     <string name="tile_wind">Wind, max.</string>
     <string name="tile_uv">UV index</string>
     <string name="tile_daylight">Daylight</string>
-    <string name="gusts_up_to">Gusts up to %1$d %2$s</string>
-    <!-- Gusts with the Beaufort word of the gust (shown only from 20 km/h and above the mean wind step) -->
+    <string name="gusts_up_to">Gusts up to %1$d\u00A0%2$s</string>
+    <!-- Gusts with the Beaufort word of the gust (shown only from 20 km/\u2060h and above the mean wind step) -->
     <string name="uv_low">Low</string>
     <string name="uv_moderate">Moderate</string>
     <string name="uv_high">High</string>
     <string name="uv_very_high">Very high</string>
     <string name="uv_extreme">Extreme</string>
-    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="hours_minutes">%1$d\u00A0h\u00A0%2$d\u00A0min</string>
 
     <string name="details_missing_title">No current details yet</string>
     <string name="details_missing_text">Update the forecast to see air, wind, pressure and more. This needs an internet connection.</string>
@@ -263,7 +263,7 @@
     </string-array>
     <string name="hour_show_details">Show details</string>
     <string name="hour_panel_header">%1$s, %2$s</string>
-    <!-- Сила ветра по шкале Бофорта, ступени 0-12 по средней скорости (км/ч): 0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118. -->
+    <!-- Сила ветра по шкале Бофорта, ступени 0-12 по средней скорости (км/\u2060ч): 0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118. -->
     <string-array name="beaufort_names">
         <item>Calm</item>
         <item>Light air</item>
@@ -370,7 +370,7 @@
     <string name="settings_notify_alerts">Send warnings</string>
     <string name="settings_notify_alerts_hint">Levels 3 and 4 always arrive, with sound</string>
     <string name="settings_notify_rain">Rain soon</string>
-    <string name="settings_notify_rain_hint">An hour ahead, by radar, from 0.5 mm/h</string>
+    <string name="settings_notify_rain_hint">An hour ahead, by radar, from 0.5\u00A0mm/\u2060h</string>
     <string name="settings_notify_pollen">Pollen</string>
     <string name="settings_notify_pollen_hint">Once a day, from a moderate load</string>
     <string name="settings_pollen_kinds">Which pollen</string>
@@ -426,7 +426,7 @@
     <string name="notify_pollen_title">Pollen today</string>
     <string name="notify_rain_title">Rain soon</string>
     <string name="notify_rain_now">Rain is expected to start in the next few minutes</string>
-    <string name="notify_rain_in">Rain is expected in about %1$d min</string>
+    <string name="notify_rain_in">Rain is expected in about %1$d\u00A0min</string>
     <string name="channel_weather_shade">Weather in the notification shade</string>
     <string name="channel_weather_shade_hint">Current weather at the bottom of the notification shade. Silent, no icon in the status bar.</string>
 
@@ -452,7 +452,7 @@
     </string-array>
     <string name="alert_level_line">Level %1$d, %2$s</string>
     <string name="alert_level_of">%1$d of 4</string>
-    <string name="alert_starts_in">in %1$d min</string>
+    <string name="alert_starts_in">in %1$d\u00A0min</string>
     <string name="alert_from">from %1$s</string>
     <string name="alert_from_tomorrow">tomorrow from %1$s</string>
     <string name="alert_from_day">%2$s from %1$s</string>
@@ -485,9 +485,9 @@
     <string name="map_play">Play</string>
     <string name="map_pause">Pause</string>
     <string name="map_locate">Show my place</string>
-    <string name="map_legend_unit">mm/h</string>
+    <string name="map_legend_unit">mm/\u2060h</string>
     <string name="map_legend_unit_temperature">°C</string>
-    <string name="map_legend_unit_wind">km/h</string>
+    <string name="map_legend_unit_wind">km/\u2060h</string>
     <string name="map_time_scale">Time scale</string>
     <string name="map_no_connection">No connection to DWD. Tap to retry</string>
     <string name="map_radar_failed">Radar did not respond. Tap to retry</string>
@@ -557,7 +557,7 @@
     <string name="settings_update_latest_checked">Checked %1$s</string>
     <string name="settings_update_install">Install %1$s</string>
     <string name="settings_update_install_hint">Download %1$s MB. The app closes to update</string>
-    <string name="settings_update_downloading">Downloading: %1$d %%</string>
+    <string name="settings_update_downloading">Downloading: %1$d\u00A0%%</string>
     <string name="settings_update_installing">Installing. The app will close</string>
     <string name="settings_update_permission">Allow installing from this app in phone settings, then tap again</string>
     <string name="settings_update_failed">Failed: %1$s</string>
@@ -617,7 +617,7 @@
     <string name="metric_marker_now">now</string>
     <string name="metric_marker_gusts">gusts</string>
     <string name="metric_vis_fog">fog</string>
-    <string name="metric_vis_far">over 40 km</string>
+    <string name="metric_vis_far">over 40\u00A0km</string>
     <string name="metric_fog">Fog</string>
     <string name="metric_no_rain_ahead">None expected in the next days</string>
     <string-array name="rain_intensity">
@@ -654,7 +654,7 @@
     <string name="sun_moon_until_sunrise">Sunrise in %1$s</string>
     <string name="sun_moon_polar_day">The sun does not set</string>
     <string name="sun_moon_polar_night">The sun does not rise</string>
-    <string name="minutes_only">%1$d min</string>
+    <string name="minutes_only">%1$d\u00A0min</string>
     <string name="sun_moon_same">Same as yesterday</string>
     <string name="sun_moon_noon">Solar noon</string>
     <string name="sun_moon_light">Light for photos</string>
@@ -662,9 +662,9 @@
     <string name="sun_moon_evening">Evening</string>
     <string name="blue_hour">Blue hour</string>
     <string name="golden_hour">Golden hour</string>
-    <string name="cloud_layer_low">Mostly low, up to 3 km</string>
-    <string name="cloud_layer_mid">Mostly mid-level, 3–8 km</string>
-    <string name="cloud_layer_high">Mostly high, above 8 km</string>
+    <string name="cloud_layer_low">Mostly low, up to 3\u00A0km</string>
+    <string name="cloud_layer_mid">Mostly mid-level, 3–8\u00A0km</string>
+    <string name="cloud_layer_high">Mostly high, above 8\u00A0km</string>
     <string name="cloud_clear">Clear</string>
     <string name="sun_moon_note">Golden hour: sun from −4° to +6° above the horizon, blue hour: from −6° to −4°. Sun and moon positions are calculated on the phone; clouds in the golden hour and the forecast: Open-Meteo.</string>
     <string name="moon_title">Moon</string>
@@ -718,7 +718,7 @@
     </plurals>
 
     <!-- «Солнце и Луна» (0.8.79) -->
-    <string name="sun_moon_change">%1$s min since yesterday</string>
+    <string name="sun_moon_change">%1$s\u00A0min since yesterday</string>
 
     <!-- Страницы давления, УФ, воздуха и пыльцы (0.8.80). -->
     <string name="pg_legend_past">past</string>
@@ -730,10 +730,10 @@
     <string name="pg_pressure_3h_steady">No change in 3 hours</string>
     <string name="pg_week_course">Over the day</string>
     <string name="pg_week_noon">Noon</string>
-    <string name="pg_pressure_note">Pressure is reduced to sea level. Below 1000 hPa is low, above 1025 hPa high; the middle of the scale is about 1013 hPa, the standard atmosphere. Forecast: Open-Meteo.</string>
+    <string name="pg_pressure_note">Pressure is reduced to sea level. Below 1000\u00A0hPa is low, above 1025\u00A0hPa high; the middle of the scale is about 1013\u00A0hPa, the standard atmosphere. Forecast: Open-Meteo.</string>
     <string name="pg_uv_protect">Protection needed from %1$s to %2$s</string>
     <string name="pg_uv_no_protect">No protection needed today</string>
-    <string name="pg_hours_short">%1$d h</string>
+    <string name="pg_hours_short">%1$d\u00A0h</string>
     <string name="pg_week_uv">UV</string>
     <string name="pg_week_protect">Protection</string>
     <string name="pg_uv_note">UV index and its five levels: WHO. Protection is advised from index 3. Forecast: Open-Meteo.</string>
@@ -741,7 +741,7 @@
     <string name="pg_substances">Pollutants</string>
     <string name="pg_ugm3">µg/m³</string>
     <string name="pg_legend_who">WHO guideline</string>
-    <string name="pg_of_norm">%1$d %% of WHO guideline</string>
+    <string name="pg_of_norm">%1$d\u00A0%% of WHO guideline</string>
     <string name="pg_days_3">3 days</string>
     <string name="pg_days_worst">Worst hour over 5 days</string>
     <string name="pg_days_uv">UV peak over 7 days</string>
@@ -771,19 +771,19 @@
     <!-- Ветер, осадки, влажность в едином стиле (0.8.83) -->
     <string name="pg_wind_direction">Direction</string>
     <string name="pg_wind_note">Wind strength in words: Beaufort scale (Met Office). Speed at 10 m, gusts: the strongest gust within the hour. The arrow shows where the wind blows. Forecast: Open-Meteo.</string>
-    <string name="pg_mm_h">mm/h</string>
+    <string name="pg_mm_h">mm/\u2060h</string>
     <string name="pg_rain_dry">dry</string>
     <string name="pg_rain_drizzle">drizzle</string>
     <string name="radar_title">Next 2 hours</string>
     <string name="radar_source">DWD radar</string>
     <string name="radar_raining">Raining now</string>
     <string name="radar_dry_drizzle">Radar sees no rain, but it is drizzling</string>
-    <string name="radar_until">Until %1$s, about %2$s mm</string>
+    <string name="radar_until">Until %1$s, about %2$s\u00A0mm</string>
     <string name="radar_loading">Loading radar…</string>
     <string name="radar_silent_title">The radar is silent</string>
     <string name="radar_silent_text">The German weather service didn’t respond. The rest of the forecast is here.</string>
     <string name="radar_axis_now">Now</string>
-    <string name="pg_rain_note">Intensity: AMS (light up to 2.5 mm per hour, moderate up to 7.6, heavy above). Chance: precipitation over 0.1 mm in the hour, from 30 ensemble runs. Inner arc of the circle: day in gold, night in deep blue. Forecast: Open-Meteo. Radar: DWD frames every five minutes, bar height in mm/h, the top of the scale is labelled on the chart.</string>
+    <string name="pg_rain_note">Intensity: AMS (light up to 2.5\u00A0mm per hour, moderate up to 7.6, heavy above). Chance: precipitation over 0.1\u00A0mm in the hour, from 30 ensemble runs. Inner arc of the circle: day in gold, night in deep blue. Forecast: Open-Meteo. Radar: DWD frames every five minutes, bar height in mm/\u2060h, the top of the scale is labelled on the chart.</string>
     <string name="pg_week_feels">Feels</string>
     <string name="pg_humidity_note">Feel by dew point: NWS (up to 13 °C comfortable, up to 18 °C noticeably humid, above that oppressive). Visibility: six Met Office levels. Forecast: Open-Meteo.</string>
     <string name="a11y_rain_peak">Rain by hour: most at %1$s, %2$s</string>

@@ -186,7 +186,7 @@ private fun windItems(panel: HourPanel): List<PanelItem> {
         panel.gustKmh?.let { PanelItem(stringResource(R.string.hour_gusts), stringResource(R.string.metric_up_to, "$it\u00A0$kmh"), LineIcons.Gust, DataHue.Wind) },
         panel.pressureHpa?.let {
             val shown = PressureUnits.shown(it, booleanResource(R.bool.pressure_mmhg)).roundToInt()
-            PanelItem(stringResource(R.string.tile_pressure), "$shown ${stringResource(R.string.pressure_unit)}", LineIcons.Gauge, DataHue.Pressure)
+            PanelItem(stringResource(R.string.tile_pressure), "$shown\u00A0${stringResource(R.string.pressure_unit)}", LineIcons.Gauge, DataHue.Pressure)
         },
     )
 }

@@ -379,7 +379,7 @@ private fun ExpandedPanel(
             Caption(stringResource(R.string.check_info_title))
             val names = Scenes.associate { it.first to stringResource(it.second) }
             val scenesText = snapshot.weights.joinToString(", ") { (scene, weight) ->
-                "${names.getValue(scene)} ${(weight * 100).roundToInt()} %"
+                "${names.getValue(scene)} ${(weight * 100).roundToInt()}\u00A0%"
             }
             val ink = stringResource(if (snapshot.darkInk) R.string.check_info_ink_dark else R.string.check_info_ink_light)
             Info(stringResource(R.string.check_info_sun, snapshot.elevation.format(1)) + ", " + clockText(snapshot.solarHour))

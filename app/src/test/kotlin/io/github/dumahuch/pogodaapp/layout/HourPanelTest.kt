@@ -99,7 +99,7 @@ class HourPanelTest : LayoutTestBase() {
             tapFirstHour()
             assertEquals("при открытом часе предупреждений нет", 0, alertsOnScreen())
             val dock = dockTop()
-            val last = all().last { "мм рт. ст." in text(it) }.boundsInRoot
+            val last = all().last { "мм\u00A0рт.\u00A0ст." in text(it) }.boundsInRoot
             assertTrue("строка давления на экране", last.height > 0f)
             assertTrue("низ панели ${last.bottom} выше нижней панели $dock", last.bottom <= dock)
 

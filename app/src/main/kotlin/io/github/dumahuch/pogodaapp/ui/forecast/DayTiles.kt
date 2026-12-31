@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dumahuch.pogodaapp.R
 import androidx.compose.ui.graphics.Brush
 import io.github.dumahuch.pogodaapp.forecast.MIN_NOTICEABLE_MM
+import io.github.dumahuch.pogodaapp.ui.pages.SymbolBeside
 import io.github.dumahuch.pogodaapp.ui.DataHue
 import io.github.dumahuch.pogodaapp.ui.LocalScreenClock
 import io.github.dumahuch.pogodaapp.ui.drawGlowBar
@@ -134,6 +135,9 @@ internal fun DayTiles(forecast: Forecast, day: DayForecast, modifier: Modifier =
 }
 
 private val TILE_SPACING = 8.dp
+
+/** Ширина слоёв облаков рядом со словами плитки. */
+private val CLOUD_LAYERS_WIDTH = 210.dp
 
 /** Одна фраза о дне под значком: когда осадки и какой ветер («Дождь днём. Слабый ветер, юго-западный.»). */
 @Composable
@@ -305,7 +309,9 @@ private fun CloudLayers(layers: List<Pair<Int, Int>>, narrow: Boolean) {
     val percentStyle = TextRole.strong()
     val hue = palette.hue(DataHue.Cloud)
     val edge = palette.hueEdge(hue)
-    Column(if (narrow) Modifier.fillMaxWidth() else Modifier.width(210.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Колонки названия и процента растут вместе со шрифтом: «Средние» и знак «%» не обрезаются.
+    val grow = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         layers.forEach { (label, percent) ->
             val bar: @Composable (Modifier) -> Unit = { barModifier ->
                 Canvas(barModifier.height(8.dp)) {
@@ -328,9 +334,9 @@ private fun CloudLayers(layers: List<Pair<Int, Int>>, narrow: Boolean) {
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(label), style = nameStyle, modifier = Modifier.width(64.dp), maxLines = 1)
+                    Text(stringResource(label), style = nameStyle, modifier = Modifier.width(64.dp * grow), maxLines = 1)
                     bar(Modifier.weight(1f))
-                    Text(percentText(percent), style = percentStyle, modifier = Modifier.width(42.dp), textAlign = TextAlign.End, maxLines = 1)
+                    Text(percentText(percent), style = percentStyle, modifier = Modifier.width(42.dp * grow), textAlign = TextAlign.End, maxLines = 1)
                 }
             }
         }
@@ -358,7 +364,7 @@ private fun DayTile(
     val palette = LocalPogodaPalette.current
     val texts: @Composable (Modifier) -> Unit = { textModifier ->
         Column(textModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = TextRole.cardTitle(palette.ink2), maxLines = 1)
+            Text(title, style = TextRole.cardTitle(palette.ink2), maxLines = 2)
             if (besideValue != null) {
                 ValueAndPicture({ BigValue(value, unit) }, besideValue)
             } else {
@@ -378,11 +384,8 @@ private fun DayTile(
             .semantics(mergeDescendants = true) {},
     ) {
         if (symbolAtEnd && symbol != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                texts(Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                symbol()
-            }
+            // Слова рядом с рисунком не помещаются (крупный шрифт): рисунок уходит под них во всю ширину.
+            SymbolBeside(symbol, Modifier.fillMaxWidth(), symbolWidth = CLOUD_LAYERS_WIDTH, centered = true) { texts(Modifier) }
         } else {
             texts(Modifier)
             if (symbol != null) {

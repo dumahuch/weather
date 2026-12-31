@@ -11,7 +11,7 @@ shoot() {
     ./gradlew :app:testDebugUnitTest --tests '*launch.StoreShots' --rerun --no-configuration-cache -q
 }
 shoot rain "2026-04-16 09:20:00"
-shoot sunset "2026-04-16 19:52:00"
+shoot sunset "2026-04-16 19:58:00"
 shoot snow "2026-01-15 21:20:00"
 shoot day "2026-04-16 17:30:00"
 python3 store/compose.py

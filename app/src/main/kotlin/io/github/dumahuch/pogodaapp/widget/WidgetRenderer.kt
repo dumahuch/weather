@@ -109,7 +109,9 @@ internal class WidgetRenderer(private val context: Context, private val trace: M
 
             fun of(layout: WidgetLayout, detail: WidgetDetail): Scrim = when (layout) {
                 WidgetLayout.Tiny -> Scrim(floatArrayOf(.40f, .34f), floatArrayOf(0f, 1f))
-                WidgetLayout.Narrow, WidgetLayout.Tall, WidgetLayout.Strip, WidgetLayout.Square -> Scrim(floatArrayOf(.42f, .12f, .18f, .62f), SmallStops)
+                WidgetLayout.Narrow, WidgetLayout.Tall, WidgetLayout.Square -> Scrim(floatArrayOf(.42f, .12f, .18f, .62f), SmallStops)
+                // Полоса вся в тексте, светлой середины у неё нет: оранжевый максимум пропадал на жёлтом холме (31.12.2026).
+                WidgetLayout.Strip -> Scrim(floatArrayOf(.46f, .44f, .46f, .60f), SmallStops)
                 WidgetLayout.Wide -> Scrim(floatArrayOf(.60f, .50f, .56f, .74f), BigStops)
                 WidgetLayout.Large ->
                     if (detail == WidgetDetail.Full) Scrim(floatArrayOf(.62f, .60f, .62f, .76f), BigStops) else Scrim(floatArrayOf(.62f, .40f, .56f, .72f), BigStops)
