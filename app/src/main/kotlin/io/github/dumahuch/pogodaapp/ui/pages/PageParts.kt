@@ -241,8 +241,8 @@ internal fun MapLegend(items: List<Triple<Mark, Color, String>>, modifier: Modif
 private fun LegendMark(mark: Mark, color: Color) {
     val palette = LocalPogodaPalette.current
     val width = when (mark) {
-        Mark.Tick, Mark.Outline, Mark.Dot -> 9.dp
-        Mark.Line, Mark.Dots, Mark.Band -> 16.dp
+        Mark.Tick, Mark.Dot -> 9.dp
+        Mark.Line, Mark.Dots, Mark.Band, Mark.Outline -> 16.dp
     }
     Canvas(Modifier.size(width = width, height = 10.dp)) {
         val y = size.height / 2
@@ -254,11 +254,12 @@ private fun LegendMark(mark: Mark, color: Color) {
             }
             Mark.Dots -> drawLine(color, Offset(1.dp.toPx(), y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round, PathEffect.dashPathEffect(floatArrayOf(0.1f, 4.dp.toPx())))
             Mark.Tick -> drawLine(color, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 2.dp.toPx(), StrokeCap.Round)
+            // Лежачий прямоугольник: стоячий скруглённый контур читался как цифра 0 (замечание Димы 31.12.2026).
             Mark.Outline -> drawRoundRect(
                 color,
-                Offset(1.5.dp.toPx(), 0.75.dp.toPx()),
-                Size(size.width - 3.dp.toPx(), size.height - 1.5.dp.toPx()),
-                CornerRadius(3.dp.toPx()),
+                Offset(0.75.dp.toPx(), 1.5.dp.toPx()),
+                Size(size.width - 1.5.dp.toPx(), size.height - 3.dp.toPx()),
+                CornerRadius(2.dp.toPx()),
                 style = Stroke(1.5.dp.toPx()),
             )
             Mark.Band -> drawRoundRect(color.copy(alpha = BAND_FILL * 2), Offset(0f, 1.dp.toPx()), Size(size.width, size.height - 2.dp.toPx()), CornerRadius(2.dp.toPx()))

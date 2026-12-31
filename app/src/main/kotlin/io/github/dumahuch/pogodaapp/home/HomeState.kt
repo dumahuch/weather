@@ -2,6 +2,7 @@ package io.github.dumahuch.pogodaapp.home
 
 import io.github.dumahuch.pogodaapp.weather.AirQuality
 import io.github.dumahuch.pogodaapp.weather.AlertSet
+import io.github.dumahuch.pogodaapp.weather.Area
 import io.github.dumahuch.pogodaapp.weather.Forecast
 import io.github.dumahuch.pogodaapp.weather.HourPoint
 import io.github.dumahuch.pogodaapp.weather.NowTrace
@@ -9,17 +10,17 @@ import io.github.dumahuch.pogodaapp.weather.Place
 import io.github.dumahuch.pogodaapp.weather.PollenForecast
 
 /**
- * Как обстоит дело с пыльцой DWD для места на экране. Нужно экрану проверки: по нему видно, почему плитка пуста
- * (вне сезона все значения нулевые, но загрузка при этом может работать).
+ * Как обстоит дело с пыльцой для места на экране. По нему прячется плитка ([NotCovered]), а экран проверки объясняет пустую
+ * (вне сезона значения нулевые, но загрузка при этом может работать).
  */
 enum class PollenStatus {
     /** Файл ещё не запрашивался или запрос идёт. */
     Pending,
 
-    /** Место вне границ 27 районов DWD (за пределами Германии). */
-    OutsideGermany,
+    /** Для места пыльцы нет: не Германия и не Европа, либо европейская модель сейчас ничего не даёт (вне сезона). */
+    NotCovered,
 
-    /** Район найден, но файл не скачался или не разобрался. */
+    /** Источник не ответил или ответ не разобрался. */
     Unavailable,
 
     /** Пыльца загружена. */
@@ -44,8 +45,9 @@ sealed interface HomeUiState {
     /**
      * Есть прогноз, уже поправленный станцией и радаром ([NowForecast]). [offline] означает, что обновить не вышло и показаны сохранённые данные;
      * [staleHours] сколько полных часов им, 0 если меньше часа. [airQuality] приходит отдельным запросом позже прогноза
-     * (и совсем не приходит без сети или за пределами Европы); пусто, пока его нет. [pollen] приходит так же отдельно:
-     * индекс пыльцы DWD для района места (только Германия), пусто вне Германии, без сети и пока он не пришёл.
+     * (и совсем не приходит без сети); пусто, пока его нет, а там, где воздух не считают, [airCovered] false. [pollen]
+     * приходит так же отдельно: индекс DWD в Германии, модель CAMS в остальной Европе; пусто без сети, пока не пришёл и там,
+     * где его нет ([pollenStatus]). [area] область места: вне Германии нет вкладки «Карта».
      * [alerts] официальные предупреждения DWD для места (только Германия): пусто, пока они не пришли; вне Германии
      * пустой набор. Истёкшие из набора не удаляются, их отсеивает экран ([AlertSet.shownAt]).
      */
@@ -56,6 +58,8 @@ sealed interface HomeUiState {
         val offline: Boolean,
         val staleHours: Int,
         val airQuality: AirQuality? = null,
+        val airCovered: Boolean = true,
+        val area: Area = Area.Germany,
         val pollen: PollenForecast? = null,
         val pollenStatus: PollenStatus = PollenStatus.Pending,
         val alerts: AlertSet? = null,

@@ -1,5 +1,6 @@
 package io.github.dumahuch.pogodaapp.settings
 
+import io.github.dumahuch.pogodaapp.weather.Area
 import io.github.dumahuch.pogodaapp.weather.AlertFilter
 import io.github.dumahuch.pogodaapp.weather.AlertKind
 import io.github.dumahuch.pogodaapp.weather.PollenKind
@@ -161,7 +162,7 @@ class AppSettingsTest {
         assertEquals(NotificationPrefs.SUMMARY_DEFAULT_MINUTES, prefs.summaryMinutes)
         assertEquals(20 * 60, prefs.summaryMinutes)
         assertTrue(prefs.wanted)
-        assertEquals(DEFAULT_ENABLED, prefs.enabledCount)
+        assertEquals(DEFAULT_ENABLED, enabledIn(prefs))
     }
 
     @Test
@@ -300,10 +301,17 @@ class AppSettingsTest {
 
     @Test
     fun enabledCountCountsEveryToggle() {
-        assertEquals(0, NotificationPrefs().enabledCount)
-        assertEquals(2, NotificationPrefs(inShade = true, pollen = true).enabledCount)
+        assertEquals(0, enabledIn(NotificationPrefs()))
+        assertEquals(2, enabledIn(NotificationPrefs(inShade = true, pollen = true)))
+        assertEquals(6, enabledIn(NotificationPrefs(true, true, true, true, true, true)))
+    }
+
+    @Test
+    fun abroadHiddenTogglesAreNotCounted() {
         val all = NotificationPrefs(true, true, true, true, true, true)
-        assertEquals(NotificationPrefs.TOGGLE_COUNT, all.enabledCount)
+        assertEquals(6, all.shownIn(Area.Germany).size)
+        assertEquals(4, all.shownIn(Area.Europe).count { it })
+        assertEquals(3, all.shownIn(Area.Elsewhere).count { it })
     }
 
     @Test
@@ -364,7 +372,7 @@ class AppSettingsTest {
         first.setNotification(NotificationToggle.LockScreenCompact, true)
         assertTrue(first.notifications.value.lockScreenCompact)
         assertTrue(AppSettings(storage).notifications.value.lockScreenCompact)
-        assertEquals(DEFAULT_ENABLED, AppSettings(storage).notifications.value.enabledCount)
+        assertEquals(DEFAULT_ENABLED, enabledIn(AppSettings(storage).notifications.value))
         first.setNotification(NotificationToggle.LockScreenCompact, false)
         assertFalse(AppSettings(storage).notifications.value.lockScreenCompact)
     }
@@ -399,11 +407,14 @@ class AppSettingsTest {
         assertTrue(prefs.lockScreenHidden)
         assertFalse(prefs.lockScreenCompact)
         assertEquals(LockScreenForm.Hidden, prefs.lockScreen)
-        assertEquals(DEFAULT_ENABLED, prefs.enabledCount)
+        assertEquals(DEFAULT_ENABLED, enabledIn(prefs))
     }
 
     private companion object {
         /** Включены по умолчанию: шторка, строка состояния, предупреждения и сводка (дождь и пыльца нет). */
         const val DEFAULT_ENABLED = 4
     }
+
+    /** Сколько выключателей включено в Германии, где есть все. */
+    private fun enabledIn(prefs: NotificationPrefs) = prefs.shownIn(Area.Germany).count { it }
 }

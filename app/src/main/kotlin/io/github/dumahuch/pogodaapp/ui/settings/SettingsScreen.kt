@@ -67,6 +67,7 @@ import io.github.dumahuch.pogodaapp.ui.sky.ReportSkyScroll
 import io.github.dumahuch.pogodaapp.ui.tour.tourAnchor
 import io.github.dumahuch.pogodaapp.update.UpdateStatus
 import io.github.dumahuch.pogodaapp.update.UpdateUi
+import io.github.dumahuch.pogodaapp.weather.Area
 import io.github.dumahuch.pogodaapp.weather.AlertFilter
 import io.github.dumahuch.pogodaapp.weather.AlertKind
 import io.github.dumahuch.pogodaapp.weather.PollenKind
@@ -129,6 +130,8 @@ fun SettingsScreen(
     onOpenedUpdates: () -> Unit,
     version: VersionEntry,
     modifier: Modifier = Modifier,
+    /** Область места телефона: уведомления, которых для него нет, не показываются. */
+    homeArea: Area = Area.Germany,
     /** Раздел, раскрытый с самого начала: нужен проверке вёрстки. */
     initialSection: Int = SETTINGS_NONE,
 ) {
@@ -218,13 +221,14 @@ fun SettingsScreen(
                 }
             }
         }
-        val enabled = notifications.enabledCount
+        val shown = notifications.shownIn(homeArea)
+        val enabled = shown.count { it }
         SectionCard(
             title = stringResource(R.string.settings_notifications),
             summary = if (enabled == 0) {
                 stringResource(R.string.settings_summary_off)
             } else {
-                stringResource(R.string.settings_summary_on, enabled, NotificationPrefs.TOGGLE_COUNT)
+                stringResource(R.string.settings_summary_on, enabled, shown.size)
             },
             expanded = open == SECTION_NOTIFICATIONS,
             onToggle = { toggleSection(SECTION_NOTIFICATIONS) },
@@ -264,53 +268,67 @@ fun SettingsScreen(
                     onSelect = { onLockScreen(LockScreenForm.entries[it]) },
                 )
             }
-            GroupHeading(stringResource(R.string.settings_group_alerts))
-            ToggleOption(
-                title = stringResource(R.string.settings_notify_alerts),
-                hint = stringResource(R.string.settings_notify_alerts_hint),
-                checked = notifications.alerts,
-                onChange = { onNotification(NotificationToggle.Alerts, it) },
-            )
-            // Уровень и явления нужны только при включённых предупреждениях (решение Димы 25.11.2026).
-            if (notifications.alerts) {
-                SectionHeading(stringResource(R.string.settings_alert_level))
-                Segmented(
-                    listOf(stringResource(R.string.settings_alert_level_1), stringResource(R.string.settings_alert_level_2)),
-                    selected = if (alertFilter.minLevel == 1) 0 else 1,
-                    onSelect = { onAlertMinLevel(it + 1) },
+            if (homeArea == Area.Germany) {
+                GroupHeading(stringResource(R.string.settings_group_alerts))
+                ToggleOption(
+                    title = stringResource(R.string.settings_notify_alerts),
+                    hint = stringResource(R.string.settings_notify_alerts_hint),
+                    checked = notifications.alerts,
+                    onChange = { onNotification(NotificationToggle.Alerts, it) },
                 )
-                SectionHeading(stringResource(R.string.settings_alert_kinds))
-                val kindNames = stringArrayResource(R.array.alert_kinds)
-                val other = stringResource(R.string.settings_alert_other)
-                Chips(
-                    // У явления «всё остальное» в плашке короткое слово: полное название здесь ничего не говорит.
-                    AlertKind.entries.map { if (it == AlertKind.entries.last()) other else kindNames[it.ordinal] },
-                    checked = { AlertKind.entries[it] in alertFilter.kinds },
-                    onChange = { index, on -> onAlertKind(AlertKind.entries[index], on) },
+                // Уровень и явления нужны только при включённых предупреждениях (решение Димы 25.11.2026).
+                if (notifications.alerts) {
+                    SectionHeading(stringResource(R.string.settings_alert_level))
+                    Segmented(
+                        listOf(stringResource(R.string.settings_alert_level_1), stringResource(R.string.settings_alert_level_2)),
+                        selected = if (alertFilter.minLevel == 1) 0 else 1,
+                        onSelect = { onAlertMinLevel(it + 1) },
+                    )
+                    SectionHeading(stringResource(R.string.settings_alert_kinds))
+                    val kindNames = stringArrayResource(R.array.alert_kinds)
+                    val other = stringResource(R.string.settings_alert_other)
+                    Chips(
+                        // У явления «всё остальное» в плашке короткое слово: полное название здесь ничего не говорит.
+                        AlertKind.entries.map { if (it == AlertKind.entries.last()) other else kindNames[it.ordinal] },
+                        checked = { AlertKind.entries[it] in alertFilter.kinds },
+                        onChange = { index, on -> onAlertKind(AlertKind.entries[index], on) },
+                    )
+                }
+            } else {
+                Text(
+                    stringResource(R.string.settings_alerts_none),
+                    style = TextRole.caption(LocalPogodaPalette.current.ink2),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
-            GroupHeading(stringResource(R.string.settings_group_rain))
-            ToggleOption(
-                title = stringResource(R.string.settings_notify_rain),
-                hint = stringResource(R.string.settings_notify_rain_hint),
-                checked = notifications.rainSoon,
-                onChange = { onNotification(NotificationToggle.RainSoon, it) },
-            )
-            ToggleOption(
-                title = stringResource(R.string.settings_notify_pollen),
-                hint = stringResource(R.string.settings_notify_pollen_hint),
-                checked = notifications.pollen,
-                onChange = { onNotification(NotificationToggle.Pollen, it) },
-            )
-            // Виды пыльцы нужны только при включённом уведомлении о ней.
-            if (notifications.pollen) {
-                SectionHeading(stringResource(R.string.settings_pollen_kinds))
-                val names = stringArrayResource(R.array.pollen_kinds)
-                Chips(
-                    PollenKind.entries.map { names[it.ordinal] },
-                    checked = { PollenKind.entries[it] in pollenKinds },
-                    onChange = { index, on -> onPollenKind(PollenKind.entries[index], on) },
+            if (homeArea != Area.Elsewhere) {
+                val germany = homeArea == Area.Germany
+                GroupHeading(stringResource(if (germany) R.string.settings_group_rain else R.string.settings_group_allergy))
+                if (germany) {
+                    ToggleOption(
+                        title = stringResource(R.string.settings_notify_rain),
+                        hint = stringResource(R.string.settings_notify_rain_hint),
+                        checked = notifications.rainSoon,
+                        onChange = { onNotification(NotificationToggle.RainSoon, it) },
+                    )
+                }
+                ToggleOption(
+                    title = stringResource(R.string.settings_notify_pollen),
+                    hint = stringResource(if (germany) R.string.settings_notify_pollen_hint else R.string.settings_notify_pollen_hint_europe),
+                    checked = notifications.pollen,
+                    onChange = { onNotification(NotificationToggle.Pollen, it) },
                 )
+                // Виды пыльцы нужны только при включённом уведомлении о ней; названы те, что даёт источник этого места.
+                if (notifications.pollen) {
+                    SectionHeading(stringResource(R.string.settings_pollen_kinds))
+                    val names = stringArrayResource(R.array.pollen_kinds)
+                    val offered = PollenKind.entries.filter { (if (germany) it.dwdKey else it.camsKey) != null }
+                    Chips(
+                        offered.map { names[it.ordinal] },
+                        checked = { offered[it] in pollenKinds },
+                        onChange = { index, on -> onPollenKind(offered[index], on) },
+                    )
+                }
             }
             GroupHeading(stringResource(R.string.settings_group_summary))
             ToggleOption(

@@ -4,7 +4,7 @@ import java.time.Instant
 
 /**
  * Качество воздуха в данный час: европейский индекс EAQI (https://www.eea.europa.eu/themes/air/air-quality-index),
- * целое число от 0, выше 100 бывает. Данные Copernicus CAMS через Open-Meteo, только Европа.
+ * целое число от 0, выше 100 бывает. Данные Copernicus CAMS через Open-Meteo: в Европе европейская модель, в остальном мире глобальная.
  */
 data class AirQuality(val eaqi: Int, val hours: List<AirHour> = emptyList()) {
     /** Ступень шкалы EEA: до 20 хорошо, до 40 удовлетворительно, до 60 умеренно, до 80 плохо, до 100 очень плохо, выше крайне плохо. */

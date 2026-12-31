@@ -60,7 +60,7 @@ object PollenParser {
             val pollen = entry.getJSONObject("Pollen")
             val levels = HashMap<PollenKind, List<PollenLevel?>>()
             for (kind in PollenKind.entries) {
-                val kindJson = pollen.optJSONObject(kind.dwdKey) ?: continue
+                val kindJson = kind.dwdKey?.let { pollen.optJSONObject(it) } ?: continue
                 levels[kind] = DAY_FIELDS.map { PollenLevel.parse(kindJson.optString(it, "")) }
             }
             if (levels.isNotEmpty()) result = PollenForecast(key, issued, levels)

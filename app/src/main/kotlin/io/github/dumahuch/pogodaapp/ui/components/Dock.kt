@@ -48,22 +48,31 @@ enum class AppTab(val label: Int, val icon: LineIcon) {
     Map(R.string.tab_map, LineIcons.Map),
 }
 
+/** Вкладки нижней панели. Карта только по Германии: для другого места вкладки нет (шаг 280). */
+fun tabsFor(germany: Boolean): List<AppTab> = if (germany) AppTab.entries else AppTab.entries - AppTab.Map
+
 /** Высота нижней панели (кнопка 48 и по 6 отступа). */
 val DockHeight = 60.dp
 
 /** Отступы панели от краёв окна, когда подпись выбранной вкладки подгоняется под ширину. */
 private val DockSideMargin = 8.dp
 
-/** Ширина панели без подписи выбранной вкладки: поля плашки, четыре значка с отступами и промежутки между вкладками. */
-private val DockBaseWidth = 6.dp * 2 + (13.dp * 2 + 24.dp) * AppTab.entries.size + 2.dp * (AppTab.entries.size - 1) + 8.dp
+/** Ширина панели без подписи выбранной вкладки: поля плашки, значки с отступами и промежутки между вкладками. */
+private fun dockBaseWidth(tabs: Int) = 6.dp * 2 + (13.dp * 2 + 24.dp) * tabs + 2.dp * (tabs - 1) + 8.dp
 
 /**
- * Нижняя панель с четырьмя вкладками. Подпись выбранной вкладки показывается, только если панель с ней помещается
+ * Нижняя панель с вкладками [tabs]. Подпись выбранной вкладки показывается, только если панель с ней помещается
  * в окно с полями. На узком окне при крупном шрифте (320 dp, шрифт 2,0) подпись прячется, остаются плашка и значок:
  * иначе последняя вкладка вылезала за край панели (прогон на телефоне 18.12.2026).
  */
 @Composable
-fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier, rainFade: (() -> Float)? = null) = OnGlass(LocalGlass.current) {
+fun Dock(
+    selected: AppTab,
+    onSelect: (AppTab) -> Unit,
+    modifier: Modifier = Modifier,
+    rainFade: (() -> Float)? = null,
+    tabs: List<AppTab> = AppTab.entries,
+) = OnGlass(LocalGlass.current) {
     val glass = LocalGlass.current
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -71,14 +80,14 @@ fun Dock(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modi
     val labelText = stringResource(selected.label)
     BoxWithConstraints(modifier) {
         val labelWidth = with(density) { measurer.measure(labelText, style, softWrap = false, maxLines = 1).size.width.toDp() }
-        val showLabel = DockBaseWidth + labelWidth <= maxWidth - DockSideMargin * 2
+        val showLabel = dockBaseWidth(tabs.size) + labelWidth <= maxWidth - DockSideMargin * 2
         Row(
             modifier = Modifier
                 .glassButton(RoundedCornerShape(34.dp), glass, rainFade = rainFade)
                 .padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            AppTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 DockButton(tab, selected = tab == selected, showLabel = showLabel, onClick = { onSelect(tab) })
             }
         }

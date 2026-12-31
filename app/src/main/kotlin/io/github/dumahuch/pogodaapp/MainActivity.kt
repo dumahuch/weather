@@ -39,6 +39,7 @@ import io.github.dumahuch.pogodaapp.data.ForecastCache
 import io.github.dumahuch.pogodaapp.data.OpenMeteoAirQualityClient
 import io.github.dumahuch.pogodaapp.data.OpenMeteoClient
 import io.github.dumahuch.pogodaapp.data.OpenMeteoGeocodingClient
+import io.github.dumahuch.pogodaapp.data.OpenMeteoPollenClient
 import io.github.dumahuch.pogodaapp.home.HomeUiState
 import io.github.dumahuch.pogodaapp.home.HomeViewModel
 import io.github.dumahuch.pogodaapp.home.PollenStatus
@@ -119,6 +120,7 @@ class MainActivity : ComponentActivity() {
                     air = OpenMeteoAirQualityClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
                     pollenSource = DwdPollenClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
                     pollenRegions = AssetPollenRegionLocator(context),
+                    europePollen = OpenMeteoPollenClient(userAgent = "PogodaApp/${AppVersion.read(context).name}"),
                     observer = NowStore.client(context),
                     savedObservation = { NowStore(context).load() },
                     keepObservation = { NowStore(context).keep(it) },
@@ -299,6 +301,7 @@ class MainActivity : ComponentActivity() {
                 val results by viewModel.search.results.collectAsStateWithLifecycle()
                 val places = PlacesUiState(selection, pinned, message, results, query)
                 val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+                val homeArea by viewModel.homeArea.collectAsStateWithLifecycle()
                 val checkOpen by skyCheck.open.collectAsStateWithLifecycle()
                 val override by skyCheck.override.collectAsStateWithLifecycle()
                 val glassBlur by skyCheck.glassBlur.collectAsStateWithLifecycle()
@@ -384,6 +387,7 @@ class MainActivity : ComponentActivity() {
                                 onNotification = notificationSwitches::set,
                                 onLockScreen = notificationSwitches::setLockScreen,
                                 notificationsBlocked = notificationsBlocked,
+                                homeArea = homeArea,
                                 onOpenNotificationSettings = notificationSwitches::openSystemSettings,
                                 onSummaryTime = notificationSwitches::setSummaryTime,
                                 pollenKinds = pollenKinds,

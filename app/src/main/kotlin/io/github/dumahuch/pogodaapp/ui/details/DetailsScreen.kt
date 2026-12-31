@@ -46,6 +46,7 @@ import io.github.dumahuch.pogodaapp.R
 import io.github.dumahuch.pogodaapp.forecast.PressureOutlook
 import io.github.dumahuch.pogodaapp.forecast.fitArcHeight
 import io.github.dumahuch.pogodaapp.home.HomeUiState
+import io.github.dumahuch.pogodaapp.home.PollenStatus
 import io.github.dumahuch.pogodaapp.tour.TourTarget
 import io.github.dumahuch.pogodaapp.ui.LocalPogodaPalette
 import io.github.dumahuch.pogodaapp.ui.TextRole
@@ -80,7 +81,7 @@ import io.github.dumahuch.pogodaapp.ui.home.StateScene
 /**
  * Вкладка «Подробно»: плитки с воздухом, пыльцой, давлением, УФ-индексом, солнцем и луной (ветер и влажность с 0.8.70
  * открываются с «Главной» своими страницами).
- * Макет: страница «Подробно» в живом макете. Пыльца (DWD, только Германия, версия 0.4.3) стоит рядом с воздухом.
+ * Макет: страница «Подробно» в живом макете. Пыльца стоит рядом с воздухом.
  * Значения берутся для текущего часа из прогноза; качество воздуха приходит отдельным запросом ([AirQuality]).
  * Если места или данных нет, показывается та же карточка состояния, что на «Главной».
  */
@@ -140,8 +141,10 @@ fun DetailsScreen(
                         DetailsContent(
                             state.place,
                             state.forecast,
-                            state.airQuality,
+                            state.airQuality.takeIf { state.airCovered },
+                            state.airCovered,
                             state.pollen,
+                            state.pollenStatus != PollenStatus.NotCovered,
                             fit,
                             columns,
                             actions.onOpenPage,
@@ -197,7 +200,9 @@ private fun DetailsContent(
     place: Place,
     forecast: Forecast,
     air: AirQuality?,
+    airCovered: Boolean,
     pollen: PollenForecast?,
+    pollenCovered: Boolean,
     fit: ArcFit,
     columns: Int,
     onOpenPage: (DetailPage) -> Unit,
@@ -208,9 +213,10 @@ private fun DetailsContent(
     val trend = remember(forecast, now) { PressureOutlook.trend(forecast.hourDetails, now) }
     // Каждая плитка открывает свою страницу; на плитке тот же рисунок, что на странице, только проще.
     // Ветер и влажность с 0.8.70 открываются с «Главной» своими страницами (решение Димы 20.11): здесь их плиток нет.
-    val tiles = listOf<@Composable (Modifier) -> Unit>(
-        { AirTile(air, { onOpenPage(DetailPage.Air) }, it) },
-        { PollenTile(pollen, today, { onOpenPage(DetailPage.Pollen) }, it) },
+    // Плитки того, чего для места нет, не показываются вовсе (не серые заглушки, шаг 280).
+    val tiles = listOfNotNull<@Composable (Modifier) -> Unit>(
+        airCovered.takeIf { it }?.let { { modifier -> AirTile(air, { onOpenPage(DetailPage.Air) }, modifier) } },
+        pollenCovered.takeIf { it }?.let { { modifier -> PollenTile(pollen, today, { onOpenPage(DetailPage.Pollen) }, modifier) } },
         { PressureTile(forecast, now, trend, { onOpenPage(DetailPage.Pressure) }, it.tourAnchor(TourTarget.Tile)) },
         { UvTile(forecast, now, { onOpenPage(DetailPage.Uv) }, it) },
     )
@@ -222,8 +228,11 @@ private fun DetailsContent(
             } else {
                 // Плитки одного ряда одной высоты: по самой высокой.
                 tiles.chunked(columns).forEach { row ->
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TileSpacing)) {
-                        row.forEach { tile -> tile(Modifier.weight(1f).fillMaxHeight()) }
+                    // Одинокая плитка в ряду занимает всю ширину и выглядит как широкая.
+                    CompositionLocalProvider(LocalWideTiles provides (row.size == 1)) {
+                        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TileSpacing)) {
+                            row.forEach { tile -> tile(Modifier.weight(1f).fillMaxHeight()) }
+                        }
                     }
                 }
             }

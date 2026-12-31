@@ -13,7 +13,7 @@
 - `release-notes/X.Y.Z.md`: текст выпуска для версии X.Y.Z (показывается в Obtainium).
 - `design/`: материалы концепта (макет, документы, картины неба), см. ниже.
 
-Данные погоды: Open-Meteo (https://open-meteo.com/), лицензия CC BY 4.0, ссылка на источник стоит в нижней строке главной. Поиск города: геокодер Open-Meteo (https://open-meteo.com/en/docs/geocoding-api), данные мест GeoNames (https://www.geonames.org/, CC BY 4.0), ссылка стоит на экране поиска. Предупреждения и пыльца в Германии: Deutscher Wetterdienst (https://www.dwd.de/), предупреждения через Bright Sky (https://brightsky.dev/, код сервиса MIT, к данным применяются условия DWD); источник подписан в подробностях предупреждения и на плитке пыльцы.
+Данные погоды: Open-Meteo (https://open-meteo.com/), лицензия CC BY 4.0, ссылка на источник стоит в нижней строке главной. Поиск города: геокодер Open-Meteo (https://open-meteo.com/en/docs/geocoding-api), данные мест GeoNames (https://www.geonames.org/, CC BY 4.0), ссылка стоит на экране поиска. Предупреждения и пыльца в Германии: Deutscher Wetterdienst (https://www.dwd.de/), предупреждения через Bright Sky (https://brightsky.dev/, код сервиса MIT, к данным применяются условия DWD); источник подписан в подробностях предупреждения и на плитке пыльцы. Качество воздуха и пыльца вне Германии: модель CAMS ENSEMBLE через Open-Meteo Air Quality API (https://open-meteo.com/en/docs/air-quality-api), пыльца только по Европе и в сезон; источник подписан на внутренних страницах.
 
 Инструменты (проверены 28.10.2026): Gradle 9.7.1, Android Gradle Plugin 9.4.1, Kotlin 2.4.21, Compose BOM 2026.09.00. Версии лежат в `gradle/libs.versions.toml`.
 

@@ -115,11 +115,11 @@ private fun ColumnScope.NoPollen(pollen: PollenForecast, today: LocalDate) {
         )
     }
     Spacer(Modifier.weight(1f).height(8.dp))
-    val order = PollenForecast.DISPLAY_PRIORITY
+    val order = pollen.kinds
     val named = order.take(TILE_POLLEN_ROWS).joinToString(", ") { continuationCase(kinds[it.ordinal], locale) }
     val rest = order.size - TILE_POLLEN_ROWS
     Text(
-        sentenceCase(pluralStringResource(R.plurals.pg_pollen_and_more, rest, named, rest), locale),
+        sentenceCase(if (rest > 0) pluralStringResource(R.plurals.pg_pollen_and_more, rest, named, rest) else named, locale),
         style = TextRole.caption(palette.ink2),
     )
 }

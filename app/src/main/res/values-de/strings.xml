@@ -210,6 +210,7 @@
         <item>Roggen</item>
         <item>Beifuß</item>
         <item>Ambrosia</item>
+        <item>Olive</item>
     </string-array>
     <string-array name="pollen_levels">
         <item>Keine</item>
@@ -369,13 +370,14 @@
     <string name="settings_notify_rain_hint">Eine Stunde vorher, laut Radar, ab 0,5\u00A0mm/\u2060h</string>
     <string name="settings_notify_pollen">Pollen</string>
     <string name="settings_notify_pollen_hint">Einmal am Tag, ab mittlerer Belastung</string>
+    <string name="settings_notify_pollen_hint_europe">Einmal am Tag, bei hoher Belastung</string>
     <string name="settings_pollen_kinds">Welche Pollen</string>
     <string name="settings_section_view">Darstellung</string>
     <string name="settings_section_about">Über die App</string>
     <string name="about_version_title">Version</string>
     <string name="settings_about_summary">Rundgang, Neues, Quellen</string>
     <string name="about_forecast_title">Vorhersage und Luftqualität</string>
-    <string name="about_forecast_text">Open-Meteo.com, Lizenz CC BY 4.0. Luftqualität aus dem CAMS-Modell.</string>
+    <string name="about_forecast_text">Open-Meteo.com, Lizenz CC BY 4.0. Luftqualität und außerhalb Deutschlands auch Pollen aus dem CAMS-Modell.</string>
     <string name="about_dwd_title">Warnungen, Pollen, Radar, Stationen</string>
     <string name="about_airports_title">Wetter jetzt außerhalb Deutschlands</string>
     <string name="about_airports_text">Flughafenmeldungen (METAR), Aviation Weather Center, NOAA (aviationweather.gov), gemeinfrei.</string>
@@ -385,9 +387,11 @@
     <string name="settings_summary_off">Alles aus</string>
     <string name="settings_summary_on">%1$d von %2$d an</string>
     <string name="settings_icons_home">Symbole auf der Startseite</string>
-    <string name="settings_group_alerts">DWD-Warnungen, nur Deutschland</string>
+    <string name="settings_group_alerts">DWD-Warnungen</string>
+    <string name="settings_alerts_none">Für diesen Ort sind keine Warnungen angebunden</string>
     <string name="settings_alert_other">Sonstiges</string>
-    <string name="settings_group_rain">Regen und Pollen, nur Deutschland</string>
+    <string name="settings_group_rain">Regen und Pollen</string>
+    <string name="settings_group_allergy">Allergie</string>
     <string name="settings_notify_place">Ort: der zuletzt in der App geöffnete</string>
     <string name="settings_group_weather">Wetter zur Hand</string>
     <string name="settings_group_lock">Auf dem Sperrbildschirm</string>
@@ -415,7 +419,7 @@
     <string name="channel_weather_rain">Bald Regen</string>
     <string name="channel_weather_rain_hint">DWD-Radar (Deutschland). Regen innerhalb der nächsten Stunde.</string>
     <string name="channel_weather_pollen">Pollen</string>
-    <string name="channel_weather_pollen_hint">DWD-Pollenflug-Gefahrenindex (Deutschland). Einmal täglich.</string>
+    <string name="channel_weather_pollen_hint">Pollenbelastung. Einmal täglich.</string>
     <string name="notify_pollen_title">Pollen heute</string>
     <string name="notify_rain_title">Bald Regen</string>
     <string name="notify_rain_now">Regen beginnt in den nächsten Minuten</string>
@@ -738,11 +742,12 @@
     <string name="pg_days_uv">UV-Spitze in 7 Tagen</string>
     <string name="pg_days_wind">Stärkster Wind in 7 Tagen</string>
     <string name="pg_air_time_note">Die Uhrzeit ist eine Prognose, Abweichung von etwa ±2 Stunden möglich.</string>
-    <string name="pg_air_note">Index EAQI und seine Stufen: Europäische Umweltagentur (EEA). Richtwerte der Schadstoffe: WHO 2021, Tagesmittel, bei Ozon über 8 Stunden. Daten: Modell CAMS über Open-Meteo, nur Europa.</string>
+    <string name="pg_air_note">Index EAQI und seine Stufen: Europäische Umweltagentur (EEA). Richtwerte der Schadstoffe: WHO 2021, Tagesmittel, bei Ozon über 8 Stunden. Daten: CAMS-Modelle über Open-Meteo, europäisch und global.</string>
     <string name="pg_pollen_none">Keine</string>
     <string name="pg_pollen_more">Außerdem: %1$s</string>
     <string name="pg_in_alerts">in Benachrichtigungen</string>
-    <string name="pg_pollen_note">Belastung: Index des Deutschen Wetterdienstes (DWD) von 0 bis 3 mit Zwischenstufen. Nur Deutschland, aktualisiert gegen 11:00. Datenbasis: Deutscher Wetterdienst.</string>
+    <string name="pg_pollen_note">Belastung: Index des Deutschen Wetterdienstes (DWD) von 0 bis 3 mit Zwischenstufen. Aktualisiert gegen 11:00. Datenbasis: Deutscher Wetterdienst.</string>
+    <string name="pg_pollen_note_europe">Belastung: Tagesmittel der Pollenkörner je m³ aus dem CAMS-Modell über Open-Meteo, nur Europa. Stufen nach den Grenzwerten des Deutschen Wetterdienstes (DWD), Olive nach dem spanischen Aerobiologie-Netz.</string>
     <string name="pg_tomorrow">Morgen</string>
     <string-array name="pg_pollutant_names">
         <item>PM2,5</item>

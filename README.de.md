@@ -63,8 +63,9 @@ Die App ist für Deutschland gedacht, läuft auf offenen Daten und wird vom Auto
 
 | Daten | Quelle | Lizenz / Bedingungen |
 |---|---|---|
-| Vorhersage, Luftqualität | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), nur für nicht-kommerzielle Nutzung kostenlos |
-| Pollen, Radar, Kartenebenen | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
+| Vorhersage | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), nur für nicht-kommerzielle Nutzung kostenlos |
+| Luftqualität, Pollen außerhalb Deutschlands (Europa) | Modell CAMS ENSEMBLE, geliefert über [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | [CC BY 4.0](https://open-meteo.com/en/licence) |
+| Pollen in Deutschland, Radar, Kartenebenen | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
 | Warnungen, aktuelle Beobachtungen | DWD, geliefert über [Bright Sky](https://brightsky.dev/) | Für die Daten gelten die DWD-Bedingungen; Bright-Sky-Code unter MIT |
 | Aktuelles Wetter außerhalb Deutschlands | Flughafenmeldungen (METAR), [Aviation Weather Center, NOAA](https://aviationweather.gov/) | Daten der US-Regierung, gemeinfrei |
 | Ortssuche | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), Daten von [GeoNames](https://www.geonames.org/) | CC BY 4.0 |
@@ -87,7 +88,7 @@ Bequemer geht es über [Obtainium](https://github.com/ImranR98/Obtainium): Füge
 ## Gut zu wissen
 
 - Eine Vorhersage bleibt eine Vorhersage. Triff auf dieser Grundlage keine Entscheidungen, von denen Leben oder Sicherheit abhängen; verlasse dich auf die amtlichen DWD-Warnungen.
-- Warnungen, Pollen und Radar funktionieren nur für Deutschland. Im Ausland zeigt die App Vorhersage und Luftqualität, der Rest steht vorerst auf „keine Daten“.
+- Warnungen, „bald Regen“ und die Radarkarte funktionieren nur für Deutschland. Im Ausland zeigt die App Vorhersage, Luftqualität und in Europa Pollen; was es für einen Ort nicht gibt, wird ausgeblendet.
 - Die App wird von einer einzelnen Person mit Hilfe von KI geschrieben, daher enthält sie Fehler. Wenn etwas nicht funktioniert, eröffne ein [Issue](../../issues).
 
 ## Aus dem Quellcode bauen

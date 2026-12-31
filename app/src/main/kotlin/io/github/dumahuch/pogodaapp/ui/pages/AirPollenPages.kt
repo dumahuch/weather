@@ -366,12 +366,12 @@ internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
             val order = PollenForecast.DISPLAY_PRIORITY
                 .filter { kind -> dates.any { (pollen.on(it)?.get(kind)?.halves ?: 0) > 0 } }
                 .sortedWith(compareByDescending<PollenKind> { it in alertKinds }.thenByDescending { kind -> pollen.on(ctx.today)?.get(kind)?.halves ?: 0 })
-            val absent = PollenForecast.DISPLAY_PRIORITY.filter { it !in order }
+            val absent = pollen.kinds.filter { it !in order }
             CardDivider()
             if (order.isEmpty()) {
                 Text(stringResource(R.string.pg_pollen_checked), style = TextRole.captionStrong(palette.ink2))
                 Text(
-                    sentenceCase(PollenForecast.DISPLAY_PRIORITY.joinToString(", ") { continuationCase(kinds[it.ordinal], locale) }, locale),
+                    sentenceCase(pollen.kinds.joinToString(", ") { continuationCase(kinds[it.ordinal], locale) }, locale),
                     style = TextRole.body(),
                     modifier = Modifier.padding(top = 2.dp),
                 )
@@ -387,7 +387,7 @@ internal fun PollenPage(ctx: PageState, alertKinds: Set<PollenKind>) {
             }
         }
     }
-    SourceNote(stringResource(R.string.pg_pollen_note))
+    SourceNote(stringResource(if (pollen != null && pollen.regionKey == null) R.string.pg_pollen_note_europe else R.string.pg_pollen_note))
 }
 
 @Composable

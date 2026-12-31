@@ -63,8 +63,9 @@
 
 | Данные | Источник | Лицензия / условия |
 |---|---|---|
-| Прогноз, качество воздуха | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), бесплатно только для некоммерческого использования |
-| Пыльца, радар, слои карты | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
+| Прогноз | [Open-Meteo](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence), бесплатно только для некоммерческого использования |
+| Качество воздуха, пыльца вне Германии (Европа) | модель CAMS ENSEMBLE через [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | [CC BY 4.0](https://open-meteo.com/en/licence) |
+| Пыльца в Германии, радар, слои карты | [Deutscher Wetterdienst (DWD)](https://www.dwd.de/) | Datenbasis: Deutscher Wetterdienst (GeoNutzV) |
 | Предупреждения, наблюдения | DWD через [Bright Sky](https://brightsky.dev/) | к данным применяются условия DWD; код Bright Sky под MIT |
 | Погода сейчас вне Германии | Сводки аэропортов (METAR), [Aviation Weather Center, NOAA](https://aviationweather.gov/) | данные правительства США, свободный доступ |
 | Поиск места | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), данные [GeoNames](https://www.geonames.org/) | CC BY 4.0 |
@@ -87,7 +88,7 @@ Android может ещё сказать, что Google Play Protect не зна
 ## Важно знать
 
 - Прогноз остаётся прогнозом. Не принимайте по нему решений, от которых зависят жизнь или безопасность; ориентируйтесь на официальные предупреждения DWD.
-- Предупреждения, пыльца и радар работают только для Германии. За границей приложение показывает прогноз и воздух, остальное пока «нет данных».
+- Предупреждения, «скоро дождь» и карта с радаром работают только для Германии. За границей приложение показывает прогноз, качество воздуха и, в Европе, пыльцу; чего для места нет, то скрыто.
 - Приложение пишет один человек с помощью ИИ, поэтому в нём бывают ошибки. Если что-то сломалось, заведите [issue](../../issues).
 
 ## Сборка из исходников

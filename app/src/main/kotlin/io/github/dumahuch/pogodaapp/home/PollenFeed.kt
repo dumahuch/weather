@@ -1,11 +1,14 @@
 package io.github.dumahuch.pogodaapp.home
 
+import io.github.dumahuch.pogodaapp.data.EuropePollenParser
+import io.github.dumahuch.pogodaapp.data.EuropePollenSource
 import io.github.dumahuch.pogodaapp.data.PollenParser
 import io.github.dumahuch.pogodaapp.data.PollenSource
 import io.github.dumahuch.pogodaapp.location.GeoPoint
 import io.github.dumahuch.pogodaapp.location.PollenRegionLocator
 import io.github.dumahuch.pogodaapp.location.distanceKm
 import io.github.dumahuch.pogodaapp.places.PlacesLogic
+import io.github.dumahuch.pogodaapp.weather.Coverage
 import io.github.dumahuch.pogodaapp.weather.PollenForecast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,12 +19,14 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * Пыльца DWD для места на экране: по месту определяется район ([PollenRegionLocator]), потом берётся его строка из файла DWD
- * для всей Германии. Последний ответ хранится в памяти [VALID_FOR]; чем кончилась последняя попытка, видно в [PollenStatus]
- * (по нему экран проверки объясняет пустую плитку).
+ * Пыльца для места на экране. В Германии по месту определяется район ([PollenRegionLocator]) и берётся его строка из файла
+ * DWD для всей страны; в остальной Европе берётся модель CAMS для самой точки. Последний ответ хранится в памяти
+ * [VALID_FOR]; чем кончилась последняя попытка, видно в [PollenStatus] (по нему экран прячет плитку, а экран проверки
+ * объясняет пустую).
  */
 internal class PollenFeed(
     private val source: PollenSource?,
+    private val europe: EuropePollenSource?,
     private val regions: PollenRegionLocator?,
     private val clock: Clock,
     private val worker: CoroutineDispatcher,
@@ -47,7 +52,7 @@ internal class PollenFeed(
 
     /**
      * Запрашивает пыльцу для [point]. Истина, если попытка была и её итог надо показать; ложь, если источника нет или
-     * данные для этого места ещё свежие (файл DWD выходит раз в сутки).
+     * данные для этого места ещё свежие.
      */
     suspend fun fetch(point: GeoPoint): Boolean {
         val file = source ?: return false
@@ -59,12 +64,24 @@ internal class PollenFeed(
 
     private suspend fun attempt(point: GeoPoint, file: PollenSource, locator: PollenRegionLocator): PollenStatus {
         return try {
-            val key = withContext(worker) { locator.keyOf(point.latitude, point.longitude) } ?: return PollenStatus.OutsideGermany
+            val key = withContext(worker) { locator.keyOf(point.latitude, point.longitude) }
             val now = clock.instant()
-            val raw = file.fetchRaw()
-            val forecast = withContext(worker) { PollenParser.parse(raw, key, now.atZone(ZONE).toLocalDate()) } ?: return PollenStatus.Unavailable
-            entry = Entry(point, now, forecast)
-            PollenStatus.Loaded
+            val forecast = if (key != null) {
+                val raw = file.fetchRaw()
+                withContext(worker) { PollenParser.parse(raw, key, now.atZone(ZONE).toLocalDate()) }
+            } else {
+                val model = europe?.takeIf { Coverage.inCamsEurope(point.latitude, point.longitude) } ?: return PollenStatus.NotCovered
+                val raw = model.fetchRaw(point.latitude, point.longitude)
+                withContext(worker) { EuropePollenParser.parse(raw, now) }
+            }
+            when {
+                forecast == null -> PollenStatus.Unavailable
+                forecast.kinds.isEmpty() -> PollenStatus.NotCovered
+                else -> {
+                    entry = Entry(point, now, forecast)
+                    PollenStatus.Loaded
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -75,7 +92,7 @@ internal class PollenFeed(
     private fun nearby(a: GeoPoint, b: GeoPoint): Boolean = distanceKm(a, b) < PlacesLogic.SAME_PLACE_KM
 
     private companion object {
-        /** Файл DWD выходит раз в сутки, поэтому пыльцу перезапрашиваем не чаще чем раз в шесть часов. */
+        /** Файл DWD выходит раз в сутки, модель CAMS тоже, поэтому пыльцу перезапрашиваем не чаще чем раз в шесть часов. */
         val VALID_FOR: Duration = Duration.ofHours(6)
 
         /** День выпуска файла DWD считается по немецкому времени. */
