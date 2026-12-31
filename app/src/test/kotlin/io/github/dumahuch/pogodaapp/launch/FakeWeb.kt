@@ -37,6 +37,10 @@ internal object FakeWeb {
     @Volatile
     var warnings = false
 
+    /** Свой ответ на адрес, для снимков магазина ([StoreShots]); null: отвечает заглушка как обычно. */
+    @Volatile
+    var own: ((URL) -> String?)? = null
+
     /** Какие адреса спросили. */
     val asked = ConcurrentLinkedQueue<String>()
 
@@ -57,6 +61,7 @@ internal object FakeWeb {
         private val body: ByteArray by lazy {
             asked += url.host + url.path
             if (!online) throw IOException("no network")
+            own?.invoke(url)?.let { return@lazy it.toByteArray() }
             when {
                 url.host == "api.open-meteo.com" -> forecast(Instant.now(), weatherCode)
                 warnings && url.path == "/alerts" -> warningList(Instant.now())

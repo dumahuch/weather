@@ -8,6 +8,43 @@ Ja. Davon gibt es ungefähr neunhundert, und auf dem Handy des Autors waren mehr
 
 Die App ist für Deutschland gedacht, läuft auf offenen Daten und wird vom Autor und seinen Freunden benutzt. Ein privates Projekt, kein Produkt.
 
+## So sieht es aus
+
+<table>
+<tr>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.jpg" width="260" alt="Startseite bei Regen: grauer Wolkenhimmel, Tropfen auf mattem Glas, 9 Grad und Stundenleiste mit Niederschlag"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.jpg" width="260" alt="Startseite bei Sonnenuntergang: rot-oranger Himmel, Sonne über gezeichneten Bergen, 17 Grad"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.jpg" width="260" alt="Startseite bei Schnee in der Nacht: dunkler Himmel, Schneeflocken, Schnee auf den Karten, minus 5 Grad"></td>
+</tr>
+<tr>
+<td align="center">Regen auf Glas</td>
+<td align="center">Klarer Sonnenuntergang</td>
+<td align="center">Verschneite Nacht</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.jpg" width="260" alt="Details: Luftqualität, Pollen, Luftdruck, UV-Index und Sonnenverlauf"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.jpg" width="260" alt="Seite Sonne und Mond: Sonnenbogen, Zeit bis zum Sonnenuntergang und Licht zum Fotografieren"></td>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.jpg" width="260" alt="Prognose: Zusammenfassung in Worten und sieben Tage mit Niederschlag und Temperaturen"></td>
+</tr>
+<tr>
+<td align="center">Details</td>
+<td align="center">Sonne und Mond</td>
+<td align="center">Wochenprognose</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.jpg" width="260" alt="Widget auf dem Startbildschirm in drei Größen: breit, Streifen und Quadrat"></td>
+</tr>
+<tr>
+<td align="center">Ein Widget, verschiedene Größen</td>
+</tr>
+</table>
+
 ## Was sie kann
 
 - **Wetter als Umgebung.** Ein gemalter Himmel, der Tageszeit und tatsächlichem Wetter folgt, darüber eine ruhige Oberfläche aus Milchglas. Regen läuft am Glas herunter, Nebel und Frost setzen sich darauf, Nieselregen sieht aus wie Nieselregen.

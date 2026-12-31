@@ -121,6 +121,14 @@ android {
             all { it.systemProperty("roborazzi.test.record", "true") }
             // Файлы Android для Robolectric он докачивает сам при запуске: тоже с зеркала Google.
             all { it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/") }
+            // Снимки для магазинов (store/shots.sh): часы тестов идут с заданного времени, чтобы небо и лента часов совпадали.
+            all { test ->
+                val faketime = System.getenv("STORE_FAKETIME") ?: return@all
+                test.environment("LD_PRELOAD", faketime)
+                test.environment("FAKETIME", System.getenv("STORE_CLOCK"))
+                test.environment("FAKETIME_DONT_FAKE_MONOTONIC", "1")
+                test.environment("TZ", "Europe/Berlin")
+            }
         }
     }
 
